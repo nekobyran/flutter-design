@@ -13,6 +13,7 @@
 
 - Material 3 与语义化 `ColorScheme`
 - 840dp 自适应导航断点
+- Windows 32dp 自绘顶栏，保留原生缩放、拖动、Snap、系统菜单与标题按钮命中区
 - 亮色、暗色和跟随系统主题
 - 响应系统 `disableAnimations` 的 reduced-motion 行为
 - 触控、键鼠、Tooltip 与 Semantics 基础支持

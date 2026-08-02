@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_shell.dart';
+import 'shared/window_chrome.dart';
 import 'theme/app_theme.dart';
 
 class LumaShowcaseApp extends StatefulWidget {
@@ -28,6 +29,8 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
         seedColor: _seedColor,
         brightness: Brightness.dark,
       ),
+      builder: (context, child) =>
+          WindowChrome(child: child ?? const SizedBox.shrink()),
       home: AppShell(
         themeMode: _themeMode,
         seedColor: _seedColor,

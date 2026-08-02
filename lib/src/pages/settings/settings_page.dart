@@ -8,6 +8,7 @@ class SettingsPage extends StatefulWidget {
     required this.themeMode,
     required this.onThemeModeChanged,
   });
+
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
@@ -19,6 +20,7 @@ class _SettingsPageState extends State<SettingsPage> {
   int _section = 0;
   bool _reduceMotionPreview = false;
   bool _highContrastPreview = false;
+
   static const _sections = [
     (icon: Icons.palette_outlined, title: '外观', subtitle: '主题、颜色与显示密度'),
     (icon: Icons.animation_outlined, title: '动效', subtitle: '转场与减少动态效果'),
@@ -29,41 +31,59 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= 920;
-    if (desktop) {
-      return Column(
+    return desktop ? _buildDesktop(context) : _buildCompact(context);
+  }
+
+  Widget _buildDesktop(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Row(
         children: [
-          const AppPageHeader(title: '设置'),
+          SizedBox(
+            key: const ValueKey('settings-wide-master'),
+            width: 360,
+            child: Column(
+              children: [
+                const _SettingsPaneHeader(
+                  key: ValueKey('settings-master-header'),
+                  title: '设置',
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: _SettingsMaster(
+                    selected: _section,
+                    onSelected: (value) => setState(() => _section = value),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 360,
-                    child: _SettingsMaster(
-                      selected: _section,
-                      onSelected: (value) => setState(() => _section = value),
+            key: const ValueKey('settings-wide-detail'),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: Material(
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                child: Column(
+                  children: [
+                    _SettingsPaneHeader(
+                      key: ValueKey('settings-detail-header-$_section'),
+                      title: _sections[_section].title,
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(28),
-                      child: ColoredBox(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.surfaceContainerLow,
-                        child: _detail(_section),
-                      ),
-                    ),
-                  ),
-                ],
+                    const Divider(height: 1),
+                    Expanded(child: _detail(_section)),
+                  ],
+                ),
               ),
             ),
           ),
         ],
-      );
-    }
+      ),
+    );
+  }
+
+  Widget _buildCompact(BuildContext context) {
     return Column(
       children: [
         const AppPageHeader(title: '设置', subtitle: '个性化模板体验'),
@@ -91,7 +111,6 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _detail(int index) {
     return switch (index) {
       0 => _SettingsDetail(
-        title: '外观',
         children: [
           _SettingsGroup(
             title: '主题模式',
@@ -101,8 +120,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 onChanged: (value) {
                   if (value != null) widget.onThemeModeChanged(value);
                 },
-                child: Column(
-                  children: const [
+                child: const Column(
+                  children: [
                     RadioListTile(
                       value: ThemeMode.system,
                       title: Text('跟随系统'),
@@ -128,7 +147,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       ),
       1 => _SettingsDetail(
-        title: '动效',
         children: [
           _SettingsGroup(
             title: '动态效果',
@@ -153,7 +171,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       ),
       2 => _SettingsDetail(
-        title: '无障碍',
         children: [
           _SettingsGroup(
             title: '视觉',
@@ -180,7 +197,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       ),
       _ => const _SettingsDetail(
-        title: '关于模板',
         children: [
           _SettingsGroup(
             title: 'Luma UI Lab',
@@ -198,65 +214,91 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
-class _SettingsMaster extends StatelessWidget {
-  const _SettingsMaster({required this.selected, required this.onSelected});
-  final int selected;
-  final ValueChanged<int> onSelected;
+class _SettingsPaneHeader extends StatelessWidget {
+  const _SettingsPaneHeader({super.key, required this.title});
+
+  final String title;
+
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      itemCount: _SettingsPageState._sections.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 4),
-      itemBuilder: (context, index) {
-        final section = _SettingsPageState._sections[index];
-        return ListTile(
-          minTileHeight: 56,
-          selected: selected == index,
-          selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
-          selectedColor: Theme.of(context).colorScheme.onSecondaryContainer,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+    return SizedBox(
+      height: 72,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
-          leading: Icon(section.icon),
-          title: Text(section.title),
-          subtitle: Text(section.subtitle),
-          trailing: selected < 0
-              ? const Icon(Icons.chevron_right_rounded)
-              : null,
-          onTap: () => onSelected(index),
-        );
-      },
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsMaster extends StatelessWidget {
+  const _SettingsMaster({required this.selected, required this.onSelected});
+
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        itemCount: _SettingsPageState._sections.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 4),
+        itemBuilder: (context, index) {
+          final section = _SettingsPageState._sections[index];
+          return ListTile(
+            minTileHeight: 56,
+            selected: selected == index,
+            selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
+            selectedColor: Theme.of(context).colorScheme.onSecondaryContainer,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            leading: Icon(section.icon),
+            title: Text(section.title),
+            subtitle: Text(section.subtitle),
+            trailing: selected < 0
+                ? const Icon(Icons.chevron_right_rounded)
+                : null,
+            onTap: () => onSelected(index),
+          );
+        },
+      ),
     );
   }
 }
 
 class _SettingsDetail extends StatelessWidget {
-  const _SettingsDetail({required this.title, required this.children});
-  final String title;
+  const _SettingsDetail({required this.children});
+
   final List<Widget> children;
+
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(32, 28, 32, 48),
-      children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 24),
-        ...children,
-      ],
+      children: children,
     );
   }
 }
 
 class _SettingsGroup extends StatelessWidget {
   const _SettingsGroup({required this.title, required this.children});
+
   final String title;
   final List<Widget> children;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -283,8 +325,10 @@ class _SettingsGroup extends StatelessWidget {
 
 class _MobileDetail extends StatelessWidget {
   const _MobileDetail({required this.title, required this.child});
+
   final String title;
   final Widget child;
+
   @override
   Widget build(BuildContext context) {
     return Column(
