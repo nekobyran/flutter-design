@@ -20,14 +20,14 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
   Color _seedColor = const Color(0xFF6750A4);
 
   void _handleEscape() {
-    final focusContext = FocusManager.instance.primaryFocus?.context;
     if (AppMenuLayer.closeTop()) return;
-    if (focusContext?.findAncestorWidgetOfExactType<EditableText>() != null) {
-      return;
-    }
     final navigator = _navigatorKey.currentState;
     if (navigator?.canPop() == true) {
       navigator?.maybePop();
+      return;
+    }
+    final focusContext = FocusManager.instance.primaryFocus?.context;
+    if (focusContext?.findAncestorWidgetOfExactType<EditableText>() != null) {
       return;
     }
     _shellController.handleEscape();

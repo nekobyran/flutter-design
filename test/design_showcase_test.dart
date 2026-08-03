@@ -68,6 +68,14 @@ void main() {
     expect(find.text('名称不能为空'), findsOneWidget);
     expect(find.byType(AlertDialog), findsOneWidget);
 
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(categoryBar.controller?.index, 1);
+
+    await tester.tap(find.byKey(const ValueKey('material-dialog-trigger')));
+    await tester.pumpAndSettle();
+
     await tester.enterText(
       find.byKey(const ValueKey('material-dialog-name-field')),
       '动效样板',
