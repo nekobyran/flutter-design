@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Analyze', 'Test', 'BuildAndroidDebug', 'BuildWindowsDebug', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
+    [ValidateSet('Analyze', 'Test', 'BuildAndroidDebug', 'BuildAndroidRelease', 'BuildWindowsDebug', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
     [string]$Action
 )
 
@@ -135,6 +135,7 @@ try {
         'Analyze' { Invoke-Flutter @('analyze') }
         'Test' { Invoke-Flutter @('test') }
         'BuildAndroidDebug' { Invoke-Flutter @('build', 'apk', '--debug') }
+        'BuildAndroidRelease' { Invoke-Flutter @('build', 'apk', '--release') }
         'BuildWebDebug' { Invoke-Flutter @('build', 'web', '--debug') }
         'BuildWindowsDebug' {
             Initialize-PortableWindowsToolchain
