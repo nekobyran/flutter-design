@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_shell.dart';
 import 'shared/window_chrome.dart';
+import 'shared/widgets/adaptive_action_menu.dart';
 import 'theme/app_theme.dart';
 
 class LumaShowcaseApp extends StatefulWidget {
@@ -12,12 +14,29 @@ class LumaShowcaseApp extends StatefulWidget {
 }
 
 class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final AppShellController _shellController = AppShellController();
   ThemeMode _themeMode = ThemeMode.system;
   Color _seedColor = const Color(0xFF6750A4);
+
+  void _handleEscape() {
+    final focusContext = FocusManager.instance.primaryFocus?.context;
+    if (AppMenuLayer.closeTop()) return;
+    if (focusContext?.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return;
+    }
+    final navigator = _navigatorKey.currentState;
+    if (navigator?.canPop() == true) {
+      navigator?.maybePop();
+      return;
+    }
+    _shellController.handleEscape();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'Luma UI Lab',
       debugShowCheckedModeBanner: false,
       themeMode: _themeMode,
@@ -29,9 +48,17 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
         seedColor: _seedColor,
         brightness: Brightness.dark,
       ),
-      builder: (context, child) =>
-          WindowChrome(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): _handleEscape,
+        },
+        child: Focus(
+          autofocus: true,
+          child: WindowChrome(child: child ?? const SizedBox.shrink()),
+        ),
+      ),
       home: AppShell(
+        controller: _shellController,
         themeMode: _themeMode,
         seedColor: _seedColor,
         onThemeModeChanged: (value) => setState(() => _themeMode = value),

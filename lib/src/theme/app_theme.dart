@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_page_transitions.dart';
+
 abstract final class AppTheme {
   static ThemeData create({
     required Color seedColor,
@@ -42,8 +44,12 @@ abstract final class AppTheme {
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
-          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.android: AppIndependentPageTransitionsBuilder(),
+          TargetPlatform.windows: AppIndependentPageTransitionsBuilder(),
+          TargetPlatform.linux: AppIndependentPageTransitionsBuilder(),
+          TargetPlatform.macOS: AppIndependentPageTransitionsBuilder(),
+          TargetPlatform.iOS: AppIndependentPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: AppIndependentPageTransitionsBuilder(),
         },
       ),
     );

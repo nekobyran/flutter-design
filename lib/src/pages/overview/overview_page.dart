@@ -53,8 +53,8 @@ class OverviewPage extends StatelessWidget {
                   children: const [
                     _StatusTile(
                       label: '就绪',
-                      value: '24',
-                      detail: '组件范例',
+                      value: '46',
+                      detail: '规范条目',
                       icon: Icons.check_circle_outline_rounded,
                     ),
                     _StatusTile(

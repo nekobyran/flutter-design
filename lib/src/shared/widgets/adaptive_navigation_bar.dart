@@ -26,48 +26,50 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
     if (desktop) {
-      return ColoredBox(
-        color: Theme.of(context).colorScheme.surface,
-        child: Row(
-          children: [
-            SafeArea(
-              right: false,
-              child: NavigationRail(
-                selectedIndex: selectedIndex,
-                onDestinationSelected: onDestinationSelected,
-                labelType: NavigationRailLabelType.all,
-                leading: Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Tooltip(
-                    message: '搜索组件',
-                    child: FilledButton.tonalIcon(
-                      onPressed: () => onDestinationSelected(1),
-                      icon: const Icon(Icons.search_rounded),
-                      label: const SizedBox.shrink(),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(56, 56),
-                        maximumSize: const Size(56, 56),
-                        padding: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+      return Scaffold(
+        body: ColoredBox(
+          color: Theme.of(context).colorScheme.surface,
+          child: Row(
+            children: [
+              SafeArea(
+                right: false,
+                child: NavigationRail(
+                  selectedIndex: selectedIndex,
+                  onDestinationSelected: onDestinationSelected,
+                  labelType: NavigationRailLabelType.all,
+                  leading: Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Tooltip(
+                      message: '搜索组件',
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => onDestinationSelected(1),
+                        icon: const Icon(Icons.search_rounded),
+                        label: const SizedBox.shrink(),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(56, 56),
+                          maximumSize: const Size(56, 56),
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                         ),
                       ),
                     ),
                   ),
+                  destinations: [
+                    for (final item in destinations)
+                      NavigationRailDestination(
+                        icon: Icon(item.icon),
+                        selectedIcon: Icon(item.selectedIcon),
+                        label: Text(item.label),
+                      ),
+                  ],
                 ),
-                destinations: [
-                  for (final item in destinations)
-                    NavigationRailDestination(
-                      icon: Icon(item.icon),
-                      selectedIcon: Icon(item.selectedIcon),
-                      label: Text(item.label),
-                    ),
-                ],
               ),
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(child: child),
-          ],
+              const VerticalDivider(width: 1),
+              Expanded(child: child),
+            ],
+          ),
         ),
       );
     }
