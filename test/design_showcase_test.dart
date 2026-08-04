@@ -6,6 +6,7 @@ import 'package:flutter_design/src/pages/components/components_page.dart';
 import 'package:flutter_design/src/pages/components/motion_showcase.dart';
 import 'package:flutter_design/src/pages/components/selection_showcase.dart';
 import 'package:flutter_design/src/pages/components/specification_showcase.dart';
+import 'package:flutter_design/src/shared/widgets/adaptive_multi_select_action_bar.dart';
 import 'package:flutter_design/src/shared/widgets/app_material_dialog.dart';
 import 'package:flutter_design/src/theme/app_page_transitions.dart';
 import 'package:flutter_design/src/theme/app_theme.dart';
@@ -140,28 +141,57 @@ void main() {
     route.dispose();
   });
 
-  testWidgets('shows multi-select bar and complete rule index', (tester) async {
+  testWidgets('multi-select bar follows real selection and stays pinned', (
+    tester,
+  ) async {
     await openComponents(tester);
     await tester.tap(outerCategory('多选'));
     await tester.pumpAndSettle();
+    expect(find.text('已选 0'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('adaptive-multi-select-actions')),
+      findsNothing,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('selectable-checkbox-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('已选 1'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('adaptive-multi-select-actions')),
       findsOneWidget,
     );
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('mobile-multi-select-preview')),
-      300,
-      scrollable: find
+    final layout = find.byKey(const ValueKey('pinned-multi-select-layout'));
+    final pinnedBar = find.byKey(const ValueKey('pinned-multi-select-bar'));
+    final initialBottom = tester.getBottomRight(pinnedBar).dy;
+    expect(initialBottom, tester.getBottomRight(layout).dy);
+
+    await tester.drag(
+      find
           .descendant(
             of: find.byType(SelectionShowcase),
             matching: find.byType(Scrollable),
           )
           .first,
+      const Offset(0, -350),
     );
-    expect(
-      find.byKey(const ValueKey('mobile-multi-select-preview')),
-      findsOneWidget,
+    await tester.pumpAndSettle();
+    expect(tester.getBottomRight(pinnedBar).dy, initialBottom);
+
+    await tester.tap(
+      find.byKey(const ValueKey('adaptive-multi-select-actions')),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('全选'));
+    await tester.pumpAndSettle();
+    expect(find.text('已选 6'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('adaptive-multi-select-actions')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('取消全选'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pinned-multi-select-bar')), findsNothing);
 
     await tester.tap(outerCategory('规范索引'));
     await tester.pumpAndSettle();
@@ -178,6 +208,42 @@ void main() {
     );
     expect(find.text('桌面端'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mobile multi-select standard is a full-width 64dp bottom bar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.android),
+        home: Scaffold(
+          body: AppPinnedMultiSelectLayout(
+            pinnedBarKey: const ValueKey('pinned-multi-select-bar'),
+            platform: TargetPlatform.android,
+            selectedCount: 1,
+            totalCount: 3,
+            onToggleSelectAll: () {},
+            actions: [
+              AppMultiSelectAction(
+                label: '复制',
+                icon: Icons.copy_rounded,
+                onPressed: () {},
+              ),
+            ],
+            child: ListView(children: const [SizedBox(height: 1200)]),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final bar = find.byKey(const ValueKey('pinned-multi-select-bar'));
+    expect(tester.getSize(bar), const Size(420, 64));
+    expect(tester.getBottomRight(bar).dy, 800);
   });
 
   testWidgets(

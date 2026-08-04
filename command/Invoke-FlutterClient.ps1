@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Analyze', 'Test', 'BuildAndroidDebug', 'BuildAndroidRelease', 'BuildWindowsDebug', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
+    [ValidateSet('Analyze', 'Test', 'BuildAndroidDebug', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
     [string]$Action
 )
 
@@ -136,6 +136,19 @@ try {
         'Test' { Invoke-Flutter @('test') }
         'BuildAndroidDebug' { Invoke-Flutter @('build', 'apk', '--debug') }
         'BuildAndroidRelease' { Invoke-Flutter @('build', 'apk', '--release') }
+        'BuildAndroidReleaseSlim' {
+            $splitDebugInfo = Join-Path $projectRoot 'verification\android-symbols'
+            New-Item -ItemType Directory -Force -Path $splitDebugInfo | Out-Null
+            Invoke-Flutter @(
+                'build',
+                'apk',
+                '--release',
+                '--split-per-abi',
+                '--obfuscate',
+                "--split-debug-info=$splitDebugInfo",
+                '--tree-shake-icons'
+            )
+        }
         'BuildWebDebug' { Invoke-Flutter @('build', 'web', '--debug') }
         'BuildWindowsDebug' {
             Initialize-PortableWindowsToolchain

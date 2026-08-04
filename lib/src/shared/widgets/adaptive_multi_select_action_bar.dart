@@ -17,6 +17,147 @@ final class AppMultiSelectAction {
   final bool destructive;
 }
 
+/// Keeps the platform-adaptive multi-select actions outside the scrolling
+/// content and reserves exactly the space occupied by the bottom bar.
+class AppPinnedMultiSelectLayout extends StatelessWidget {
+  const AppPinnedMultiSelectLayout({
+    super.key,
+    required this.child,
+    required this.selectedCount,
+    required this.totalCount,
+    required this.onToggleSelectAll,
+    required this.actions,
+    this.platform,
+    this.actionBarKey,
+    this.pinnedBarKey,
+    this.selectAllLabel = '全选',
+    this.clearSelectionLabel = '取消全选',
+    this.selectedCountLabel,
+  });
+
+  static const double actionBarHeight = 64;
+
+  final Widget child;
+  final int selectedCount;
+  final int totalCount;
+  final VoidCallback? onToggleSelectAll;
+  final List<AppMultiSelectAction> actions;
+  final TargetPlatform? platform;
+  final Key? actionBarKey;
+  final Key? pinnedBarKey;
+  final String selectAllLabel;
+  final String clearSelectionLabel;
+  final String Function(int count)? selectedCountLabel;
+
+  bool _isDesktop(BuildContext context) {
+    final effectivePlatform = platform ?? Theme.of(context).platform;
+    return switch (effectivePlatform) {
+      TargetPlatform.windows ||
+      TargetPlatform.macOS ||
+      TargetPlatform.linux => true,
+      _ => false,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = selectedCount > 0;
+    final isDesktop = _isDesktop(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final bottomSafeArea = isDesktop
+        ? 0.0
+        : MediaQuery.paddingOf(context).bottom;
+    final reservedHeight = visible ? actionBarHeight + bottomSafeArea : 0.0;
+    final duration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 160);
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        AnimatedPadding(
+          key: const ValueKey('pinned-multi-select-content'),
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsets.only(bottom: reservedHeight),
+          child: child,
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: AnimatedSwitcher(
+            duration: duration,
+            reverseDuration: duration,
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.25),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: visible
+                ? KeyedSubtree(
+                    key:
+                        pinnedBarKey ??
+                        const ValueKey('_app-pinned-multi-select-bar'),
+                    child: isDesktop
+                        ? _DesktopPinnedMultiSelectBar(child: _buildActionBar())
+                        : _buildActionBar(),
+                  )
+                : const SizedBox.shrink(
+                    key: ValueKey('pinned-multi-select-bar-hidden'),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionBar() {
+    return AppAdaptiveMultiSelectActionBar(
+      key: actionBarKey,
+      selectedCount: selectedCount,
+      totalCount: totalCount,
+      onToggleSelectAll: onToggleSelectAll,
+      actions: actions,
+      platform: platform,
+      selectAllLabel: selectAllLabel,
+      clearSelectionLabel: clearSelectionLabel,
+      selectedCountLabel: selectedCountLabel,
+    );
+  }
+}
+
+class _DesktopPinnedMultiSelectBar extends StatelessWidget {
+  const _DesktopPinnedMultiSelectBar({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final barColor =
+        Theme.of(context).navigationBarTheme.backgroundColor ??
+        colors.surfaceContainer;
+    return Material(
+      color: barColor,
+      shape: Border(top: BorderSide(color: colors.outlineVariant)),
+      child: SizedBox(
+        width: double.infinity,
+        height: AppPinnedMultiSelectLayout.actionBarHeight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Align(alignment: Alignment.centerLeft, child: child),
+        ),
+      ),
+    );
+  }
+}
+
 /// Desktop uses a menu; mobile uses a square, full-width bottom action bar.
 class AppAdaptiveMultiSelectActionBar extends StatefulWidget {
   const AppAdaptiveMultiSelectActionBar({
@@ -167,7 +308,7 @@ class _AppAdaptiveMultiSelectActionBarState
         top: false,
         child: SizedBox(
           width: double.infinity,
-          height: 64,
+          height: AppPinnedMultiSelectLayout.actionBarHeight,
           child: Row(
             children: [
               const SizedBox(width: 8),
