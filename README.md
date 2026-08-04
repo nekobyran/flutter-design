@@ -16,7 +16,7 @@
 - Windows 32dp 自绘顶栏，保留原生缩放、拖动、Snap、系统菜单与标题按钮命中区
 - 亮色、暗色和跟随系统主题
 - 响应系统 `disableAnimations` 的 reduced-motion 行为
-- 280ms 独立页面覆盖式转场：新页始终不透明，仅旧页左移渐隐
+- 140ms 独立页面覆盖式转场：新页始终不透明，仅旧页左移渐隐
 - 官方 Material `AlertDialog` 改进样板：滚动内容、IME 提交、内联校验失败不关闭
 - 桌面右键/Menu/Shift+F10 与移动长按共享动作菜单；桌面菜单与移动 64dp 多选栏自适应
 - 触控、键鼠、Tooltip 与 Semantics 基础支持

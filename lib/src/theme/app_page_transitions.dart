@@ -12,10 +12,10 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
   );
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 280);
+  Duration get transitionDuration => const Duration(milliseconds: 140);
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 280);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 140);
 
   @override
   Widget buildTransitions<T>(

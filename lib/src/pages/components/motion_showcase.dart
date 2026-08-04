@@ -38,7 +38,7 @@ class _MotionShowcaseState extends State<MotionShowcase>
       children: [
         ShowcaseSection(
           title: '独立页面覆盖式转场',
-          description: '280ms：新页面保持完全不透明并从右侧直接覆盖；只有旧页面左移渐隐。返回严格反向。',
+          description: '140ms：新页面保持完全不透明并从右侧直接覆盖；只有旧页面左移渐隐。返回严格反向。',
           child: DemoSurface(
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,

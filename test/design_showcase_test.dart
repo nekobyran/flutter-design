@@ -6,9 +6,19 @@ import 'package:flutter_design/src/pages/components/components_page.dart';
 import 'package:flutter_design/src/pages/components/motion_showcase.dart';
 import 'package:flutter_design/src/pages/components/selection_showcase.dart';
 import 'package:flutter_design/src/pages/components/specification_showcase.dart';
+import 'package:flutter_design/src/theme/app_page_transitions.dart';
 import 'package:flutter_design/src/theme/app_theme.dart';
 
 void main() {
+  test('independent page transition runs at double speed', () {
+    const transitions = AppIndependentPageTransitionsBuilder();
+    expect(transitions.transitionDuration, const Duration(milliseconds: 140));
+    expect(
+      transitions.reverseTransitionDuration,
+      const Duration(milliseconds: 140),
+    );
+  });
+
   Future<void> openComponents(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;

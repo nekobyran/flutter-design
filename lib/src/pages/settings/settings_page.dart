@@ -163,7 +163,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const _SettingsGroup(
             title: '转场时长',
             children: [
-              ListTile(title: Text('独立页面'), trailing: Text('280 ms')),
+              ListTile(title: Text('独立页面'), trailing: Text('140 ms')),
               Divider(indent: 32, endIndent: 32),
               ListTile(title: Text('同路由内容'), trailing: Text('220 ms')),
             ],

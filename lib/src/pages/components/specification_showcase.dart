@@ -45,7 +45,7 @@ class SpecificationShowcase extends StatelessWidget {
       _Rule('横竖屏转换保留表单、滚动与焦点', '布局说明'),
     ]),
     _RuleGroup('动效', Icons.animation_rounded, [
-      _Rule('280ms 独立页面直接覆盖，只有旧页渐隐', '动效'),
+      _Rule('140ms 独立页面直接覆盖，只有旧页渐隐', '动效'),
       _Rule('220ms 同路由内容渐隐替换', '动效'),
       _Rule('4 项以内 800ms 淡入上移与 150ms 交错', '动效'),
       _Rule('重点媒体 .95→1 淡入缩放', '动效'),
