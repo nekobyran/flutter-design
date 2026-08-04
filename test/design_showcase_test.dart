@@ -6,6 +6,7 @@ import 'package:flutter_design/src/pages/components/components_page.dart';
 import 'package:flutter_design/src/pages/components/motion_showcase.dart';
 import 'package:flutter_design/src/pages/components/selection_showcase.dart';
 import 'package:flutter_design/src/pages/components/specification_showcase.dart';
+import 'package:flutter_design/src/shared/widgets/app_material_dialog.dart';
 import 'package:flutter_design/src/theme/app_page_transitions.dart';
 import 'package:flutter_design/src/theme/app_theme.dart';
 
@@ -64,6 +65,25 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('material-dialog-trigger')));
+    await tester.pump();
+    final scaleFinder = find.byKey(const ValueKey('app-material-dialog-scale'));
+    final fadeFinder = find.byKey(const ValueKey('app-material-dialog-fade'));
+    expect(scaleFinder, findsOneWidget);
+    expect(fadeFinder, findsOneWidget);
+    expect(
+      tester.widget<ScaleTransition>(scaleFinder).scale.value,
+      appMaterialDialogBeginScale,
+    );
+    expect(tester.widget<FadeTransition>(fadeFinder).opacity.value, 0);
+
+    await tester.pump(const Duration(milliseconds: 60));
+    final midScale = tester.widget<ScaleTransition>(scaleFinder).scale.value;
+    final midOpacity = tester.widget<FadeTransition>(fadeFinder).opacity.value;
+    expect(midScale, greaterThan(appMaterialDialogBeginScale));
+    expect(midScale, lessThan(1));
+    expect(midOpacity, greaterThan(0));
+    expect(midOpacity, lessThan(1));
+
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(
@@ -94,6 +114,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('material dialog route removes motion when requested', (
+    tester,
+  ) async {
+    late BuildContext routeContext;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            routeContext = context;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    final route = AppMaterialDialogRoute<void>(
+      context: routeContext,
+      builder: (_) => const AlertDialog(title: Text('减少动态')),
+      reduceMotion: true,
+    );
+    expect(route.transitionDuration, Duration.zero);
+    expect(route.reverseTransitionDuration, Duration.zero);
+    route.dispose();
   });
 
   testWidgets('shows multi-select bar and complete rule index', (tester) async {

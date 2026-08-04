@@ -1,5 +1,81 @@
 import 'package:flutter/material.dart';
 
+const appMaterialDialogTransitionDuration = Duration(milliseconds: 220);
+const appMaterialDialogBeginScale = 0.90;
+
+/// Opens an official Material dialog with Android-style grow/fade motion.
+Future<T?> showAppMaterialDialog<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+  bool useRootNavigator = true,
+}) {
+  final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
+  final themes = InheritedTheme.capture(from: context, to: navigator.context);
+  return navigator.push<T>(
+    AppMaterialDialogRoute<T>(
+      context: context,
+      builder: builder,
+      themes: themes,
+      barrierDismissible: barrierDismissible,
+      reduceMotion: MediaQuery.maybeOf(context)?.disableAnimations ?? false,
+    ),
+  );
+}
+
+class AppMaterialDialogRoute<T> extends DialogRoute<T> {
+  AppMaterialDialogRoute({
+    required super.context,
+    required super.builder,
+    required this.reduceMotion,
+    super.themes,
+    super.barrierDismissible = true,
+  }) : super(
+         traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+         animationStyle: const AnimationStyle(
+           duration: appMaterialDialogTransitionDuration,
+           reverseDuration: appMaterialDialogTransitionDuration,
+         ),
+       );
+
+  final bool reduceMotion;
+
+  @override
+  Duration get transitionDuration =>
+      reduceMotion ? Duration.zero : appMaterialDialogTransitionDuration;
+
+  @override
+  Duration get reverseTransitionDuration =>
+      reduceMotion ? Duration.zero : appMaterialDialogTransitionDuration;
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (reduceMotion) return child;
+    final scale = animation.drive(
+      Tween<double>(
+        begin: appMaterialDialogBeginScale,
+        end: 1,
+      ).chain(CurveTween(curve: Curves.easeOutQuint)),
+    );
+    final opacity = animation.drive(CurveTween(curve: Curves.easeOutCubic));
+    return FadeTransition(
+      key: const ValueKey('app-material-dialog-fade'),
+      opacity: opacity,
+      child: ScaleTransition(
+        key: const ValueKey('app-material-dialog-scale'),
+        scale: scale,
+        alignment: Alignment.center,
+        child: child,
+      ),
+    );
+  }
+}
+
 /// Opens an official Material [AlertDialog] with persistent inline validation.
 ///
 /// The dialog follows the interaction pattern used by MaterialFiles: validation
@@ -12,8 +88,8 @@ Future<String?> showAppMaterialNameDialog(
   String cancelLabel = '取消',
   String confirmLabel = '创建',
 }) {
-  return showDialog<String>(
-    context: context,
+  return showAppMaterialDialog<String>(
+    context,
     builder: (context) => AppMaterialNameDialog(
       title: title,
       label: label,

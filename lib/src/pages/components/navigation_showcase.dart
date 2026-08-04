@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/app_category_bar.dart';
+import '../../shared/widgets/app_material_dialog.dart';
 import '../../shared/widgets/showcase_section.dart';
 import 'showcase_list.dart';
 
@@ -111,8 +112,8 @@ class _NavigationShowcaseState extends State<NavigationShowcase> {
 
   Future<void> _showDepthDialog(BuildContext context) async {
     var choice = 'Radio';
-    await showDialog<void>(
-      context: context,
+    await showAppMaterialDialog<void>(
+      context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('组件 / 输入 / 选择控件'),

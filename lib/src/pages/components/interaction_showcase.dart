@@ -229,7 +229,7 @@ class _InteractionShowcaseState extends State<InteractionShowcase> {
         ShowcaseSection(
           title: '官方 Material 改进弹窗',
           description:
-              '沿用 MaterialFiles 的做法：官方 AlertDialog、输入校验不自动关闭、IME 确认与滚动内容。',
+              '官方 AlertDialog 加入 0.90→1.00 中心放大与淡入；输入校验不自动关闭，并支持 IME 确认和滚动内容。',
           child: DemoSurface(
             child: Wrap(
               spacing: 12,
@@ -245,8 +245,8 @@ class _InteractionShowcaseState extends State<InteractionShowcase> {
                   label: const Text('新建项目'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () => showDialog<void>(
-                    context: context,
+                  onPressed: () => showAppMaterialDialog<void>(
+                    context,
                     builder: (context) => AlertDialog(
                       icon: const Icon(Icons.delete_outline_rounded),
                       title: const Text('删除所选项目？'),
