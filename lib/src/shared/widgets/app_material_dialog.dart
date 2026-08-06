@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 
-const appMaterialDialogTransitionDuration = Duration(milliseconds: 220);
-const appMaterialDialogBeginScale = 0.90;
+// Material Files 2026-08-06 (fc125003) builds dialogs with
+// MaterialAlertDialogBuilder and Material Components 1.13.0. Its Material 3
+// dialog theme resolves to m3_motion_fade_enter/exit. Keep these tokens in sync
+// with those Android resources rather than approximating the motion by eye.
+const appMaterialDialogEnterDuration = Duration(milliseconds: 400);
+const appMaterialDialogExitDuration = Duration(milliseconds: 150);
+const appMaterialDialogBeginScale = 0.80;
+const appMaterialDialogEnterCurve = Cubic(0.1, 0.7, 0.1, 1);
+const appMaterialDialogExitCurve = Cubic(0.3, 0, 0.8, 0.2);
 
-/// Opens an official Material dialog with Android-style grow/fade motion.
+/// Opens an official Material dialog with Material Files' Material 3 motion.
 Future<T?> showAppMaterialDialog<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -33,8 +40,8 @@ class AppMaterialDialogRoute<T> extends DialogRoute<T> {
   }) : super(
          traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
          animationStyle: const AnimationStyle(
-           duration: appMaterialDialogTransitionDuration,
-           reverseDuration: appMaterialDialogTransitionDuration,
+           duration: appMaterialDialogEnterDuration,
+           reverseDuration: appMaterialDialogExitDuration,
          ),
        );
 
@@ -42,11 +49,11 @@ class AppMaterialDialogRoute<T> extends DialogRoute<T> {
 
   @override
   Duration get transitionDuration =>
-      reduceMotion ? Duration.zero : appMaterialDialogTransitionDuration;
+      reduceMotion ? Duration.zero : appMaterialDialogEnterDuration;
 
   @override
   Duration get reverseTransitionDuration =>
-      reduceMotion ? Duration.zero : appMaterialDialogTransitionDuration;
+      reduceMotion ? Duration.zero : appMaterialDialogExitDuration;
 
   @override
   Widget buildTransitions(
@@ -56,13 +63,8 @@ class AppMaterialDialogRoute<T> extends DialogRoute<T> {
     Widget child,
   ) {
     if (reduceMotion) return child;
-    final scale = animation.drive(
-      Tween<double>(
-        begin: appMaterialDialogBeginScale,
-        end: 1,
-      ).chain(CurveTween(curve: Curves.easeOutQuint)),
-    );
-    final opacity = animation.drive(CurveTween(curve: Curves.easeOutCubic));
+    final scale = _AppMaterialDialogScaleAnimation(animation);
+    final opacity = _AppMaterialDialogOpacityAnimation(animation);
     return FadeTransition(
       key: const ValueKey('app-material-dialog-fade'),
       opacity: opacity,
@@ -73,6 +75,40 @@ class AppMaterialDialogRoute<T> extends DialogRoute<T> {
         child: child,
       ),
     );
+  }
+}
+
+class _AppMaterialDialogScaleAnimation extends Animation<double>
+    with AnimationWithParentMixin<double> {
+  _AppMaterialDialogScaleAnimation(this.parent);
+
+  @override
+  final Animation<double> parent;
+
+  @override
+  double get value {
+    // m3_motion_fade_exit.xml only fades; it does not shrink the dialog.
+    if (parent.status == AnimationStatus.reverse) return 1;
+    final progress = appMaterialDialogEnterCurve.transform(parent.value);
+    return appMaterialDialogBeginScale +
+        (1 - appMaterialDialogBeginScale) * progress;
+  }
+}
+
+class _AppMaterialDialogOpacityAnimation extends Animation<double>
+    with AnimationWithParentMixin<double> {
+  _AppMaterialDialogOpacityAnimation(this.parent);
+
+  @override
+  final Animation<double> parent;
+
+  @override
+  double get value {
+    if (parent.status == AnimationStatus.reverse) {
+      final exitProgress = 1 - parent.value;
+      return 1 - appMaterialDialogExitCurve.transform(exitProgress);
+    }
+    return appMaterialDialogEnterCurve.transform(parent.value);
   }
 }
 

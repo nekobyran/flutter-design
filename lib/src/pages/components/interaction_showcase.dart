@@ -229,7 +229,7 @@ class _InteractionShowcaseState extends State<InteractionShowcase> {
         ShowcaseSection(
           title: '官方 Material 改进弹窗',
           description:
-              '官方 AlertDialog 加入 0.90→1.00 中心放大与淡入；输入校验不自动关闭，并支持 IME 确认和滚动内容。',
+              '源码复刻质感文件的 Material 3 弹窗：0.80→1.00 中心放大淡入 400ms，退出仅淡出 150ms；输入校验不自动关闭。',
           child: DemoSurface(
             child: Wrap(
               spacing: 12,

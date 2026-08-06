@@ -77,13 +77,19 @@ void main() {
     );
     expect(tester.widget<FadeTransition>(fadeFinder).opacity.value, 0);
 
-    await tester.pump(const Duration(milliseconds: 60));
+    await tester.pump(const Duration(milliseconds: 100));
     final midScale = tester.widget<ScaleTransition>(scaleFinder).scale.value;
     final midOpacity = tester.widget<FadeTransition>(fadeFinder).opacity.value;
-    expect(midScale, greaterThan(appMaterialDialogBeginScale));
-    expect(midScale, lessThan(1));
-    expect(midOpacity, greaterThan(0));
-    expect(midOpacity, lessThan(1));
+    final expectedEnterProgress = appMaterialDialogEnterCurve.transform(0.25);
+    expect(
+      midScale,
+      closeTo(
+        appMaterialDialogBeginScale +
+            (1 - appMaterialDialogBeginScale) * expectedEnterProgress,
+        0.0001,
+      ),
+    );
+    expect(midOpacity, closeTo(expectedEnterProgress, 0.0001));
 
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
@@ -100,6 +106,14 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(tester.widget<ScaleTransition>(scaleFinder).scale.value, 1);
+    await tester.pump(const Duration(milliseconds: 75));
+    expect(tester.widget<ScaleTransition>(scaleFinder).scale.value, 1);
+    expect(
+      tester.widget<FadeTransition>(fadeFinder).opacity.value,
+      closeTo(1 - appMaterialDialogExitCurve.transform(0.5), 0.0001),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(categoryBar.controller?.index, 1);
