@@ -57,6 +57,13 @@ class PlatformShowcase extends StatelessWidget {
                 ),
                 Divider(height: 1),
                 _CapabilityTile(
+                  icon: Icons.aspect_ratio_rounded,
+                  title: '1301×855dp 默认窗口',
+                  body: '参考 Animeko 桌面默认数据；屏幕可用区域不足时限制到可用尺寸，用户调整后的尺寸由业务按需持久化。',
+                  status: '原生入口',
+                ),
+                Divider(height: 1),
+                _CapabilityTile(
                   icon: Icons.keyboard_alt_outlined,
                   title: 'Esc、右键与键盘上下文菜单',
                   body: 'Esc 一次消费一层且根路由停止；右键/Menu/Shift+F10 与移动长按共享业务动作。',
@@ -103,6 +110,14 @@ class PlatformShowcase extends StatelessWidget {
                 _Metric(
                   label: '最小高',
                   value: '${AppUiTokens.windowsMinimumHeight}dp',
+                ),
+                _Metric(
+                  label: '默认宽',
+                  value: '${AppUiTokens.windowsDefaultWidth}dp',
+                ),
+                _Metric(
+                  label: '默认高',
+                  value: '${AppUiTokens.windowsDefaultHeight}dp',
                 ),
               ],
             ),

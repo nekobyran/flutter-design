@@ -6,10 +6,12 @@ import 'package:flutter_design/src/pages/components/components_page.dart';
 import 'package:flutter_design/src/pages/components/motion_showcase.dart';
 import 'package:flutter_design/src/pages/components/selection_showcase.dart';
 import 'package:flutter_design/src/pages/components/specification_showcase.dart';
+import 'package:flutter_design/src/shared/widgets/adaptive_master_detail_layout.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_multi_select_action_bar.dart';
 import 'package:flutter_design/src/shared/widgets/app_material_dialog.dart';
 import 'package:flutter_design/src/theme/app_page_transitions.dart';
 import 'package:flutter_design/src/theme/app_theme.dart';
+import 'package:flutter_design/src/theme/app_ui_tokens.dart';
 
 void main() {
   test('independent page transition runs at double speed', () {
@@ -19,6 +21,18 @@ void main() {
       transitions.reverseTransitionDuration,
       const Duration(milliseconds: 140),
     );
+    expect(appIndependentPageOutgoingDistance, closeTo(1 / 3, 0.0001));
+    expect(appIndependentPageIncomingCompletion, 0.82);
+    expect(appIndependentPageFadeCompletion, 0.60);
+  });
+
+  test('Animeko desktop layout tokens stay aligned', () {
+    expect(AppUiTokens.windowsDefaultWidth, 1301);
+    expect(AppUiTokens.windowsDefaultHeight, 855);
+    expect(AppAdaptiveMasterDetailLayout.defaultMasterWidthFor(839), 360);
+    expect(AppAdaptiveMasterDetailLayout.defaultMasterWidthFor(840), 360);
+    expect(AppAdaptiveMasterDetailLayout.defaultMasterWidthFor(1199), 360);
+    expect(AppAdaptiveMasterDetailLayout.defaultMasterWidthFor(1200), 412);
   });
 
   Future<void> openComponents(WidgetTester tester) async {
@@ -224,6 +238,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('landscape master pane uses adaptive Animeko widths', (
+    tester,
+  ) async {
+    const masterKey = ValueKey('adaptive-master-pane');
+
+    Future<void> pumpAtWidth(double width, {double? overrideWidth}) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AppAdaptiveMasterDetailLayout(
+              masterKey: masterKey,
+              masterWidth: overrideWidth,
+              master: const SizedBox.expand(),
+              detail: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pumpAtWidth(1000);
+    expect(tester.getSize(find.byKey(masterKey)).width, 360);
+    await pumpAtWidth(1301);
+    expect(tester.getSize(find.byKey(masterKey)).width, 412);
+    await pumpAtWidth(1301, overrideWidth: 300);
+    expect(tester.getSize(find.byKey(masterKey)).width, 300);
+  });
+
   testWidgets('mobile multi-select standard is a full-width 64dp bottom bar', (
     tester,
   ) async {
@@ -299,38 +346,96 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('open-independent-page')));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 35));
 
     final detail = find.byKey(
       const ValueKey('independent-motion-detail-page'),
       skipOffstage: false,
     );
     expect(detail, findsOneWidget);
-    final enteringFadeFinder = find.ancestor(
+    final enteringSlideFinder = find.ancestor(
       of: detail,
       matching: find.byKey(
-        const ValueKey('independent-page-old-fade'),
+        const ValueKey('independent-page-incoming-cover'),
         skipOffstage: false,
       ),
     );
-    final enteringFade = tester.widget<FadeTransition>(
-      enteringFadeFinder.first,
+    final enteringSlide = tester.widget<SlideTransition>(
+      enteringSlideFinder.first,
     );
-    expect(enteringFade.opacity.value, 1);
-
-    final fadeValues = tester
-        .widgetList<FadeTransition>(
-          find.byKey(
-            const ValueKey('independent-page-old-fade'),
-            skipOffstage: false,
-          ),
-        )
-        .map((transition) => transition.opacity.value)
-        .toList();
-    expect(fadeValues.any((value) => value < 1), isTrue);
+    final oldPage = find.byKey(
+      const ValueKey('open-independent-page'),
+      skipOffstage: false,
+    );
+    final outgoingSlide = tester.widget<SlideTransition>(
+      find
+          .ancestor(
+            of: oldPage,
+            matching: find.byKey(
+              const ValueKey('independent-page-outgoing-slide'),
+              skipOffstage: false,
+            ),
+          )
+          .first,
+    );
+    final outgoingFade = tester.widget<FadeTransition>(
+      find
+          .ancestor(
+            of: oldPage,
+            matching: find.byKey(
+              const ValueKey('independent-page-old-fade'),
+              skipOffstage: false,
+            ),
+          )
+          .first,
+    );
+    expect(
+      outgoingSlide.position.value.dx.abs(),
+      lessThanOrEqualTo(appIndependentPageOutgoingDistance),
+    );
+    final incomingProgress = 1 - enteringSlide.position.value.dx;
+    final outgoingProgress =
+        outgoingSlide.position.value.dx.abs() /
+        appIndependentPageOutgoingDistance;
+    expect(incomingProgress, greaterThan(outgoingProgress));
+    expect(outgoingFade.opacity.value, lessThan(0.5));
 
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('返回'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 35));
+    final returningForeground = tester.widget<SlideTransition>(
+      enteringSlideFinder.first,
+    );
+    final returningOldSlide = tester.widget<SlideTransition>(
+      find
+          .ancestor(
+            of: oldPage,
+            matching: find.byKey(
+              const ValueKey('independent-page-outgoing-slide'),
+              skipOffstage: false,
+            ),
+          )
+          .first,
+    );
+    final returningOldFade = tester.widget<FadeTransition>(
+      find
+          .ancestor(
+            of: oldPage,
+            matching: find.byKey(
+              const ValueKey('independent-page-old-fade'),
+              skipOffstage: false,
+            ),
+          )
+          .first,
+    );
+    final foregroundRetreat = returningForeground.position.value.dx;
+    final oldPageRestore =
+        1 -
+        returningOldSlide.position.value.dx.abs() /
+            appIndependentPageOutgoingDistance;
+    expect(foregroundRetreat, greaterThan(oldPageRestore));
+    expect(returningOldFade.opacity.value, greaterThan(0.5));
     await tester.pumpAndSettle();
     expect(detail, findsNothing);
     expect(tester.takeException(), isNull);

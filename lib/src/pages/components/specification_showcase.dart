@@ -40,12 +40,12 @@ class SpecificationShowcase extends StatelessWidget {
       _Rule('设置根标题、分区标题和右侧值色彩层级', '设置'),
       _Rule('新页面从标准自适应样本生成', '独立页面'),
       _Rule('只有移动独立详情、宽屏并列才属于主从', '布局'),
-      _Rule('320–480dp 主栏、16dp 间隔与 28dp 从栏圆角', '布局'),
+      _Rule('横屏主栏 360/412dp、16dp 间隔与 28dp 从栏圆角', '布局'),
       _Rule('previewDetail 与 explicitDetail 分离', '布局说明'),
       _Rule('横竖屏转换保留表单、滚动与焦点', '布局说明'),
     ]),
     _RuleGroup('动效', Icons.animation_rounded, [
-      _Rule('140ms 独立页面直接覆盖，只有旧页渐隐', '动效'),
+      _Rule('140ms 新页提前覆盖、旧页仅移动 1/3 并明显渐隐', '动效'),
       _Rule('220ms 同路由内容渐隐替换', '动效'),
       _Rule('4 项以内 800ms 淡入上移与 150ms 交错', '动效'),
       _Rule('重点媒体 .95→1 淡入缩放', '动效'),
@@ -59,6 +59,7 @@ class SpecificationShowcase extends StatelessWidget {
       _Rule('60Hz 与 90/120Hz 刷新率能力覆盖', '平台'),
     ]),
     _RuleGroup('桌面端', Icons.desktop_windows_rounded, [
+      _Rule('默认窗口 1301×855dp，小屏限制到可用尺寸', '平台'),
       _Rule('自绘顶栏、原生按钮、Snap 与窗口圆角', '平台 / 实时顶栏'),
       _Rule('缩放边缘优先的命中顺序', '平台'),
       _Rule('主键/右键/Menu/Shift+F10 输入等价', '菜单 / 平台'),

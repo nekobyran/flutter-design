@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 
-/// Independent-page motion: the entering page stays opaque and covers the old
-/// page, while only the old page moves left and fades. Pop is the exact reverse.
+const appIndependentPageOutgoingDistance = 1 / 3;
+const appIndependentPageIncomingCompletion = 0.82;
+const appIndependentPageFadeCompletion = 0.60;
+
+/// Independent-page motion: the opaque entering page covers slightly faster
+/// than the old page moves by one-third and fades. Pop mirrors the directions
+/// while preserving the same foreground/background timing roles.
 class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
   const AppIndependentPageTransitionsBuilder();
 
   static final _incoming = Tween<Offset>(begin: Offset(1, 0), end: Offset.zero);
   static final _outgoing = Tween<Offset>(
     begin: Offset.zero,
-    end: Offset(-1, 0),
+    end: const Offset(-appIndependentPageOutgoingDistance, 0),
   );
 
   @override
@@ -31,21 +36,42 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
 
     final incomingAnimation = CurvedAnimation(
       parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
+      curve: const Interval(
+        0,
+        appIndependentPageIncomingCompletion,
+        curve: Curves.easeOutCubic,
+      ),
+      reverseCurve: const Interval(
+        1 - appIndependentPageIncomingCompletion,
+        1,
+        curve: Curves.easeInCubic,
+      ),
     );
-    final outgoingAnimation = CurvedAnimation(
+    final outgoingMotionAnimation = CurvedAnimation(
       parent: secondaryAnimation,
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
+    final outgoingFadeAnimation = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: const Interval(
+        0,
+        appIndependentPageFadeCompletion,
+        curve: Curves.easeOutCubic,
+      ),
+      reverseCurve: const Interval(
+        1 - appIndependentPageFadeCompletion,
+        1,
+        curve: Curves.easeInCubic,
+      ),
+    );
 
     return SlideTransition(
       key: const ValueKey('independent-page-outgoing-slide'),
-      position: _outgoing.animate(outgoingAnimation),
+      position: _outgoing.animate(outgoingMotionAnimation),
       child: FadeTransition(
         key: const ValueKey('independent-page-old-fade'),
-        opacity: ReverseAnimation(outgoingAnimation),
+        opacity: ReverseAnimation(outgoingFadeAnimation),
         child: SlideTransition(
           key: const ValueKey('independent-page-incoming-cover'),
           position: _incoming.animate(incomingAnimation),
