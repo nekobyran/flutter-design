@@ -45,7 +45,10 @@ class SpecificationShowcase extends StatelessWidget {
       _Rule('横转竖按 explicit 决定主列表/详情路由，竖转横反向收拢并保留状态', '布局说明'),
     ]),
     _RuleGroup('动效', Icons.animation_rounded, [
-      _Rule('约 260ms Google Play fade-forwards：旧页短移先淡出，新页短移后淡入', '动效'),
+      _Rule(
+        '约 260ms Google Play 独立页：push 旧页短移先淡出、新页短移后淡入；pop 前景右移渐隐、下层原页提前恢复',
+        '动效',
+      ),
       _Rule('220ms 同路由内容渐隐替换', '动效'),
       _Rule('4 项以内 800ms 淡入上移与 150ms 交错', '动效'),
       _Rule('重点媒体 .95→1 淡入缩放', '动效'),

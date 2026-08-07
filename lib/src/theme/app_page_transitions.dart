@@ -9,6 +9,9 @@ const appIndependentPageTranslationFraction = 0.16;
 const appIndependentPageOutgoingFadeCompletion = 0.38;
 const appIndependentPageIncomingFadeStart = 0.32;
 const appIndependentPageIncomingFadeCompletion = 0.85;
+const appIndependentPagePopForegroundFadeCompletion = 0.48;
+const appIndependentPagePopBackgroundFadeStart = 0.06;
+const appIndependentPagePopBackgroundFadeCompletion = 0.66;
 const appIndependentPageTransitionDuration = Duration(milliseconds: 260);
 
 /// Independent-page motion calibrated from the supplied Google Play recording.
@@ -66,9 +69,9 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
         curve: Curves.easeOutCubic,
       ),
       reverseCurve: const Interval(
-        1 - appIndependentPageOutgoingFadeCompletion,
+        1 - appIndependentPagePopForegroundFadeCompletion,
         1,
-        curve: Curves.easeInCubic,
+        curve: Curves.easeOutCubic,
       ),
     );
     final outgoingFade = CurvedAnimation(
@@ -79,8 +82,8 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
         curve: Curves.easeOutCubic,
       ),
       reverseCurve: const Interval(
-        1 - appIndependentPageIncomingFadeCompletion,
-        1 - appIndependentPageIncomingFadeStart,
+        1 - appIndependentPagePopBackgroundFadeCompletion,
+        1 - appIndependentPagePopBackgroundFadeStart,
         curve: Curves.easeInCubic,
       ),
     );

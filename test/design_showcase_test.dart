@@ -26,6 +26,9 @@ void main() {
     expect(appIndependentPageOutgoingFadeCompletion, 0.38);
     expect(appIndependentPageIncomingFadeStart, 0.32);
     expect(appIndependentPageIncomingFadeCompletion, 0.85);
+    expect(appIndependentPagePopForegroundFadeCompletion, 0.48);
+    expect(appIndependentPagePopBackgroundFadeStart, 0.06);
+    expect(appIndependentPagePopBackgroundFadeCompletion, 0.66);
   });
 
   test('Animeko desktop layout tokens stay aligned', () {
@@ -402,7 +405,7 @@ void main() {
     },
   );
 
-  testWidgets('independent page follows Google Play fade-forwards layering', (
+  testWidgets('independent page push and pop follow Google Play fade layering', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 800);
@@ -494,6 +497,17 @@ void main() {
     final returningForeground = tester.widget<SlideTransition>(
       enteringSlideFinder.first,
     );
+    final returningForegroundFade = tester.widget<FadeTransition>(
+      find
+          .ancestor(
+            of: detail,
+            matching: find.byKey(
+              const ValueKey('independent-page-incoming-fade'),
+              skipOffstage: false,
+            ),
+          )
+          .first,
+    );
     final returningOldSlide = tester.widget<SlideTransition>(
       find
           .ancestor(
@@ -505,15 +519,55 @@ void main() {
           )
           .first,
     );
+    final returningBackgroundFade = tester.widget<FadeTransition>(
+      find
+          .ancestor(
+            of: oldPage,
+            matching: find.byKey(
+              const ValueKey('independent-page-old-fade'),
+              skipOffstage: false,
+            ),
+          )
+          .first,
+    );
     expect(
       returningForeground.position.value.dx,
-      inInclusiveRange(0, appIndependentPageTranslationFraction),
+      inExclusiveRange(0, appIndependentPageTranslationFraction),
     );
+    expect(returningForegroundFade.opacity.value, closeTo(0.82, 0.08));
     expect(
-      returningOldSlide.position.value.dx.abs(),
-      lessThanOrEqualTo(appIndependentPageTranslationFraction),
+      returningOldSlide.position.value.dx,
+      inExclusiveRange(-appIndependentPageTranslationFraction, 0),
     );
+    expect(returningBackgroundFade.opacity.value, closeTo(0.72, 0.08));
     expect(oldPage, findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 60));
+    final handoffForegroundFade = tester.widget<FadeTransition>(
+      find
+          .ancestor(
+            of: detail,
+            matching: find.byKey(
+              const ValueKey('independent-page-incoming-fade'),
+              skipOffstage: false,
+            ),
+          )
+          .first,
+    );
+    final handoffBackgroundFade = tester.widget<FadeTransition>(
+      find
+          .ancestor(
+            of: oldPage,
+            matching: find.byKey(
+              const ValueKey('independent-page-old-fade'),
+              skipOffstage: false,
+            ),
+          )
+          .first,
+    );
+    expect(handoffForegroundFade.opacity.value, lessThan(0.05));
+    expect(handoffBackgroundFade.opacity.value, greaterThan(0.94));
+
     await tester.pumpAndSettle();
     expect(detail, findsNothing);
     expect(tester.takeException(), isNull);

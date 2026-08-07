@@ -39,7 +39,7 @@ class _MotionShowcaseState extends State<MotionShowcase>
         ShowcaseSection(
           title: '独立页面 Google Play 转场',
           description:
-              '按 Google Play 录屏校准为约 260ms：旧页短距离左移并先渐隐，新页从右侧短距离进入并随后渐显；返回严格反向。',
+              '按 Google Play 录屏校准为约 260ms：进入时旧页短距离左移并先渐隐，新页从右侧短距离进入并随后渐显；返回使用独立 pop 时序，当前详情页右移渐隐，同时下层原页从左侧恢复并提前渐显。',
           child: DemoSurface(
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
