@@ -222,7 +222,7 @@ class _InteractionShowcaseState extends State<InteractionShowcase> {
                     final rootWidth = metrics.widthFor(context, entries);
                     return Text(
                       '当前 ${rootWidth.toStringAsFixed(0)}dp 一级菜单 · '
-                      '子菜单独立按内容计算 · '
+                      '四角同半径，子菜单与父菜单边缘贴合 · '
                       '${metrics.rowHeight.toStringAsFixed(0)}dp 行高；Material 渐隐',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,

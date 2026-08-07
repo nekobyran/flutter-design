@@ -32,6 +32,8 @@ class AppActionMenuMetrics {
   final double iconGap;
   final double shortcutGap;
 
+  static const double submenuEdgeOverlap = 1;
+
   static AppActionMenuMetrics resolve(BuildContext context) {
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final accessibilityScale = math.sqrt(textScale.clamp(1.0, 2.0));
@@ -233,6 +235,7 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
 
     return MenuAnchor(
       consumeOutsideTap: true,
+      clipBehavior: Clip.antiAlias,
       animated: !reduceMotion,
       onOpen: _handleOpen,
       onClose: _handleClose,
@@ -288,7 +291,7 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
       maximumSize: WidgetStatePropertyAll(Size(width, double.infinity)),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(metrics.menuRadius),
+          borderRadius: BorderRadius.all(Radius.circular(metrics.menuRadius)),
         ),
       ),
     );
@@ -341,6 +344,11 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
     return SubmenuButton(
       key: entry.itemKey,
       animated: !reduceMotion,
+      clipBehavior: Clip.antiAlias,
+      alignmentOffset: const Offset(
+        -AppActionMenuMetrics.submenuEdgeOverlap,
+        0,
+      ),
       style: _itemStyle(context, metrics),
       menuStyle: _menuStyle(context, submenuWidth, metrics),
       submenuIcon: WidgetStatePropertyAll(

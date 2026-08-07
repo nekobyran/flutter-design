@@ -6,6 +6,7 @@ import 'package:flutter_design/src/pages/components/components_page.dart';
 import 'package:flutter_design/src/pages/components/motion_showcase.dart';
 import 'package:flutter_design/src/pages/components/selection_showcase.dart';
 import 'package:flutter_design/src/pages/components/specification_showcase.dart';
+import 'package:flutter_design/src/shared/widgets/adaptive_action_menu.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_master_detail_layout.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_multi_select_action_bar.dart';
 import 'package:flutter_design/src/shared/widgets/app_material_dialog.dart';
@@ -82,7 +83,52 @@ void main() {
       tester.getSize(find.byKey(const ValueKey('menu-open'))).width,
       allOf(greaterThanOrEqualTo(176), lessThan(320)),
     );
+
+    final adaptiveMenu = find.byType(AppAdaptiveActionMenu);
+    final rootAnchor = tester.widget<MenuAnchor>(
+      find
+          .descendant(of: adaptiveMenu, matching: find.byType(MenuAnchor))
+          .first,
+    );
+    expect(rootAnchor.clipBehavior, Clip.antiAlias);
+    final rootShape = rootAnchor.style?.shape?.resolve(<WidgetState>{});
+    expect(rootShape, isA<RoundedRectangleBorder>());
+    final radius = (rootShape! as RoundedRectangleBorder).borderRadius.resolve(
+      TextDirection.ltr,
+    );
+    expect(radius.topLeft, radius.topRight);
+    expect(radius.topLeft, radius.bottomLeft);
+    expect(radius.topLeft, radius.bottomRight);
     await tester.pumpAndSettle();
+
+    final submenuFinder = find.ancestor(
+      of: find.text('导出为'),
+      matching: find.byType(SubmenuButton),
+    );
+    final submenu = tester.widget<SubmenuButton>(submenuFinder);
+    expect(submenu.clipBehavior, Clip.antiAlias);
+    expect(
+      submenu.alignmentOffset,
+      const Offset(-AppActionMenuMetrics.submenuEdgeOverlap, 0),
+    );
+    await tester.tap(submenuFinder);
+    await tester.pumpAndSettle();
+    final childItem = find.ancestor(
+      of: find.text('PNG 图片'),
+      matching: find.byType(MenuItemButton),
+    );
+    expect(
+      tester.getRect(childItem).left,
+      closeTo(
+        tester.getRect(submenuFinder).right -
+            AppActionMenuMetrics.submenuEdgeOverlap,
+        0.6,
+      ),
+    );
+
+    await tester.tap(submenuFinder);
+    await tester.pumpAndSettle();
+    expect(find.text('PNG 图片'), findsNothing);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
@@ -323,6 +369,17 @@ void main() {
     final bar = find.byKey(const ValueKey('pinned-multi-select-bar'));
     expect(tester.getSize(bar), const Size(420, 64));
     expect(tester.getBottomRight(bar).dy, 800);
+
+    final countLabel = find.text('已选 1');
+    final copyButton = find.ancestor(
+      of: find.byIcon(Icons.copy_rounded),
+      matching: find.byType(IconButton),
+    );
+    expect(tester.getRect(copyButton).right, closeTo(416, 0.1));
+    expect(
+      tester.getRect(copyButton).left - tester.getRect(countLabel).right,
+      greaterThan(48),
+    );
   });
 
   testWidgets(

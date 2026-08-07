@@ -329,25 +329,46 @@ class _AppAdaptiveMultiSelectActionBarState
               ),
               const SizedBox(width: 4),
               Expanded(
-                child: ListView.separated(
-                  controller: _scrollController,
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  itemCount: widget.actions.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 4),
-                  itemBuilder: (context, index) {
-                    final action = widget.actions[index];
-                    final foreground = action.destructive
-                        ? colors.error
-                        : colors.onSurface;
-                    return Tooltip(
-                      message: action.label,
-                      triggerMode: TooltipTriggerMode.longPress,
-                      child: IconButton(
-                        tooltip: null,
-                        onPressed: action.onPressed,
-                        color: foreground,
-                        icon: Icon(action.icon),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    _scheduleOverflowUpdate();
+                    return SingleChildScrollView(
+                      controller: _scrollController,
+                      scrollDirection: Axis.horizontal,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minWidth: constraints.maxWidth,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            for (
+                              var index = 0;
+                              index < widget.actions.length;
+                              index++
+                            ) ...[
+                              if (index > 0) const SizedBox(width: 4),
+                              Builder(
+                                builder: (context) {
+                                  final action = widget.actions[index];
+                                  final foreground = action.destructive
+                                      ? colors.error
+                                      : colors.onSurface;
+                                  return Tooltip(
+                                    message: action.label,
+                                    triggerMode: TooltipTriggerMode.longPress,
+                                    child: IconButton(
+                                      tooltip: null,
+                                      onPressed: action.onPressed,
+                                      color: foreground,
+                                      icon: Icon(action.icon),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     );
                   },
