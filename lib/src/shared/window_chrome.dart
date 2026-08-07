@@ -97,14 +97,7 @@ class _WindowsTitleBar extends StatelessWidget {
         child: Container(
           key: const ValueKey('windows-custom-titlebar'),
           height: AppUiTokens.windowsTitleBarHeight,
-          decoration: BoxDecoration(
-            color: scheme.surface,
-            border: Border(
-              bottom: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: .45),
-              ),
-            ),
-          ),
+          color: scheme.surface,
           child: Stack(
             fit: StackFit.expand,
             children: [

@@ -90,19 +90,23 @@ class _AppShellState extends State<AppShell> {
         onThemeModeChanged: widget.onThemeModeChanged,
       ),
     ];
+    final edgeToEdgeSettings =
+        _index == 3 && MediaQuery.sizeOf(context).width >= 920;
     return AppAdaptiveNavigationBar(
       destinations: _destinations,
       selectedIndex: _index,
       onDestinationSelected: (value) => setState(() => _index = value),
-      child: SafeArea(
-        bottom: false,
-        child: AnimatedSwitcher(
-          duration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 220),
-          transitionBuilder: (child, animation) =>
-              FadeTransition(opacity: animation, child: child),
-          child: KeyedSubtree(key: ValueKey(_index), child: pages[_index]),
+      child: AnimatedSwitcher(
+        duration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
+        transitionBuilder: (child, animation) =>
+            FadeTransition(opacity: animation, child: child),
+        child: KeyedSubtree(
+          key: ValueKey(_index),
+          child: edgeToEdgeSettings
+              ? pages[_index]
+              : SafeArea(bottom: false, child: pages[_index]),
         ),
       ),
     );

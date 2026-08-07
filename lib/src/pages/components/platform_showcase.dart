@@ -52,7 +52,7 @@ class PlatformShowcase extends StatelessWidget {
                   icon: Icons.web_asset_rounded,
                   title: '32dp 自绘顶栏与原生命中区',
                   body:
-                      '缩放边缘 → 系统按钮 → Flutter 交互 → 拖动空白 → 客户区；保留 Snap、系统菜单和双击最大化。',
+                      '顶栏与正文使用连续 surface，不绘制底部分割线；缩放边缘 → 系统按钮 → Flutter 交互 → 拖动空白 → 客户区，并保留 Snap、系统菜单和双击最大化。',
                   status: '实时实现',
                 ),
                 Divider(height: 1),

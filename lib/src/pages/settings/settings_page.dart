@@ -39,29 +39,38 @@ class _SettingsPageState extends State<SettingsPage> {
     return AppAdaptiveMasterDetailLayout(
       masterKey: const ValueKey('settings-wide-master'),
       detailKey: const ValueKey('settings-wide-detail'),
-      master: Column(
-        children: [
-          const _SettingsPaneHeader(
-            key: ValueKey('settings-master-header'),
-            title: '设置',
-          ),
-          Expanded(
-            child: _SettingsMaster(
-              selected: _section,
-              onSelected: (value) => setState(() => _section = value),
+      master: SafeArea(
+        left: false,
+        right: false,
+        bottom: false,
+        child: Column(
+          children: [
+            const _SettingsPaneHeader(
+              key: ValueKey('settings-master-header'),
+              title: '设置',
             ),
-          ),
-        ],
+            Expanded(
+              child: _SettingsMaster(
+                selected: _section,
+                onSelected: (value) => setState(() => _section = value),
+              ),
+            ),
+          ],
+        ),
       ),
-      detail: Column(
-        children: [
-          _SettingsPaneHeader(
-            key: ValueKey('settings-detail-header-$_section'),
-            title: _sections[_section].title,
-          ),
-          const Divider(height: 1),
-          Expanded(child: _detail(_section)),
-        ],
+      detail: SafeArea(
+        left: false,
+        right: false,
+        bottom: false,
+        child: Column(
+          children: [
+            _SettingsPaneHeader(
+              key: ValueKey('settings-detail-header-$_section'),
+              title: _sections[_section].title,
+            ),
+            Expanded(child: _detail(_section)),
+          ],
+        ),
       ),
     );
   }

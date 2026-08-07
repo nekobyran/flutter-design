@@ -23,9 +23,11 @@ void main() {
         ),
       );
 
-      final titleRect = tester.getRect(
-        find.byKey(const ValueKey('windows-custom-titlebar')),
+      final titleBarFinder = find.byKey(
+        const ValueKey('windows-custom-titlebar'),
       );
+      final titleRect = tester.getRect(titleBarFinder);
+      final titleBar = tester.widget<Container>(titleBarFinder);
       final contentRect = tester.getRect(
         find.byKey(const ValueKey('window-content')),
       );
@@ -35,6 +37,7 @@ void main() {
 
       expect(titleRect.top, 0);
       expect(titleRect.height, AppUiTokens.windowsTitleBarHeight);
+      expect(titleBar.decoration, isNull);
       expect(contentRect.top, AppUiTokens.windowsTitleBarHeight);
       expect(captionRect.width, AppUiTokens.windowsCaptionButtonsWidth);
       for (var id = 1; id <= 3; id++) {

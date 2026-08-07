@@ -60,7 +60,7 @@ class SpecificationShowcase extends StatelessWidget {
     ]),
     _RuleGroup('桌面端', Icons.desktop_windows_rounded, [
       _Rule('默认窗口 1301×855dp，小屏限制到可用尺寸', '平台'),
-      _Rule('自绘顶栏、原生按钮、Snap 与窗口圆角', '平台 / 实时顶栏'),
+      _Rule('自绘顶栏与正文连续 surface，禁止底部分割线', '平台 / 实时顶栏'),
       _Rule('缩放边缘优先的命中顺序', '平台'),
       _Rule('主键/右键/Menu/Shift+F10 输入等价', '菜单 / 平台'),
       _Rule('Acrylic 成功持久化与失败回退', '平台'),
