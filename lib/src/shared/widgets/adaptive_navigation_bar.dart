@@ -25,13 +25,14 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
-    if (desktop) {
-      return Scaffold(
-        body: ColoredBox(
-          color: Theme.of(context).colorScheme.surface,
-          child: Row(
-            children: [
-              SafeArea(
+    return Scaffold(
+      body: ColoredBox(
+        color: Theme.of(context).colorScheme.surface,
+        child: Row(
+          children: [
+            Visibility(
+              visible: desktop,
+              child: SafeArea(
                 right: false,
                 child: NavigationRail(
                   selectedIndex: selectedIndex,
@@ -66,31 +67,32 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
                   ],
                 ),
               ),
-              const VerticalDivider(width: 1),
-              Expanded(child: child),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Scaffold(
-      body: child,
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: NavigationBar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: onDestinationSelected,
-          destinations: [
-            for (final item in destinations)
-              NavigationDestination(
-                icon: Icon(item.icon),
-                selectedIcon: Icon(item.selectedIcon),
-                label: item.label,
-              ),
+            ),
+            Visibility(
+              visible: desktop,
+              child: const VerticalDivider(width: 1),
+            ),
+            Expanded(child: child),
           ],
         ),
       ),
+      bottomNavigationBar: desktop
+          ? null
+          : SafeArea(
+              top: false,
+              child: NavigationBar(
+                selectedIndex: selectedIndex,
+                onDestinationSelected: onDestinationSelected,
+                destinations: [
+                  for (final item in destinations)
+                    NavigationDestination(
+                      icon: Icon(item.icon),
+                      selectedIcon: Icon(item.selectedIcon),
+                      label: item.label,
+                    ),
+                ],
+              ),
+            ),
     );
   }
 }

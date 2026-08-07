@@ -37,9 +37,9 @@ class _MotionShowcaseState extends State<MotionShowcase>
     return ShowcaseList(
       children: [
         ShowcaseSection(
-          title: '独立页面覆盖式转场',
+          title: '独立页面 Google Play 转场',
           description:
-              '140ms：新页面保持完全不透明并提前完成覆盖；旧页面只左移屏宽 1/3，并更快渐隐。返回镜像方向并保持前景更快。',
+              '按 Google Play 录屏校准为约 260ms：旧页短距离左移并先渐隐，新页从右侧短距离进入并随后渐显；返回严格反向。',
           child: DemoSurface(
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -57,7 +57,7 @@ class _MotionShowcaseState extends State<MotionShowcase>
                   icon: const Icon(Icons.arrow_forward_rounded),
                   label: const Text('进入独立页面'),
                 ),
-                const Text('进入页无 FadeTransition；旧页使用 secondaryAnimation 渐隐。'),
+                const Text('前景与背景各自由 route animation 驱动，不把新页嵌进旧页动画。'),
               ],
             ),
           ),
@@ -286,12 +286,12 @@ class _MotionDetailPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    '新页面始终不透明',
+                    'Google Play 式渐隐转场',
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    '它从右向左直接覆盖旧页面；旧页面在下层左移并渐隐。点击返回可查看严格反向动画。',
+                    '旧页面先短移并快速淡出，新页面随后从右侧短移淡入；点击返回可查看相同层级节奏的反向动画。',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),

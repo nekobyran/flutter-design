@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../shared/widgets/adaptive_master_detail_layout.dart';
 import '../../shared/widgets/app_page_header.dart';
+import '../../theme/app_page_transitions.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
@@ -18,7 +19,19 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  int _section = 0;
+  static const double _masterDetailBreakpoint = 920;
+
+  final GlobalKey _detailPaneCaptureKey = GlobalKey();
+  final ValueNotifier<Rect?> _detailPaneRect = ValueNotifier<Rect?>(null);
+  final List<ScrollController> _detailScrollControllers = List.generate(
+    4,
+    (_) => ScrollController(),
+  );
+
+  int _previewSection = 0;
+  int? _explicitSection;
+  bool _compactDetailRouteOpen = false;
+  bool? _lastWide;
   bool _reduceMotionPreview = false;
   bool _highContrastPreview = false;
 
@@ -29,13 +42,164 @@ class _SettingsPageState extends State<SettingsPage> {
     (icon: Icons.info_outline_rounded, title: '关于模板', subtitle: '结构与使用说明'),
   ];
 
+  int get _visibleSection => _explicitSection ?? _previewSection;
+
+  bool _isWide(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= _masterDetailBreakpoint;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final wide = _isWide(context);
+    final wasWide = _lastWide;
+    _lastWide = wide;
+
+    final explicit = _explicitSection;
+    if (wasWide == true &&
+        !wide &&
+        explicit != null &&
+        !_compactDetailRouteOpen) {
+      final originLeft = _detailPaneRect.value?.left;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _isWide(context) || _compactDetailRouteOpen) return;
+        _openCompactDetail(explicit, orientationOriginLeft: originLeft);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _detailPaneRect.dispose();
+    for (final controller in _detailScrollControllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _scheduleDetailPaneCapture() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_isWide(context)) return;
+      final renderObject = _detailPaneCaptureKey.currentContext
+          ?.findRenderObject();
+      if (renderObject is! RenderBox || !renderObject.hasSize) return;
+      final rect = renderObject.localToGlobal(Offset.zero) & renderObject.size;
+      if (_detailPaneRect.value != rect) _detailPaneRect.value = rect;
+    });
+  }
+
+  Future<void> _openCompactDetail(
+    int section, {
+    double? orientationOriginLeft,
+  }) async {
+    if (!mounted || _compactDetailRouteOpen) return;
+    setState(() {
+      _previewSection = section;
+      _explicitSection = section;
+      _compactDetailRouteOpen = true;
+    });
+
+    final collapseToWide = ValueNotifier<bool>(false);
+    late final PageRouteBuilder<void> route;
+    route = PageRouteBuilder<void>(
+      settings: const RouteSettings(name: 'settings-detail'),
+      transitionDuration: orientationOriginLeft == null
+          ? appIndependentPageTransitionDuration
+          : const Duration(milliseconds: 240),
+      reverseTransitionDuration: appIndependentPageTransitionDuration,
+      pageBuilder: (routeContext, animation, secondaryAnimation) {
+        return _SettingsCompactDetailHost(
+          breakpoint: _masterDetailBreakpoint,
+          onBecameWide: () {
+            if (!collapseToWide.value) collapseToWide.value = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (route.isActive && routeContext.mounted) {
+                Navigator.of(routeContext).pop();
+              }
+            });
+          },
+          child: StatefulBuilder(
+            builder: (routeContext, setRouteState) {
+              return Scaffold(
+                body: Material(
+                  color: Theme.of(routeContext).colorScheme.surface,
+                  child: SafeArea(
+                    child: _MobileDetail(
+                      key: const ValueKey('settings-compact-detail-route'),
+                      title: _sections[section].title,
+                      onBack: () => Navigator.of(routeContext).pop(),
+                      child: _detail(
+                        section,
+                        routeRefresh: () => setRouteState(() {}),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+      transitionsBuilder: (routeContext, animation, secondaryAnimation, child) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: collapseToWide,
+          builder: (context, collapse, _) {
+            final orientationEntry =
+                orientationOriginLeft != null &&
+                animation.status != AnimationStatus.reverse;
+            if (collapse || orientationEntry) {
+              return ValueListenableBuilder<Rect?>(
+                valueListenable: _detailPaneRect,
+                builder: (context, targetRect, _) {
+                  final originLeft = collapse
+                      ? targetRect?.left ?? orientationOriginLeft ?? 0
+                      : orientationOriginLeft ?? 0;
+                  return AnimatedBuilder(
+                    animation: animation,
+                    child: child,
+                    builder: (context, child) {
+                      final progress = Curves.easeInOutCubicEmphasized
+                          .transform(animation.value);
+                      return Transform.translate(
+                        key: const ValueKey(
+                          'settings-master-detail-orientation-translate',
+                        ),
+                        offset: Offset(originLeft * (1 - progress), 0),
+                        child: child,
+                      );
+                    },
+                  );
+                },
+              );
+            }
+            return const AppIndependentPageTransitionsBuilder()
+                .buildTransitions(
+                  route,
+                  routeContext,
+                  animation,
+                  secondaryAnimation,
+                  child,
+                );
+          },
+        );
+      },
+    );
+
+    await Navigator.of(context).push<void>(route);
+    collapseToWide.dispose();
+    if (mounted) {
+      setState(() => _compactDetailRouteOpen = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final desktop = MediaQuery.sizeOf(context).width >= 920;
+    final desktop = _isWide(context);
     return desktop ? _buildDesktop(context) : _buildCompact(context);
   }
 
   Widget _buildDesktop(BuildContext context) {
+    _scheduleDetailPaneCapture();
+    final section = _visibleSection;
     return AppAdaptiveMasterDetailLayout(
       masterKey: const ValueKey('settings-wide-master'),
       detailKey: const ValueKey('settings-wide-detail'),
@@ -51,58 +215,62 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             Expanded(
               child: _SettingsMaster(
-                selected: _section,
-                onSelected: (value) => setState(() => _section = value),
+                selected: section,
+                onSelected: (value) => setState(() {
+                  _previewSection = value;
+                  _explicitSection = value;
+                }),
               ),
             ),
           ],
         ),
       ),
-      detail: SafeArea(
-        left: false,
-        right: false,
-        bottom: false,
-        child: Column(
-          children: [
-            _SettingsPaneHeader(
-              key: ValueKey('settings-detail-header-$_section'),
-              title: _sections[_section].title,
-            ),
-            Expanded(child: _detail(_section)),
-          ],
+      detail: SizedBox.expand(
+        key: _detailPaneCaptureKey,
+        child: SafeArea(
+          left: false,
+          right: false,
+          bottom: false,
+          child: Column(
+            children: [
+              _SettingsPaneHeader(
+                key: ValueKey('settings-detail-header-$section'),
+                title: _sections[section].title,
+              ),
+              Expanded(child: _detail(section)),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildCompact(BuildContext context) {
-    return Column(
-      children: [
-        const AppPageHeader(title: '设置', subtitle: '个性化模板体验'),
-        Expanded(
-          child: _SettingsMaster(
-            selected: -1,
-            onSelected: (value) => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => Scaffold(
-                  body: SafeArea(
-                    child: _MobileDetail(
-                      title: _sections[value].title,
-                      child: _detail(value),
-                    ),
-                  ),
-                ),
-              ),
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          const AppPageHeader(title: '设置', subtitle: '个性化模板体验'),
+          Expanded(
+            child: _SettingsMaster(
+              selected: -1,
+              onSelected: _openCompactDetail,
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _detail(int index) {
+  Widget _detail(int index, {VoidCallback? routeRefresh}) {
+    void updateDetail(VoidCallback mutation) {
+      setState(mutation);
+      routeRefresh?.call();
+    }
+
     return switch (index) {
       0 => _SettingsDetail(
+        controller: _detailScrollControllers[index],
         children: [
           _SettingsGroup(
             title: '主题模式',
@@ -110,7 +278,9 @@ class _SettingsPageState extends State<SettingsPage> {
               RadioGroup<ThemeMode>(
                 groupValue: widget.themeMode,
                 onChanged: (value) {
-                  if (value != null) widget.onThemeModeChanged(value);
+                  if (value == null) return;
+                  widget.onThemeModeChanged(value);
+                  routeRefresh?.call();
                 },
                 child: const Column(
                   children: [
@@ -139,6 +309,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       ),
       1 => _SettingsDetail(
+        controller: _detailScrollControllers[index],
         children: [
           _SettingsGroup(
             title: '动态效果',
@@ -146,7 +317,7 @@ class _SettingsPageState extends State<SettingsPage> {
               SwitchListTile(
                 value: _reduceMotionPreview,
                 onChanged: (value) =>
-                    setState(() => _reduceMotionPreview = value),
+                    updateDetail(() => _reduceMotionPreview = value),
                 title: const Text('减少动态效果'),
                 subtitle: const Text('取消位移、缩放和交错延迟'),
               ),
@@ -155,7 +326,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const _SettingsGroup(
             title: '转场时长',
             children: [
-              ListTile(title: Text('独立页面'), trailing: Text('140 ms')),
+              ListTile(title: Text('独立页面'), trailing: Text('260 ms')),
               Divider(indent: 32, endIndent: 32),
               ListTile(title: Text('同路由内容'), trailing: Text('220 ms')),
             ],
@@ -163,6 +334,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       ),
       2 => _SettingsDetail(
+        controller: _detailScrollControllers[index],
         children: [
           _SettingsGroup(
             title: '视觉',
@@ -170,7 +342,7 @@ class _SettingsPageState extends State<SettingsPage> {
               SwitchListTile(
                 value: _highContrastPreview,
                 onChanged: (value) =>
-                    setState(() => _highContrastPreview = value),
+                    updateDetail(() => _highContrastPreview = value),
                 title: const Text('高对比度预览'),
                 subtitle: const Text('检查正文与状态对比度'),
               ),
@@ -188,7 +360,8 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ],
       ),
-      _ => const _SettingsDetail(
+      _ => _SettingsDetail(
+        controller: _detailScrollControllers[index],
         children: [
           _SettingsGroup(
             title: 'Luma UI Lab',
@@ -272,13 +445,15 @@ class _SettingsMaster extends StatelessWidget {
 }
 
 class _SettingsDetail extends StatelessWidget {
-  const _SettingsDetail({required this.children});
+  const _SettingsDetail({required this.controller, required this.children});
 
+  final ScrollController controller;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     return ListView(
+      controller: controller,
       padding: const EdgeInsets.fromLTRB(32, 28, 32, 48),
       children: children,
     );
@@ -316,10 +491,16 @@ class _SettingsGroup extends StatelessWidget {
 }
 
 class _MobileDetail extends StatelessWidget {
-  const _MobileDetail({required this.title, required this.child});
+  const _MobileDetail({
+    super.key,
+    required this.title,
+    required this.child,
+    required this.onBack,
+  });
 
   final String title;
   final Widget child;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -330,7 +511,7 @@ class _MobileDetail extends StatelessWidget {
           child: Row(
             children: [
               IconButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: onBack,
                 tooltip: '返回',
                 icon: const Icon(Icons.arrow_back_rounded),
               ),
@@ -347,4 +528,47 @@ class _MobileDetail extends StatelessWidget {
       ],
     );
   }
+}
+
+class _SettingsCompactDetailHost extends StatefulWidget {
+  const _SettingsCompactDetailHost({
+    required this.breakpoint,
+    required this.onBecameWide,
+    required this.child,
+  });
+
+  final double breakpoint;
+  final VoidCallback onBecameWide;
+  final Widget child;
+
+  @override
+  State<_SettingsCompactDetailHost> createState() =>
+      _SettingsCompactDetailHostState();
+}
+
+class _SettingsCompactDetailHostState
+    extends State<_SettingsCompactDetailHost> {
+  bool _collapseRequested = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final wide = MediaQuery.sizeOf(context).width >= widget.breakpoint;
+    if (!wide) {
+      _collapseRequested = false;
+      return;
+    }
+    if (_collapseRequested) return;
+    _collapseRequested = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || MediaQuery.sizeOf(context).width < widget.breakpoint) {
+        return;
+      }
+      widget.onBecameWide();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

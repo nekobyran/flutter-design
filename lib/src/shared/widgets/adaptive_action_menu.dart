@@ -5,6 +5,107 @@ import 'package:flutter/material.dart';
 typedef AppActionMenuButtonBuilder =
     Widget Function(BuildContext context, VoidCallback? showMenu);
 
+/// Responsive geometry for action menus.
+///
+/// Width is content-driven instead of scaling a 2K screenshot measurement.
+/// The viewport only provides an upper bound; text scaling may enlarge the
+/// content metrics without making a normal desktop menu grow with the screen.
+@immutable
+class AppActionMenuMetrics {
+  const AppActionMenuMetrics({
+    required this.rowHeight,
+    required this.horizontalPadding,
+    required this.verticalPadding,
+    required this.menuRadius,
+    required this.itemRadius,
+    required this.iconSize,
+    required this.iconGap,
+    required this.shortcutGap,
+  });
+
+  final double rowHeight;
+  final double horizontalPadding;
+  final double verticalPadding;
+  final double menuRadius;
+  final double itemRadius;
+  final double iconSize;
+  final double iconGap;
+  final double shortcutGap;
+
+  static AppActionMenuMetrics resolve(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final accessibilityScale = math.sqrt(textScale.clamp(1.0, 2.0));
+    final scale = accessibilityScale.clamp(1.0, 1.25).toDouble();
+
+    return AppActionMenuMetrics(
+      rowHeight: (36 * scale).clamp(36, 48).toDouble(),
+      horizontalPadding: (28 * scale).clamp(24, 32).toDouble(),
+      verticalPadding: (8 * scale).clamp(6, 10).toDouble(),
+      menuRadius: (14 * scale).clamp(12, 18).toDouble(),
+      itemRadius: (12 * scale).clamp(10, 16).toDouble(),
+      iconSize: (18 * scale).clamp(17, 20).toDouble(),
+      iconGap: (20 * scale).clamp(16, 24).toDouble(),
+      shortcutGap: (16 * scale).clamp(12, 20).toDouble(),
+    );
+  }
+
+  double widthFor(
+    BuildContext context,
+    List<AppActionMenuEntry> entries, {
+    bool wide = false,
+  }) {
+    final availableWidth = math.max(0.0, MediaQuery.sizeOf(context).width - 16);
+    final maximumWidth = math.min(availableWidth, wide ? 420.0 : 360.0);
+    if (maximumWidth <= 0) return 0;
+
+    final textStyle =
+        Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w400) ??
+        const TextStyle(fontSize: 14);
+    var widest = 0.0;
+    for (final entry in entries) {
+      switch (entry) {
+        case AppActionMenuDivider():
+          continue;
+        case AppActionMenuItem():
+          var width =
+              horizontalPadding * 2 +
+              iconSize +
+              iconGap +
+              _textWidth(context, entry.label, textStyle);
+          if (entry.shortcut case final shortcut?) {
+            width += shortcutGap + _textWidth(context, shortcut, textStyle);
+          }
+          widest = math.max(widest, width);
+        case AppActionSubmenu():
+          final width =
+              horizontalPadding * 2 +
+              iconSize +
+              iconGap +
+              _textWidth(context, entry.label, textStyle) +
+              24;
+          widest = math.max(widest, width);
+      }
+    }
+
+    final minimumWidth = math.min(176.0, maximumWidth);
+    return widest.clamp(minimumWidth, maximumWidth).toDouble();
+  }
+
+  double _textWidth(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+}
+
 /// Exposes whether an app action menu currently owns the top interaction layer.
 abstract final class AppMenuLayer {
   static final List<VoidCallback> _closeCallbacks = [];
@@ -125,17 +226,19 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final menuWidth = math.min(448.0, math.max(0.0, screenWidth - 16));
+    final metrics = AppActionMenuMetrics.resolve(context);
+    final menuWidth = metrics.widthFor(context, widget.entries);
     final desktop = _isDesktop(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return MenuAnchor(
       consumeOutsideTap: true,
+      animated: !reduceMotion,
       onOpen: _handleOpen,
       onClose: _handleClose,
-      style: _menuStyle(context, menuWidth),
+      style: _menuStyle(context, menuWidth, metrics),
       alignmentOffset: const Offset(0, 8),
-      menuChildren: _buildEntries(context, widget.entries, menuWidth),
+      menuChildren: _buildEntries(context, widget.entries, menuWidth, metrics),
       builder: (context, controller, child) {
         _menuController = controller;
         void toggle({Offset? position}) {
@@ -165,7 +268,11 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
     );
   }
 
-  MenuStyle _menuStyle(BuildContext context, double width) {
+  MenuStyle _menuStyle(
+    BuildContext context,
+    double width,
+    AppActionMenuMetrics metrics,
+  ) {
     final colors = Theme.of(context).colorScheme;
     return MenuStyle(
       backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerHigh),
@@ -174,11 +281,15 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
         colors.shadow.withValues(alpha: 0.28),
       ),
       elevation: const WidgetStatePropertyAll(8),
-      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 8)),
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(vertical: metrics.verticalPadding),
+      ),
       minimumSize: WidgetStatePropertyAll(Size(width, 0)),
       maximumSize: WidgetStatePropertyAll(Size(width, double.infinity)),
       shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(metrics.menuRadius),
+        ),
       ),
     );
   }
@@ -187,13 +298,14 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
     BuildContext context,
     List<AppActionMenuEntry> entries,
     double menuWidth,
+    AppActionMenuMetrics metrics,
   ) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return [
       for (final entry in entries)
         switch (entry) {
           AppActionMenuDivider() => Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: EdgeInsets.symmetric(vertical: metrics.verticalPadding),
             child: Divider(
               height: 1,
               thickness: 1,
@@ -202,72 +314,100 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
               ).colorScheme.outlineVariant.withValues(alpha: 0.45),
             ),
           ),
-          AppActionMenuItem() => _buildItem(context, entry, menuWidth),
-          AppActionSubmenu() => SubmenuButton(
-            key: entry.itemKey,
-            style: _itemStyle(context),
-            menuStyle: _menuStyle(
-              context,
-              math.min(
-                entry.wide ? 312.0 : 264.0,
-                math.max(0.0, screenWidth - 16),
-              ),
-            ),
-            submenuIcon: const WidgetStatePropertyAll(
-              Icon(Icons.chevron_right_rounded, size: 16),
-            ),
-            menuChildren: _buildEntries(
-              context,
-              entry.entries,
-              math.min(
-                entry.wide ? 312.0 : 264.0,
-                math.max(0.0, screenWidth - 16),
-              ),
-            ),
-            child: _itemContent(
-              context,
-              width: math.max(0, menuWidth - 80),
-              icon: entry.icon,
-              label: entry.label,
-            ),
+          AppActionMenuItem() => _buildItem(context, entry, menuWidth, metrics),
+          AppActionSubmenu() => _buildSubmenu(
+            context,
+            entry,
+            menuWidth,
+            metrics,
+            reduceMotion: reduceMotion,
           ),
         },
     ];
+  }
+
+  Widget _buildSubmenu(
+    BuildContext context,
+    AppActionSubmenu entry,
+    double parentMenuWidth,
+    AppActionMenuMetrics metrics, {
+    required bool reduceMotion,
+  }) {
+    final submenuWidth = metrics.widthFor(
+      context,
+      entry.entries,
+      wide: entry.wide,
+    );
+    return SubmenuButton(
+      key: entry.itemKey,
+      animated: !reduceMotion,
+      style: _itemStyle(context, metrics),
+      menuStyle: _menuStyle(context, submenuWidth, metrics),
+      submenuIcon: WidgetStatePropertyAll(
+        Icon(Icons.chevron_right_rounded, size: metrics.iconSize),
+      ),
+      menuChildren: _buildEntries(
+        context,
+        entry.entries,
+        submenuWidth,
+        metrics,
+      ),
+      child: _itemContent(
+        context,
+        width: math.max(
+          0,
+          parentMenuWidth - metrics.horizontalPadding * 2 - 24,
+        ),
+        icon: entry.icon,
+        label: entry.label,
+        metrics: metrics,
+      ),
+    );
   }
 
   Widget _buildItem(
     BuildContext context,
     AppActionMenuItem entry,
     double menuWidth,
+    AppActionMenuMetrics metrics,
   ) {
     final colors = Theme.of(context).colorScheme;
     final foreground = entry.destructive ? colors.error : colors.onSurface;
     return MenuItemButton(
       key: entry.itemKey,
       onPressed: entry.onPressed,
-      style: _itemStyle(context, foreground: foreground),
+      style: _itemStyle(context, metrics, foreground: foreground),
       child: _itemContent(
         context,
-        width: math.max(0, menuWidth - 56),
+        width: math.max(0, menuWidth - metrics.horizontalPadding * 2),
         icon: entry.icon,
         label: entry.label,
         shortcut: entry.shortcut,
         color: foreground,
+        metrics: metrics,
       ),
     );
   }
 
-  ButtonStyle _itemStyle(BuildContext context, {Color? foreground}) {
+  ButtonStyle _itemStyle(
+    BuildContext context,
+    AppActionMenuMetrics metrics, {
+    Color? foreground,
+  }) {
     final colors = Theme.of(context).colorScheme;
     return ButtonStyle(
       alignment: AlignmentDirectional.centerStart,
-      minimumSize: const WidgetStatePropertyAll(Size(0, 36)),
-      maximumSize: const WidgetStatePropertyAll(Size(double.infinity, 36)),
-      padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 28),
+      minimumSize: WidgetStatePropertyAll(Size(0, metrics.rowHeight)),
+      maximumSize: WidgetStatePropertyAll(
+        Size(double.infinity, metrics.rowHeight),
+      ),
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: metrics.horizontalPadding),
       ),
       shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(metrics.itemRadius),
+        ),
       ),
       textStyle: WidgetStatePropertyAll(
         Theme.of(
@@ -291,6 +431,7 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
     required double width,
     required IconData icon,
     required String label,
+    required AppActionMenuMetrics metrics,
     String? shortcut,
     Color? color,
   }) {
@@ -300,8 +441,8 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
       width: width,
       child: Row(
         children: [
-          Icon(icon, size: 18, color: effectiveColor),
-          const SizedBox(width: 20),
+          Icon(icon, size: metrics.iconSize, color: effectiveColor),
+          SizedBox(width: metrics.iconGap),
           Expanded(
             child: Text(
               label,
@@ -314,7 +455,7 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
             ),
           ),
           if (shortcut case final value?) ...[
-            const SizedBox(width: 16),
+            SizedBox(width: metrics.shortcutGap),
             Text(
               value,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(

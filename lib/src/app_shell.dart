@@ -90,8 +90,7 @@ class _AppShellState extends State<AppShell> {
         onThemeModeChanged: widget.onThemeModeChanged,
       ),
     ];
-    final edgeToEdgeSettings =
-        _index == 3 && MediaQuery.sizeOf(context).width >= 920;
+    final settingsPage = _index == 3;
     return AppAdaptiveNavigationBar(
       destinations: _destinations,
       selectedIndex: _index,
@@ -104,7 +103,7 @@ class _AppShellState extends State<AppShell> {
             FadeTransition(opacity: animation, child: child),
         child: KeyedSubtree(
           key: ValueKey(_index),
-          child: edgeToEdgeSettings
+          child: settingsPage
               ? pages[_index]
               : SafeArea(bottom: false, child: pages[_index]),
         ),

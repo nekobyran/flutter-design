@@ -107,4 +107,187 @@ void main() {
     expect(tester.getRect(detail).top, closeTo(0, .1));
     expect(tester.getRect(detailHeader).top, closeTo(24, .1));
   });
+
+  testWidgets('app shell preserves explicit detail across breakpoint changes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppShell(
+          controller: AppShellController(),
+          themeMode: ThemeMode.system,
+          seedColor: Colors.deepPurple,
+          onThemeModeChanged: (_) {},
+          onSeedColorChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('动效'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('settings-detail-header-1')),
+      findsOneWidget,
+    );
+
+    tester.view.physicalSize = const Size(700, 1000);
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('settings-compact-detail-route')),
+      findsOneWidget,
+    );
+
+    tester.view.physicalSize = const Size(1200, 800);
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('settings-compact-detail-route')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('settings-detail-header-1')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'wide preview returns to master when compact without explicit selection',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsPage(
+            themeMode: ThemeMode.system,
+            onThemeModeChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('settings-detail-header-0')),
+        findsOneWidget,
+      );
+
+      tester.view.physicalSize = const Size(700, 1000);
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('settings-compact-detail-route')),
+        findsNothing,
+      );
+      expect(find.byType(AppPageHeader), findsOneWidget);
+      expect(find.text('设置'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'explicit wide detail becomes compact route and collapses back preserving state',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsPage(
+            themeMode: ThemeMode.system,
+            onThemeModeChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('动效'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('settings-detail-header-1')),
+        findsOneWidget,
+      );
+
+      tester.view.physicalSize = const Size(700, 1000);
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.byKey(
+          const ValueKey('settings-master-detail-orientation-translate'),
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('settings-compact-detail-route')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(SwitchListTile, '减少动态效果'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.widgetWithText(SwitchListTile, '减少动态效果'),
+            )
+            .value,
+        isTrue,
+      );
+
+      tester.view.physicalSize = const Size(1200, 800);
+      await tester.pump();
+      var sawCollapseMotion = false;
+      for (var frame = 0; frame < 24; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final transformFinder = find.byKey(
+          const ValueKey('settings-master-detail-orientation-translate'),
+          skipOffstage: false,
+        );
+        if (transformFinder.evaluate().isNotEmpty) {
+          final transform = tester.widget<Transform>(transformFinder.first);
+          if (transform.transform.getTranslation().x > 0.5) {
+            sawCollapseMotion = true;
+          }
+        }
+        if (find
+            .byKey(const ValueKey('settings-compact-detail-route'))
+            .evaluate()
+            .isEmpty) {
+          break;
+        }
+      }
+      expect(sawCollapseMotion, isTrue);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('settings-compact-detail-route')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('settings-detail-header-1')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.widgetWithText(SwitchListTile, '减少动态效果'),
+            )
+            .value,
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
