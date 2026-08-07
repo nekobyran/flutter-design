@@ -38,7 +38,7 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
         final resolvedMasterWidth =
             masterWidth ?? defaultMasterWidthFor(constraints.maxWidth);
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

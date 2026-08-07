@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/widgets/adaptive_master_detail_layout.dart';
 import '../../shared/widgets/app_page_header.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -35,49 +36,31 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _buildDesktop(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Row(
+    return AppAdaptiveMasterDetailLayout(
+      masterKey: const ValueKey('settings-wide-master'),
+      detailKey: const ValueKey('settings-wide-detail'),
+      master: Column(
         children: [
-          SizedBox(
-            key: const ValueKey('settings-wide-master'),
-            width: 360,
-            child: Column(
-              children: [
-                const _SettingsPaneHeader(
-                  key: ValueKey('settings-master-header'),
-                  title: '设置',
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: _SettingsMaster(
-                    selected: _section,
-                    onSelected: (value) => setState(() => _section = value),
-                  ),
-                ),
-              ],
-            ),
+          const _SettingsPaneHeader(
+            key: ValueKey('settings-master-header'),
+            title: '设置',
           ),
-          const SizedBox(width: 16),
           Expanded(
-            key: const ValueKey('settings-wide-detail'),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(28),
-              child: Material(
-                color: Theme.of(context).colorScheme.surfaceContainerLow,
-                child: Column(
-                  children: [
-                    _SettingsPaneHeader(
-                      key: ValueKey('settings-detail-header-$_section'),
-                      title: _sections[_section].title,
-                    ),
-                    const Divider(height: 1),
-                    Expanded(child: _detail(_section)),
-                  ],
-                ),
-              ),
+            child: _SettingsMaster(
+              selected: _section,
+              onSelected: (value) => setState(() => _section = value),
             ),
           ),
+        ],
+      ),
+      detail: Column(
+        children: [
+          _SettingsPaneHeader(
+            key: ValueKey('settings-detail-header-$_section'),
+            title: _sections[_section].title,
+          ),
+          const Divider(height: 1),
+          Expanded(child: _detail(_section)),
         ],
       ),
     );
