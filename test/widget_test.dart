@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/app.dart';
+import 'package:flutter_design/src/shared/widgets/adaptive_navigation_bar.dart';
 
 void main() {
   testWidgets('renders adaptive showcase destinations', (tester) async {
@@ -17,6 +18,23 @@ void main() {
     expect(find.text('主题'), findsWidgets);
     expect(find.text('设置'), findsOneWidget);
     expect(find.byType(NavigationRail), findsOneWidget);
+
+    final adaptiveNavigation = find.byType(AppAdaptiveNavigationBar);
+    final rail = tester.widget<NavigationRail>(
+      find.descendant(
+        of: adaptiveNavigation,
+        matching: find.byType(NavigationRail),
+      ),
+    );
+    expect(rail.groupAlignment, 0);
+    expect(rail.leadingAtTop, isFalse);
+    expect(
+      find.descendant(
+        of: adaptiveNavigation,
+        matching: find.byType(VerticalDivider),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('uses bottom navigation on compact width', (tester) async {

@@ -38,6 +38,8 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
                   selectedIndex: selectedIndex,
                   onDestinationSelected: onDestinationSelected,
                   labelType: NavigationRailLabelType.all,
+                  groupAlignment: 0,
+                  leadingAtTop: false,
                   leading: Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: Tooltip(
@@ -67,10 +69,6 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
-            Visibility(
-              visible: desktop,
-              child: const VerticalDivider(width: 1),
             ),
             Expanded(child: child),
           ],

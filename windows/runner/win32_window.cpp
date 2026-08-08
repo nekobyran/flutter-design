@@ -5,6 +5,7 @@
 #include <windowsx.h>
 
 #include "resource.h"
+#include "windows_shell_contract.h"
 
 namespace {
 
@@ -12,28 +13,11 @@ namespace {
 #define DWMWA_USE_IMMERSIVE_DARK_MODE 20
 #endif
 
-#ifndef DWMWA_WINDOW_CORNER_PREFERENCE
-#define DWMWA_WINDOW_CORNER_PREFERENCE 33
-#endif
-
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
-constexpr const wchar_t kChildWindowProperty[] = L"LumaWin32Window";
+constexpr const wchar_t kChildWindowProperty[] = L"FlutterWin32Window";
 constexpr const wchar_t kGetPreferredBrightnessRegKey[] =
     L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
 constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme";
-
-constexpr int kMinimumWindowLogicalWidth = 720;
-constexpr int kMinimumWindowLogicalHeight = 560;
-constexpr int kResizeBorderLogicalWidth = 8;
-// Keep these values aligned with AppUiTokens in Dart.
-constexpr int kTitleBarLogicalHeight = 32;
-constexpr int kCaptionButtonLogicalWidth = 46;
-constexpr int kCaptionButtonCount = 3;
-
-enum DwmWindowCornerPreference {
-  kDwmWindowCornerPreferenceDoNotRound = 1,
-  kDwmWindowCornerPreferenceRound = 2,
-};
 
 static int g_active_window_count = 0;
 using EnableNonClientDpiScaling = BOOL __stdcall(HWND hwnd);
@@ -67,7 +51,7 @@ LRESULT HitTestResizeBorder(HWND hwnd, LPARAM lparam) {
   }
 
   const double scale_factor = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;
-  const int border = Scale(kResizeBorderLogicalWidth, scale_factor);
+  const int border = Scale(windows_shell::kResizeBorderLogicalWidth, scale_factor);
   const bool left = point.x >= rect.left && point.x < rect.left + border;
   const bool right = point.x < rect.right && point.x >= rect.right - border;
   const bool top = point.y >= rect.top && point.y < rect.top + border;
@@ -93,7 +77,7 @@ LRESULT HitTestWindowFrame(HWND hwnd, LPARAM lparam) {
   POINT point = {GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
   ScreenToClient(hwnd, &point);
   const double scale_factor = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;
-  const int title_bar_height = Scale(kTitleBarLogicalHeight, scale_factor);
+  const int title_bar_height = Scale(windows_shell::kTitleBarLogicalHeight, scale_factor);
   if (point.y < 0 || point.y >= title_bar_height || point.x < 0) {
     return HTCLIENT;
   }
@@ -102,9 +86,9 @@ LRESULT HitTestWindowFrame(HWND hwnd, LPARAM lparam) {
   if (!GetClientRect(hwnd, &client_rect)) {
     return HTCLIENT;
   }
-  const int button_width = Scale(kCaptionButtonLogicalWidth, scale_factor);
+  const int button_width = Scale(windows_shell::kCaptionButtonLogicalWidth, scale_factor);
   const int caption_left =
-      client_rect.right - button_width * kCaptionButtonCount;
+      client_rect.right - button_width * windows_shell::kCaptionButtonCount;
   if (point.x >= caption_left && point.x < client_rect.right) {
     const int button_index = (point.x - caption_left) / button_width;
     if (button_index == 0) return HTMINBUTTON;
@@ -117,19 +101,11 @@ LRESULT HitTestWindowFrame(HWND hwnd, LPARAM lparam) {
 
 void ExtendTitleBarIntoClientArea(HWND hwnd) {
   const double scale_factor = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;
-  MARGINS margins = {0, 0, Scale(kTitleBarLogicalHeight, scale_factor), 0};
+  MARGINS margins = {0, 0, Scale(windows_shell::kTitleBarLogicalHeight, scale_factor), 0};
   DwmExtendFrameIntoClientArea(hwnd, &margins);
   SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
                SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOMOVE | SWP_NOSIZE |
                    SWP_FRAMECHANGED);
-}
-
-void UpdateCornerPreference(HWND hwnd) {
-  DwmWindowCornerPreference preference =
-      IsZoomed(hwnd) ? kDwmWindowCornerPreferenceDoNotRound
-                     : kDwmWindowCornerPreferenceRound;
-  DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &preference,
-                        sizeof(preference));
 }
 
 void ShowSystemMenu(HWND hwnd, LPARAM lparam) {
@@ -322,8 +298,8 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
     case WM_GETMINMAXINFO: {
       auto info = reinterpret_cast<MINMAXINFO*>(lparam);
       const double scale_factor = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;
-      info->ptMinTrackSize.x = Scale(kMinimumWindowLogicalWidth, scale_factor);
-      info->ptMinTrackSize.y = Scale(kMinimumWindowLogicalHeight, scale_factor);
+      info->ptMinTrackSize.x = Scale(windows_shell::kMinimumWindowLogicalWidth, scale_factor);
+      info->ptMinTrackSize.y = Scale(windows_shell::kMinimumWindowLogicalHeight, scale_factor);
 
       MONITORINFO monitor_info{sizeof(MONITORINFO)};
       HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
@@ -357,7 +333,7 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
         MoveWindow(child_content_, rect.left, rect.top, rect.right - rect.left,
                    rect.bottom - rect.top, TRUE);
       }
-      UpdateCornerPreference(hwnd);
+      windows_shell::UpdateRoundedCornerPreference(hwnd);
       SetCaptionButtonVisualState(caption_hovered_button_,
                                   caption_pressed_button_, true);
       return 0;
@@ -454,7 +430,7 @@ void Win32Window::SetCaptionButtonVisualState(int hovered_button,
 }
 
 void Win32Window::UpdateTheme(HWND const window) {
-  UpdateCornerPreference(window);
+  windows_shell::UpdateRoundedCornerPreference(window);
   DWORD light_mode = 1;
   DWORD light_mode_size = sizeof(light_mode);
   if (RegGetValue(HKEY_CURRENT_USER, kGetPreferredBrightnessRegKey,

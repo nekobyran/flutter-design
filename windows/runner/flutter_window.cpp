@@ -5,6 +5,7 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "windows_shell_contract.h"
 
 #ifndef WM_NCUAHDRAWCAPTION
 #define WM_NCUAHDRAWCAPTION 0x00AE
@@ -33,7 +34,7 @@ bool FlutterWindow::OnCreate() {
   caption_visual_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(),
-          "luma/window_caption_visuals",
+          windows_shell::kCaptionVisualChannel,
           &flutter::StandardMethodCodec::GetInstance());
 
   SetChildContent(flutter_controller_->view()->GetNativeWindow());

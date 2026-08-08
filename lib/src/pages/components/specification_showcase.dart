@@ -11,7 +11,7 @@ class SpecificationShowcase extends StatelessWidget {
       _Rule('桌面/移动分别设计但共享 Widget Tree 与状态', '当前应用导航'),
       _Rule('优先使用 Material 3、ColorScheme 与共享控件', '控件 / 主题'),
       _Rule('DPI 感知最小窗口与隐藏 debug 角标', '平台'),
-      _Rule('浮层 → 分类/导航首页 → 路由 → 退出的返回顺序', '平台 / Esc'),
+      _Rule('Esc：浮层 → Dialog/独立路由 → 根路由编辑态 → 分类/导航回退 → 根停止', '平台 / Esc'),
       _Rule('Flutter UI 与 Rust shared core 分层', '平台'),
       _Rule('surface/container/on-* 语义颜色层级', '主题'),
       _Rule('selected/hover/focus/pressed 不改变几何', '控件'),
@@ -19,6 +19,7 @@ class SpecificationShowcase extends StatelessWidget {
     ]),
     _RuleGroup('控件与菜单', Icons.widgets_outlined, [
       _Rule('NavigationRail / NavigationBar 只切呈现，业务内容槽父路径稳定', '导航'),
+      _Rule('横屏 NavigationRail 无内容分割线，主导航组含 leading 垂直居中', '导航'),
       _Rule('设置主导航与主从骨架', '布局 / 设置'),
       _Rule('固定 AppPageHeader', '所有页面'),
       _Rule('48×48dp icon-only 返回按钮', '独立页面'),
@@ -62,13 +63,15 @@ class SpecificationShowcase extends StatelessWidget {
       _Rule('60Hz 与 90/120Hz 刷新率能力覆盖', '平台'),
     ]),
     _RuleGroup('桌面端', Icons.desktop_windows_rounded, [
+      _Rule('AppWindowsShell + WindowChrome + native contract 统一窗口壳', '平台'),
+      _Rule('普通窗口 DWM 圆角；最大化取消、恢复重新启用', '平台 / Windows'),
       _Rule('默认窗口 1301×855dp，小屏限制到可用尺寸', '平台'),
       _Rule('自绘顶栏与正文连续 surface，禁止底部分割线', '平台 / 实时顶栏'),
-      _Rule('缩放边缘优先的命中顺序', '平台'),
+      _Rule('缩放边缘 → caption 按钮 → Flutter 交互 → 拖拽区', '平台'),
       _Rule('主键/右键/Menu/Shift+F10 输入等价', '菜单 / 平台'),
       _Rule('Acrylic 成功持久化与失败回退', '平台'),
       _Rule('字体与中文 glyph 集中回退', '平台'),
-      _Rule('Esc 一次消费一层且根路由不退出', '平台'),
+      _Rule('AppEscapeDispatcher 一次消费一层且根路由不退出', '平台 / Esc'),
     ]),
   ];
 

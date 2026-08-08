@@ -4,17 +4,30 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_ui_tokens.dart';
 
+abstract final class WindowsChromeContract {
+  static const captionVisualChannel = 'app/windows_caption_visuals';
+}
+
 class WindowChrome extends StatefulWidget {
-  const WindowChrome({super.key, required this.child});
+  const WindowChrome({
+    super.key,
+    required this.child,
+    required this.title,
+    required this.titleIcon,
+  });
 
   final Widget child;
+  final String title;
+  final IconData titleIcon;
 
   @override
   State<WindowChrome> createState() => _WindowChromeState();
 }
 
 class _WindowChromeState extends State<WindowChrome> {
-  static const _channel = MethodChannel('luma/window_caption_visuals');
+  static const _channel = MethodChannel(
+    WindowsChromeContract.captionVisualChannel,
+  );
 
   int _hoveredButton = 0;
   int _pressedButton = 0;
@@ -65,6 +78,8 @@ class _WindowChromeState extends State<WindowChrome> {
       child: Column(
         children: [
           _WindowsTitleBar(
+            title: widget.title,
+            titleIcon: widget.titleIcon,
             hoveredButton: _hoveredButton,
             pressedButton: _pressedButton,
             maximized: _maximized,
@@ -78,11 +93,15 @@ class _WindowChromeState extends State<WindowChrome> {
 
 class _WindowsTitleBar extends StatelessWidget {
   const _WindowsTitleBar({
+    required this.title,
+    required this.titleIcon,
     required this.hoveredButton,
     required this.pressedButton,
     required this.maximized,
   });
 
+  final String title;
+  final IconData titleIcon;
   final int hoveredButton;
   final int pressedButton;
   final bool maximized;
@@ -92,7 +111,7 @@ class _WindowsTitleBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
       container: true,
-      label: 'Luma UI Lab 窗口标题栏',
+      label: '$title 窗口标题栏',
       child: IgnorePointer(
         child: Container(
           key: const ValueKey('windows-custom-titlebar'),
@@ -108,15 +127,11 @@ class _WindowsTitleBar extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.auto_awesome_mosaic_rounded,
-                      size: 16,
-                      color: scheme.primary,
-                    ),
+                    Icon(titleIcon, size: 16, color: scheme.primary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Luma UI Lab',
+                        title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.labelMedium

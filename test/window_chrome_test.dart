@@ -2,8 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/shared/window_chrome.dart';
+import 'package:flutter_design/src/shared/windows_app_shell.dart';
 import 'package:flutter_design/src/theme/app_ui_tokens.dart';
 
 void main() {
@@ -15,6 +17,8 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: WindowChrome(
+            title: 'Reusable App',
+            titleIcon: Icons.window_rounded,
             child: ColoredBox(
               key: ValueKey('window-content'),
               color: Colors.black,
@@ -35,6 +39,7 @@ void main() {
         find.byKey(const ValueKey('windows-caption-visuals')),
       );
 
+      expect(find.text('Reusable App'), findsOneWidget);
       expect(titleRect.top, 0);
       expect(titleRect.height, AppUiTokens.windowsTitleBarHeight);
       expect(titleBar.decoration, isNull);
@@ -57,7 +62,13 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     try {
       await tester.pumpWidget(
-        const MaterialApp(home: WindowChrome(child: Text('content'))),
+        const MaterialApp(
+          home: WindowChrome(
+            title: 'Reusable App',
+            titleIcon: Icons.window_rounded,
+            child: Text('content'),
+          ),
+        ),
       );
 
       expect(find.text('content'), findsOneWidget);
@@ -70,15 +81,84 @@ void main() {
     }
   });
 
-  test('native host keeps Windows caption and resize contracts', () {
+  testWidgets('shared Windows shell consumes Escape one layer at a time', (
+    tester,
+  ) async {
+    final navigatorKey = GlobalKey<NavigatorState>();
+    var transientOpen = true;
+    var rootEscapeCount = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        builder: (context, child) => AppWindowsShell(
+          navigatorKey: navigatorKey,
+          title: 'Reusable App',
+          closeTopTransientLayer: () {
+            if (!transientOpen) return false;
+            transientOpen = false;
+            return true;
+          },
+          onRootEscape: () => rootEscapeCount += 1,
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: const Scaffold(body: TextField(key: ValueKey('editor'))),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(transientOpen, isFalse);
+    expect(rootEscapeCount, 0);
+
+    navigatorKey.currentState!.push<void>(
+      MaterialPageRoute(builder: (_) => const Scaffold(body: Text('detail'))),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('detail'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('detail'), findsNothing);
+    expect(rootEscapeCount, 0);
+
+    await tester.tap(find.byKey(const ValueKey('editor')));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(rootEscapeCount, 0);
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(rootEscapeCount, 1);
+  });
+
+  test('native host keeps reusable Windows shell contracts', () {
     final native = File('windows/runner/win32_window.cpp').readAsStringSync();
     final host = File('windows/runner/flutter_window.cpp').readAsStringSync();
+    final contract = File(
+      'windows/runner/windows_shell_contract.h',
+    ).readAsStringSync();
 
-    for (final contract in [
+    for (final token in [
       'kTitleBarLogicalHeight = 32',
       'kCaptionButtonLogicalWidth = 46',
       'kMinimumWindowLogicalWidth = 720',
       'kMinimumWindowLogicalHeight = 560',
+      'kResizeBorderLogicalWidth = 8',
+      'app/windows_caption_visuals',
+      'DWMWA_WINDOW_CORNER_PREFERENCE',
+      'kDwmWindowCornerPreferenceDoNotRound',
+      'kDwmWindowCornerPreferenceRound',
+      'UpdateRoundedCornerPreference',
+    ]) {
+      expect(contract, contains(token), reason: 'missing contract $token');
+    }
+
+    for (final token in [
       'HitTestResizeBorder',
       'HTMINBUTTON',
       'HTMAXBUTTON',
@@ -89,11 +169,11 @@ void main() {
       'WM_NCRBUTTONUP',
       'TrackPopupMenu',
       'DwmExtendFrameIntoClientArea',
-      'DWMWA_WINDOW_CORNER_PREFERENCE',
+      'windows_shell::UpdateRoundedCornerPreference',
     ]) {
-      expect(native, contains(contract), reason: 'missing $contract');
+      expect(native, contains(token), reason: 'missing native contract $token');
     }
-    expect(host, contains('luma/window_caption_visuals'));
+    expect(host, contains('windows_shell::kCaptionVisualChannel'));
     expect(host, contains('IsZoomed(GetHandle())'));
   });
 }
