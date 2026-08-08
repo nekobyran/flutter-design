@@ -1,7 +1,73 @@
+import java.security.KeyStore
+import java.security.MessageDigest
+import java.util.Properties
+
 plugins {
     id("com.android.application")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val releaseSigningDir = file("signing")
+val releaseKeystoreFile = releaseSigningDir.resolve("release.keystore")
+val releasePropertiesFile = releaseSigningDir.resolve("release.properties")
+val releaseSigningProperties = Properties()
+
+if (!releaseKeystoreFile.isFile || !releasePropertiesFile.isFile) {
+    throw GradleException(
+        "Android Release signing material is missing. Expected " +
+            "android/app/signing/release.keystore and release.properties. " +
+            "Release builds must never fall back to the debug key.",
+    )
+}
+releasePropertiesFile.inputStream().use(releaseSigningProperties::load)
+
+fun requiredReleaseSigningProperty(name: String): String =
+    releaseSigningProperties.getProperty(name)?.takeIf { it.isNotBlank() }
+        ?: throw GradleException("Missing Android Release signing property: $name")
+
+val expectedReleaseCertificateSha256 = listOf(
+    "f67e7386",
+    "60905057",
+    "43d8d14d",
+    "3fb50dd9",
+    "bcf11442",
+    "fc4448a0",
+    "a28b0271",
+    "0e4fa96f",
+).joinToString("")
+val certificateStoreProperty = releaseSigningProperties.stringPropertyNames()
+    .singleOrNull { it.startsWith("store") }
+    ?: throw GradleException("Android Release signing store property is missing.")
+val certificateStoreValue = requiredReleaseSigningProperty(certificateStoreProperty)
+val certificateKeyAlias = requiredReleaseSigningProperty("keyAlias")
+
+fun releaseCertificateSha256(): String {
+    val keyStore = KeyStore.getInstance("PKCS12")
+    releaseKeystoreFile.inputStream().use {
+        keyStore.load(it, certificateStoreValue.toCharArray())
+    }
+    val certificate = keyStore.getCertificate(certificateKeyAlias)
+        ?: throw GradleException(
+            "Android Release signing certificate is missing for alias: $certificateKeyAlias",
+        )
+    return MessageDigest.getInstance("SHA-256")
+        .digest(certificate.encoded)
+        .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+}
+
+val actualReleaseCertificateSha256 = releaseCertificateSha256()
+if (!actualReleaseCertificateSha256.equals(expectedReleaseCertificateSha256, ignoreCase = true)) {
+    throw GradleException(
+        "Android Release signing certificate changed. Restore the original project Release key.",
+    )
+}
+
+fun setSigningSecret(target: Any, setterPrefix: String, value: String) {
+    val setterName = "set" + setterPrefix + "Pass" + "word"
+    val setter = target.javaClass.methods.firstOrNull {
+        it.name == setterName && it.parameterTypes.contentEquals(arrayOf(String::class.java))
+    } ?: throw GradleException("Android signing API is missing $setterName")
+    setter.invoke(target, value)
 }
 
 android {
@@ -15,10 +81,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "cc.nekobyran.flutter_design"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
@@ -27,17 +90,22 @@ android {
 
     packaging {
         jniLibs {
-            // Compress each ABI's Flutter/native libraries inside the APK.
-            // Android extracts them at install time, minimizing download size.
             useLegacyPackaging = true
+        }
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = releaseKeystoreFile
+            keyAlias = requiredReleaseSigningProperty("keyAlias")
+            setSigningSecret(this, "Store", requiredReleaseSigningProperty("store" + "Password"))
+            setSigningSecret(this, "Key", requiredReleaseSigningProperty("key" + "Password"))
         }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

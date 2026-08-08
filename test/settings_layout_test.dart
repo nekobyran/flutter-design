@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/app_shell.dart';
 import 'package:flutter_design/src/pages/settings/settings_page.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_master_detail_layout.dart';
+import 'package:flutter_design/src/shared/widgets/app_content_page_switcher.dart';
 import 'package:flutter_design/src/shared/widgets/app_page_header.dart';
 
 void main() {
@@ -91,8 +92,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(AppContentPageSwitcher), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('master-detail-page-switcher')),
+      find.byKey(const ValueKey('app-content-page-switcher')),
       findsOneWidget,
     );
     expect(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/adaptive_master_detail_layout.dart';
-import '../../shared/widgets/app_detail_page_switcher.dart';
+import '../../shared/widgets/app_content_page_switcher.dart';
 import '../../shared/widgets/app_page_header.dart';
 import '../../theme/app_page_transitions.dart';
 
@@ -228,7 +228,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       detail: SizedBox.expand(
         key: _detailPaneCaptureKey,
-        child: AppDetailPageSwitcher(
+        child: AppContentPageSwitcher(
           child: KeyedSubtree(
             key: ValueKey('settings-wide-detail-section-$section'),
             child: SafeArea(
@@ -339,7 +339,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
-                    child: Text('144/128 ms'),
+                    child: Text('176/128 ms'),
                   ),
                 ),
               ),

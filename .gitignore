@@ -44,3 +44,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Android Release signing material stays at a fixed project path but is never
+# committed. Release builds must fail closed when either file is absent.
+/android/app/signing/release.keystore
+/android/app/signing/release.properties

@@ -4,14 +4,16 @@ import 'package:flutter/material.dart';
 ///
 /// Frame-by-frame inspection of the ~62.6 fps recording shows a true
 /// fade-through rather than a horizontal slide: the old page fades to the
-/// shared surface first, then the new page fades in. Push occupies roughly
-/// 140-150ms; pop is slightly faster at roughly 120-130ms.
-const appIndependentPageOutgoingFadeCompletion = 0.36;
-const appIndependentPageIncomingFadeStart = 0.44;
+/// shared surface first, then the new page fades in. In the reference push the
+/// old page starts fading around frame 112, the new page begins around frame
+/// 118, and the route is visually settled around frame 123: about 176ms total.
+/// Pop settles in about 128ms.
+const appIndependentPageOutgoingFadeCompletion = 0.45;
+const appIndependentPageIncomingFadeStart = 0.55;
 const appIndependentPageIncomingFadeCompletion = 1.0;
 const appIndependentPagePopForegroundFadeCompletion = 0.50;
 const appIndependentPagePopBackgroundFadeStart = 0.38;
-const appIndependentPageTransitionDuration = Duration(milliseconds: 144);
+const appIndependentPageTransitionDuration = Duration(milliseconds: 176);
 const appIndependentPageReverseTransitionDuration = Duration(milliseconds: 128);
 
 /// Independent-page motion calibrated from the supplied Google Play recording.

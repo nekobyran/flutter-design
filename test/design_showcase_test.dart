@@ -19,13 +19,13 @@ void main() {
     'independent page transition matches supplied Google Play recording',
     () {
       const transitions = AppIndependentPageTransitionsBuilder();
-      expect(transitions.transitionDuration, const Duration(milliseconds: 144));
+      expect(transitions.transitionDuration, const Duration(milliseconds: 176));
       expect(
         transitions.reverseTransitionDuration,
         const Duration(milliseconds: 128),
       );
-      expect(appIndependentPageOutgoingFadeCompletion, 0.36);
-      expect(appIndependentPageIncomingFadeStart, 0.44);
+      expect(appIndependentPageOutgoingFadeCompletion, 0.45);
+      expect(appIndependentPageIncomingFadeStart, 0.55);
       expect(appIndependentPageIncomingFadeCompletion, 1.0);
       expect(appIndependentPagePopForegroundFadeCompletion, 0.50);
       expect(appIndependentPagePopBackgroundFadeStart, 0.38);
@@ -450,7 +450,7 @@ void main() {
         findsNothing,
       );
 
-      await tester.pump(const Duration(milliseconds: 48));
+      await tester.pump(const Duration(milliseconds: 80));
       var incomingFade = tester.widget<FadeTransition>(
         find
             .ancestor(
@@ -462,7 +462,7 @@ void main() {
             )
             .first,
       );
-      var outgoingFade = tester.widget<FadeTransition>(
+      final outgoingFade = tester.widget<FadeTransition>(
         find
             .ancestor(
               of: oldPage,
@@ -473,10 +473,10 @@ void main() {
             )
             .first,
       );
-      expect(outgoingFade.opacity.value, lessThan(0.1));
+      expect(outgoingFade.opacity.value, lessThan(0.05));
       expect(incomingFade.opacity.value, closeTo(0, 0.001));
 
-      await tester.pump(const Duration(milliseconds: 48));
+      await tester.pump(const Duration(milliseconds: 32));
       incomingFade = tester.widget<FadeTransition>(
         find
             .ancestor(
@@ -488,7 +488,21 @@ void main() {
             )
             .first,
       );
-      expect(incomingFade.opacity.value, greaterThan(0.6));
+      expect(incomingFade.opacity.value, inInclusiveRange(0.35, 0.65));
+
+      await tester.pump(const Duration(milliseconds: 32));
+      incomingFade = tester.widget<FadeTransition>(
+        find
+            .ancestor(
+              of: detail,
+              matching: find.byKey(
+                const ValueKey('independent-page-incoming-fade'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      expect(incomingFade.opacity.value, greaterThan(0.85));
 
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('返回'));

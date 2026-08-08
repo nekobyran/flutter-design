@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/app.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_navigation_bar.dart';
+import 'package:flutter_design/src/shared/widgets/app_content_page_switcher.dart';
 
 void main() {
   testWidgets('renders adaptive showcase destinations', (tester) async {
@@ -18,6 +19,7 @@ void main() {
     expect(find.text('主题'), findsWidgets);
     expect(find.text('设置'), findsOneWidget);
     expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(AppContentPageSwitcher), findsOneWidget);
 
     final adaptiveNavigation = find.byType(AppAdaptiveNavigationBar);
     final rail = tester.widget<NavigationRail>(

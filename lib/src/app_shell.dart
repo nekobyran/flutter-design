@@ -5,6 +5,7 @@ import 'pages/overview/overview_page.dart';
 import 'pages/settings/settings_page.dart';
 import 'pages/theme_lab/theme_lab_page.dart';
 import 'shared/widgets/adaptive_navigation_bar.dart';
+import 'shared/widgets/app_content_page_switcher.dart';
 
 class AppShellController {
   VoidCallback? _handleEscape;
@@ -76,8 +77,6 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final pages = [
       OverviewPage(onExplore: () => setState(() => _index = 1)),
       ComponentsPage(key: _componentsKey),
@@ -95,12 +94,7 @@ class _AppShellState extends State<AppShell> {
       destinations: _destinations,
       selectedIndex: _index,
       onDestinationSelected: (value) => setState(() => _index = value),
-      child: AnimatedSwitcher(
-        duration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 220),
-        transitionBuilder: (child, animation) =>
-            FadeTransition(opacity: animation, child: child),
+      child: AppContentPageSwitcher(
         child: KeyedSubtree(
           key: ValueKey(_index),
           child: settingsPage
