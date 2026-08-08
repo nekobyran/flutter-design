@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/showcase_section.dart';
+import '../../theme/app_page_transitions.dart';
 import 'showcase_list.dart';
 
 class MotionShowcase extends StatefulWidget {
@@ -39,7 +40,7 @@ class _MotionShowcaseState extends State<MotionShowcase>
         ShowcaseSection(
           title: '独立页面 Google Play 转场',
           description:
-              '按你提供的 Google Play 录屏逐帧校准：独立页是纯 fade-through，无水平位移。push 约 176ms，旧页先淡到共享 surface，再由新页渐显；pop 约 128ms，前景详情先淡出，下层原页随后恢复。',
+              '按你提供的 Google Play 录屏逐帧校准：独立页是纯 fade-through、无水平位移。push 约 176ms，由 delegatedTransition 真实驱动旧页淡出，新页在后段持续渐显；pop 约 128ms，详情淡出时下层原页提前恢复，避免肉眼硬切。',
           child: DemoSurface(
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -49,9 +50,10 @@ class _MotionShowcaseState extends State<MotionShowcase>
                 FilledButton.icon(
                   key: const ValueKey('open-independent-page'),
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    AppIndependentPageRoute<void>(
                       settings: const RouteSettings(name: '/motion-detail'),
-                      builder: (context) => const _MotionDetailPage(),
+                      pageBuilder: (context, animation, secondaryAnimation) =>
+                          const _MotionDetailPage(),
                     ),
                   ),
                   icon: const Icon(Icons.arrow_forward_rounded),

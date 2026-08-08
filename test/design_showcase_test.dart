@@ -28,7 +28,7 @@ void main() {
       expect(appIndependentPageIncomingFadeStart, 0.55);
       expect(appIndependentPageIncomingFadeCompletion, 1.0);
       expect(appIndependentPagePopForegroundFadeCompletion, 0.50);
-      expect(appIndependentPagePopBackgroundFadeStart, 0.38);
+      expect(appIndependentPagePopBackgroundFadeStart, 0.25);
     },
   );
 
@@ -488,7 +488,7 @@ void main() {
             )
             .first,
       );
-      expect(incomingFade.opacity.value, inInclusiveRange(0.35, 0.65));
+      expect(incomingFade.opacity.value, inInclusiveRange(0.15, 0.25));
 
       await tester.pump(const Duration(milliseconds: 32));
       incomingFade = tester.widget<FadeTransition>(
@@ -502,7 +502,7 @@ void main() {
             )
             .first,
       );
-      expect(incomingFade.opacity.value, greaterThan(0.85));
+      expect(incomingFade.opacity.value, inInclusiveRange(0.55, 0.65));
 
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('返回'));
@@ -532,7 +532,10 @@ void main() {
             .first,
       );
       expect(returningForegroundFade.opacity.value, inInclusiveRange(0.2, 0.3));
-      expect(returningBackgroundFade.opacity.value, lessThan(0.05));
+      expect(
+        returningBackgroundFade.opacity.value,
+        inInclusiveRange(0.25, 0.35),
+      );
 
       await tester.pump(const Duration(milliseconds: 16));
       returningForegroundFade = tester.widget<FadeTransition>(
@@ -560,7 +563,7 @@ void main() {
       expect(returningForegroundFade.opacity.value, lessThan(0.05));
       expect(
         returningBackgroundFade.opacity.value,
-        inInclusiveRange(0.35, 0.6),
+        inInclusiveRange(0.50, 0.62),
       );
 
       await tester.pump(const Duration(milliseconds: 32));
@@ -575,7 +578,10 @@ void main() {
             )
             .first,
       );
-      expect(returningBackgroundFade.opacity.value, greaterThan(0.9));
+      expect(
+        returningBackgroundFade.opacity.value,
+        inInclusiveRange(0.85, 0.93),
+      );
 
       await tester.pumpAndSettle();
       expect(detail, findsNothing);

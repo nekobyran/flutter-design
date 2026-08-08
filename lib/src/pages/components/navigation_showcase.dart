@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../shared/widgets/app_category_bar.dart';
 import '../../shared/widgets/app_material_dialog.dart';
+import '../../shared/widgets/app_sidebar_layout.dart';
 import '../../shared/widgets/showcase_section.dart';
 import 'showcase_list.dart';
 
@@ -27,6 +28,12 @@ class _NavigationShowcaseState extends State<NavigationShowcase> {
           description:
               '当前应用就是实时样板：宽屏使用 NavigationRail，紧凑宽度切换 NavigationBar，目的地模型不变。',
           child: _NavigationPreview(),
+        ),
+        const ShowcaseSection(
+          title: '侧边栏控件',
+          description:
+              '按参考视频标定：展开时页面向右移动完整 sidebar 宽度，sidebar 仅移动自身宽度的一半形成视差；标题与返回按钮属于稳定 header，不参与位移。',
+          child: _SidebarPreview(),
         ),
         ShowcaseSection(
           title: '一级分类栏',
@@ -181,6 +188,7 @@ class _NavigationPreview extends StatelessWidget {
               children: [
                 NavigationRail(
                   selectedIndex: 0,
+                  groupAlignment: 0,
                   labelType: NavigationRailLabelType.all,
                   destinations: const [
                     NavigationRailDestination(
@@ -197,12 +205,119 @@ class _NavigationPreview extends StatelessWidget {
                     ),
                   ],
                 ),
-                const VerticalDivider(width: 1),
+                const SizedBox(width: 16),
                 const Expanded(child: Center(child: Text('共享目的地模型与回调'))),
               ],
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _SidebarPreview extends StatefulWidget {
+  const _SidebarPreview();
+
+  @override
+  State<_SidebarPreview> createState() => _SidebarPreviewState();
+}
+
+class _SidebarPreviewState extends State<_SidebarPreview> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DemoSurface(
+      padding: EdgeInsets.zero,
+      child: SizedBox(
+        height: 360,
+        child: AppSidebarLayout(
+          expanded: _expanded,
+          header: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                IconButton(
+                  key: const ValueKey('sidebar-preview-back'),
+                  onPressed: () {},
+                  tooltip: '返回',
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                const SizedBox(width: 4),
+                const Text(
+                  '资料库',
+                  key: ValueKey('sidebar-preview-title'),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                ),
+                const Spacer(),
+                IconButton(
+                  key: const ValueKey('sidebar-preview-toggle'),
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                  tooltip: _expanded ? '收起侧边栏' : '展开侧边栏',
+                  icon: Icon(
+                    _expanded ? Icons.menu_open_rounded : Icons.menu_rounded,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          sidebar: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            children: [
+              Text('项目', style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 8),
+              for (final item in const [
+                ('Remote', Icons.computer_rounded),
+                ('已安装', Icons.history_rounded),
+                ('更多', Icons.more_horiz_rounded),
+                ('nekostar', Icons.folder_outlined),
+                ('gamelauncher', Icons.folder_outlined),
+                ('Androidsimulator', Icons.folder_outlined),
+              ])
+                ListTile(
+                  dense: true,
+                  leading: Icon(item.$2, size: 20),
+                  title: Text(item.$1),
+                ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SegmentedButton<int>(
+                      segments: const [
+                        ButtonSegment(value: 0, label: Text('聊天')),
+                        ButtonSegment(value: 1, label: Text('来源')),
+                      ],
+                      selected: const {0},
+                      onSelectionChanged: (_) {},
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Flutter 布局修复与发布',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '观察 sidebar 与页面内容同时向右运动；顶部标题与返回按钮在整个动画期间保持原坐标。',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

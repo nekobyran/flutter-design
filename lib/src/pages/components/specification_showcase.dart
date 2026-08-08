@@ -19,7 +19,8 @@ class SpecificationShowcase extends StatelessWidget {
     ]),
     _RuleGroup('控件与菜单', Icons.widgets_outlined, [
       _Rule('NavigationRail / NavigationBar 只切呈现，业务内容槽父路径稳定', '导航'),
-      _Rule('横屏 NavigationRail 无内容分割线，主导航组含 leading 垂直居中', '导航'),
+      _Rule('横屏 NavigationRail 无内容分割线；搜索固定顶部，destinations 垂直居中', '导航'),
+      _Rule('侧边栏视差：sidebar 仅移自身宽度 1/2，正文同步右移完整 sidebar 宽度；标题/返回固定', '导航 / 动效'),
       _Rule('设置主导航与主从骨架', '布局 / 设置'),
       _Rule('固定 AppPageHeader', '所有页面'),
       _Rule('48×48dp icon-only 返回按钮', '独立页面'),
@@ -47,7 +48,7 @@ class SpecificationShowcase extends StatelessWidget {
     ]),
     _RuleGroup('动效', Icons.animation_rounded, [
       _Rule(
-        'Google Play 独立页逐帧标定：push 176ms / pop 128ms 纯 fade-through，无水平位移',
+        'Google Play 独立页：push 176ms / pop 128ms 纯 fade-through；delegatedTransition 必须真实驱动旧页淡出/恢复',
         '动效',
       ),
       _Rule('横屏主从右侧 detail 使用 220ms fade-through，禁止瞬时硬切', '动效 / 主从'),

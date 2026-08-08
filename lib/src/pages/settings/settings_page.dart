@@ -100,8 +100,8 @@ class _SettingsPageState extends State<SettingsPage> {
     });
 
     final collapseToWide = ValueNotifier<bool>(false);
-    late final PageRouteBuilder<void> route;
-    route = PageRouteBuilder<void>(
+    late final AppIndependentPageRoute<void> route;
+    route = AppIndependentPageRoute<void>(
       settings: const RouteSettings(name: 'settings-detail'),
       transitionDuration: orientationOriginLeft == null
           ? appIndependentPageTransitionDuration
