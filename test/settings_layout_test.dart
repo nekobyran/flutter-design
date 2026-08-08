@@ -73,6 +73,63 @@ void main() {
     expect(masterTitle.style, detailTitle.style);
   });
 
+  testWidgets('wide settings animates detail-page replacements', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsPage(
+          themeMode: ThemeMode.system,
+          onThemeModeChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('master-detail-page-switcher')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('settings-wide-detail-section-0')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('动效'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 70));
+
+    expect(
+      find.byKey(
+        const ValueKey('settings-wide-detail-section-0'),
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(
+        const ValueKey('settings-wide-detail-section-1'),
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('settings-wide-detail-section-0')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('settings-wide-detail-section-1')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('app shell keeps wide settings surface edge-to-edge', (
     tester,
   ) async {

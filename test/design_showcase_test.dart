@@ -15,21 +15,22 @@ import 'package:flutter_design/src/theme/app_theme.dart';
 import 'package:flutter_design/src/theme/app_ui_tokens.dart';
 
 void main() {
-  test('independent page transition matches Google Play recording timing', () {
-    const transitions = AppIndependentPageTransitionsBuilder();
-    expect(transitions.transitionDuration, const Duration(milliseconds: 260));
-    expect(
-      transitions.reverseTransitionDuration,
-      const Duration(milliseconds: 260),
-    );
-    expect(appIndependentPageTranslationFraction, 0.16);
-    expect(appIndependentPageOutgoingFadeCompletion, 0.38);
-    expect(appIndependentPageIncomingFadeStart, 0.32);
-    expect(appIndependentPageIncomingFadeCompletion, 0.85);
-    expect(appIndependentPagePopForegroundFadeCompletion, 0.48);
-    expect(appIndependentPagePopBackgroundFadeStart, 0.06);
-    expect(appIndependentPagePopBackgroundFadeCompletion, 0.66);
-  });
+  test(
+    'independent page transition matches supplied Google Play recording',
+    () {
+      const transitions = AppIndependentPageTransitionsBuilder();
+      expect(transitions.transitionDuration, const Duration(milliseconds: 144));
+      expect(
+        transitions.reverseTransitionDuration,
+        const Duration(milliseconds: 128),
+      );
+      expect(appIndependentPageOutgoingFadeCompletion, 0.36);
+      expect(appIndependentPageIncomingFadeStart, 0.44);
+      expect(appIndependentPageIncomingFadeCompletion, 1.0);
+      expect(appIndependentPagePopForegroundFadeCompletion, 0.50);
+      expect(appIndependentPagePopBackgroundFadeStart, 0.38);
+    },
+  );
 
   test('Animeko desktop layout tokens stay aligned', () {
     expect(AppUiTokens.windowsDefaultWidth, 1301);
@@ -405,171 +406,166 @@ void main() {
     },
   );
 
-  testWidgets('independent page push and pop follow Google Play fade layering', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.create(
-          seedColor: const Color(0xFF6750A4),
-          brightness: Brightness.light,
+  testWidgets(
+    'independent page push and pop match supplied fade-through video',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.create(
+            seedColor: const Color(0xFF6750A4),
+            brightness: Brightness.light,
+          ),
+          home: const Scaffold(body: MotionShowcase()),
         ),
-        home: const Scaffold(body: MotionShowcase()),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('open-independent-page')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 75));
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('open-independent-page')));
+      await tester.pump();
 
-    final detail = find.byKey(
-      const ValueKey('independent-motion-detail-page'),
-      skipOffstage: false,
-    );
-    expect(detail, findsOneWidget);
-    final enteringSlideFinder = find.ancestor(
-      of: detail,
-      matching: find.byKey(
-        const ValueKey('independent-page-incoming-cover'),
+      final detail = find.byKey(
+        const ValueKey('independent-motion-detail-page'),
         skipOffstage: false,
-      ),
-    );
-    final enteringSlide = tester.widget<SlideTransition>(
-      enteringSlideFinder.first,
-    );
-    final oldPage = find.byKey(
-      const ValueKey('open-independent-page'),
-      skipOffstage: false,
-    );
-    final outgoingSlide = tester.widget<SlideTransition>(
-      find
-          .ancestor(
-            of: oldPage,
-            matching: find.byKey(
-              const ValueKey('independent-page-outgoing-slide'),
-              skipOffstage: false,
-            ),
-          )
-          .first,
-    );
-    final incomingFade = tester.widget<FadeTransition>(
-      find
-          .ancestor(
-            of: detail,
-            matching: find.byKey(
-              const ValueKey('independent-page-incoming-fade'),
-              skipOffstage: false,
-            ),
-          )
-          .first,
-    );
-    final outgoingFade = tester.widget<FadeTransition>(
-      find
-          .ancestor(
-            of: oldPage,
-            matching: find.byKey(
-              const ValueKey('independent-page-old-fade'),
-              skipOffstage: false,
-            ),
-          )
-          .first,
-    );
-    expect(
-      outgoingSlide.position.value.dx.abs(),
-      lessThanOrEqualTo(appIndependentPageTranslationFraction),
-    );
-    expect(
-      enteringSlide.position.value.dx,
-      inInclusiveRange(0, appIndependentPageTranslationFraction),
-    );
-    expect(outgoingFade.opacity.value, lessThan(0.5));
-    expect(incomingFade.opacity.value, closeTo(0, 0.001));
-    expect(oldPage, findsOneWidget);
+      );
+      final oldPage = find.byKey(
+        const ValueKey('open-independent-page'),
+        skipOffstage: false,
+      );
+      expect(detail, findsOneWidget);
+      expect(
+        find.byKey(
+          const ValueKey('independent-page-incoming-cover'),
+          skipOffstage: false,
+        ),
+        findsNothing,
+      );
+      expect(
+        find.byKey(
+          const ValueKey('independent-page-outgoing-slide'),
+          skipOffstage: false,
+        ),
+        findsNothing,
+      );
 
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('返回'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 70));
-    final returningForeground = tester.widget<SlideTransition>(
-      enteringSlideFinder.first,
-    );
-    final returningForegroundFade = tester.widget<FadeTransition>(
-      find
-          .ancestor(
-            of: detail,
-            matching: find.byKey(
-              const ValueKey('independent-page-incoming-fade'),
-              skipOffstage: false,
-            ),
-          )
-          .first,
-    );
-    final returningOldSlide = tester.widget<SlideTransition>(
-      find
-          .ancestor(
-            of: oldPage,
-            matching: find.byKey(
-              const ValueKey('independent-page-outgoing-slide'),
-              skipOffstage: false,
-            ),
-          )
-          .first,
-    );
-    final returningBackgroundFade = tester.widget<FadeTransition>(
-      find
-          .ancestor(
-            of: oldPage,
-            matching: find.byKey(
-              const ValueKey('independent-page-old-fade'),
-              skipOffstage: false,
-            ),
-          )
-          .first,
-    );
-    expect(
-      returningForeground.position.value.dx,
-      inExclusiveRange(0, appIndependentPageTranslationFraction),
-    );
-    expect(returningForegroundFade.opacity.value, closeTo(0.82, 0.08));
-    expect(
-      returningOldSlide.position.value.dx,
-      inExclusiveRange(-appIndependentPageTranslationFraction, 0),
-    );
-    expect(returningBackgroundFade.opacity.value, closeTo(0.72, 0.08));
-    expect(oldPage, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 48));
+      var incomingFade = tester.widget<FadeTransition>(
+        find
+            .ancestor(
+              of: detail,
+              matching: find.byKey(
+                const ValueKey('independent-page-incoming-fade'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      var outgoingFade = tester.widget<FadeTransition>(
+        find
+            .ancestor(
+              of: oldPage,
+              matching: find.byKey(
+                const ValueKey('independent-page-old-fade'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      expect(outgoingFade.opacity.value, lessThan(0.1));
+      expect(incomingFade.opacity.value, closeTo(0, 0.001));
 
-    await tester.pump(const Duration(milliseconds: 60));
-    final handoffForegroundFade = tester.widget<FadeTransition>(
-      find
-          .ancestor(
-            of: detail,
-            matching: find.byKey(
-              const ValueKey('independent-page-incoming-fade'),
-              skipOffstage: false,
-            ),
-          )
-          .first,
-    );
-    final handoffBackgroundFade = tester.widget<FadeTransition>(
-      find
-          .ancestor(
-            of: oldPage,
-            matching: find.byKey(
-              const ValueKey('independent-page-old-fade'),
-              skipOffstage: false,
-            ),
-          )
-          .first,
-    );
-    expect(handoffForegroundFade.opacity.value, lessThan(0.05));
-    expect(handoffBackgroundFade.opacity.value, greaterThan(0.94));
+      await tester.pump(const Duration(milliseconds: 48));
+      incomingFade = tester.widget<FadeTransition>(
+        find
+            .ancestor(
+              of: detail,
+              matching: find.byKey(
+                const ValueKey('independent-page-incoming-fade'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      expect(incomingFade.opacity.value, greaterThan(0.6));
 
-    await tester.pumpAndSettle();
-    expect(detail, findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('返回'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 48));
+
+      var returningForegroundFade = tester.widget<FadeTransition>(
+        find
+            .ancestor(
+              of: detail,
+              matching: find.byKey(
+                const ValueKey('independent-page-incoming-fade'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      var returningBackgroundFade = tester.widget<FadeTransition>(
+        find
+            .ancestor(
+              of: oldPage,
+              matching: find.byKey(
+                const ValueKey('independent-page-old-fade'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      expect(returningForegroundFade.opacity.value, inInclusiveRange(0.2, 0.3));
+      expect(returningBackgroundFade.opacity.value, lessThan(0.05));
+
+      await tester.pump(const Duration(milliseconds: 16));
+      returningForegroundFade = tester.widget<FadeTransition>(
+        find
+            .ancestor(
+              of: detail,
+              matching: find.byKey(
+                const ValueKey('independent-page-incoming-fade'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      returningBackgroundFade = tester.widget<FadeTransition>(
+        find
+            .ancestor(
+              of: oldPage,
+              matching: find.byKey(
+                const ValueKey('independent-page-old-fade'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      expect(returningForegroundFade.opacity.value, lessThan(0.05));
+      expect(
+        returningBackgroundFade.opacity.value,
+        inInclusiveRange(0.35, 0.6),
+      );
+
+      await tester.pump(const Duration(milliseconds: 32));
+      returningBackgroundFade = tester.widget<FadeTransition>(
+        find
+            .ancestor(
+              of: oldPage,
+              matching: find.byKey(
+                const ValueKey('independent-page-old-fade'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      expect(returningBackgroundFade.opacity.value, greaterThan(0.9));
+
+      await tester.pumpAndSettle();
+      expect(detail, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

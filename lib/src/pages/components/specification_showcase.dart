@@ -47,10 +47,10 @@ class SpecificationShowcase extends StatelessWidget {
     ]),
     _RuleGroup('动效', Icons.animation_rounded, [
       _Rule(
-        '约 260ms Google Play 独立页：push 旧页短移先淡出、新页短移后淡入；pop 前景右移渐隐、下层原页提前恢复',
+        'Google Play 独立页逐帧标定：push 144ms / pop 128ms 纯 fade-through，无水平位移',
         '动效',
       ),
-      _Rule('220ms 同路由内容渐隐替换', '动效'),
+      _Rule('横屏主从右侧 detail 使用 220ms fade-through，禁止瞬时硬切', '动效 / 主从'),
       _Rule('4 项以内 800ms 淡入上移与 150ms 交错', '动效'),
       _Rule('重点媒体 .95→1 淡入缩放', '动效'),
       _Rule('可点击卡片 hover/focus 上移最多 4dp', '控件'),

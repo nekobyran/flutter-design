@@ -39,7 +39,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
                   onDestinationSelected: onDestinationSelected,
                   labelType: NavigationRailLabelType.all,
                   groupAlignment: 0,
-                  leadingAtTop: false,
+                  leadingAtTop: true,
                   leading: Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: Tooltip(

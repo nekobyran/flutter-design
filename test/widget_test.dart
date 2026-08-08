@@ -27,7 +27,7 @@ void main() {
       ),
     );
     expect(rail.groupAlignment, 0);
-    expect(rail.leadingAtTop, isFalse);
+    expect(rail.leadingAtTop, isTrue);
     expect(
       find.descendant(
         of: adaptiveNavigation,

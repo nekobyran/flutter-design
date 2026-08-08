@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/adaptive_master_detail_layout.dart';
+import '../../shared/widgets/app_detail_page_switcher.dart';
 import '../../shared/widgets/app_page_header.dart';
 import '../../theme/app_page_transitions.dart';
 
@@ -105,7 +106,7 @@ class _SettingsPageState extends State<SettingsPage> {
       transitionDuration: orientationOriginLeft == null
           ? appIndependentPageTransitionDuration
           : const Duration(milliseconds: 240),
-      reverseTransitionDuration: appIndependentPageTransitionDuration,
+      reverseTransitionDuration: appIndependentPageReverseTransitionDuration,
       pageBuilder: (routeContext, animation, secondaryAnimation) {
         return _SettingsCompactDetailHost(
           breakpoint: _masterDetailBreakpoint,
@@ -227,18 +228,23 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       detail: SizedBox.expand(
         key: _detailPaneCaptureKey,
-        child: SafeArea(
-          left: false,
-          right: false,
-          bottom: false,
-          child: Column(
-            children: [
-              _SettingsPaneHeader(
-                key: ValueKey('settings-detail-header-$section'),
-                title: _sections[section].title,
+        child: AppDetailPageSwitcher(
+          child: KeyedSubtree(
+            key: ValueKey('settings-wide-detail-section-$section'),
+            child: SafeArea(
+              left: false,
+              right: false,
+              bottom: false,
+              child: Column(
+                children: [
+                  _SettingsPaneHeader(
+                    key: ValueKey('settings-detail-header-$section'),
+                    title: _sections[section].title,
+                  ),
+                  Expanded(child: _detail(section)),
+                ],
               ),
-              Expanded(child: _detail(section)),
-            ],
+            ),
           ),
         ),
       ),
@@ -326,7 +332,17 @@ class _SettingsPageState extends State<SettingsPage> {
           const _SettingsGroup(
             title: '转场时长',
             children: [
-              ListTile(title: Text('独立页面'), trailing: Text('260 ms')),
+              ListTile(
+                title: Text('独立页面'),
+                trailing: SizedBox(
+                  width: 64,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text('144/128 ms'),
+                  ),
+                ),
+              ),
               Divider(indent: 32, endIndent: 32),
               ListTile(title: Text('同路由内容'), trailing: Text('220 ms')),
             ],
