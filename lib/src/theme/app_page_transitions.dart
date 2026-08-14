@@ -1,27 +1,64 @@
 import 'package:flutter/material.dart';
 
-/// Google Play reference-video calibration supplied on 2026-08-08.
+/// Google Play independent-page motion calibrated from the user supplied video.
 ///
-/// The reference uses stationary page geometry. The previous route visibly
-/// fades away before the incoming route becomes dominant; the incoming content
-/// then fades in progressively instead of appearing in the first few frames.
-const appIndependentPageOutgoingFadeCompletion = 0.45;
-const appIndependentPageIncomingFadeStart = 0.55;
-const appIndependentPageIncomingFadeCompletion = 1.0;
-const appIndependentPagePopForegroundFadeCompletion = 0.50;
-const appIndependentPagePopBackgroundFadeStart = 0.25;
-const appIndependentPageTransitionDuration = Duration(milliseconds: 176);
-const appIndependentPageReverseTransitionDuration = Duration(milliseconds: 128);
+/// The first video-matched implementation (`a81f07d`) got the forward motion
+/// substantially right: the current page moves left while fading and the new
+/// page enters from the right. Re-analysis of six repeated push/pop cycles in
+/// the ~62.6 fps recording confirms the horizontal travel is about 16% of the
+/// viewport (for example the detail back button moves roughly 176px on a
+/// 1080px-wide frame during pop).
+///
+/// Push deliberately preserves that successful baseline. Pop is independently
+/// calibrated because the reference is not a strict time-reversal: the detail
+/// page exits right quickly, while the page underneath returns from the left
+/// with a much longer cubic tail.
+const appIndependentPageTranslationFraction = 0.16;
+const appIndependentPageOutgoingFadeCompletion = 0.38;
+const appIndependentPageIncomingFadeStart = 0.32;
+const appIndependentPageIncomingFadeCompletion = 0.85;
 
-/// Independent-page fade-through transition.
+/// Pop foreground motion finishes in roughly the first 64-66ms of a 300ms pop.
+const appIndependentPagePopForegroundMotionCompletion = 0.22;
+
+/// Pop foreground fade remains visible slightly longer than its horizontal
+/// travel, reaching transparent at roughly 78ms.
+const appIndependentPagePopForegroundFadeCompletion = 0.26;
+
+/// The lower page begins becoming visibly readable after the first ~45ms and
+/// then recovers with a long ease-in-cubic tail.
+const appIndependentPagePopBackgroundFadeStart = 0.15;
+const appIndependentPagePopBackgroundFadeCompletion = 1.0;
+
+const appIndependentPageTransitionDuration = Duration(milliseconds: 260);
+const appIndependentPageReverseTransitionDuration = Duration(milliseconds: 300);
+
+/// Shared-axis independent-page transition matched to the supplied Google Play
+/// recording.
 ///
-/// The entering page owns only its own fade. The route below is animated via
-/// [delegatedTransition], which is important for a visibly real fade-through:
-/// the old route is actually dimmed instead of merely placing a transparent new
-/// route above an unchanged old page. Geometry remains stationary in both
-/// directions; there is no horizontal slide or scale.
+/// Forward/push intentionally matches the earliest successful implementation:
+/// - incoming page: +0.16W -> 0;
+/// - outgoing page: 0 -> -0.16W;
+/// - both use emphasized shared-axis motion;
+/// - outgoing fade completes over the first 38%;
+/// - incoming fade runs from 32% to 85%.
+///
+/// Pop is intentionally asymmetric:
+/// - foreground detail moves 0 -> +0.16W in a short leading phase and fades;
+/// - background page moves -0.16W -> 0 over the full reverse using easeInCubic;
+/// - background fade recovery has the same long-tail character.
 class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
   const AppIndependentPageTransitionsBuilder();
+
+  static final _incoming = Tween<Offset>(
+    begin: const Offset(appIndependentPageTranslationFraction, 0),
+    end: Offset.zero,
+  );
+
+  static final _outgoing = Tween<Offset>(
+    begin: Offset.zero,
+    end: const Offset(-appIndependentPageTranslationFraction, 0),
+  );
 
   @override
   Duration get transitionDuration => appIndependentPageTransitionDuration;
@@ -30,66 +67,96 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
   Duration get reverseTransitionDuration =>
       appIndependentPageReverseTransitionDuration;
 
-  @override
-  DelegatedTransitionBuilder? get delegatedTransition =>
-      (
-        BuildContext context,
-        Animation<double> animation,
-        Animation<double> secondaryAnimation,
-        bool allowSnapshotting,
-        Widget? child,
-      ) {
-        if (child == null ||
-            (MediaQuery.maybeOf(context)?.disableAnimations ?? false)) {
-          return child;
-        }
-        final oldPageFade = CurvedAnimation(
-          parent: secondaryAnimation,
-          curve: const Interval(
-            0,
-            appIndependentPageOutgoingFadeCompletion,
-            curve: Curves.linear,
-          ),
-          reverseCurve: const Interval(
-            0,
-            1 - appIndependentPagePopBackgroundFadeStart,
-            curve: Curves.easeInQuad,
-          ),
-        );
-        return FadeTransition(
-          key: const ValueKey('independent-page-old-fade'),
-          opacity: ReverseAnimation(oldPageFade),
-          child: child,
-        );
-      };
+  Animation<double> _incomingMotion(Animation<double> animation) {
+    return CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeInOutCubicEmphasized,
+      reverseCurve: const Interval(
+        1 - appIndependentPagePopForegroundMotionCompletion,
+        1,
+        curve: Curves.easeOutSine,
+      ),
+    );
+  }
 
-  Widget buildIncomingTransition(
+  Animation<double> _incomingFade(Animation<double> animation) {
+    return CurvedAnimation(
+      parent: animation,
+      curve: const Interval(
+        appIndependentPageIncomingFadeStart,
+        appIndependentPageIncomingFadeCompletion,
+        curve: Curves.easeOutCubic,
+      ),
+      reverseCurve: const Interval(
+        1 - appIndependentPagePopForegroundFadeCompletion,
+        1,
+        curve: Curves.easeOutSine,
+      ),
+    );
+  }
+
+  Animation<double> _outgoingMotion(Animation<double> secondaryAnimation) {
+    return CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: Curves.easeInOutCubicEmphasized,
+      // Feature tracking in the video fits this cubic return closely: the old
+      // page travels quickly at first and then settles for most of the pop.
+      reverseCurve: Curves.easeInCubic,
+    );
+  }
+
+  Animation<double> _outgoingFade(Animation<double> secondaryAnimation) {
+    return CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: const Interval(
+        0,
+        appIndependentPageOutgoingFadeCompletion,
+        curve: Curves.easeOutCubic,
+      ),
+      reverseCurve: const Interval(
+        1 - appIndependentPagePopBackgroundFadeCompletion,
+        1 - appIndependentPagePopBackgroundFadeStart,
+        curve: Curves.easeInCubic,
+      ),
+    );
+  }
+
+  Widget buildOutgoingTransition(
     BuildContext context,
-    Animation<double> animation,
+    Animation<double> secondaryAnimation,
     Widget child,
   ) {
     if (MediaQuery.maybeOf(context)?.disableAnimations == true) {
       return child;
     }
-    final incomingFade = CurvedAnimation(
-      parent: animation,
-      curve: const Interval(
-        appIndependentPageIncomingFadeStart,
-        appIndependentPageIncomingFadeCompletion,
-        // Keep the incoming fade visible across the whole reference window;
-        // the previous easeOut curve reached near-opaque in only a few frames.
-        curve: Curves.linear,
-      ),
-      reverseCurve: const Interval(
-        appIndependentPagePopForegroundFadeCompletion,
-        1,
-        curve: Curves.linear,
+    return FadeTransition(
+      key: const ValueKey('independent-page-old-fade'),
+      opacity: ReverseAnimation(_outgoingFade(secondaryAnimation)),
+      child: SlideTransition(
+        key: const ValueKey('independent-page-outgoing-slide'),
+        position: _outgoing.animate(_outgoingMotion(secondaryAnimation)),
+        child: child,
       ),
     );
+  }
+
+  Widget buildPageTransition(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.maybeOf(context)?.disableAnimations == true) {
+      return child;
+    }
     return FadeTransition(
       key: const ValueKey('independent-page-incoming-fade'),
-      opacity: incomingFade,
-      child: child,
+      opacity: _incomingFade(animation),
+      child: SlideTransition(
+        key: const ValueKey('independent-page-incoming-cover'),
+        position: _incoming.animate(_incomingMotion(animation)),
+        child: buildOutgoingTransition(context, secondaryAnimation, child),
+      ),
     );
   }
 
@@ -101,14 +168,32 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    return buildIncomingTransition(context, animation, child);
+    return buildPageTransition(context, animation, secondaryAnimation, child);
   }
+
+  /// Custom PageRouteBuilder routes do not always establish the same
+  /// MaterialPageRoute-to-MaterialPageRoute secondary-animation relationship.
+  /// Supplying the outgoing half as a delegated transition keeps the route
+  /// underneath on the same shared-axis contract without changing the
+  /// foreground route's custom transition.
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      (
+        BuildContext context,
+        Animation<double> animation,
+        Animation<double> secondaryAnimation,
+        bool allowSnapshotting,
+        Widget? child,
+      ) {
+        if (child == null) return null;
+        return buildOutgoingTransition(context, secondaryAnimation, child);
+      };
 }
 
-/// PageRouteBuilder variant that carries the same delegated fade-through to the
-/// route below. Use this when a page needs a custom transitionsBuilder (for
-/// example a master-detail orientation morph) but must still participate in the
-/// shared independent-page transition contract.
+/// PageRouteBuilder variant for routes that genuinely need a custom transition
+/// path (for example the settings master-detail orientation morph). Ordinary
+/// independent pages should prefer MaterialPageRoute so the platform theme and
+/// secondary-animation relationship remain native to the shared transition.
 class AppIndependentPageRoute<T> extends PageRouteBuilder<T> {
   AppIndependentPageRoute({
     super.settings,
@@ -130,7 +215,12 @@ class AppIndependentPageRoute<T> extends PageRouteBuilder<T> {
              transitionsBuilder ??
              (context, animation, secondaryAnimation, child) =>
                  const AppIndependentPageTransitionsBuilder()
-                     .buildIncomingTransition(context, animation, child),
+                     .buildPageTransition(
+                       context,
+                       animation,
+                       secondaryAnimation,
+                       child,
+                     ),
        );
 
   @override

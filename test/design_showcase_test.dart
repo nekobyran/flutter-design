@@ -19,16 +19,19 @@ void main() {
     'independent page transition matches supplied Google Play recording',
     () {
       const transitions = AppIndependentPageTransitionsBuilder();
-      expect(transitions.transitionDuration, const Duration(milliseconds: 176));
+      expect(transitions.transitionDuration, const Duration(milliseconds: 260));
       expect(
         transitions.reverseTransitionDuration,
-        const Duration(milliseconds: 128),
+        const Duration(milliseconds: 300),
       );
-      expect(appIndependentPageOutgoingFadeCompletion, 0.45);
-      expect(appIndependentPageIncomingFadeStart, 0.55);
-      expect(appIndependentPageIncomingFadeCompletion, 1.0);
-      expect(appIndependentPagePopForegroundFadeCompletion, 0.50);
-      expect(appIndependentPagePopBackgroundFadeStart, 0.25);
+      expect(appIndependentPageTranslationFraction, 0.16);
+      expect(appIndependentPageOutgoingFadeCompletion, 0.38);
+      expect(appIndependentPageIncomingFadeStart, 0.32);
+      expect(appIndependentPageIncomingFadeCompletion, 0.85);
+      expect(appIndependentPagePopForegroundMotionCompletion, 0.22);
+      expect(appIndependentPagePopForegroundFadeCompletion, 0.26);
+      expect(appIndependentPagePopBackgroundFadeStart, 0.15);
+      expect(appIndependentPagePopBackgroundFadeCompletion, 1.0);
     },
   );
 
@@ -407,7 +410,7 @@ void main() {
   );
 
   testWidgets(
-    'independent page push and pop match supplied fade-through video',
+    'independent page push and pop match supplied shared-axis fade video',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 800);
       tester.view.devicePixelRatio = 1;
@@ -440,14 +443,14 @@ void main() {
           const ValueKey('independent-page-incoming-cover'),
           skipOffstage: false,
         ),
-        findsNothing,
+        findsWidgets,
       );
       expect(
         find.byKey(
           const ValueKey('independent-page-outgoing-slide'),
           skipOffstage: false,
         ),
-        findsNothing,
+        findsWidgets,
       );
 
       await tester.pump(const Duration(milliseconds: 80));
@@ -475,6 +478,30 @@ void main() {
       );
       expect(outgoingFade.opacity.value, lessThan(0.05));
       expect(incomingFade.opacity.value, closeTo(0, 0.001));
+      final incomingSlide = tester.widget<SlideTransition>(
+        find
+            .ancestor(
+              of: detail,
+              matching: find.byKey(
+                const ValueKey('independent-page-incoming-cover'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      final outgoingSlide = tester.widget<SlideTransition>(
+        find
+            .ancestor(
+              of: oldPage,
+              matching: find.byKey(
+                const ValueKey('independent-page-outgoing-slide'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      expect(incomingSlide.position.value.dx, inExclusiveRange(0.0, 0.16));
+      expect(outgoingSlide.position.value.dx, inExclusiveRange(-0.16, 0.0));
 
       await tester.pump(const Duration(milliseconds: 32));
       incomingFade = tester.widget<FadeTransition>(
@@ -488,7 +515,7 @@ void main() {
             )
             .first,
       );
-      expect(incomingFade.opacity.value, inInclusiveRange(0.15, 0.25));
+      expect(incomingFade.opacity.value, inInclusiveRange(0.45, 0.56));
 
       await tester.pump(const Duration(milliseconds: 32));
       incomingFade = tester.widget<FadeTransition>(
@@ -502,7 +529,7 @@ void main() {
             )
             .first,
       );
-      expect(incomingFade.opacity.value, inInclusiveRange(0.55, 0.65));
+      expect(incomingFade.opacity.value, inInclusiveRange(0.78, 0.87));
 
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('返回'));
@@ -531,10 +558,43 @@ void main() {
             )
             .first,
       );
-      expect(returningForegroundFade.opacity.value, inInclusiveRange(0.2, 0.3));
+      var returningForegroundSlide = tester.widget<SlideTransition>(
+        find
+            .ancestor(
+              of: detail,
+              matching: find.byKey(
+                const ValueKey('independent-page-incoming-cover'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      var returningBackgroundSlide = tester.widget<SlideTransition>(
+        find
+            .ancestor(
+              of: oldPage,
+              matching: find.byKey(
+                const ValueKey('independent-page-outgoing-slide'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      expect(
+        returningForegroundFade.opacity.value,
+        inInclusiveRange(0.52, 0.62),
+      );
+      expect(
+        returningForegroundSlide.position.value.dx,
+        inInclusiveRange(0.08, 0.11),
+      );
+      expect(
+        returningBackgroundSlide.position.value.dx,
+        inInclusiveRange(-0.11, -0.08),
+      );
       expect(
         returningBackgroundFade.opacity.value,
-        inInclusiveRange(0.25, 0.35),
+        inInclusiveRange(0.0, 0.08),
       );
 
       await tester.pump(const Duration(milliseconds: 16));
@@ -560,10 +620,43 @@ void main() {
             )
             .first,
       );
-      expect(returningForegroundFade.opacity.value, lessThan(0.05));
+      returningForegroundSlide = tester.widget<SlideTransition>(
+        find
+            .ancestor(
+              of: detail,
+              matching: find.byKey(
+                const ValueKey('independent-page-incoming-cover'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      returningBackgroundSlide = tester.widget<SlideTransition>(
+        find
+            .ancestor(
+              of: oldPage,
+              matching: find.byKey(
+                const ValueKey('independent-page-outgoing-slide'),
+                skipOffstage: false,
+              ),
+            )
+            .first,
+      );
+      expect(
+        returningForegroundFade.opacity.value,
+        inInclusiveRange(0.22, 0.34),
+      );
+      expect(
+        returningForegroundSlide.position.value.dx,
+        inInclusiveRange(0.14, 0.16),
+      );
+      expect(
+        returningBackgroundSlide.position.value.dx,
+        inInclusiveRange(-0.09, -0.065),
+      );
       expect(
         returningBackgroundFade.opacity.value,
-        inInclusiveRange(0.50, 0.62),
+        inInclusiveRange(0.15, 0.27),
       );
 
       await tester.pump(const Duration(milliseconds: 32));
@@ -580,7 +673,7 @@ void main() {
       );
       expect(
         returningBackgroundFade.opacity.value,
-        inInclusiveRange(0.85, 0.93),
+        inInclusiveRange(0.43, 0.55),
       );
 
       await tester.pumpAndSettle();
