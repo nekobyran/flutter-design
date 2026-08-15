@@ -1,5 +1,27 @@
 import 'package:flutter/material.dart';
 
+class ShowcaseScrollScope extends InheritedWidget {
+  const ShowcaseScrollScope({
+    super.key,
+    required this.embedded,
+    required super.child,
+  });
+
+  final bool embedded;
+
+  static bool isEmbedded(BuildContext context) {
+    return context
+            .dependOnInheritedWidgetOfExactType<ShowcaseScrollScope>()
+            ?.embedded ??
+        false;
+  }
+
+  @override
+  bool updateShouldNotify(ShowcaseScrollScope oldWidget) {
+    return embedded != oldWidget.embedded;
+  }
+}
+
 class ShowcaseList extends StatelessWidget {
   const ShowcaseList({super.key, required this.children});
 
@@ -7,6 +29,12 @@ class ShowcaseList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (ShowcaseScrollScope.isEmbedded(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      );
+    }
     return Material(
       color: Colors.transparent,
       child: ListView(

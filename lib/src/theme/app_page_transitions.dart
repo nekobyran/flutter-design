@@ -121,6 +121,12 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
     );
   }
 
+  Color _routeSurface(BuildContext context) {
+    final theme = Theme.of(context);
+    final scaffold = theme.scaffoldBackgroundColor;
+    return scaffold.a == 0 ? theme.colorScheme.surface : scaffold;
+  }
+
   Widget buildOutgoingTransition(
     BuildContext context,
     Animation<double> secondaryAnimation,
@@ -129,14 +135,23 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
     if (MediaQuery.maybeOf(context)?.disableAnimations == true) {
       return child;
     }
-    return FadeTransition(
-      key: const ValueKey('independent-page-old-fade'),
-      opacity: ReverseAnimation(_outgoingFade(secondaryAnimation)),
-      child: SlideTransition(
-        key: const ValueKey('independent-page-outgoing-slide'),
-        position: _outgoing.animate(_outgoingMotion(secondaryAnimation)),
-        child: child,
-      ),
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          key: const ValueKey('independent-page-surface-underlay'),
+          child: ColoredBox(color: _routeSurface(context)),
+        ),
+        FadeTransition(
+          key: const ValueKey('independent-page-old-fade'),
+          opacity: ReverseAnimation(_outgoingFade(secondaryAnimation)),
+          child: SlideTransition(
+            key: const ValueKey('independent-page-outgoing-slide'),
+            position: _outgoing.animate(_outgoingMotion(secondaryAnimation)),
+            child: child,
+          ),
+        ),
+      ],
     );
   }
 

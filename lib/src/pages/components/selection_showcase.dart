@@ -72,6 +72,93 @@ class _SelectionShowcaseState extends State<SelectionShowcase> {
 
   @override
   Widget build(BuildContext context) {
+    final embedded = ShowcaseScrollScope.isEmbedded(context);
+    final content = ShowcaseList(
+      children: [
+        ShowcaseSection(
+          title: '可操作选择列表',
+          description: '初始不预选；勾选任意项目后，批量操作使用同一真实选择状态。',
+          child: DemoSurface(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              children: [
+                for (var index = 0; index < _items.length; index++)
+                  ListTile(
+                    key: ValueKey('selectable-item-$index'),
+                    selected: _selected.contains(index),
+                    selectedTileColor: Theme.of(
+                      context,
+                    ).colorScheme.secondaryContainer,
+                    leading: Checkbox(
+                      key: ValueKey('selectable-checkbox-$index'),
+                      value: _selected.contains(index),
+                      onChanged: (_) => _toggle(index),
+                    ),
+                    title: Text(_items[index].$1),
+                    subtitle: Text(_items[index].$2),
+                    onTap: () => _toggle(index),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        ShowcaseSection(
+          title: '固定底部批量操作',
+          description: embedded
+              ? '单页规范中使用一个有界预览区展示真实固定栏；整个规范页面本身仍只有一个纵向滚动容器。'
+              : '功能栏独立于滚动列表，滚动时位置不变，选择清空后自动隐藏。',
+          child: embedded
+              ? DemoSurface(
+                  padding: EdgeInsets.zero,
+                  child: SizedBox(
+                    height: 180,
+                    child: AppPinnedMultiSelectLayout(
+                      key: const ValueKey('pinned-multi-select-layout'),
+                      selectedCount: _selected.length,
+                      totalCount: _items.length,
+                      onToggleSelectAll: _toggleAll,
+                      actions: _actions,
+                      actionBarKey: const ValueKey(
+                        'adaptive-multi-select-actions',
+                      ),
+                      pinnedBarKey: const ValueKey('pinned-multi-select-bar'),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            _selected.isEmpty
+                                ? '先在上方选择项目；操作栏会固定在此预览区底部。'
+                                : '已选择 ${_selected.length} 项；操作栏固定在预览区底部。',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              : const DemoSurface(
+                  child: ListTile(
+                    leading: Icon(Icons.vertical_align_bottom_rounded),
+                    title: Text('同一真实选择状态驱动跨平台呈现'),
+                    subtitle: Text('桌面端底部固定菜单；移动端为全宽、无圆角的 64dp Material 栏。'),
+                  ),
+                ),
+        ),
+        const ShowcaseSection(
+          title: '动作区与可访问性',
+          description: '移动端动作区独立横向滚动；存在隐藏动作时最右显示前进按钮，每次移动 72% 可视宽度。',
+          child: DemoSurface(
+            child: ListTile(
+              leading: Icon(Icons.touch_app_outlined),
+              title: Text('高频动作与其余动作共用模型'),
+              subtitle: Text('单击执行，长按显示文本；桌面菜单保留键盘、鼠标与语义操作。'),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    if (embedded) return content;
     return AppPinnedMultiSelectLayout(
       key: const ValueKey('pinned-multi-select-layout'),
       selectedCount: _selected.length,
@@ -80,59 +167,7 @@ class _SelectionShowcaseState extends State<SelectionShowcase> {
       actions: _actions,
       actionBarKey: const ValueKey('adaptive-multi-select-actions'),
       pinnedBarKey: const ValueKey('pinned-multi-select-bar'),
-      child: ShowcaseList(
-        children: [
-          ShowcaseSection(
-            title: '可操作选择列表',
-            description: '初始不预选；请自行勾选任意项目，底部功能栏会按实际选择实时显示。',
-            child: DemoSurface(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Column(
-                children: [
-                  for (var index = 0; index < _items.length; index++)
-                    ListTile(
-                      key: ValueKey('selectable-item-$index'),
-                      selected: _selected.contains(index),
-                      selectedTileColor: Theme.of(
-                        context,
-                      ).colorScheme.secondaryContainer,
-                      leading: Checkbox(
-                        key: ValueKey('selectable-checkbox-$index'),
-                        value: _selected.contains(index),
-                        onChanged: (_) => _toggle(index),
-                      ),
-                      title: Text(_items[index].$1),
-                      subtitle: Text(_items[index].$2),
-                      onTap: () => _toggle(index),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const ShowcaseSection(
-            title: '固定底部批量操作',
-            description: '功能栏独立于滚动列表，滚动时位置不变，选择清空后自动隐藏。',
-            child: DemoSurface(
-              child: ListTile(
-                leading: Icon(Icons.vertical_align_bottom_rounded),
-                title: Text('同一真实选择状态驱动跨平台呈现'),
-                subtitle: Text('桌面端底部固定菜单；移动端为全宽、无圆角的 64dp Material 栏。'),
-              ),
-            ),
-          ),
-          const ShowcaseSection(
-            title: '动作区与可访问性',
-            description: '移动端动作区独立横向滚动；存在隐藏动作时最右显示前进按钮，每次移动 72% 可视宽度。',
-            child: DemoSurface(
-              child: ListTile(
-                leading: Icon(Icons.touch_app_outlined),
-                title: Text('高频动作与其余动作共用模型'),
-                subtitle: Text('单击执行，长按显示文本；桌面菜单保留键盘、鼠标与语义操作。'),
-              ),
-            ),
-          ),
-        ],
-      ),
+      child: content,
     );
   }
 

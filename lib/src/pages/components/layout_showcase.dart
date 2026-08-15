@@ -254,6 +254,10 @@ class _SplitHandleState extends State<_SplitHandle> {
       slider: true,
       label: '调整主从栏比例',
       value: '${(widget.ratio * 100).round()}%',
+      increasedValue:
+          '${((widget.ratio + 8 / widget.availableWidth).clamp(widget.minRatio, widget.maxRatio) * 100).round()}%',
+      decreasedValue:
+          '${((widget.ratio - 8 / widget.availableWidth).clamp(widget.minRatio, widget.maxRatio) * 100).round()}%',
       onIncrease: () => _move(8),
       onDecrease: () => _move(-8),
       child: KeyboardListener(
