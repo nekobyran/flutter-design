@@ -24,7 +24,7 @@ void main() {
         const Duration(milliseconds: 300),
       );
       expect(appIndependentPageTranslationFraction, 0.16);
-      expect(appIndependentPageOutgoingFadeCompletion, 0.38);
+      expect(appIndependentPageOutgoingFadeCompletion, 0.58);
       expect(appIndependentPageIncomingFadeStart, 0.32);
       expect(appIndependentPageIncomingFadeCompletion, 0.85);
       expect(appIndependentPagePopForegroundMotionCompletion, 0.22);
@@ -556,7 +556,11 @@ void main() {
           .first,
     );
     expect(incomingFade.opacity.value, closeTo(0, 0.001));
-    expect(outgoingFade.opacity.value, lessThan(0.05));
+    expect(outgoingFade.opacity.value, inInclusiveRange(0.08, 0.16));
+    expect(
+      incomingFade.opacity.value + outgoingFade.opacity.value,
+      greaterThan(0.08),
+    );
 
     final underlays = find.byKey(
       const ValueKey('independent-page-surface-underlay'),

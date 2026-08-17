@@ -40,7 +40,7 @@ class _MotionShowcaseState extends State<MotionShowcase>
         ShowcaseSection(
           title: '独立页面 Google Play 转场',
           description:
-              '重新对原始录屏做六轮锚点追踪后确认：独立页是 0.16W 横向 shared-axis + fade-through，而不是纯渐隐。push 恢复最早成功版本的 260ms 强调曲线；pop 独立校准为约 300ms，详情页快速右退，底层原页从左侧以更长 cubic 尾巴归位。',
+              '重新对原始录屏做六轮锚点追踪后确认：独立页是 0.16W 横向 shared-axis + fade-through，而不是纯渐隐。push 保留 260ms shared-axis，但延长旧页淡出与新页渐显的重叠，避免进入时出现只剩底色的闪烁；pop 保持成功的约 300ms 非镜像返回。',
           child: DemoSurface(
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,

@@ -14,7 +14,12 @@ import 'package:flutter/material.dart';
 /// page exits right quickly, while the page underneath returns from the left
 /// with a much longer cubic tail.
 const appIndependentPageTranslationFraction = 0.16;
-const appIndependentPageOutgoingFadeCompletion = 0.38;
+
+/// Push keeps the successful 0.16W shared-axis motion, but the old page fade is
+/// held slightly longer than the historical 38% calibration so the new surface
+/// never drops to an obvious underlay-only flash before the incoming page is
+/// readable.
+const appIndependentPageOutgoingFadeCompletion = 0.58;
 const appIndependentPageIncomingFadeStart = 0.32;
 const appIndependentPageIncomingFadeCompletion = 0.85;
 
@@ -40,7 +45,7 @@ const appIndependentPageReverseTransitionDuration = Duration(milliseconds: 300);
 /// - incoming page: +0.16W -> 0;
 /// - outgoing page: 0 -> -0.16W;
 /// - both use emphasized shared-axis motion;
-/// - outgoing fade completes over the first 38%;
+/// - outgoing fade overlaps the incoming fade to avoid an underlay flash;
 /// - incoming fade runs from 32% to 85%.
 ///
 /// Pop is intentionally asymmetric:

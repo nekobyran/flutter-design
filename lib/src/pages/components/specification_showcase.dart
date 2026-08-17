@@ -48,7 +48,7 @@ class SpecificationShowcase extends StatelessWidget {
     ]),
     _RuleGroup('动效', Icons.animation_rounded, [
       _Rule(
-        'Google Play 独立页：0.16W shared-axis + fade-through；push 260ms 保留早期成功标定，pop 约300ms独立校准且禁止严格镜像',
+        'Google Play 独立页：0.16W shared-axis + fade-through；push 260ms 且前后页淡出/渐显必须重叠防闪，pop 约300ms保持成功非镜像返回',
         '动效',
       ),
       _Rule('横屏主从右侧 detail 使用 220ms fade-through，禁止瞬时硬切', '动效 / 主从'),
