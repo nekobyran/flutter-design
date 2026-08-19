@@ -150,7 +150,7 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
         FadeTransition(
           key: const ValueKey('independent-page-old-fade'),
           opacity: ReverseAnimation(_outgoingFade(secondaryAnimation)),
-          child: SlideTransition(
+          child: AppPixelSnappedSlideTransition(
             key: const ValueKey('independent-page-outgoing-slide'),
             position: _outgoing.animate(_outgoingMotion(secondaryAnimation)),
             child: child,
@@ -172,7 +172,7 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
     return FadeTransition(
       key: const ValueKey('independent-page-incoming-fade'),
       opacity: _incomingFade(animation),
-      child: SlideTransition(
+      child: AppPixelSnappedSlideTransition(
         key: const ValueKey('independent-page-incoming-cover'),
         position: _incoming.animate(_incomingMotion(animation)),
         child: buildOutgoingTransition(context, secondaryAnimation, child),
@@ -246,4 +246,58 @@ class AppIndependentPageRoute<T> extends PageRouteBuilder<T> {
   @override
   DelegatedTransitionBuilder? get delegatedTransition =>
       const AppIndependentPageTransitionsBuilder().delegatedTransition;
+}
+
+/// Slide transition for text-heavy independent pages.
+///
+/// Flutter's stock [SlideTransition] expresses movement as a fractional offset,
+/// which can put glyphs on half physical pixels during route animation. On dense
+/// Chinese text this can look like a brief text flicker even when the opacity
+/// and route surfaces are correct. This widget keeps the same fractional motion
+/// contract but snaps the resolved translation to the device pixel grid.
+class AppPixelSnappedSlideTransition extends AnimatedWidget {
+  const AppPixelSnappedSlideTransition({
+    super.key,
+    required Animation<Offset> position,
+    this.transformHitTests = true,
+    required this.child,
+  }) : super(listenable: position);
+
+  Animation<Offset> get position => listenable as Animation<Offset>;
+
+  final bool transformHitTests;
+  final Widget child;
+
+  double _snap(double logicalPixels, double devicePixelRatio) {
+    if (devicePixelRatio <= 0 || !devicePixelRatio.isFinite) {
+      return logicalPixels;
+    }
+    return (logicalPixels * devicePixelRatio).round() / devicePixelRatio;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        if (!size.width.isFinite || !size.height.isFinite) {
+          return FractionalTranslation(
+            translation: position.value,
+            transformHitTests: transformHitTests,
+            child: RepaintBoundary(child: child),
+          );
+        }
+        final offset = Offset(
+          _snap(position.value.dx * size.width, dpr),
+          _snap(position.value.dy * size.height, dpr),
+        );
+        return Transform.translate(
+          offset: offset,
+          transformHitTests: transformHitTests,
+          child: RepaintBoundary(child: child),
+        );
+      },
+    );
+  }
 }

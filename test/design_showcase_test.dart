@@ -34,6 +34,39 @@ void main() {
     },
   );
 
+  testWidgets('independent page slide snaps text to physical pixels', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(300, 120);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: SizedBox(
+            key: ValueKey('snapped-container'),
+            width: 101,
+            height: 20,
+            child: AppPixelSnappedSlideTransition(
+              position: AlwaysStoppedAnimation(Offset(0.005, 0)),
+              child: SizedBox.expand(key: ValueKey('snapped-text-page')),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final left = tester
+        .getTopLeft(find.byKey(const ValueKey('snapped-text-page')))
+        .dx;
+    final containerLeft = tester
+        .getTopLeft(find.byKey(const ValueKey('snapped-container')))
+        .dx;
+    expect(left - containerLeft, closeTo(0.5, 0.001));
+  });
+
   test('every current showcase section has an explicit usage standard', () {
     const titles = <String>[
       'Material 3 按钮层级',
@@ -421,7 +454,7 @@ void main() {
       findsWidgets,
     );
 
-    final incomingSlide = tester.widget<SlideTransition>(
+    final incomingSlide = tester.widget<AppPixelSnappedSlideTransition>(
       find
           .ancestor(
             of: detail,
@@ -432,7 +465,7 @@ void main() {
           )
           .first,
     );
-    final outgoingSlide = tester.widget<SlideTransition>(
+    final outgoingSlide = tester.widget<AppPixelSnappedSlideTransition>(
       find
           .ancestor(
             of: oldPage,
@@ -451,28 +484,30 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 48));
 
-    final returningForegroundSlide = tester.widget<SlideTransition>(
-      find
-          .ancestor(
-            of: detail,
-            matching: find.byKey(
-              const ValueKey('independent-page-incoming-cover'),
-              skipOffstage: false,
-            ),
-          )
-          .first,
-    );
-    final returningBackgroundSlide = tester.widget<SlideTransition>(
-      find
-          .ancestor(
-            of: oldPage,
-            matching: find.byKey(
-              const ValueKey('independent-page-outgoing-slide'),
-              skipOffstage: false,
-            ),
-          )
-          .first,
-    );
+    final returningForegroundSlide = tester
+        .widget<AppPixelSnappedSlideTransition>(
+          find
+              .ancestor(
+                of: detail,
+                matching: find.byKey(
+                  const ValueKey('independent-page-incoming-cover'),
+                  skipOffstage: false,
+                ),
+              )
+              .first,
+        );
+    final returningBackgroundSlide = tester
+        .widget<AppPixelSnappedSlideTransition>(
+          find
+              .ancestor(
+                of: oldPage,
+                matching: find.byKey(
+                  const ValueKey('independent-page-outgoing-slide'),
+                  skipOffstage: false,
+                ),
+              )
+              .first,
+        );
     expect(returningForegroundSlide.position.value.dx, greaterThan(0.07));
     expect(returningBackgroundSlide.position.value.dx, lessThan(-0.07));
 
