@@ -25,7 +25,7 @@ void main() {
       );
       expect(appIndependentPageTranslationFraction, 0.16);
       expect(appIndependentPageOutgoingFadeCompletion, 0.58);
-      expect(appIndependentPageIncomingFadeStart, 0.32);
+      expect(appIndependentPageIncomingFadeStart, 0.0);
       expect(appIndependentPageIncomingFadeCompletion, 0.85);
       expect(appIndependentPagePopForegroundMotionCompletion, 0.22);
       expect(appIndependentPagePopForegroundFadeCompletion, 0.26);
@@ -590,11 +590,11 @@ void main() {
           )
           .first,
     );
-    expect(incomingFade.opacity.value, closeTo(0, 0.001));
+    expect(incomingFade.opacity.value, greaterThan(0.70));
     expect(outgoingFade.opacity.value, inInclusiveRange(0.08, 0.16));
     expect(
       incomingFade.opacity.value + outgoingFade.opacity.value,
-      greaterThan(0.08),
+      greaterThan(0.80),
     );
 
     final underlays = find.byKey(

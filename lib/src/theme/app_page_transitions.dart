@@ -20,7 +20,7 @@ const appIndependentPageTranslationFraction = 0.16;
 /// never drops to an obvious underlay-only flash before the incoming page is
 /// readable.
 const appIndependentPageOutgoingFadeCompletion = 0.58;
-const appIndependentPageIncomingFadeStart = 0.32;
+const appIndependentPageIncomingFadeStart = 0.0;
 const appIndependentPageIncomingFadeCompletion = 0.85;
 
 /// Pop foreground motion finishes in roughly the first 64-66ms of a 300ms pop.
@@ -46,7 +46,8 @@ const appIndependentPageReverseTransitionDuration = Duration(milliseconds: 300);
 /// - outgoing page: 0 -> -0.16W;
 /// - both use emphasized shared-axis motion;
 /// - outgoing fade overlaps the incoming fade to avoid an underlay flash;
-/// - incoming fade runs from 32% to 85%.
+/// - incoming fade starts immediately and completes by 85%, so text is visible
+///   in the first rendered frames instead of appearing late.
 ///
 /// Pop is intentionally asymmetric:
 /// - foreground detail moves 0 -> +0.16W in a short leading phase and fades;
