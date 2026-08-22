@@ -1,0 +1,62 @@
+# Navigation, Lists, Paging, and Adaptive Structure
+
+Ongoing rules for Navigation Compose, destination identity, list stability, paging, selection, and large-screen structure.
+
+## Navigation
+
+- Prefer typed/serializable routes in Compose-first applications when supported by the installed Navigation version.
+- Route arguments should be stable ids, URIs, primitive parameters, or compact serialized search/filter state. Do not pass large mutable domain objects through navigation.
+- Centralize route construction/navigation actions when multiple callers need the same semantics.
+- Guard rapid repeated navigation when double taps can enqueue duplicate copies of the same destination.
+- Treat system Back as stack navigation/cancellation, not process exit. Dialog/sheet/transient layers should consume Back before underlying destinations when their platform contract requires it.
+- Deep links must map to explicit route state and must not bypass authorization/state preconditions merely because they entered through a different path.
+- Do not make a ViewModel hold NavController. UI emits intent, navigation layer performs navigation.
+
+## Adaptive navigation
+
+- Compact and expanded navigation presentations may differ (`NavigationBar`, `NavigationRail`, drawer, permanent panel), but destination models, route identity, state, and callbacks remain shared.
+- Switching width class must not unnecessarily recreate screen/business state.
+- Large-screen master-detail requires separate preview/default selection and explicit user selection when that difference changes compact-mode navigation behavior.
+- If the compact form uses independent detail destinations, define how rotation/window resizing maps between single-pane and two-pane states without losing edits or silently navigating to the wrong item.
+
+## Lazy lists and grids
+
+- Every explicit `key` in `LazyColumn`, `LazyRow`, `LazyVerticalGrid`, or paging items must be stable and unique in the visible data set.
+- Network/database page merges must deduplicate by a stable business key before the UI consumes them. Do not “fix” duplicate-key crashes by removing useful keys.
+- Avoid list keys based on current index when items can insert/remove/reorder.
+- Keep item content types stable where `contentType` can improve reuse for heterogeneous large lists.
+- Expensive list filtering/sorting/grouping belongs in state/repository transformations or memoized derived state, not repeated in each item composition.
+- Preserve list state intentionally across tab/category navigation when users expect return-to-position behavior.
+
+## Paging and refresh
+
+- Model initial load, refresh, append, empty, end-of-list, and error semantics separately when the UX differs.
+- Refresh should normally preserve existing useful content until replacement data is ready rather than blanking the screen.
+- Prevent concurrent duplicate page requests with explicit loading/request identity controls.
+- Append merges must deduplicate using domain identifiers.
+- A failed append should not destroy previously loaded pages.
+- Retry must target the failed operation and remain bounded.
+- Use Paging 3 when its source/remote mediator/load-state machinery materially matches the product. Do not add Paging solely to display a small fixed list.
+
+## Selection and multi-select
+
+- Selection state belongs to stable item ids, not row positions.
+- When data refresh removes items, reconcile selection deterministically.
+- Bulk actions operate on the explicit selected-id set and must not depend on currently composed rows.
+- Large-screen preview selection must not be mistaken for explicit destructive-action selection.
+- Selection affordances must remain accessible to touch, keyboard/D-pad, and TalkBack semantics where those inputs are supported.
+
+## Search/filter state
+
+- Debounce only operations that benefit from it (for example remote typeahead); do not add artificial delay to local deterministic filtering.
+- Cancel stale search requests when a newer query supersedes them.
+- Route-provided query/filter state should initialize the ViewModel once and should not retrigger the same request on every recomposition.
+- Complex search configuration may be serialized as a compact route parameter when necessary, but durable business data should be reloaded by id/repository rather than embedded in a route.
+
+## Validation
+
+- Test rapid repeated navigation and Back through nested/transient layers.
+- Resize/rotate representative adaptive flows and verify state/selection/scroll continuity.
+- Exercise duplicate input data and verify list keys remain unique after merge.
+- Test refresh + append failure with existing content retained.
+- Verify selection remains correct after reorder, removal, paging, and refresh.
