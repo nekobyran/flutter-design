@@ -1,0 +1,23 @@
+# Controls and Navigation
+
+> Rule class: **ongoing**. Structural first-run provisioning belongs to initialization.md.
+
+## 控件使用规范
+- **规范展示页：**控件规范必须组织为**一个主纵向滚动页面**，按基础控件→菜单/弹窗→多选→导航→布局→动效→平台→规范索引连续浏览；禁止再用一级分类栏、`IndexedStack` 或多页分页把控件样板分散隐藏。页面自身只允许一个主纵向滚动容器；确有语义的组件内滚动（例如横向标签、滚动条/固定栏的有界预览）可以保留，但不能形成第二个页面级纵向滚动。每个控件/样板必须在可交互 demo 前直接显示六类使用标准：**适用、禁止、交互、尺寸/布局、动效、响应式/无障碍**；不能只给一句 description，也不能用大量独立圆角卡片堆这些规则，优先普通 surface、留白和轻分隔。规范页应保持样板状态挂载，避免为了长列表懒回收而导致跨样板交互状态/语义失效。
+- **导航栏：**`AppAdaptiveNavigationBar`。桌面 `NavigationRail` 与移动 `NavigationBar` 只切换导航呈现，业务 `child` 必须始终处于同一稳定 `Scaffold/Row/Expanded` 内容槽父路径；禁止在 breakpoint 两侧返回两套不同父树并把页面重新挂载，否则会丢失页面 State、主从 explicit selection、表单、滚动与焦点。横屏/桌面 `NavigationRail` 与内容区之间禁止额外 `VerticalDivider`、边框或其他纵向分割线，依靠 surface 与留白表达层级。主导航 destinations 必须在可用高度内垂直居中（`groupAlignment: 0`）；搜索按钮属于顶置全局操作，保持在 Rail 顶部 leading 区（`leadingAtTop: true`），不得因为 destinations 居中而把搜索按钮一起移到中部。
+- **侧边栏：**`AppSidebarLayout`。按用户提供的侧边栏参考视频使用稳定 header + sidebar motion layer + page-content motion layer 三层结构；标题与返回按钮属于稳定 header，sidebar 展开/收起的任何帧都不得改变两者的全局坐标。展开时正文从 `x=0` 同步向右移动一个完整 sidebar 宽度 `W`；sidebar 自身只从 `x=-0.5W` 移到 `x=0`，形成 0.5× 视差，因此不能用 `AnimatedContainer(width)` 让正文被动重排，也不能把 header 包进同一个 Transform。收起严格反向。sidebar 宽度按 viewport 有界自适应，不能绑定某个 2K 截图固定像素。
+- **横屏设置主导航：**`AppAdaptiveMasterDetailLayout`。
+- **标题：**`AppPageHeader`。
+- **返回按钮：**icon-only Material `IconButton`，命中区至少 48×48dp；桌面 hover/focus 只显示固定 state layer，禁止显示 `Back/back` 文本；可访问名称使用本地化“返回”。
+- **页面按钮：**添加、上传等单一页面主操作使用 Material `FloatingActionButton(.extended)` 固定右下，距右/底安全边 24dp（存在底栏时从底栏上沿计算）；颜色固定为比栏色更深的 `secondaryContainer/onSecondaryContainer`，与导航选中指示层同级。其余页面级操作放标题栏 actions；内容局部操作留在所属内容旁，禁止再造悬浮按钮。
+- **菜单：**`AppAdaptiveActionMenu`、`AppActionMenuItem`、`AppActionSubmenu`、`AppActionMenuDivider`。截图或 2K 参考尺寸只能作为视觉标定，禁止把 448/264/312dp 等参考值写成固定运行时宽度；根菜单与每级子菜单分别按自身图标、文本、shortcut 和 text scale 测量内容宽度，viewport 只作为上限并保留最小可用宽度，普通大屏不得因分辨率变大而同比放大菜单。行高、padding、圆角与图标仅在 text scale/可访问性需要时有界放大。菜单 surface 四角必须使用同一半径并以抗锯齿裁剪保证左右/上下视觉一致；子菜单必须与父菜单边缘贴合（允许约 1px 重叠消除抗锯齿缝），同时保留 Material 的屏幕边缘自动翻转与至少 8dp 安全距。根菜单与子菜单使用 Material `MenuAnchor/SubmenuButton` 原生渐显—渐隐动画，关闭也必须保留淡出帧；reduced-motion 时关闭菜单动画并立即达到同一最终状态。
+- **菜单类型：**同一类型/方式/来源的选择，桌面用菜单，移动用 Material `AlertDialog`；不同类型功能操作栏两端都用菜单。桌面内容菜单右键、移动长按，并支持 Menu/Shift+F10 与无障碍动作；按钮菜单仍可单击。
+- **弹窗：**`showAppMaterialDialog`、`AppMaterialDialogRoute`、`AppMaterialNameDialog`。
+- **多选功能栏：**`AppPinnedMultiSelectLayout`、`AppAdaptiveMultiSelectActionBar`。移动 64dp 底栏的“全选/取消全选”和“已选 N 项”组成左侧固定信息区；复制、移动、删除等其余动作全部作为右侧操作区自动贴右对齐。动作较少时不得紧跟计数文本；动作过多时右侧区域可横向滚动/分页提示，但不得挤压或覆盖左侧信息区。
+- **卡片：**仅用于一个独立、需将图文/状态/动作综合突出显示的内容单元；明显包含多项、列表、设置组、导航组或可由分区/间距表达层级的内容禁止套卡片背景，改用普通 surface、分隔线与留白。
+- **分类切换栏：**`AppCategoryBar`。
+- **分类层级：**一个页面有两级分类时，第一级用分类切换栏，第二级紧贴其下使用与语义匹配的筛选/页面标签栏；超过两级时不继续堆栏，第三层及更深层统一进入 Material 选择弹窗，并显示当前路径和确认/取消。
+- **筛选标签栏：**用于同一结果集的筛选，横向 `ListView` 高 54dp，padding `horizontal 12dp, vertical 8dp`，间距 8dp；单选用 `ChoiceChip`，多选用 `FilterChip`，可带 17dp 图标。标签宽随内容，不换行；支持触控、鼠标拖拽、触控板、Shift+滚轮、Left/Right/Home/End，选中后 220ms `easeOutCubic` 滚至完整可见并留 12dp 边距，保存滚动位置。
+- **页面标签栏：**用于多个同类型页面。栏高 48dp，标签高 40dp、宽 120–240dp、水平内边距 16dp；图标/关闭按钮 18dp、间距 12dp，顶部圆角 12dp。选中标签下半部必须以同色 surface 和连续轮廓连接下方页面/工具栏：底边无分隔线，左右用 12dp 肩部圆角过渡；未选标签透明，仅 hover 显示 8% state layer。标签过多时横向滚动，交互和 220ms 自动可见沿用筛选标签栏；拖动只改顺序，不改变当前页面状态。
+- **垂直滚动条：**`contentExtent = maxScrollExtent + viewportDimension`；内容不超过 3 倍视口时不显示或预留 scrollbar，超过时桌面显示可交互 Material `Scrollbar`，移动使用平台指示；跨阈值不得横移或闪烁。
+- **左右比例拖动条：**默认 30:70，左/右最小 320/480dp，间隔 16dp，不满足则单栏。命中区至少 24×96dp；闲置条 4×60dp/r2，hover/focus/drag 为 12×64dp/r6，120ms ease-out。宽度 clamp；越界显示 `clamp(delta×.20, -24, 24)` 阻尼，松开用 `SpringDescription(mass:1, stiffness:420, damping:30)` 在约 220–280ms 回边界。方向键 8dp、Shift 32dp、Home/End 到边界、双击复位并播报比例。

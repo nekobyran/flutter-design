@@ -1,0 +1,4 @@
+# Copy to release.properties and keep the real file gitignored.
+storePassword=replace-with-project-secret
+keyPassword=replace-with-project-secret
+keyAlias=release
