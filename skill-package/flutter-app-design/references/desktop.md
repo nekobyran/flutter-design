@@ -2,7 +2,7 @@
 
 > Rule class: **ongoing**. Native shell/title-bar/DPI/default-window provisioning is performed once by `initialization.md`; the contracts below remain active on every desktop change.
 
-- **窗口/顶栏持续契约：**已初始化工程统一复用 `AppWindowsShell` + `WindowChrome` + 原生 `windows_shell_contract.h`，业务 App 只传 `title/titleIcon`、顶层 transient close handler 和最终业务 `onRootEscape`，禁止每个项目/页面重写一套窗口壳。持续保持 32dp 自绘顶栏、46dp caption 按钮、caption channel 与 DWM 圆角 token 一致；普通窗口使用 Windows 11 `DWMWA_WINDOW_CORNER_PREFERENCE` 圆角，最大化时取消外圆角，恢复时重新启用。默认窗口语义保持 Animeko `1301×855dp`、工作区居中且逐轴 clamp。自绘顶栏与正文使用连续 surface，禁止额外 `Divider`、bottom border 或其他横向分割线。右上保留最小化/最大化或还原/关闭三个原生命中区，并保留系统菜单、Snap、双击最大化、拖拽和缩放边缘；视觉与 native hit-test 必须同 token。
+- **窗口/顶栏持续契约：**已初始化工程统一复用 `AppWindowsShell` + `WindowChrome` + 原生 `windows_shell_contract.h`，业务 App 只传 `title/titleIcon`、顶层 transient close handler 和最终业务 `onRootEscape`，禁止每个项目/页面重写一套窗口壳。持续保持 32dp 自绘顶栏、46dp caption 按钮、caption channel 与 DWM 圆角 token 一致；普通窗口使用 Windows 11 `DWMWA_WINDOW_CORNER_PREFERENCE` 圆角，最大化时取消外圆角，恢复时重新启用。默认窗口语义保持 `1301×855dp`、工作区居中且逐轴 clamp。自绘顶栏与正文使用连续 surface，禁止额外 `Divider`、bottom border 或其他横向分割线。右上保留最小化/最大化或还原/关闭三个原生命中区，并保留系统菜单、Snap、双击最大化、拖拽和缩放边缘；视觉与 native hit-test 必须同 token。
 - **命中顺序：**缩放边缘 → 三个系统按钮 → Flutter 交互区 → 空白可拖动区 → 普通客户区；视觉区与命中区一致。
 - **键鼠等价：**主键单击等同移动端轻触；桌面右键、`Menu` 与 `Shift+F10` 等同移动端长按，并调用同一个业务 `Intent/Action`，菜单分别锚定指针或触点且执行结果一致。仅对声明了长按/上下文动作的控件启用，不覆盖文本选择、拖动、窗口缩放或系统菜单；hover 只显示状态，不触发动作。
 - **亚克力：**平台初始化且原生返回成功后才持久化开关，请求串行去重。启用时应用系统 Acrylic/backdrop、DWM frame 全窗口延伸并隐藏重复 glyph；Flutter root/canvas/Scaffold/AppBar 透明，各级 surface alpha 约 .42/.52/.62/.72/.82。禁用、失败、高对比度、远程桌面或 composition 不可用时恢复不透明 `surface` 和系统控制；主题、DPI、激活、最大化、composition 变化后重应用。

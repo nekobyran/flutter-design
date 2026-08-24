@@ -42,7 +42,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
 ### 2. Windows structural bootstrap
 - Provision `AppWindowsShell`, `WindowChrome`, `AppUiTokens`, `windows/runner/windows_shell_contract.h`, and the matching native runner integration once. Dart/native title-bar geometry and caption channel tokens must match.
 - Provision the client-area custom title bar with DPI-aware native minimum tracking size `720×560dp`, resize border `8dp`, title bar `32dp`, three `46dp` caption hit regions, native system menu/Snap/double-click maximize/drag/resize semantics, and DWM rounded-corner updates.
-- Provision the Animeko-derived default window `1301×855dp`, center it in the work area, and clamp each axis to the available work area on smaller displays. `references/animeko-desktop-layout-data.md` is the factual source.
+- Provision the default Windows window at `1301×855dp`, center it in the work area, and clamp each axis to the available work area on smaller displays.
 - Link `dwmapi.lib`, keep the Flutter/native caption method channel aligned, and verify normal/maximized corner behavior plus DPI changes. Ongoing desktop interaction/material/font/acrylic rules then come from `desktop.md`.
 
 ### 3. Android structural bootstrap
