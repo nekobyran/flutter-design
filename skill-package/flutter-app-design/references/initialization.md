@@ -7,6 +7,8 @@
 
 For every newly created Flutter project, read this file completely and execute **every** applicable check before feature work. A preinitialized template only satisfies reusable structural work; it never permits skipping this pass. Mark template-provided items as verified, then materialize the project-unique identity and Android release signing state before issuing a valid project receipt.
 
+Before any Initialization run, project creation/bootstrap, or initialization-owned migration, use the newest Flutter stable release available at execution time from an approved non-C SDK root. If the active SDK is older or on beta/dev/master, switch/update to latest stable before feature work; record `flutter --version` and `flutter channel` as Initialization evidence.
+
 After a successful pass write `.flutter-app-design-init.json`. On later iterations the normal read path is root `SKILL.md` + this tiny receipt + only the relevant domain partition(s). Do **not** reread this file when the receipt is current and the task does not affect initialization-owned files.
 
 Reload and rerun Initialization when any of these is true: receipt missing/invalid; `schemaVersion != 1`; `skillMarker` differs; a requested platform is absent from `platforms`; an initialization-owned file/check is missing or materially changed; project identity or signing state is invalid; or the user explicitly requests bootstrap/migration/reinitialization.
@@ -34,7 +36,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
 ## Initialization checklist
 
 ### 1. Shared Flutter shell and architecture
-- Establish the normal directories and ownership split: pages under `lib/pages/<page>/`, shared UI under `lib/shared/<capability>/`, theme/motion tokens under `lib/theme/`; Dart owns UI/theme/navigation/motion/input/transient state while deterministic protocol/download/parse/validation/conversion/storage/algorithm work belongs in Rust shared core when present.
+- Establish the normal directories and ownership split: pages under `lib/pages/<page>/`, shared UI under `lib/shared/<capability>/`, theme/motion tokens under `lib/theme/`; Dart owns UI/theme/navigation/motion/input/transient state while deterministic protocol/download/parse/validation/conversion/storage/algorithm work belongs in Rust shared core.
 - Install Material 3 theme plumbing based on `ColorScheme`, an opaque route/surface baseline, and the shared independent-page transition implementation. Set `debugShowCheckedModeBanner: false`.
 - Install the shared `AppEscapeDispatcher`; wire the app/window shell once. Ongoing Escape semantics are owned by `architecture-theme.md` and `desktop.md`.
 - Establish a stable adaptive shell that can reuse one Widget Tree/state/destination model across portrait/landscape and desktop/mobile. Do not preload every optional showcase widget into a blank project.
