@@ -15,7 +15,7 @@ This package contains `.flutter-app-design-template.json`, not `.flutter-app-des
 
 ## Android Release signing
 
-No keystore, password, `release.properties`, or certificate fingerprint is shipped here. Debug/profile builds work without those files. Release builds fail closed until both files exist:
+No keystore, password, `release.properties`, or certificate fingerprint is shipped here. Interactive Android debug/profile runs may work without those files, but explicit Android Debug APK/AAB packaging is prohibited. Release builds fail closed until both files exist:
 
 - `android/app/signing/release.keystore`
 - `android/app/signing/release.properties`
@@ -31,8 +31,8 @@ dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
 flutter build windows --debug
-flutter build apk --debug
+flutter run -d <android-device>
 ```
 
-A release build before signing materialization is expected to fail closed.
+`flutter run` is for interactive Android development only. Do not run `flutter build apk --debug`, `flutter build appbundle --debug`, Gradle `assembleDebug`/`bundleDebug`, or equivalent Debug package-generation tasks. A release build before signing materialization is expected to fail closed; after Initialization materializes the project Release key, Android package verification uses Release only.
 

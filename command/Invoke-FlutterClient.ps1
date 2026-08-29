@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Analyze', 'Test', 'BuildAndroidDebug', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
+            [ValidateSet('Analyze', 'Test', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
     [string]$Action
 )
 
@@ -133,8 +133,7 @@ Push-Location $projectRoot
 try {
     switch ($Action) {
         'Analyze' { Invoke-Flutter @('analyze') }
-        'Test' { Invoke-Flutter @('test') }
-        'BuildAndroidDebug' { Invoke-Flutter @('build', 'apk', '--debug') }
+                'Test' { Invoke-Flutter @('test') }
         'BuildAndroidRelease' { Invoke-Flutter @('build', 'apk', '--release') }
         'BuildAndroidReleaseSlim' {
             $splitDebugInfo = Join-Path $projectRoot 'verification\android-symbols'
@@ -154,8 +153,8 @@ try {
             Initialize-PortableWindowsToolchain
             Invoke-Flutter @('build', 'windows', '--debug')
         }
-        'BuildAllDebug' {
-            Invoke-Flutter @('build', 'apk', '--debug')
+                        'BuildAllDebug' {
+            Write-Host 'Android Debug packaging is prohibited; BuildAllDebug excludes Android.'
             Initialize-PortableWindowsToolchain
             Invoke-Flutter @('build', 'windows', '--debug')
         }

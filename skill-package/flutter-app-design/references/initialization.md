@@ -66,7 +66,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
 Before writing a `state=complete` receipt, run and record all applicable checks:
 - `dart format`/`flutter analyze`/`flutter test`.
 - Windows debug build and source checks for custom title bar, DPI minimum, `1301×855`, DWM corners, caption channel, Escape shell, Material 3 theme, and route underlay/motion plumbing.
-- Android debug build and source checks for edge-to-edge, high-refresh request, and release signing separation. Run Android Release only after the new project's unique release key exists; before that, verify that a release request fails closed for missing signing material.
+- Android Verification must not invoke any Debug APK/AAB packaging task. Use source checks for edge-to-edge, high-refresh request, and release signing separation; after the new project's unique Release key exists, build Android Release for package verification. If signing materialization or the Release build fails, Initialization fails and the receipt stays incomplete; never substitute Debug packaging.
 - Secret scan proving no keystore/password/release properties are present in the reusable template; validate receipt/template JSON schema and UTF-8.
 - If generated from the packaged template, compare the zip/file manifest and SHA-256 with `templates/initialized_blank_flutter.sha256`.
 
