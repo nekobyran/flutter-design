@@ -34,6 +34,8 @@ Ongoing Android UI rules. Prefer platform and Material primitives before custom 
 - Prefer constraint-driven width/height and `WindowSizeClass`/window metrics over device-model checks.
 - Keep controls within reachable touch targets and avoid fixed screenshot-sized widths that fail font scaling or smaller windows.
 - Large-screen master/detail presentation should preserve the same explicit selection semantics when switching between single-pane and two-pane layouts.
+- In a component showcase/gallery APK, page-shell controls such as `NavigationBar`/`NavigationRail`, drawer/sidebar layouts, adaptive master-detail, pinned multi-select/action layouts, and page-level FABs must be exercised as real full-screen destinations using the complete available viewport and real inset ownership. Do not validate them inside fixed-height preview cards, screenshot-sized canvases, or nested mini-pages; bounded preview surfaces remain appropriate for small controls such as buttons, fields, chips, menus, dialogs, and file-picker triggers.
+
 
 ## Text, localization, accessibility
 

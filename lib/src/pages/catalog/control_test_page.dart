@@ -1,3 +1,4 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/adaptive_action_menu.dart';
@@ -6,6 +7,7 @@ import '../../shared/widgets/adaptive_multi_select_action_bar.dart';
 import '../../shared/widgets/adaptive_navigation_bar.dart';
 import '../../shared/widgets/app_category_bar.dart';
 import '../../shared/widgets/app_content_page_switcher.dart';
+import '../../shared/widgets/app_file_picker.dart';
 import '../../shared/widgets/app_material_dialog.dart';
 import '../../shared/widgets/app_page_header.dart';
 import '../../shared/widgets/app_sidebar_layout.dart';
@@ -33,6 +35,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
   bool _sidebarExpanded = false;
   int _selectedCount = 2;
   bool _alternateContent = false;
+  XFile? _selectedFile;
 
   void _notify(String message) {
     ScaffoldMessenger.of(context)
@@ -43,17 +46,12 @@ class _ControlTestPageState extends State<ControlTestPage> {
   @override
   Widget build(BuildContext context) {
     final definition = widget.definition;
+    if (definition.presentation == ControlDemoPresentation.fullPage) {
+      return _buildFullPageDemo(context, definition);
+    }
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(definition.title),
-        actions: [
-          if (definition.owned)
-            const Padding(
-              padding: EdgeInsets.only(right: 16),
-              child: Center(child: _OwnedTestBadge()),
-            ),
-        ],
-      ),
+      appBar: _buildTestAppBar(definition),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 48),
         child: Center(
@@ -64,6 +62,383 @@ class _ControlTestPageState extends State<ControlTestPage> {
         ),
       ),
     );
+  }
+
+  AppBar _buildTestAppBar(ControlDefinition definition) {
+    return AppBar(
+      title: Text(definition.title),
+      actions: [
+        if (definition.owned)
+          const Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Center(child: _OwnedTestBadge()),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildFullPageDemo(
+    BuildContext context,
+    ControlDefinition definition,
+  ) {
+    final selectedIndex = _index.clamp(0, 2).toInt();
+    final pageKey = ValueKey('full-page-demo-${definition.id}');
+
+    switch (definition.kind) {
+      case ControlDemoKind.floatingActionButton:
+        return Scaffold(
+          key: pageKey,
+          appBar: _buildTestAppBar(definition),
+          body: const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                '这是完整页面；FloatingActionButton 使用真实 Scaffold 槽位固定在右下角。',
+              ),
+            ),
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => _notify('FloatingActionButton'),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('添加'),
+          ),
+        );
+      case ControlDemoKind.navigationBar:
+        return Scaffold(
+          key: pageKey,
+          appBar: _buildTestAppBar(definition),
+          body: Center(
+            child: Text(
+              '当前目的地：${['首页', '控件', '设置'][selectedIndex]}',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: selectedIndex,
+            onDestinationSelected: (value) => setState(() => _index = value),
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: '首页',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.widgets_outlined),
+                selectedIcon: Icon(Icons.widgets_rounded),
+                label: '控件',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings_rounded),
+                label: '设置',
+              ),
+            ],
+          ),
+        );
+      case ControlDemoKind.navigationRail:
+        return Scaffold(
+          key: pageKey,
+          body: SafeArea(
+            child: Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: selectedIndex,
+                  onDestinationSelected: (value) =>
+                      setState(() => _index = value),
+                  labelType: NavigationRailLabelType.all,
+                  groupAlignment: 0,
+                  destinations: const [
+                    NavigationRailDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home_rounded),
+                      label: Text('首页'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.widgets_outlined),
+                      selectedIcon: Icon(Icons.widgets_rounded),
+                      label: Text('控件'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.settings_outlined),
+                      selectedIcon: Icon(Icons.settings_rounded),
+                      label: Text('设置'),
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _FullPageInlineHeader(
+                        definition: definition,
+                        onBack: () => Navigator.of(context).maybePop(),
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            '当前目的地：${['首页', '控件', '设置'][selectedIndex]}',
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      case ControlDemoKind.adaptiveNavigation:
+        return KeyedSubtree(
+          key: pageKey,
+          child: AppAdaptiveNavigationBar(
+            destinations: const [
+              AppDestination('首页', Icons.home_outlined, Icons.home_rounded),
+              AppDestination(
+                '控件',
+                Icons.widgets_outlined,
+                Icons.widgets_rounded,
+              ),
+              AppDestination(
+                '设置',
+                Icons.settings_outlined,
+                Icons.settings_rounded,
+              ),
+            ],
+            selectedIndex: selectedIndex,
+            onDestinationSelected: (value) => setState(() => _index = value),
+            child: SafeArea(
+              child: Column(
+                children: [
+                  _FullPageInlineHeader(
+                    definition: definition,
+                    onBack: () => Navigator.of(context).maybePop(),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        '当前目的地：${['首页', '控件', '设置'][selectedIndex]}',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      case ControlDemoKind.sidebarLayout:
+        return Scaffold(
+          key: pageKey,
+          body: SafeArea(
+            child: AppSidebarLayout(
+              expanded: _sidebarExpanded,
+              header: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      tooltip: '返回',
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
+                    IconButton(
+                      key: const ValueKey('full-page-sidebar-toggle'),
+                      onPressed: () =>
+                          setState(() => _sidebarExpanded = !_sidebarExpanded),
+                      tooltip: _sidebarExpanded ? '收起侧边栏' : '展开侧边栏',
+                      icon: Icon(
+                        _sidebarExpanded
+                            ? Icons.menu_open_rounded
+                            : Icons.menu_rounded,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        definition.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    if (definition.owned) const _OwnedTestBadge(),
+                    const SizedBox(width: 8),
+                  ],
+                ),
+              ),
+              sidebar: ListView(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                children: const [
+                  ListTile(
+                    selected: true,
+                    leading: Icon(Icons.inbox_outlined),
+                    title: Text('收件箱'),
+                    subtitle: Text('12 条未读'),
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.folder_outlined),
+                    title: Text('项目'),
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.history_rounded),
+                    title: Text('历史'),
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.archive_outlined),
+                    title: Text('归档'),
+                  ),
+                ],
+              ),
+              child: ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  Text(
+                    '真实全屏侧边栏页面',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    '展开侧边栏后，正文整体向右移动一个完整侧栏宽度；标题与返回按钮保持在稳定 header 中。',
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 28),
+                  for (var index = 0; index < 8; index++)
+                    ListTile(
+                      leading: CircleAvatar(child: Text('${index + 1}')),
+                      title: Text('页面内容 ${index + 1}'),
+                      subtitle: const Text('用于观察完整 viewport 中的侧边栏运动与正文位移。'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      case ControlDemoKind.adaptiveMasterDetail:
+        return Scaffold(
+          key: pageKey,
+          appBar: _buildTestAppBar(definition),
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 840) {
+                return ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: const [
+                    ListTile(
+                      selected: true,
+                      leading: Icon(Icons.palette_outlined),
+                      title: Text('颜色系统'),
+                      subtitle: Text('旋转到横屏或扩大窗口后显示真实双栏布局'),
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.navigation_outlined),
+                      title: Text('导航结构'),
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.animation_rounded),
+                      title: Text('动效曲线'),
+                    ),
+                  ],
+                );
+              }
+              return AppAdaptiveMasterDetailLayout(
+                master: ListView(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  children: const [
+                    ListTile(
+                      selected: true,
+                      leading: Icon(Icons.palette_outlined),
+                      title: Text('颜色系统'),
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.navigation_outlined),
+                      title: Text('导航结构'),
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.animation_rounded),
+                      title: Text('动效曲线'),
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.text_fields_rounded),
+                      title: Text('排版'),
+                    ),
+                  ],
+                ),
+                detail: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '颜色系统',
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                      const SizedBox(height: 12),
+                      const Text('详情区域直接占用剩余 viewport，不再放进固定 920×420 的横向滚动预览。'),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      case ControlDemoKind.pinnedMultiSelectLayout:
+        return Scaffold(
+          key: pageKey,
+          appBar: _buildTestAppBar(definition),
+          body: AppPinnedMultiSelectLayout(
+            selectedCount: _selectedCount,
+            totalCount: 12,
+            onToggleSelectAll: () =>
+                setState(() => _selectedCount = _selectedCount == 12 ? 0 : 12),
+            actions: [
+              AppMultiSelectAction(
+                label: '复制',
+                icon: Icons.copy_rounded,
+                onPressed: () => _notify('复制'),
+              ),
+              AppMultiSelectAction(
+                label: '移动',
+                icon: Icons.drive_file_move_outline,
+                onPressed: () => _notify('移动'),
+              ),
+              AppMultiSelectAction(
+                label: '删除',
+                icon: Icons.delete_outline_rounded,
+                destructive: true,
+                onPressed: () => _notify('删除'),
+              ),
+            ],
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+              itemCount: 12,
+              itemBuilder: (context, index) {
+                final selected = index < _selectedCount;
+                return CheckboxListTile(
+                  value: selected,
+                  onChanged: (_) => setState(() {
+                    if (selected) {
+                      _selectedCount = (_selectedCount - 1)
+                          .clamp(0, 12)
+                          .toInt();
+                    } else {
+                      _selectedCount = (_selectedCount + 1)
+                          .clamp(0, 12)
+                          .toInt();
+                    }
+                  }),
+                  secondary: const Icon(Icons.insert_drive_file_outlined),
+                  title: Text('示例文件 ${index + 1}'),
+                  subtitle: const Text('完整页面列表内容'),
+                );
+              },
+            ),
+          ),
+        );
+      default:
+        throw StateError(
+          '${definition.kind} is not configured as a full-page control demo.',
+        );
+    }
   }
 
   Widget _buildDemo(BuildContext context, ControlDemoKind kind) {
@@ -150,6 +525,24 @@ class _ControlTestPageState extends State<ControlTestPage> {
           hintText: '输入内容进行测试',
           prefixIcon: Icon(Icons.drive_file_rename_outline),
         ),
+      ),
+      ControlDemoKind.filePicker => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppFilePickerButton(
+            key: const ValueKey('standard-file-picker-button'),
+            value: _selectedFile,
+            onChanged: (file) => setState(() => _selectedFile = file),
+          ),
+          if (_selectedFile != null) ...[
+            const SizedBox(height: 12),
+            TextButton.icon(
+              onPressed: () => setState(() => _selectedFile = null),
+              icon: const Icon(Icons.close_rounded),
+              label: const Text('清除选择'),
+            ),
+          ],
+        ],
       ),
       ControlDemoKind.segmentedButton => SegmentedButton<String>(
         segments: const [
@@ -494,6 +887,47 @@ class _ControlTestPageState extends State<ControlTestPage> {
         ],
       ),
     };
+  }
+}
+
+class _FullPageInlineHeader extends StatelessWidget {
+  const _FullPageInlineHeader({required this.definition, required this.onBack});
+
+  final ControlDefinition definition;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      child: SizedBox(
+        height: 64,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: onBack,
+                tooltip: '返回',
+                icon: const Icon(Icons.arrow_back_rounded),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  definition.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              if (definition.owned) const _OwnedTestBadge(),
+              const SizedBox(width: 8),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

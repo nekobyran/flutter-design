@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+enum ControlDemoPresentation { panel, fullPage }
+
 enum ControlDemoKind {
   filledButton,
   outlinedButton,
@@ -9,6 +11,7 @@ enum ControlDemoKind {
   choiceChip,
   filterChip,
   textField,
+  filePicker,
   segmentedButton,
   checkbox,
   radio,
@@ -37,6 +40,7 @@ class ControlDefinition {
     required this.icon,
     required this.kind,
     this.owned = false,
+    this.presentation = ControlDemoPresentation.panel,
   });
 
   final String id;
@@ -45,6 +49,7 @@ class ControlDefinition {
   final IconData icon;
   final ControlDemoKind kind;
   final bool owned;
+  final ControlDemoPresentation presentation;
 }
 
 const controlCatalog = <ControlDefinition>[
@@ -105,6 +110,13 @@ const controlCatalog = <ControlDefinition>[
     kind: ControlDemoKind.textField,
   ),
   ControlDefinition(
+    id: 'file-picker',
+    title: '文件选择器',
+    subtitle: '系统原生文件选择 / file_selector',
+    icon: Icons.attach_file_rounded,
+    kind: ControlDemoKind.filePicker,
+  ),
+  ControlDefinition(
     id: 'segmented-button',
     title: 'Segmented Button',
     subtitle: '并列模式选择',
@@ -131,6 +143,7 @@ const controlCatalog = <ControlDefinition>[
     subtitle: '页面级主要操作',
     icon: Icons.add_circle_outline_rounded,
     kind: ControlDemoKind.floatingActionButton,
+    presentation: ControlDemoPresentation.fullPage,
   ),
   ControlDefinition(
     id: 'navigation-bar',
@@ -138,6 +151,7 @@ const controlCatalog = <ControlDefinition>[
     subtitle: '移动端主导航',
     icon: Icons.view_day_outlined,
     kind: ControlDemoKind.navigationBar,
+    presentation: ControlDemoPresentation.fullPage,
   ),
   ControlDefinition(
     id: 'navigation-rail',
@@ -145,6 +159,7 @@ const controlCatalog = <ControlDefinition>[
     subtitle: '宽屏主导航',
     icon: Icons.view_sidebar_outlined,
     kind: ControlDemoKind.navigationRail,
+    presentation: ControlDemoPresentation.fullPage,
   ),
   ControlDefinition(
     id: 'alert-dialog',
@@ -184,6 +199,7 @@ const controlCatalog = <ControlDefinition>[
     icon: Icons.navigation_rounded,
     kind: ControlDemoKind.adaptiveNavigation,
     owned: true,
+    presentation: ControlDemoPresentation.fullPage,
   ),
   ControlDefinition(
     id: 'app-sidebar-layout',
@@ -192,6 +208,7 @@ const controlCatalog = <ControlDefinition>[
     icon: Icons.vertical_split_rounded,
     kind: ControlDemoKind.sidebarLayout,
     owned: true,
+    presentation: ControlDemoPresentation.fullPage,
   ),
   ControlDefinition(
     id: 'app-master-detail',
@@ -200,6 +217,7 @@ const controlCatalog = <ControlDefinition>[
     icon: Icons.view_quilt_outlined,
     kind: ControlDemoKind.adaptiveMasterDetail,
     owned: true,
+    presentation: ControlDemoPresentation.fullPage,
   ),
   ControlDefinition(
     id: 'app-multi-select-bar',
@@ -216,6 +234,7 @@ const controlCatalog = <ControlDefinition>[
     icon: Icons.vertical_align_bottom_rounded,
     kind: ControlDemoKind.pinnedMultiSelectLayout,
     owned: true,
+    presentation: ControlDemoPresentation.fullPage,
   ),
   ControlDefinition(
     id: 'app-content-switcher',

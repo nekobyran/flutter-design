@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog_page.dart';
 import 'package:flutter_design/src/pages/catalog/control_test_page.dart';
 import 'package:flutter_design/src/pages/rules/rules_page.dart';
@@ -64,6 +65,128 @@ void main() {
     expect(find.byType(ControlTestPage), findsOneWidget);
     expect(find.text('AppAdaptiveActionMenu'), findsWidgets);
     expect(find.text('自有'), findsOneWidget);
+  });
+
+  testWidgets('standard file picker is listed without an owned badge', (
+    tester,
+  ) async {
+    await pumpCatalog(tester, const Size(430, 900));
+
+    final filePickerCard = find.byKey(
+      const ValueKey('control-card-file-picker'),
+    );
+    await tester.scrollUntilVisible(
+      filePickerCard,
+      420,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    expect(filePickerCard, findsOneWidget);
+    expect(
+      find.descendant(
+        of: filePickerCard,
+        matching: find.byKey(const ValueKey('owned-control-badge')),
+      ),
+      findsNothing,
+    );
+
+    await tester.tap(filePickerCard);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('standard-file-picker-button')),
+      findsOneWidget,
+    );
+    expect(find.text('选择文件'), findsOneWidget);
+  });
+
+  testWidgets('page-level controls use the full test route viewport', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final fullPageControls = controlCatalog
+        .where(
+          (definition) =>
+              definition.presentation == ControlDemoPresentation.fullPage,
+        )
+        .toList(growable: false);
+    expect(
+      fullPageControls.map((item) => item.id),
+      contains('app-sidebar-layout'),
+    );
+    expect(
+      fullPageControls.map((item) => item.id),
+      contains('app-master-detail'),
+    );
+    expect(
+      fullPageControls.map((item) => item.id),
+      contains('app-adaptive-navigation'),
+    );
+
+    for (final definition in fullPageControls) {
+      await tester.pumpWidget(
+        MaterialApp(home: ControlTestPage(definition: definition)),
+      );
+      await tester.pumpAndSettle();
+
+      final page = find.byKey(ValueKey('full-page-demo-${definition.id}'));
+      expect(
+        page,
+        findsOneWidget,
+        reason: '${definition.id} must own its route',
+      );
+      expect(
+        tester.getSize(page),
+        const Size(1200, 800),
+        reason: '${definition.id} must use the full route viewport',
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('sidebar full-page demo keeps its own stable header and motion', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final definition = controlCatalog.singleWhere(
+      (item) => item.kind == ControlDemoKind.sidebarLayout,
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: ControlTestPage(definition: definition)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('app-sidebar-stable-header')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('full-page-sidebar-toggle')),
+      findsOneWidget,
+    );
+    expect(find.text('真实全屏侧边栏页面'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('full-page-sidebar-toggle')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 96));
+
+    expect(
+      find.byKey(const ValueKey('app-sidebar-motion-layer')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('app-sidebar-content-motion-layer')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('rules page shows canonical raw markdown by top tabs', (

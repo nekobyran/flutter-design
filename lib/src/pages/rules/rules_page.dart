@@ -59,11 +59,19 @@ const _ruleSources = <_RuleSource>[
   ),
 ];
 
-class RulesPage extends StatelessWidget {
+class RulesPage extends StatefulWidget {
   const RulesPage({super.key});
 
   @override
+  State<RulesPage> createState() => _RulesPageState();
+}
+
+class _RulesPageState extends State<RulesPage> {
+  int _selectedIndex = 0;
+
+  @override
   Widget build(BuildContext context) {
+    final source = _ruleSources[_selectedIndex];
     return DefaultTabController(
       length: _ruleSources.length,
       child: Column(
@@ -78,16 +86,17 @@ class RulesPage extends StatelessWidget {
               key: const ValueKey('rules-source-tabs'),
               isScrollable: true,
               tabAlignment: TabAlignment.start,
-              tabs: [
-                for (final source in _ruleSources) Tab(text: source.label),
-              ],
+              onTap: (index) {
+                if (index == _selectedIndex) return;
+                setState(() => _selectedIndex = index);
+              },
+              tabs: [for (final item in _ruleSources) Tab(text: item.label)],
             ),
           ),
           Expanded(
-            child: TabBarView(
-              children: [
-                for (final source in _ruleSources) _RawRuleText(source: source),
-              ],
+            child: KeyedSubtree(
+              key: ValueKey('rule-source-body-${source.label}'),
+              child: _RawRuleText(source: source),
             ),
           ),
         ],
