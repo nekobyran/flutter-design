@@ -3,7 +3,7 @@
 > Rule class: **ongoing**. Structural first-run provisioning belongs to initialization.md.
 
 ## 控件使用规范
-- **规范展示页：**控件规范必须组织为**一个主纵向滚动页面**，按基础控件→菜单/弹窗→多选→导航→布局→动效→平台→规范索引连续浏览；禁止再用一级分类栏、`IndexedStack` 或多页分页把控件样板分散隐藏。页面自身只允许一个主纵向滚动容器；确有语义的组件内滚动（例如横向标签、滚动条/固定栏的有界预览）可以保留，但不能形成第二个页面级纵向滚动。每个控件/样板必须在可交互 demo 前直接显示六类使用标准：**适用、禁止、交互、尺寸/布局、动效、响应式/无障碍**；不能只给一句 description，也不能用大量独立圆角卡片堆这些规则，优先普通 surface、留白和轻分隔。规范页应保持样板状态挂载，避免为了长列表懒回收而导致跨样板交互状态/语义失效。
+- **规范展示 APK：**顶层只保留“控件”和“规则”两个入口，不混入概览、主题、设置或业务样板。控件页只展示可点击控件目录卡片：竖屏固定每行 2 个，横屏固定每行 4 个；每张卡片点击后进入该控件自己的独立测试页，测试页只承载该控件的真实交互状态。Flutter Design 自有封装控件必须在目录卡片和测试页使用醒目的“自有”高亮标签，Material/平台标准控件不得冒充自有。规则必须放在独立规则页，顶部使用可横向滚动标签栏按 canonical skill 分区切换，正文直接读取并显示对应 `SKILL.md` / `references/*.md` 的原始 Markdown 文本，不复制、摘要、重写或在控件卡片中重复规则正文。
 - **导航栏：**`AppAdaptiveNavigationBar`。桌面 `NavigationRail` 与移动 `NavigationBar` 只切换导航呈现，业务 `child` 必须始终处于同一稳定 `Scaffold/Row/Expanded` 内容槽父路径；禁止在 breakpoint 两侧返回两套不同父树并把页面重新挂载，否则会丢失页面 State、主从 explicit selection、表单、滚动与焦点。横屏/桌面 `NavigationRail` 与内容区之间禁止额外 `VerticalDivider`、边框或其他纵向分割线，依靠 surface 与留白表达层级。主导航 destinations 必须在可用高度内垂直居中（`groupAlignment: 0`）；搜索按钮属于顶置全局操作，保持在 Rail 顶部 leading 区（`leadingAtTop: true`），不得因为 destinations 居中而把搜索按钮一起移到中部。
 - **侧边栏：**`AppSidebarLayout`。按用户提供的侧边栏参考视频使用稳定 header + sidebar motion layer + page-content motion layer 三层结构；标题与返回按钮属于稳定 header，sidebar 展开/收起的任何帧都不得改变两者的全局坐标。展开时正文从 `x=0` 同步向右移动一个完整 sidebar 宽度 `W`；sidebar 自身只从 `x=-0.5W` 移到 `x=0`，形成 0.5× 视差，因此不能用 `AnimatedContainer(width)` 让正文被动重排，也不能把 header 包进同一个 Transform。收起严格反向。sidebar 宽度按 viewport 有界自适应，不能绑定某个 2K 截图固定像素。
 - **横屏设置主导航：**`AppAdaptiveMasterDetailLayout`。

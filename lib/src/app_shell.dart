@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'pages/components/components_page.dart';
-import 'pages/overview/overview_page.dart';
-import 'pages/settings/settings_page.dart';
-import 'pages/theme_lab/theme_lab_page.dart';
-import 'shared/widgets/adaptive_navigation_bar.dart';
+import 'pages/catalog/control_catalog_page.dart';
+import 'pages/rules/rules_page.dart';
 import 'shared/widgets/app_content_page_switcher.dart';
 
 class AppShellController {
@@ -22,6 +19,7 @@ class AppShell extends StatefulWidget {
     required this.onThemeModeChanged,
     required this.onSeedColorChanged,
   });
+
   final AppShellController controller;
   final ThemeMode themeMode;
   final Color seedColor;
@@ -33,18 +31,19 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  final GlobalKey<ComponentsPageState> _componentsKey =
-      GlobalKey<ComponentsPageState>();
   int _index = 0;
-  static const _destinations = [
-    AppDestination(
-      '概览',
-      Icons.space_dashboard_outlined,
-      Icons.space_dashboard_rounded,
+
+  static const _destinations = <NavigationDestination>[
+    NavigationDestination(
+      icon: Icon(Icons.widgets_outlined),
+      selectedIcon: Icon(Icons.widgets_rounded),
+      label: '控件',
     ),
-    AppDestination('组件', Icons.widgets_outlined, Icons.widgets_rounded),
-    AppDestination('主题', Icons.palette_outlined, Icons.palette_rounded),
-    AppDestination('设置', Icons.tune_outlined, Icons.tune_rounded),
+    NavigationDestination(
+      icon: Icon(Icons.rule_folder_outlined),
+      selectedIcon: Icon(Icons.rule_folder_rounded),
+      label: '规则',
+    ),
   ];
 
   @override
@@ -69,39 +68,63 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _handleEscape() {
-    if (_index == 1 && _componentsKey.currentState?.handleEscape() == true) {
-      return;
-    }
     if (_index != 0) setState(() => _index = 0);
   }
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      OverviewPage(onExplore: () => setState(() => _index = 1)),
-      ComponentsPage(key: _componentsKey),
-      ThemeLabPage(
-        seedColor: widget.seedColor,
-        onSeedColorChanged: widget.onSeedColorChanged,
-      ),
-      SettingsPage(
-        themeMode: widget.themeMode,
-        onThemeModeChanged: widget.onThemeModeChanged,
-      ),
-    ];
-    final settingsPage = _index == 3;
-    return AppAdaptiveNavigationBar(
-      destinations: _destinations,
-      selectedIndex: _index,
-      onDestinationSelected: (value) => setState(() => _index = value),
+    final desktop = MediaQuery.sizeOf(context).width >= 840;
+    final page = switch (_index) {
+      0 => const ControlCatalogPage(),
+      _ => const RulesPage(),
+    };
+
+    final content = SafeArea(
+      bottom: false,
       child: AppContentPageSwitcher(
-        child: KeyedSubtree(
-          key: ValueKey(_index),
-          child: settingsPage
-              ? pages[_index]
-              : SafeArea(bottom: false, child: pages[_index]),
+        child: KeyedSubtree(key: ValueKey(_index), child: page),
+      ),
+    );
+
+    return Scaffold(
+      body: ColoredBox(
+        color: Theme.of(context).colorScheme.surface,
+        child: Row(
+          children: [
+            if (desktop)
+              SafeArea(
+                right: false,
+                child: NavigationRail(
+                  selectedIndex: _index,
+                  onDestinationSelected: (value) =>
+                      setState(() => _index = value),
+                  groupAlignment: 0,
+                  labelType: NavigationRailLabelType.all,
+                  destinations: [
+                    for (final destination in _destinations)
+                      NavigationRailDestination(
+                        icon: destination.icon,
+                        selectedIcon: destination.selectedIcon,
+                        label: Text(destination.label),
+                      ),
+                  ],
+                ),
+              ),
+            Expanded(child: content),
+          ],
         ),
       ),
+      bottomNavigationBar: desktop
+          ? null
+          : SafeArea(
+              top: false,
+              child: NavigationBar(
+                selectedIndex: _index,
+                onDestinationSelected: (value) =>
+                    setState(() => _index = value),
+                destinations: _destinations,
+              ),
+            ),
     );
   }
 }

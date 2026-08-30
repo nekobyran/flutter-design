@@ -1,0 +1,133 @@
+import 'package:flutter/material.dart';
+
+import '../../shared/widgets/app_page_header.dart';
+import 'control_catalog.dart';
+import 'control_test_page.dart';
+
+class ControlCatalogPage extends StatelessWidget {
+  const ControlCatalogPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final orientation = MediaQuery.orientationOf(context);
+    final columns = orientation == Orientation.landscape ? 4 : 2;
+
+    return Column(
+      children: [
+        const AppPageHeader(
+          title: '控件',
+          subtitle: '点击卡片进入独立测试页面；“自有”标签表示 Flutter Design 自有封装控件。',
+        ),
+        Expanded(
+          child: GridView.builder(
+            key: const ValueKey('control-catalog-grid'),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 14,
+              mainAxisExtent: orientation == Orientation.landscape ? 184 : 196,
+            ),
+            itemCount: controlCatalog.length,
+            itemBuilder: (context, index) {
+              final definition = controlCatalog[index];
+              return _ControlCatalogCard(definition: definition);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ControlCatalogCard extends StatelessWidget {
+  const _ControlCatalogCard({required this.definition});
+
+  final ControlDefinition definition;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Card(
+      key: ValueKey('control-card-${definition.id}'),
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (context) => ControlTestPage(definition: definition),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(definition.icon, color: colors.primary),
+                  const Spacer(),
+                  if (definition.owned) const _OwnedBadge(),
+                ],
+              ),
+              const Spacer(),
+              Text(
+                definition.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                definition.subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text('进入测试', style: theme.textTheme.labelLarge),
+                  const Spacer(),
+                  const Icon(Icons.arrow_forward_rounded, size: 18),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OwnedBadge extends StatelessWidget {
+  const _OwnedBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      label: 'Flutter Design 自有控件',
+      child: Container(
+        key: const ValueKey('owned-control-badge'),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: colors.tertiary,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          '自有',
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: colors.onTertiary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+}

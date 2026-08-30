@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/app.dart';
+import 'package:flutter_design/src/pages/catalog/control_catalog_page.dart';
 import 'package:flutter_design/src/pages/components/components_page.dart';
 import 'package:flutter_design/src/pages/components/motion_showcase.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_action_menu.dart';
@@ -128,7 +129,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const LumaShowcaseApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('组件').first);
+    tester.state<NavigatorState>(find.byType(Navigator).first).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: ComponentsPage()),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(ComponentsPage), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -411,7 +416,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
 
-    expect(find.text('从设计系统到真实界面'), findsOneWidget);
+    expect(find.byType(ControlCatalogPage), findsOneWidget);
     expect(find.byType(ComponentsPage), findsNothing);
     expect(tester.takeException(), isNull);
   });

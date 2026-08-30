@@ -22,7 +22,7 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: _navigatorKey,
-      title: 'Luma UI Lab',
+      title: 'Flutter Design 控件库',
       debugShowCheckedModeBanner: false,
       themeMode: _themeMode,
       theme: AppTheme.create(
@@ -35,7 +35,7 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
       ),
       builder: (context, child) => AppWindowsShell(
         navigatorKey: _navigatorKey,
-        title: 'Luma UI Lab',
+        title: 'Flutter Design 控件库',
         titleIcon: Icons.auto_awesome_mosaic_rounded,
         closeTopTransientLayer: AppMenuLayer.closeTop,
         onRootEscape: _shellController.handleEscape,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_design/src/app_shell.dart';
+
 import 'package:flutter_design/src/pages/settings/settings_page.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_master_detail_layout.dart';
 import 'package:flutter_design/src/shared/widgets/app_content_page_switcher.dart';
@@ -132,9 +132,7 @@ void main() {
     );
   });
 
-  testWidgets('app shell keeps wide settings surface edge-to-edge', (
-    tester,
-  ) async {
+  testWidgets('settings page keeps wide surface edge-to-edge', (tester) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -147,18 +145,13 @@ void main() {
             size: Size(1200, 800),
             padding: EdgeInsets.only(top: 24),
           ),
-          child: AppShell(
-            controller: AppShellController(),
+          child: SettingsPage(
             themeMode: ThemeMode.system,
-            seedColor: Colors.deepPurple,
             onThemeModeChanged: (_) {},
-            onSeedColorChanged: (_) {},
           ),
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
 
     final detail = find.byKey(const ValueKey('settings-wide-detail'));
@@ -167,56 +160,53 @@ void main() {
     expect(tester.getRect(detailHeader).top, closeTo(24, .1));
   });
 
-  testWidgets('app shell preserves explicit detail across breakpoint changes', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'settings page preserves explicit detail across breakpoint changes',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AppShell(
-          controller: AppShellController(),
-          themeMode: ThemeMode.system,
-          seedColor: Colors.deepPurple,
-          onThemeModeChanged: (_) {},
-          onSeedColorChanged: (_) {},
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsPage(
+            themeMode: ThemeMode.system,
+            onThemeModeChanged: (_) {},
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('设置'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('动效'));
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('settings-detail-header-1')),
-      findsOneWidget,
-    );
+      );
+      await tester.pumpAndSettle();
 
-    tester.view.physicalSize = const Size(700, 1000);
-    await tester.pump();
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('settings-compact-detail-route')),
-      findsOneWidget,
-    );
+      await tester.tap(find.text('动效'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('settings-detail-header-1')),
+        findsOneWidget,
+      );
 
-    tester.view.physicalSize = const Size(1200, 800);
-    await tester.pump();
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('settings-compact-detail-route')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const ValueKey('settings-detail-header-1')),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      tester.view.physicalSize = const Size(700, 1000);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('settings-compact-detail-route')),
+        findsOneWidget,
+      );
+
+      tester.view.physicalSize = const Size(1200, 800);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('settings-compact-detail-route')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('settings-detail-header-1')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'wide preview returns to master when compact without explicit selection',
