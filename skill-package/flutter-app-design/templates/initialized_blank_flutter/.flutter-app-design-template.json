@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 1
+    "version": 2
   },
   "skillMarker": "flutter-app-design@init-1",
   "platforms": ["windows", "android"],
@@ -16,7 +16,9 @@
     "windows-default-1301x855",
     "android-edge-to-edge",
     "android-high-refresh-request",
-    "android-release-signing-fail-closed"
+    "android-release-signing-fail-closed",
+    "standard-file-picker",
+    "standard-open-with-handler-discovery"
   ],
   "projectIdentityMaterialized": false,
   "androidReleaseSigningMaterialized": false,

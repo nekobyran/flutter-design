@@ -20,8 +20,10 @@ $required = @(
     'assets/widgets/README.md',
     'assets/widgets/AdaptiveSplitHandle.kt',
     'assets/widgets/WindowPreviewView.kt',
-    'assets/widgets/DefaultAppIconDrawable.kt',
+        'assets/widgets/DefaultAppIconDrawable.kt',
     'assets/widgets/DesktopWallpaperDrawable.kt',
+    'assets/widgets/AppFilePicker.kt',
+    'assets/widgets/AppOpenWithPicker.kt',
     'scripts/verify_skill.ps1'
 )
 
@@ -102,8 +104,8 @@ foreach ($marker in @('namespace', 'applicationId', 'Compose', 'Material 3', 'ed
 
 $widgetRoot = Join-Path $root 'assets/widgets'
 $widgetSources = @(Get-ChildItem -LiteralPath $widgetRoot -Filter '*.kt' -File)
-if ($widgetSources.Count -ne 4) {
-    throw "Expected exactly four reusable Kotlin source assets, found $($widgetSources.Count)."
+if ($widgetSources.Count -ne 6) {
+    throw "Expected exactly six reusable Kotlin source assets, found $($widgetSources.Count)."
 }
 foreach ($file in $widgetSources) {
     $text = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8

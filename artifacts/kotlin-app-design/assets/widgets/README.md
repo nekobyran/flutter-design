@@ -14,6 +14,8 @@ Copy a file only when the target project has the same genuinely missing custom b
 - `WindowPreviewView.kt`: custom Android `View` for lightweight window/desktop preview geometry when no standard control represents the required visualization.
 - `DefaultAppIconDrawable.kt`: small generated fallback icon `Drawable`; performs no I/O from `draw()`.
 - `DesktopWallpaperDrawable.kt`: lightweight reusable wallpaper/background `Drawable` with cached drawing state.
+- `AppFilePicker.kt`: Compose Material button backed by `ActivityResultContracts.OpenDocument`; returns the real SAF `Uri` and provides an explicit helper for persistable read permission when the product needs long-lived access.
+- `AppOpenWithPicker.kt`: application-owned Material 3 "more ways to open" picker; queries visible `ACTION_VIEW` handlers with `PackageManager`, presents them inside the app, and launches the exact selected `ComponentName` with read-URI permission.
 
 ## Integration requirements
 
@@ -21,8 +23,9 @@ Copy a file only when the target project has the same genuinely missing custom b
 - Keep `onDraw()`/`draw()` allocation-free on steady frames where practical; cache `Paint`, shader, path, and text helpers instead of rebuilding them each frame.
 - Do not perform disk, network, package-manager, decoding, or other blocking I/O from drawing methods.
 - Derive reusable colors from the target theme when integrating rather than hard-coding product branding into generic assets.
-- Custom controls must compile in the target Android source set and receive a real interaction/render smoke check when their behavior is user-visible.
+- Reusable controls must compile in the target Android source set and receive a real interaction/render smoke check when their behavior is user-visible.
+- `AppOpenWithPicker.kt` requires the host manifest to declare the Android 11+ `<queries>` intent visibility needed for the MIME types the app enumerates; it accepts content URIs and must not publish raw `file://` URIs.
 
 ## Verification baseline
 
-The four Kotlin files in this directory are compile-checked together in a minimal Android/Compose fixture using the configured D/H-drive Android/JDK toolchain. Target projects still need their own compilation and behavior verification after package or API adaptation.
+The six Kotlin files in this directory are compile-checked together in a minimal Android/Compose fixture using the configured D/H-drive Android/JDK toolchain. Target projects still need their own compilation and behavior verification after package or API adaptation.

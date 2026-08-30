@@ -70,8 +70,10 @@ Reusable samples live in `assets/widgets/`:
 - `WindowPreviewView.kt`: bounded custom window-preview visualization;
 - `DefaultAppIconDrawable.kt`: generated fallback icon without IO in draw;
 - `DesktopWallpaperDrawable.kt`: cached-shader decorative background Drawable.
+- `AppFilePicker.kt`: Material button wrapper around the platform `OpenDocument` contract; the host supplies localized copy and owns the selected URI state.
+- `AppOpenWithPicker.kt`: Material 3 in-app handler picker backed by Android package-manager results; it uses standard `AlertDialog`, `LazyColumn`, and `ListItem` primitives rather than custom drawing.
 
-When copying a sample, replace `com.example.kotlindesign.widgets`, remove unused capabilities, theme it from the host app, and keep business models/callbacks outside the asset.
+When copying a sample, replace `com.example.kotlindesign.widgets`, remove unused capabilities, theme it from the host app, and keep business models/callbacks outside the asset. Platform-wrapper assets do not weaken the rule to prefer AndroidX/Material primitives; they exist to standardize correct integration of those primitives.
 
 ## Validation
 

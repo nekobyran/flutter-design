@@ -130,7 +130,7 @@ description: >-
 - 必需章节保持以下顺序：触发条件、命令、规则属性、规则、工作流、验证。
 - 必需的路由参考文件必须以以下确切路径存在：`references/initialization.md`、`references/architecture-state.md`、`references/compose-material3.md`、`references/navigation-lists.md`、`references/data-background.md`、`references/motion-performance.md` 和 `references/release-build.md`。
 - `references/SKILL.zh-CN.md` 仍为非规范的阅读辅助文件。
-- 自定义资产目录在 `assets/widgets/` 下包含 `README.md`、`AdaptiveSplitHandle.kt`、`WindowPreviewView.kt`、`DefaultAppIconDrawable.kt` 和 `DesktopWallpaperDrawable.kt`。
+- 可复用资产目录在 `assets/widgets/` 下包含 `README.md`、`AdaptiveSplitHandle.kt`、`WindowPreviewView.kt`、`DefaultAppIconDrawable.kt`、`DesktopWallpaperDrawable.kt`、`AppFilePicker.kt` 和 `AppOpenWithPicker.kt`。
 - 一次性的项目身份、命名空间/应用身份、工具链、Compose/Material 3 基线、边到边显示、发布签名连续性、构建基线和回执规则仅归初始化参考所有。
 - 领域参考包含持续性规则和初始化失效触发条件，但不重复初始化主体。
 - 回执验证保留 `schema=1`、`skillMarker=kotlin-app-design@init-1`、`state=complete`、项目身份、已实体化的命名空间/应用 ID、工具链/UI/边到边显示/构建基线、发布签名连续性状态以及非空的已验证检查。

@@ -8,8 +8,11 @@ Reusable Flutter/Material 3 baseline for Windows and Android. It intentionally c
 - Shared layered Escape dispatcher and reusable Windows app shell.
 - Windows custom title bar with native resize/caption hit testing, Snap/system-menu semantics, DPI-aware 720x560dp minimum size, 32dp title bar, 46dp caption buttons, DWM corner updates, and centered/clamped 1301x855dp default size.
 - Android edge-to-edge startup, SafeArea content baseline, high-refresh display-mode request, and release-only fail-closed signing configuration.
+- Standard `AppFilePickerButton` backed by Flutter `file_selector` for Windows and Android.
+- Standard application-owned `AppMoreWaysToOpenButton`: Android queries real `ACTION_VIEW` activities and opens the chosen `ComponentName`; Windows enumerates Shell `IAssocHandler` entries and invokes the selected handler.
 
 ## First project creation is still mandatory Initialization
+
 
 This package contains `.flutter-app-design-template.json`, not `.flutter-app-design-init.json`. Copying the template only provides reusable structural work. For every new project, read `references/initialization.md` completely, verify the baseline, materialize a unique package/application/display identity, create or restore that project's permanent Android Release key, run Verification, and only then write the real `.flutter-app-design-init.json` receipt.
 

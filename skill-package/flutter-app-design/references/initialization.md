@@ -1,13 +1,15 @@
 # Initialization
 
 > Rule class: **initialization-only** unless a rule explicitly says **conditional/migration**.  
-> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@1`.
+> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@2`.
+
 
 ## Mandatory first-project rule
 
 For every newly created Flutter project, read this file completely and execute **every** applicable check before feature work. A preinitialized template only satisfies reusable structural work; it never permits skipping this pass. Mark template-provided items as verified, then materialize the project-unique identity and Android release signing state before issuing a valid project receipt.
 
 Before any Initialization run, project creation/bootstrap, or initialization-owned migration, use the newest Flutter stable release available at execution time from an approved non-C SDK root. If the active SDK is older or on beta/dev/master, switch/update to latest stable before feature work; record `flutter --version` and `flutter channel` as Initialization evidence.
+
 
 After a successful pass write `.flutter-app-design-init.json`. On later iterations the normal read path is root `SKILL.md` + this tiny receipt + only the relevant domain partition(s). Do **not** reread this file when the receipt is current and the task does not affect initialization-owned files.
 
@@ -23,7 +25,8 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
   "skillMarker": "flutter-app-design@init-1",
   "state": "complete",
   "platforms": ["windows", "android"],
-  "template": {"id": "initialized-blank-flutter", "version": 1},
+    "template": {"id": "initialized-blank-flutter", "version": 2},
+
   "completedChecks": [],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
@@ -60,15 +63,17 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
 
 ### 5. Template materialization
 - Preferred reusable baseline: `templates/initialized_blank_flutter/` or `templates/initialized_blank_flutter.zip`.
-- The baseline must contain only non-secret initialized shell/theme/escape/window/platform scaffolding plus an empty page and template metadata. It must not contain showcase/business pages, build caches, `.dart_tool`, Gradle caches, keystores, passwords, release properties, or a valid completed project receipt.
+- The baseline must contain only non-secret initialized shell/theme/escape/window/platform scaffolding, maintained standard reusable controls, an empty page, and template metadata. Standard controls may include their required public Flutter plugins and native bridge source, but must stay business-agnostic and unused by the blank home page. It must not contain showcase/business pages, build caches, `.dart_tool`, Gradle caches, keystores, passwords, release properties, or a valid completed project receipt.
+
 - The baseline includes `.flutter-app-design-template.json`; use its structural checklist as evidence, but still execute this entire Initialization file and create the real project receipt only after project-unique steps pass.
 
 ## First-run verification gate
 
 Before writing a `state=complete` receipt, run and record all applicable checks:
 - `dart format`/`flutter analyze`/`flutter test`.
-- Windows debug build and source checks for custom title bar, DPI minimum, `1301×855`, DWM corners, caption channel, Escape shell, Material 3 theme, and route underlay/motion plumbing.
-- Android Verification must not invoke any Debug APK/AAB packaging task. Use source checks for edge-to-edge, high-refresh request, and release signing separation; after the new project's unique Release key exists, build Android Release for package verification. If signing materialization or the Release build fails, Initialization fails and the receipt stays incomplete; never substitute Debug packaging.
+- Windows debug build and source checks for custom title bar, DPI minimum, `1301×855`, DWM corners, caption channel, Escape shell, Material 3 theme, route underlay/motion plumbing, and every baseline Windows standard-control bridge with its declared Shell/COM link dependencies.
+- Android Verification must not invoke any Debug APK/AAB packaging task. Use source checks for edge-to-edge, high-refresh request, release signing separation, and every baseline Android standard-control bridge such as file open-with discovery; after the new project's unique Release key exists, build Android Release for package verification. If signing materialization or the Release build fails, Initialization fails and the receipt stays incomplete; never substitute Debug packaging.
+
 - Secret scan proving no keystore/password/release properties are present in the reusable template; validate receipt/template JSON schema and UTF-8.
 - If generated from the packaged template, compare the zip/file manifest and SHA-256 with `templates/initialized_blank_flutter.sha256`.
 

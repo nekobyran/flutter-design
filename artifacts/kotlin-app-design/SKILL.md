@@ -131,7 +131,7 @@ The normal single-domain path is root + receipt + one reference. Load multiple r
 - Required sections remain in this order: Trigger Conditions, Commands, Rule Properties, Rules, Workflow, Validation.
 - Required routed references exist exactly as `references/initialization.md`, `references/architecture-state.md`, `references/compose-material3.md`, `references/navigation-lists.md`, `references/data-background.md`, `references/motion-performance.md`, and `references/release-build.md`.
 - `references/SKILL.zh-CN.md` remains a non-canonical reading aid.
-- Custom asset directory contains `README.md`, `AdaptiveSplitHandle.kt`, `WindowPreviewView.kt`, `DefaultAppIconDrawable.kt`, and `DesktopWallpaperDrawable.kt` under `assets/widgets/`.
+- Reusable asset directory contains `README.md`, `AdaptiveSplitHandle.kt`, `WindowPreviewView.kt`, `DefaultAppIconDrawable.kt`, `DesktopWallpaperDrawable.kt`, `AppFilePicker.kt`, and `AppOpenWithPicker.kt` under `assets/widgets/`.
 - One-time project identity, namespace/application identity, toolchain, Compose/Material 3 baseline, edge-to-edge, release-signing continuity, build baseline, and receipt rules are owned only by Initialization.
 - Domain references contain ongoing rules and initialization invalidation triggers without duplicating initialization bodies.
 - Receipt validation preserves `schema=1`, `skillMarker=kotlin-app-design@init-1`, `state=complete`, project identity, materialized namespace/application id, toolchain/UI/edge-to-edge/build baselines, release-signing continuity state, and non-empty verified checks.

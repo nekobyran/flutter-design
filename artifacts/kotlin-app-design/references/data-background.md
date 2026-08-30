@@ -30,8 +30,10 @@ Ongoing rules for repositories, parsing, Room, DataStore, files, WorkManager, an
 
 ## Files and storage
 
-- Use Storage Access Framework for user-selected documents/directories and MediaStore for shared media where applicable.
-- Persist URI permission when a long-lived SAF URI must survive restart and the provider permits it.
+- Use Storage Access Framework for user-selected documents/directories and MediaStore for shared media where applicable. Standard single-file selection uses `ActivityResultContracts.OpenDocument` (the reusable `AppFilePicker.kt` wrapper is available); return the provider `Uri` instead of manufacturing filesystem paths.
+- Persist URI permission when a long-lived SAF URI must survive restart and the provider permits it. Persistence must be an explicit product decision after selection, not an unconditional picker side effect.
+- Application-owned "more ways to open" UI uses `PackageManager.queryIntentActivities` for an `ACTION_VIEW` content-URI intent, renders the returned handlers in the app, then launches the selected explicit `ComponentName`; do not invoke the system chooser when the product specifically requires its own handler list.
+- On Android 11+, declare only the `<queries>` intent visibility needed for the MIME types the app enumerates. Share app-private files through `FileProvider`/content URIs with temporary read permission; never expose raw `file://` URIs.
 - Treat external URIs/files as untrusted input: validate size/type/name/content assumptions before parsing or copying.
 - Avoid broad legacy external-storage permissions when scoped APIs can satisfy the requirement.
 - Use app-private files/cache for internal data; cache must be disposable and must not be the sole copy of user-owned durable content.
