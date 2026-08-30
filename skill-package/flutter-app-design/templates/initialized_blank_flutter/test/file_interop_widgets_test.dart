@@ -1,8 +1,20 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:initialized_blank_flutter/src/shared/platform/app_file_picker_platform.dart';
+import 'package:initialized_blank_flutter/src/shared/platform/app_open_with_platform.dart';
 import 'package:initialized_blank_flutter/src/shared/widgets/app_file_picker.dart';
 import 'package:initialized_blank_flutter/src/shared/widgets/app_open_with.dart';
+
+class _FakeFilePickerPlatform implements AppFilePickerPlatform {
+  _FakeFilePickerPlatform(this.selected);
+
+  final XFile? selected;
+
+  @override
+  Future<XFile?> pickFile(List<XTypeGroup> acceptedTypeGroups) async =>
+      selected;
+}
 
 class _FakeOpenWithPlatform implements AppOpenWithPlatform {
   final handlers = const <AppOpenWithEntry>[
@@ -33,7 +45,7 @@ void main() {
         home: Scaffold(
           body: AppFilePickerButton(
             onChanged: (value) => received = value,
-            picker: (_) async => selected,
+            platform: _FakeFilePickerPlatform(selected),
           ),
         ),
       ),
@@ -64,7 +76,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('编辑器'), findsOneWidget);
-
     expect(find.text('查看器'), findsOneWidget);
 
     await tester.tap(find.text('编辑器'));

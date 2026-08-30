@@ -14,8 +14,8 @@
 - **菜单类型：**同一类型/方式/来源的选择，桌面用菜单，移动用 Material `AlertDialog`；不同类型功能操作栏两端都用菜单。桌面内容菜单右键、移动长按，并支持 Menu/Shift+F10 与无障碍动作；按钮菜单仍可单击。
 - **弹窗：**`showAppMaterialDialog`、`AppMaterialDialogRoute`、`AppMaterialNameDialog`。交互/控件契约在此；仅当任务修改其动画时再加载 `motion-recipes.md` 的精确 Material Dialog transition。
 - **多选功能栏：**`AppPinnedMultiSelectLayout`、`AppAdaptiveMultiSelectActionBar`。移动 64dp 底栏的“全选/取消全选”和“已选 N 项”组成左侧固定信息区；复制、移动、删除等其余动作全部作为右侧操作区自动贴右对齐。动作较少时不得紧跟计数文本；动作过多时右侧区域可横向滚动/分页提示，但不得挤压或覆盖左侧信息区。
-- **文件选择器：**`AppFilePickerButton`。统一使用 Flutter `file_selector` 返回 `XFile`，业务层以受控 `value/onChanged` 保存选择结果；控件展示文件名并通过 Tooltip/语义暴露完整路径，选择期间只允许一个 in-flight 请求。文件类型限制使用 `XTypeGroup` 传入，禁止用可编辑路径文本框模拟系统文件选择器，也禁止在标准控件内擅自复制、持久化或改写用户文件。
-- **更多方式打开：**`AppMoreWaysToOpenButton`、`AppOpenWithPlatform`。先向当前平台查询**真实可处理目标文件的系统 handler 列表**，再用应用自己的 Material Dialog 展示候选项；handler `id` 只作平台不透明标识，业务层不得硬编码应用名单、猜测可执行文件或把“默认应用”冒充完整列表。用户选中后必须调用同一已解析 handler 打开目标；Android/Windows 的查询、URI/权限与调用契约分别遵循 `mobile.md`、`desktop.md`。
+- **文件选择器：**`AppFilePickerButton` + `AppFilePickerPlatform`。Widget 只负责受控 `value/onChanged`、文件名/Tooltip/语义和单一 in-flight 视觉状态；真实 `file_selector.openFile` 调用必须位于 `shared/platform` adapter，默认实现为 `FileSelectorAppFilePickerPlatform`。文件类型限制使用 `XTypeGroup` 传入，禁止用可编辑路径文本框模拟系统文件选择器，也禁止在标准控件内擅自复制、持久化或改写用户文件。
+- **更多方式打开：**`AppMoreWaysToOpenButton` + `AppOpenWithPlatform`。Widget 只消费类型化 handler 列表并展示应用自己的 Material Dialog；`MethodChannel`、平台 raw map 解析与 `PlatformException` 转换必须位于 `shared/platform` adapter。handler `id` 只作平台不透明标识，业务层不得硬编码应用名单、猜测可执行文件或把“默认应用”冒充完整列表。用户选中后必须调用同一已解析 handler 打开目标；Android/Windows 的查询、URI/权限与调用契约分别遵循 `mobile.md`、`desktop.md`。
 - **卡片：**仅用于一个独立、需将图文/状态/动作综合突出显示的内容单元；明显包含多项、列表、设置组、导航组或可由分区/间距表达层级的内容禁止套卡片背景，改用普通 surface、分隔线与留白。
 
 - **分类切换栏：**`AppCategoryBar`。

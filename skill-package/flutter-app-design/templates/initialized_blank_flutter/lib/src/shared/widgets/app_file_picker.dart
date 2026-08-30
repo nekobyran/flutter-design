@@ -1,12 +1,7 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
-typedef AppFilePickerCallback =
-    Future<XFile?> Function(List<XTypeGroup> acceptedTypeGroups);
-
-Future<XFile?> pickAppFile(List<XTypeGroup> acceptedTypeGroups) {
-  return openFile(acceptedTypeGroups: acceptedTypeGroups);
-}
+import '../platform/app_file_picker_platform.dart';
 
 class AppFilePickerButton extends StatefulWidget {
   const AppFilePickerButton({
@@ -14,7 +9,7 @@ class AppFilePickerButton extends StatefulWidget {
     required this.onChanged,
     this.value,
     this.acceptedTypeGroups = const <XTypeGroup>[],
-    this.picker,
+    this.platform = const FileSelectorAppFilePickerPlatform(),
     this.enabled = true,
     this.browseLabel = '选择文件',
     this.emptyLabel = '未选择文件',
@@ -23,7 +18,7 @@ class AppFilePickerButton extends StatefulWidget {
   final XFile? value;
   final ValueChanged<XFile?> onChanged;
   final List<XTypeGroup> acceptedTypeGroups;
-  final AppFilePickerCallback? picker;
+  final AppFilePickerPlatform platform;
   final bool enabled;
   final String browseLabel;
   final String emptyLabel;
@@ -40,9 +35,7 @@ class _AppFilePickerButtonState extends State<AppFilePickerButton> {
 
     setState(() => _picking = true);
     try {
-      final file = await (widget.picker ?? pickAppFile)(
-        widget.acceptedTypeGroups,
-      );
+      final file = await widget.platform.pickFile(widget.acceptedTypeGroups);
       if (!mounted || file == null) return;
       widget.onChanged(file);
     } finally {

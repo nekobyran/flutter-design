@@ -1,7 +1,7 @@
 # Initialization
 
 > Rule class: **initialization-only** unless a rule explicitly says **conditional/migration**.  
-> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@2`.
+> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@3`.
 
 
 ## Mandatory first-project rule
@@ -25,7 +25,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
   "skillMarker": "flutter-app-design@init-1",
   "state": "complete",
   "platforms": ["windows", "android"],
-    "template": {"id": "initialized-blank-flutter", "version": 2},
+        "template": {"id": "initialized-blank-flutter", "version": 3},
 
   "completedChecks": [],
   "projectIdentityMaterialized": true,
@@ -39,7 +39,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
 ## Initialization checklist
 
 ### 1. Shared Flutter shell and architecture
-- Establish the normal directories and ownership split: pages under `lib/pages/<page>/`, shared UI under `lib/shared/<capability>/`, theme/motion tokens under `lib/theme/`; Dart owns UI/theme/navigation/motion/input/transient state while deterministic protocol/download/parse/validation/conversion/storage/algorithm work belongs in Rust shared core.
+- Establish the normal directories and ownership split: pages under `lib/pages/<page>/`, shared UI under `lib/shared/<capability>/`, platform/FFI/MethodChannel adapters under `lib/shared/platform/` (or the project's existing `lib/src/...` equivalent), and theme/motion tokens under `lib/theme/`. Dart pages/widgets own rendering, navigation, motion, accessibility, input wiring and view-only transient state; deterministic protocol/network/parse/authorization/business-validation/retry/storage/file/process/crypto/model-conversion/algorithm work belongs in Rust shared core, while genuine OS capability calls stay isolated in narrow platform adapters.
 - Install Material 3 theme plumbing based on `ColorScheme`, an opaque route/surface baseline, and the shared independent-page transition implementation. Set `debugShowCheckedModeBanner: false`.
 - Install the shared `AppEscapeDispatcher`; wire the app/window shell once. Ongoing Escape semantics are owned by `architecture-theme.md` and `desktop.md`.
 - Establish a stable adaptive shell that can reuse one Widget Tree/state/destination model across portrait/landscape and desktop/mobile. Do not preload every optional showcase widget into a blank project.
@@ -71,6 +71,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
 
 Before writing a `state=complete` receipt, run and record all applicable checks:
 - `dart format`/`flutter analyze`/`flutter test`.
+- Thin-Dart boundary source check: ordinary pages/widgets contain no direct `MethodChannel`/`EventChannel`, `dart:ffi`, `dart:io`, protocol parsing, persistence, retry/authorization state machines, or other core/platform side effects; genuine OS calls are isolated behind typed `shared/platform` or shell adapters, and raw platform/core payloads do not reach page/widget code.
 - Windows debug build and source checks for custom title bar, DPI minimum, `1301×855`, DWM corners, caption channel, Escape shell, Material 3 theme, route underlay/motion plumbing, and every baseline Windows standard-control bridge with its declared Shell/COM link dependencies.
 - Android Verification must not invoke any Debug APK/AAB packaging task. Use source checks for edge-to-edge, high-refresh request, release signing separation, and every baseline Android standard-control bridge such as file open-with discovery; after the new project's unique Release key exists, build Android Release for package verification. If signing materialization or the Release build fails, Initialization fails and the receipt stays incomplete; never substitute Debug packaging.
 
