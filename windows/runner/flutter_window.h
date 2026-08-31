@@ -7,6 +7,7 @@
 
 #include <memory>
 
+#include "open_with_bridge.h"
 #include "win32_window.h"
 
 class FlutterWindow : public Win32Window {
@@ -23,8 +24,9 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
-  flutter::DartProject project_;
+    flutter::DartProject project_;
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+  std::unique_ptr<OpenWithBridge> open_with_bridge_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       caption_visual_channel_;
 };

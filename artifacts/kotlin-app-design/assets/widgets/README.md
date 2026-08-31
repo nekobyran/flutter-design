@@ -14,8 +14,8 @@ Copy a file only when the target project has the same genuinely missing custom b
 - `WindowPreviewView.kt`: custom Android `View` for lightweight window/desktop preview geometry when no standard control represents the required visualization.
 - `DefaultAppIconDrawable.kt`: small generated fallback icon `Drawable`; performs no I/O from `draw()`.
 - `DesktopWallpaperDrawable.kt`: lightweight reusable wallpaper/background `Drawable` with cached drawing state.
-- `AppFilePicker.kt`: Compose Material button backed by `ActivityResultContracts.OpenDocument`; returns the real SAF `Uri` and provides an explicit helper for persistable read permission when the product needs long-lived access.
-- `AppOpenWithPicker.kt`: application-owned Material 3 "more ways to open" picker; queries visible `ACTION_VIEW` handlers with `PackageManager`, presents them inside the app, and launches the exact selected `ComponentName` with read-URI permission.
+- `AppFilePicker.kt`: application-owned Compose Material file browser; renders its own dialog, enumerates app-accessible paths with `java.io.File`, and never launches SAF/OpenDocument or a system picker.
+- `AppOpenWithPicker.kt`: application-owned Material 3 "more ways to open" picker; queries visible `ACTION_VIEW` handlers with `PackageManager`, presents them inside the app, never invokes `Intent.createChooser`, and launches only the exact selected `ComponentName` with read-URI permission.
 
 ## Integration requirements
 

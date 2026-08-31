@@ -30,9 +30,9 @@ Ongoing rules for repositories, parsing, Room, DataStore, files, WorkManager, an
 
 ## Files and storage
 
-- Use Storage Access Framework for user-selected documents/directories and MediaStore for shared media where applicable. Standard single-file selection uses `ActivityResultContracts.OpenDocument` (the reusable `AppFilePicker.kt` wrapper is available); return the provider `Uri` instead of manufacturing filesystem paths.
-- Persist URI permission when a long-lived SAF URI must survive restart and the provider permits it. Persistence must be an explicit product decision after selection, not an unconditional picker side effect.
-- Application-owned "more ways to open" UI uses `PackageManager.queryIntentActivities` for an `ACTION_VIEW` content-URI intent, renders the returned handlers in the app, then launches the selected explicit `ComponentName`; do not invoke the system chooser when the product specifically requires its own handler list.
+- The design-system file chooser is application-owned: Compose renders the complete browser and `AppFilePicker.kt` enumerates only filesystem locations the app already has permission to read. Do not invoke Storage Access Framework, `ActivityResultContracts.OpenDocument`, the DocumentsUI picker, or any system file chooser as a fallback. Android scoped-storage and permission limits remain security boundaries; if a path is inaccessible, surface that state inside the app-owned chooser and offer another app-accessible root.
+- Do not manufacture broad storage access merely to imitate a desktop filesystem. Product-specific shared-media access may still use MediaStore or other Android storage APIs outside the design-system picker, but that is a separate feature and must not replace the self-rendered chooser UI.
+- Application-owned "more ways to open" UI uses `PackageManager.queryIntentActivities` for an `ACTION_VIEW` content-URI intent, renders the returned handlers in the app, then launches the selected explicit `ComponentName`; never invoke `Intent.createChooser` or the system Open With UI.
 - On Android 11+, declare only the `<queries>` intent visibility needed for the MIME types the app enumerates. Share app-private files through `FileProvider`/content URIs with temporary read permission; never expose raw `file://` URIs.
 - Treat external URIs/files as untrusted input: validate size/type/name/content assumptions before parsing or copying.
 - Avoid broad legacy external-storage permissions when scoped APIs can satisfy the requirement.
@@ -72,5 +72,5 @@ Use WorkManager for deferrable work that must remain scheduled across process de
 - Unit/integration-test parser behavior for malformed/changed input and verify cancellation is not swallowed.
 - Test Room migrations from supported historical schemas and exercise unique-key/conflict behavior.
 - Test process/restart behavior for critical Workers and durable progress.
-- Exercise denied/revoked SAF permission and missing-file paths.
+- Exercise inaccessible directories, scoped-storage boundaries, disappearing files, and missing-file paths in the app-owned chooser without falling back to a system picker.
 - Inspect logs/build artifacts for accidental credential material before delivery.

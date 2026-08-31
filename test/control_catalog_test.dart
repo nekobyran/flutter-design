@@ -16,7 +16,14 @@ void main() {
   }
 
   testWidgets('control catalog uses two portrait columns', (tester) async {
+    expect(controlCatalog.take(2).map((item) => item.id).toList(), [
+      'file-picker',
+      'app-more-ways-open',
+    ]);
     await pumpCatalog(tester, const Size(430, 900));
+
+    expect(find.text('AppFilePicker'), findsOneWidget);
+    expect(find.text('AppMoreWaysToOpen'), findsOneWidget);
 
     final grid = tester.widget<GridView>(
       find.byKey(const ValueKey('control-catalog-grid')),
@@ -67,7 +74,7 @@ void main() {
     expect(find.text('自有'), findsOneWidget);
   });
 
-  testWidgets('standard file picker is listed without an owned badge', (
+  testWidgets('self-drawn file picker is listed as an owned control', (
     tester,
   ) async {
     await pumpCatalog(tester, const Size(430, 900));
@@ -88,16 +95,39 @@ void main() {
         of: filePickerCard,
         matching: find.byKey(const ValueKey('owned-control-badge')),
       ),
-      findsNothing,
+      findsOneWidget,
     );
 
     await tester.tap(filePickerCard);
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey('standard-file-picker-button')),
+      find.byKey(const ValueKey('app-file-picker-button')),
       findsOneWidget,
     );
-    expect(find.text('选择文件'), findsOneWidget);
+    expect(find.textContaining('不调用系统文件选择器'), findsOneWidget);
+    expect(find.text('自有'), findsOneWidget);
+  });
+
+  testWidgets('more ways to open is exposed as an owned custom chooser', (
+    tester,
+  ) async {
+    await pumpCatalog(tester, const Size(430, 900));
+    final card = find.byKey(const ValueKey('control-card-app-more-ways-open'));
+    await tester.scrollUntilVisible(
+      card,
+      420,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    expect(card, findsOneWidget);
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.byKey(const ValueKey('owned-control-badge')),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('page-level controls use the full test route viewport', (

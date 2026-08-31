@@ -1,6 +1,8 @@
-import 'package:file_selector/file_selector.dart';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
+import '../../shared/platform/app_file_picker_platform.dart';
 import '../../shared/widgets/adaptive_action_menu.dart';
 import '../../shared/widgets/adaptive_master_detail_layout.dart';
 import '../../shared/widgets/adaptive_multi_select_action_bar.dart';
@@ -9,6 +11,7 @@ import '../../shared/widgets/app_category_bar.dart';
 import '../../shared/widgets/app_content_page_switcher.dart';
 import '../../shared/widgets/app_file_picker.dart';
 import '../../shared/widgets/app_material_dialog.dart';
+import '../../shared/widgets/app_open_with.dart';
 import '../../shared/widgets/app_page_header.dart';
 import '../../shared/widgets/app_sidebar_layout.dart';
 import 'control_catalog.dart';
@@ -35,7 +38,22 @@ class _ControlTestPageState extends State<ControlTestPage> {
   bool _sidebarExpanded = false;
   int _selectedCount = 2;
   bool _alternateContent = false;
-  XFile? _selectedFile;
+  AppFileEntry? _selectedFile;
+  late final Future<String> _openWithDemoPath;
+
+  @override
+  void initState() {
+    super.initState();
+    _openWithDemoPath = _createOpenWithDemoFile();
+  }
+
+  Future<String> _createOpenWithDemoFile() async {
+    final file = File(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}flutter_design_open_with_demo.txt',
+    );
+    await file.writeAsString('Flutter Design 自绘“更多方式打开”测试文件。\n');
+    return file.path;
+  }
 
   void _notify(String message) {
     ScaffoldMessenger.of(context)
@@ -529,19 +547,49 @@ class _ControlTestPageState extends State<ControlTestPage> {
       ControlDemoKind.filePicker => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Text('此控件完全由 Flutter 绘制目录浏览窗口，不调用系统文件选择器、SAF 或 file_selector。'),
+          const SizedBox(height: 16),
           AppFilePickerButton(
-            key: const ValueKey('standard-file-picker-button'),
+            key: const ValueKey('app-file-picker-button'),
             value: _selectedFile,
+            initialDirectory: Directory.systemTemp.path,
+            filters: const [
+              AppFileFilter(label: '所有文件'),
+              AppFileFilter(label: '文档', extensions: ['txt', 'md', 'json']),
+            ],
             onChanged: (file) => setState(() => _selectedFile = file),
           ),
           if (_selectedFile != null) ...[
             const SizedBox(height: 12),
+            Text('已选择：${_selectedFile!.path}'),
             TextButton.icon(
               onPressed: () => setState(() => _selectedFile = null),
               icon: const Icon(Icons.close_rounded),
               label: const Text('清除选择'),
             ),
           ],
+        ],
+      ),
+      ControlDemoKind.moreWaysToOpen => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('候选应用由平台枚举，但选择窗口完全由 Flutter 绘制；不会调用系统 Open With/Chooser。'),
+          const SizedBox(height: 16),
+          FutureBuilder<String>(
+            future: _openWithDemoPath,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Text('创建测试文件失败：${snapshot.error}');
+              }
+              if (!snapshot.hasData) {
+                return const CircularProgressIndicator();
+              }
+              return AppMoreWaysToOpenButton(
+                path: snapshot.data!,
+                onOpened: (handler) => _notify('已使用 ${handler.label} 打开'),
+              );
+            },
+          ),
         ],
       ),
       ControlDemoKind.segmentedButton => SegmentedButton<String>(

@@ -14,8 +14,8 @@
 - **菜单类型：**同一类型/方式/来源的选择，桌面用菜单，移动用 Material `AlertDialog`；不同类型功能操作栏两端都用菜单。桌面内容菜单右键、移动长按，并支持 Menu/Shift+F10 与无障碍动作；按钮菜单仍可单击。
 - **弹窗：**`showAppMaterialDialog`、`AppMaterialDialogRoute`、`AppMaterialNameDialog`。交互/控件契约在此；仅当任务修改其动画时再加载 `motion-recipes.md` 的精确 Material Dialog transition。
 - **多选功能栏：**`AppPinnedMultiSelectLayout`、`AppAdaptiveMultiSelectActionBar`。移动 64dp 底栏的“全选/取消全选”和“已选 N 项”组成左侧固定信息区；复制、移动、删除等其余动作全部作为右侧操作区自动贴右对齐。动作较少时不得紧跟计数文本；动作过多时右侧区域可横向滚动/分页提示，但不得挤压或覆盖左侧信息区。
-- **文件选择器：**`AppFilePickerButton` + `AppFilePickerPlatform`。Widget 只负责受控 `value/onChanged`、文件名/Tooltip/语义和单一 in-flight 视觉状态；真实 `file_selector.openFile` 调用必须位于 `shared/platform` adapter，默认实现为 `FileSelectorAppFilePickerPlatform`。文件类型限制使用 `XTypeGroup` 传入，禁止用可编辑路径文本框模拟系统文件选择器，也禁止在标准控件内擅自复制、持久化或改写用户文件。
-- **更多方式打开：**`AppMoreWaysToOpenButton` + `AppOpenWithPlatform`。Widget 只消费类型化 handler 列表并展示应用自己的 Material Dialog；`MethodChannel`、平台 raw map 解析与 `PlatformException` 转换必须位于 `shared/platform` adapter。handler `id` 只作平台不透明标识，业务层不得硬编码应用名单、猜测可执行文件或把“默认应用”冒充完整列表。用户选中后必须调用同一已解析 handler 打开目标；Android/Windows 的查询、URI/权限与调用契约分别遵循 `mobile.md`、`desktop.md`。
+- **自绘文件选择器：**`AppFilePickerButton` + `AppFileBrowserPlatform`。文件选择流程必须完全由应用自己的 Flutter UI 绘制和管理：目录位置、上一级、刷新、根位置、文件/文件夹列表、类型筛选、选中状态、确认/取消均属于应用窗口；默认 `IoAppFileBrowserPlatform` 只通过 `dart:io` 枚举应用当前有权访问的真实文件系统，不得调用 `file_selector`、系统文件选择器、Android SAF / `OpenDocument`、Windows Common Item Dialog 或任何会把选择 UI 交给系统的 API。选择结果使用类型化 `AppFileEntry`，业务层受控持有；目录权限/沙盒仍服从操作系统安全边界，访问失败必须在自绘窗口内显示并允许切换到其他可访问位置，不得偷偷回退到系统 picker。该控件属于 Flutter Design 自有控件，展示 APK 必须显示“自有”标签。
+- **自绘更多方式打开：**`AppMoreWaysToOpenButton` + `AppOpenWithPlatform`。候选应用窗口必须完全由 Flutter/Compose Material UI 自绘，禁止调用 Android `Intent.createChooser`、系统 Open With、Windows 系统“打开方式”窗口或等价系统 chooser。平台层只允许枚举真实可处理目标并返回类型化 handler 数据；用户在应用自绘窗口选中后，平台层直接定向启动该明确 handler。`MethodChannel`、平台 raw map 解析与 `PlatformException` 转换必须位于 `shared/platform` adapter；handler `id` 只作平台不透明标识，业务层不得硬编码应用名单、猜测可执行文件或把“默认应用”冒充完整列表。
 - **卡片：**仅用于一个独立、需将图文/状态/动作综合突出显示的内容单元；明显包含多项、列表、设置组、导航组或可由分区/间距表达层级的内容禁止套卡片背景，改用普通 surface、分隔线与留白。
 
 - **分类切换栏：**`AppCategoryBar`。

@@ -9,8 +9,8 @@ Reusable Flutter/Material 3 baseline for Windows and Android. It intentionally c
 - Windows custom title bar with native resize/caption hit testing, Snap/system-menu semantics, DPI-aware 720x560dp minimum size, 32dp title bar, 46dp caption buttons, DWM corner updates, and centered/clamped 1301x855dp default size.
 - Android edge-to-edge startup, SafeArea content baseline, high-refresh display-mode request, and release-only fail-closed signing configuration.
 - Thin-Dart presentation boundary: normal pages/widgets stay UI-only, while Flutter/native side effects live in typed `lib/src/shared/platform/` adapters or shell adapters; the template includes a boundary regression test.
-- Standard `AppFilePickerButton` backed by `FileSelectorAppFilePickerPlatform`; the Widget no longer calls `file_selector.openFile` directly.
-- Standard application-owned `AppMoreWaysToOpenButton`: its Widget consumes typed handler entries while `MethodChannel` and raw platform parsing stay in `MethodChannelAppOpenWithPlatform`; Android queries real `ACTION_VIEW` activities and Windows enumerates Shell `IAssocHandler` entries.
+- Application-owned `AppFilePickerButton`: Flutter draws and owns the complete file-browser window while `IoAppFileBrowserPlatform` uses only `dart:io` to enumerate locations the app can actually access; there is no `file_selector`, SAF/OpenDocument, Windows Common Item Dialog, or system picker fallback.
+- Application-owned `AppMoreWaysToOpenButton`: Flutter draws the complete handler window while `MethodChannelAppOpenWithPlatform` only asks the platform for real handlers and launches the exact handler selected in the app; Android queries `ACTION_VIEW` activities and Windows enumerates Shell `IAssocHandler` entries without invoking a system chooser.
 
 ## First project creation is still mandatory Initialization
 

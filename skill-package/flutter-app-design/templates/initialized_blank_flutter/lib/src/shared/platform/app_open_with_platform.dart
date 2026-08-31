@@ -66,6 +66,11 @@ final class MethodChannelAppOpenWithPlatform implements AppOpenWithPlatform {
         code: error.code,
         message: error.message ?? error.code,
       );
+    } on MissingPluginException {
+      throw const AppOpenWithPlatformException(
+        code: 'UNSUPPORTED_PLATFORM',
+        message: '当前平台尚未提供可打开应用枚举。',
+      );
     }
   }
 
@@ -80,6 +85,11 @@ final class MethodChannelAppOpenWithPlatform implements AppOpenWithPlatform {
       throw AppOpenWithPlatformException(
         code: error.code,
         message: error.message ?? error.code,
+      );
+    } on MissingPluginException {
+      throw const AppOpenWithPlatformException(
+        code: 'UNSUPPORTED_PLATFORM',
+        message: '当前平台尚未提供定向打开能力。',
       );
     }
   }

@@ -12,6 +12,7 @@ enum ControlDemoKind {
   filterChip,
   textField,
   filePicker,
+  moreWaysToOpen,
   segmentedButton,
   checkbox,
   radio,
@@ -53,6 +54,22 @@ class ControlDefinition {
 }
 
 const controlCatalog = <ControlDefinition>[
+  ControlDefinition(
+    id: 'file-picker',
+    title: 'AppFilePicker',
+    subtitle: '应用自绘目录浏览与文件选择窗口',
+    icon: Icons.folder_open_rounded,
+    kind: ControlDemoKind.filePicker,
+    owned: true,
+  ),
+  ControlDefinition(
+    id: 'app-more-ways-open',
+    title: 'AppMoreWaysToOpen',
+    subtitle: '应用自绘打开方式窗口，不调用系统 chooser',
+    icon: Icons.apps_rounded,
+    kind: ControlDemoKind.moreWaysToOpen,
+    owned: true,
+  ),
   ControlDefinition(
     id: 'filled-button',
     title: 'Filled Button',
@@ -109,13 +126,7 @@ const controlCatalog = <ControlDefinition>[
     icon: Icons.text_fields_rounded,
     kind: ControlDemoKind.textField,
   ),
-  ControlDefinition(
-    id: 'file-picker',
-    title: '文件选择器',
-    subtitle: '系统原生文件选择 / file_selector',
-    icon: Icons.attach_file_rounded,
-    kind: ControlDemoKind.filePicker,
-  ),
+
   ControlDefinition(
     id: 'segmented-button',
     title: 'Segmented Button',

@@ -30,7 +30,9 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
 
-  RegisterPlugins(flutter_controller_->engine());
+    RegisterPlugins(flutter_controller_->engine());
+  open_with_bridge_ = std::make_unique<OpenWithBridge>(
+      flutter_controller_->engine()->messenger());
   caption_visual_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(),
@@ -45,6 +47,7 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   caption_visual_channel_ = nullptr;
+  open_with_bridge_ = nullptr;
   flutter_controller_ = nullptr;
   Win32Window::OnDestroy();
 }
