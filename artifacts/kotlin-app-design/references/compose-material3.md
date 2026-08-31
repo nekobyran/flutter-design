@@ -8,6 +8,9 @@ Ongoing Android UI rules. Prefer platform and Material primitives before custom 
 - Keep typography and shapes centralized. A component may define local dimensions when they are truly component geometry, not a second product theme.
 - Selected/hover/focused/pressed/disabled/error states must remain distinguishable without relying on color alone.
 - Use standard Material 3 controls for buttons, FABs, text fields, switches, checkboxes, radios, sliders, chips, menus, dialogs, sheets, navigation, progress, snackbars, and standard surfaces unless a concrete product requirement cannot be expressed with them.
+- When most independent interactive items on a screen are buttons/tool actions, or one action area contains several peer operations, actions with clear standard semantics must prefer Material Icons with `IconButton`, icon-bearing menu items, or control-internal icons instead of repeated text buttons. This includes common actions such as back, search, add, edit, delete, refresh, share, download/upload, copy/move, media transport, sort/filter, and overflow. Use `Icons.AutoMirrored` or another direction-aware Material implementation whenever icon meaning depends on layout direction. Keep explicit text for primary confirmation/submission, unfamiliar or product-specific actions, icon-ambiguous actions, and high-risk/irreversible confirmation. Do not substitute custom glyph text, emoji, or ad-hoc drawn mini-icons for Material Icons. Every icon-only action requires a localized `contentDescription`/tooltip and an ordinary hit target of at least 48dp.
+
+
 
 - Avoid “card everywhere” UI. Use cards for self-contained highlighted units; use plain surfaces, spacing, section headers, and dividers for settings/list/group structure.
 
