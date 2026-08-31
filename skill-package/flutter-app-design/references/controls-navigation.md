@@ -11,6 +11,7 @@
 - **标题：**`AppPageHeader`。
 - **返回按钮：**icon-only Material `IconButton`，命中区至少 48×48dp；桌面 hover/focus 只显示固定 state layer，禁止显示 `Back/back` 文本；可访问名称使用本地化“返回”。
 - **页面按钮：**添加、上传等单一页面主操作使用 Material `FloatingActionButton(.extended)` 固定右下，距右/底安全边 24dp（存在底栏时从底栏上沿计算）；颜色固定为比栏色更深的 `secondaryContainer/onSecondaryContainer`，与导航选中指示层同级。其余页面级操作放标题栏 actions；内容局部操作留在所属内容旁，禁止再造悬浮按钮。
+
 - **菜单：**`AppAdaptiveActionMenu`、`AppActionMenuItem`、`AppActionSubmenu`、`AppActionMenuDivider`。截图或 2K 参考尺寸只能作为视觉标定，禁止把 448/264/312dp 等参考值写成固定运行时宽度；根菜单与每级子菜单分别按自身图标、文本、shortcut 和 text scale 测量内容宽度，viewport 只作为上限并保留最小可用宽度，普通大屏不得因分辨率变大而同比放大菜单。行高、padding、圆角与图标仅在 text scale/可访问性需要时有界放大。菜单 surface 四角必须使用同一半径并以抗锯齿裁剪保证左右/上下视觉一致；子菜单必须与父菜单边缘贴合（允许约 1px 重叠消除抗锯齿缝），同时保留 Material 的屏幕边缘自动翻转与至少 8dp 安全距。根菜单与子菜单使用 Material `MenuAnchor/SubmenuButton` 原生渐显—渐隐动画，关闭也必须保留淡出帧；reduced-motion 时关闭菜单动画并立即达到同一最终状态。
 - **菜单类型：**同一类型/方式/来源的选择，桌面用菜单，移动用 Material `AlertDialog`；不同类型功能操作栏两端都用菜单。桌面内容菜单右键、移动长按，并支持 Menu/Shift+F10 与无障碍动作；按钮菜单仍可单击。
 - **弹窗：**`showAppMaterialDialog`、`AppMaterialDialogRoute`、`AppMaterialNameDialog`。交互/控件契约在此；仅当任务修改其动画时再加载 `motion-recipes.md` 的精确 Material Dialog transition。

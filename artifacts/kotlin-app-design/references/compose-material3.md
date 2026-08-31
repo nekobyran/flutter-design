@@ -8,6 +8,7 @@ Ongoing Android UI rules. Prefer platform and Material primitives before custom 
 - Keep typography and shapes centralized. A component may define local dimensions when they are truly component geometry, not a second product theme.
 - Selected/hover/focused/pressed/disabled/error states must remain distinguishable without relying on color alone.
 - Use standard Material 3 controls for buttons, FABs, text fields, switches, checkboxes, radios, sliders, chips, menus, dialogs, sheets, navigation, progress, snackbars, and standard surfaces unless a concrete product requirement cannot be expressed with them.
+
 - Avoid “card everywhere” UI. Use cards for self-contained highlighted units; use plain surfaces, spacing, section headers, and dividers for settings/list/group structure.
 
 ## Edge-to-edge and insets
