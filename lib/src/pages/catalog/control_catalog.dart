@@ -24,7 +24,7 @@ enum ControlDemoKind {
   materialDialog,
   categoryBar,
   adaptiveNavigation,
-  sidebarLayout,
+  sidebarMasterDetail,
   adaptiveMasterDetail,
   adaptiveMultiSelectActionBar,
   pinnedMultiSelectLayout,
@@ -54,6 +54,24 @@ class ControlDefinition {
 }
 
 const controlCatalog = <ControlDefinition>[
+  ControlDefinition(
+    id: 'app-master-detail',
+    title: '标准主从页面 · AppAdaptiveMasterDetailLayout',
+    subtitle: '独立主/从路由；宽屏并列的标准主从页面',
+    icon: Icons.view_quilt_outlined,
+    kind: ControlDemoKind.adaptiveMasterDetail,
+    owned: true,
+    presentation: ControlDemoPresentation.fullPage,
+  ),
+  ControlDefinition(
+    id: 'app-sidebar-master-detail',
+    title: 'AppSidebarMasterDetailLayout',
+    subtitle: '左侧持续列表 / 右侧详细内容的第二种主从页面',
+    icon: Icons.vertical_split_rounded,
+    kind: ControlDemoKind.sidebarMasterDetail,
+    owned: true,
+    presentation: ControlDemoPresentation.fullPage,
+  ),
   ControlDefinition(
     id: 'file-picker',
     title: 'AppFilePicker',
@@ -209,24 +227,6 @@ const controlCatalog = <ControlDefinition>[
     subtitle: 'Rail / NavigationBar 自适应切换',
     icon: Icons.navigation_rounded,
     kind: ControlDemoKind.adaptiveNavigation,
-    owned: true,
-    presentation: ControlDemoPresentation.fullPage,
-  ),
-  ControlDefinition(
-    id: 'app-sidebar-layout',
-    title: 'AppSidebarLayout',
-    subtitle: '带视差运动的自有侧边栏',
-    icon: Icons.vertical_split_rounded,
-    kind: ControlDemoKind.sidebarLayout,
-    owned: true,
-    presentation: ControlDemoPresentation.fullPage,
-  ),
-  ControlDefinition(
-    id: 'app-master-detail',
-    title: 'AppAdaptiveMasterDetailLayout',
-    subtitle: '宽屏主从双栏布局',
-    icon: Icons.view_quilt_outlined,
-    kind: ControlDemoKind.adaptiveMasterDetail,
     owned: true,
     presentation: ControlDemoPresentation.fullPage,
   ),

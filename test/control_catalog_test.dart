@@ -17,8 +17,8 @@ void main() {
 
   testWidgets('control catalog uses two portrait columns', (tester) async {
     expect(controlCatalog.take(2).map((item) => item.id).toList(), [
-      'file-picker',
-      'app-more-ways-open',
+      'app-master-detail',
+      'app-sidebar-master-detail',
     ]);
     await pumpCatalog(tester, const Size(430, 900));
 
@@ -146,7 +146,7 @@ void main() {
         .toList(growable: false);
     expect(
       fullPageControls.map((item) => item.id),
-      contains('app-sidebar-layout'),
+      contains('app-sidebar-master-detail'),
     );
     expect(
       fullPageControls.map((item) => item.id),
@@ -178,44 +178,110 @@ void main() {
     }
   });
 
-  testWidgets('sidebar full-page demo keeps its own stable header and motion', (
+  testWidgets(
+    'standard master-detail paints both pane surfaces from route top',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final definition = controlCatalog.singleWhere(
+        (item) => item.kind == ControlDemoKind.adaptiveMasterDetail,
+      );
+      await tester.pumpWidget(
+        MaterialApp(home: ControlTestPage(definition: definition)),
+      );
+      await tester.pumpAndSettle();
+
+      final master = find.byKey(
+        const ValueKey('standard-master-detail-master-pane'),
+      );
+      final detail = find.byKey(
+        const ValueKey('standard-master-detail-detail-pane'),
+      );
+      expect(tester.getTopLeft(master).dy, 0);
+      expect(tester.getTopLeft(detail).dy, 0);
+      expect(tester.getSize(master).height, 800);
+      expect(tester.getSize(detail).height, 800);
+      expect(
+        find.byKey(const ValueKey('standard-master-detail-top-rule')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'sidebar master-detail paints both pane surfaces from route top',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final definition = controlCatalog.singleWhere(
+        (item) => item.kind == ControlDemoKind.sidebarMasterDetail,
+      );
+      await tester.pumpWidget(
+        MaterialApp(home: ControlTestPage(definition: definition)),
+      );
+      await tester.pumpAndSettle();
+
+      final sidebar = find.byKey(const ValueKey('sidebar-master-detail-pane'));
+      final detail = find.byKey(
+        const ValueKey('sidebar-master-detail-detail-pane'),
+      );
+      expect(tester.getTopLeft(sidebar).dy, 0);
+      expect(tester.getTopLeft(detail).dy, 0);
+      expect(tester.getSize(sidebar).height, 800);
+      expect(tester.getSize(detail).height, 800);
+      expect(
+        find.byKey(const ValueKey('sidebar-master-detail-menu')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('sidebar-master-detail-top-rule')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('sidebar master-detail keeps detail primary on compact screens', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.physicalSize = const Size(430, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final definition = controlCatalog.singleWhere(
-      (item) => item.kind == ControlDemoKind.sidebarLayout,
+      (item) => item.kind == ControlDemoKind.sidebarMasterDetail,
     );
     await tester.pumpWidget(
       MaterialApp(home: ControlTestPage(definition: definition)),
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const ValueKey('app-sidebar-stable-header')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('full-page-sidebar-toggle')),
-      findsOneWidget,
-    );
-    expect(find.text('真实全屏侧边栏页面'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('full-page-sidebar-toggle')));
+    expect(find.textContaining('详细内容 · 工作区 1'), findsOneWidget);
+    final menu = find.byKey(const ValueKey('sidebar-master-detail-menu'));
+    expect(menu, findsOneWidget);
+    await tester.tap(menu);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 96));
+    await tester.pump(const Duration(milliseconds: 220));
 
-    expect(
-      find.byKey(const ValueKey('app-sidebar-motion-layer')),
-      findsOneWidget,
+    final overlay = find.byKey(
+      const ValueKey('app-sidebar-master-detail-overlay'),
     );
-    expect(
-      find.byKey(const ValueKey('app-sidebar-content-motion-layer')),
-      findsOneWidget,
-    );
+    expect(tester.getTopLeft(overlay).dx, 0);
+    expect(tester.getTopLeft(overlay).dy, 0);
+    expect(tester.getSize(overlay).height, 800);
+    expect(find.text('工作区 2'), findsOneWidget);
+
+    await tester.tap(find.text('工作区 2'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(find.textContaining('详细内容 · 工作区 2'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -10,6 +10,9 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
     this.masterWidth,
     this.gap = 16,
     this.detailRadius = 28,
+    this.outerPadding = const EdgeInsets.symmetric(horizontal: 16),
+    this.masterColor,
+    this.detailColor,
   });
 
   final Widget master;
@@ -21,6 +24,9 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
   final double? masterWidth;
   final double gap;
   final double detailRadius;
+  final EdgeInsetsGeometry outerPadding;
+  final Color? masterColor;
+  final Color? detailColor;
 
   static const double expandedBreakpoint = 840;
   static const double largeBreakpoint = 1200;
@@ -38,20 +44,22 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
         final resolvedMasterWidth =
             masterWidth ?? defaultMasterWidthFor(constraints.maxWidth);
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: outerPadding,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Material(
                 key: masterKey,
-                color: colors.surface,
+                color: masterColor ?? colors.surface,
+
                 child: SizedBox(width: resolvedMasterWidth, child: master),
               ),
               SizedBox(width: gap),
               Expanded(
                 key: detailKey,
                 child: Material(
-                  color: colors.surfaceContainerLow,
+                  color: detailColor ?? colors.surfaceContainerLow,
+
                   borderRadius: BorderRadius.circular(detailRadius),
                   clipBehavior: Clip.antiAlias,
                   child: detail,

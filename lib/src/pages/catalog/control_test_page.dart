@@ -13,7 +13,8 @@ import '../../shared/widgets/app_file_picker.dart';
 import '../../shared/widgets/app_material_dialog.dart';
 import '../../shared/widgets/app_open_with.dart';
 import '../../shared/widgets/app_page_header.dart';
-import '../../shared/widgets/app_sidebar_layout.dart';
+import '../../shared/widgets/app_sidebar_master_detail_layout.dart';
+
 import 'control_catalog.dart';
 
 class ControlTestPage extends StatefulWidget {
@@ -35,7 +36,10 @@ class _ControlTestPageState extends State<ControlTestPage> {
   String _radioChoice = 'A';
   int _index = 0;
   int _category = 0;
-  bool _sidebarExpanded = false;
+  int _standardPreviewIndex = 0;
+  int? _standardExplicitIndex;
+  int _sidebarContextIndex = 0;
+  bool _compactSidebarOpen = false;
   int _selectedCount = 2;
   bool _alternateContent = false;
   AppFileEntry? _selectedFile;
@@ -244,157 +248,79 @@ class _ControlTestPageState extends State<ControlTestPage> {
             ),
           ),
         );
-      case ControlDemoKind.sidebarLayout:
+      case ControlDemoKind.sidebarMasterDetail:
         return Scaffold(
           key: pageKey,
-          body: SafeArea(
-            child: AppSidebarLayout(
-              expanded: _sidebarExpanded,
-              header: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      tooltip: '返回',
-                      icon: const Icon(Icons.arrow_back_rounded),
-                    ),
-                    IconButton(
-                      key: const ValueKey('full-page-sidebar-toggle'),
-                      onPressed: () =>
-                          setState(() => _sidebarExpanded = !_sidebarExpanded),
-                      tooltip: _sidebarExpanded ? '收起侧边栏' : '展开侧边栏',
-                      icon: Icon(
-                        _sidebarExpanded
-                            ? Icons.menu_open_rounded
-                            : Icons.menu_rounded,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        definition.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
-                    if (definition.owned) const _OwnedTestBadge(),
-                    const SizedBox(width: 8),
-                  ],
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth >= 840;
+              return AppSidebarMasterDetailLayout(
+                compactSidebarOpen: _compactSidebarOpen,
+                onCompactSidebarChanged: (value) =>
+                    setState(() => _compactSidebarOpen = value),
+                sidebarKey: const ValueKey('sidebar-master-detail-pane'),
+                detailKey: const ValueKey('sidebar-master-detail-detail-pane'),
+                sidebar: _SidebarContextPane(
+                  selectedIndex: _sidebarContextIndex,
+                  onBack: () => Navigator.of(context).maybePop(),
+                  onSelected: (index) => setState(() {
+                    _sidebarContextIndex = index;
+                    _compactSidebarOpen = false;
+                  }),
                 ),
-              ),
-              sidebar: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-                children: const [
-                  ListTile(
-                    selected: true,
-                    leading: Icon(Icons.inbox_outlined),
-                    title: Text('收件箱'),
-                    subtitle: Text('12 条未读'),
-                  ),
-                  ListTile(
-                    leading: Icon(Icons.folder_outlined),
-                    title: Text('项目'),
-                  ),
-                  ListTile(
-                    leading: Icon(Icons.history_rounded),
-                    title: Text('历史'),
-                  ),
-                  ListTile(
-                    leading: Icon(Icons.archive_outlined),
-                    title: Text('归档'),
-                  ),
-                ],
-              ),
-              child: ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  Text(
-                    '真实全屏侧边栏页面',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    '展开侧边栏后，正文整体向右移动一个完整侧栏宽度；标题与返回按钮保持在稳定 header 中。',
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
-                  const SizedBox(height: 28),
-                  for (var index = 0; index < 8; index++)
-                    ListTile(
-                      leading: CircleAvatar(child: Text('${index + 1}')),
-                      title: Text('页面内容 ${index + 1}'),
-                      subtitle: const Text('用于观察完整 viewport 中的侧边栏运动与正文位移。'),
-                    ),
-                ],
-              ),
-            ),
+                detail: _SidebarDetailPane(
+                  selectedIndex: _sidebarContextIndex,
+                  onOpenSidebar: wide
+                      ? null
+                      : () => setState(() => _compactSidebarOpen = true),
+                ),
+              );
+            },
           ),
         );
       case ControlDemoKind.adaptiveMasterDetail:
         return Scaffold(
           key: pageKey,
-          appBar: _buildTestAppBar(definition),
           body: LayoutBuilder(
             builder: (context, constraints) {
-              if (constraints.maxWidth < 840) {
-                return ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: const [
-                    ListTile(
-                      selected: true,
-                      leading: Icon(Icons.palette_outlined),
-                      title: Text('颜色系统'),
-                      subtitle: Text('旋转到横屏或扩大窗口后显示真实双栏布局'),
-                    ),
-                    ListTile(
-                      leading: Icon(Icons.navigation_outlined),
-                      title: Text('导航结构'),
-                    ),
-                    ListTile(
-                      leading: Icon(Icons.animation_rounded),
-                      title: Text('动效曲线'),
-                    ),
-                  ],
+              final wide =
+                  constraints.maxWidth >=
+                  AppAdaptiveMasterDetailLayout.expandedBreakpoint;
+              final visibleIndex =
+                  _standardExplicitIndex ?? _standardPreviewIndex;
+              if (!wide) {
+                if (_standardExplicitIndex != null) {
+                  return _StandardDetailPane(
+                    selectedIndex: _standardExplicitIndex!,
+                    onBack: () => setState(() => _standardExplicitIndex = null),
+                  );
+                }
+                return _StandardMasterPane(
+                  selectedIndex: _standardPreviewIndex,
+                  onBack: () => Navigator.of(context).maybePop(),
+                  onSelected: (index) => setState(() {
+                    _standardPreviewIndex = index;
+                    _standardExplicitIndex = index;
+                  }),
                 );
               }
               return AppAdaptiveMasterDetailLayout(
-                master: ListView(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  children: const [
-                    ListTile(
-                      selected: true,
-                      leading: Icon(Icons.palette_outlined),
-                      title: Text('颜色系统'),
-                    ),
-                    ListTile(
-                      leading: Icon(Icons.navigation_outlined),
-                      title: Text('导航结构'),
-                    ),
-                    ListTile(
-                      leading: Icon(Icons.animation_rounded),
-                      title: Text('动效曲线'),
-                    ),
-                    ListTile(
-                      leading: Icon(Icons.text_fields_rounded),
-                      title: Text('排版'),
-                    ),
-                  ],
+                outerPadding: EdgeInsets.zero,
+                gap: 0,
+                detailRadius: 0,
+                masterColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                detailColor: Theme.of(context).colorScheme.surface,
+                masterKey: const ValueKey('standard-master-detail-master-pane'),
+                detailKey: const ValueKey('standard-master-detail-detail-pane'),
+                master: _StandardMasterPane(
+                  selectedIndex: visibleIndex,
+                  onBack: () => Navigator.of(context).maybePop(),
+                  onSelected: (index) => setState(() {
+                    _standardPreviewIndex = index;
+                    _standardExplicitIndex = index;
+                  }),
                 ),
-                detail: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '颜色系统',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 12),
-                      const Text('详情区域直接占用剩余 viewport，不再放进固定 920×420 的横向滚动预览。'),
-                    ],
-                  ),
-                ),
+                detail: _StandardDetailPane(selectedIndex: visibleIndex),
               );
             },
           ),
@@ -771,54 +697,8 @@ class _ControlTestPageState extends State<ControlTestPage> {
           ),
         ),
       ),
-      ControlDemoKind.sidebarLayout => SizedBox(
-        height: 420,
-        child: AppSidebarLayout(
-          expanded: _sidebarExpanded,
-          header: Row(
-            children: [
-              IconButton(
-                onPressed: () =>
-                    setState(() => _sidebarExpanded = !_sidebarExpanded),
-                tooltip: _sidebarExpanded ? '收起侧边栏' : '展开侧边栏',
-                icon: Icon(
-                  _sidebarExpanded
-                      ? Icons.menu_open_rounded
-                      : Icons.menu_rounded,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Text('侧边栏测试'),
-            ],
-          ),
-          sidebar: ListView(
-            padding: const EdgeInsets.all(12),
-            children: const [
-              ListTile(leading: Icon(Icons.inbox_outlined), title: Text('收件箱')),
-              ListTile(leading: Icon(Icons.folder_outlined), title: Text('项目')),
-              ListTile(leading: Icon(Icons.history_rounded), title: Text('历史')),
-            ],
-          ),
-          child: const Center(child: Text('观察侧边栏与内容层的同步运动')),
-        ),
-      ),
-      ControlDemoKind.adaptiveMasterDetail => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: SizedBox(
-          width: 920,
-          height: 420,
-          child: AppAdaptiveMasterDetailLayout(
-            master: ListView(
-              children: const [
-                ListTile(selected: true, title: Text('颜色系统')),
-                ListTile(title: Text('导航结构')),
-                ListTile(title: Text('动效曲线')),
-              ],
-            ),
-            detail: const Center(child: Text('主从布局详情区域')),
-          ),
-        ),
-      ),
+      ControlDemoKind.sidebarMasterDetail => const SizedBox.shrink(),
+      ControlDemoKind.adaptiveMasterDetail => const SizedBox.shrink(),
       ControlDemoKind.adaptiveMultiSelectActionBar => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -935,6 +815,258 @@ class _ControlTestPageState extends State<ControlTestPage> {
         ],
       ),
     };
+  }
+}
+
+class _StandardMasterPane extends StatelessWidget {
+  const _StandardMasterPane({
+    required this.selectedIndex,
+    required this.onBack,
+    required this.onSelected,
+  });
+
+  final int selectedIndex;
+  final VoidCallback onBack;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    const items = ['项目 1', '项目 2', '项目 3', '项目 4', '项目 5'];
+    return SafeArea(
+      child: Column(
+        key: const ValueKey('standard-master-pane-content'),
+        children: [
+          _MasterDetailPaneHeader(
+            title: '标准主从 · 主列表',
+            subtitle: '紧凑屏为独立主页面；选择后进入从页面',
+            onBack: onBack,
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: ListView.builder(
+              itemCount: items.length,
+              itemBuilder: (context, index) => ListTile(
+                selected: selectedIndex == index,
+                leading: const Icon(Icons.folder_outlined),
+                title: Text(items[index]),
+                subtitle: Text('章节 ${index + 1}'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => onSelected(index),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StandardDetailPane extends StatelessWidget {
+  const _StandardDetailPane({required this.selectedIndex, this.onBack});
+
+  final int selectedIndex;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surface,
+      child: SafeArea(
+        child: Column(
+          key: const ValueKey('standard-detail-pane-content'),
+          children: [
+            _MasterDetailPaneHeader(
+              title: '标准主从 · 项目 ${selectedIndex + 1}',
+              subtitle: '从页面可独立进入/返回；宽屏时与主列表并列',
+              onBack: onBack,
+              owned: true,
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+                children: [
+                  Text(
+                    '两侧 pane 背景均从窗口顶部延伸，标题位于各自 pane 内部。',
+                    key: const ValueKey('standard-master-detail-top-rule'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 20),
+                  for (var index = 0; index < 8; index++)
+                    ListTile(
+                      leading: const Icon(Icons.description_outlined),
+                      title: Text('内容章节 ${index + 1}'),
+                      subtitle: const Text('标准主从可承载子列表，也可承载列表项目的详细内容。'),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SidebarContextPane extends StatelessWidget {
+  const _SidebarContextPane({
+    required this.selectedIndex,
+    required this.onBack,
+    required this.onSelected,
+  });
+
+  final int selectedIndex;
+  final VoidCallback onBack;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Column(
+        key: const ValueKey('sidebar-context-pane-content'),
+        children: [
+          _MasterDetailPaneHeader(
+            title: '侧边栏主从 · 列表',
+            subtitle: '持续存在的目录 / 分类 / 工作区上下文',
+            onBack: onBack,
+            owned: true,
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: ListView.builder(
+              itemCount: 8,
+              itemBuilder: (context, index) => ListTile(
+                selected: selectedIndex == index,
+                leading: Icon(
+                  index.isEven
+                      ? Icons.workspaces_outline
+                      : Icons.settings_outlined,
+                ),
+                title: Text('工作区 ${index + 1}'),
+                subtitle: const Text('右侧保持同一个详细内容页面'),
+                onTap: () => onSelected(index),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SidebarDetailPane extends StatelessWidget {
+  const _SidebarDetailPane({required this.selectedIndex, this.onOpenSidebar});
+
+  final int selectedIndex;
+  final VoidCallback? onOpenSidebar;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Column(
+        key: const ValueKey('sidebar-detail-pane-content'),
+        children: [
+          _MasterDetailPaneHeader(
+            title: '详细内容 · 工作区 ${selectedIndex + 1}',
+            subtitle: '左侧列表只切换上下文，右侧是持续的主要工作区',
+            onMenu: onOpenSidebar,
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(28, 20, 28, 36),
+              children: [
+                Text(
+                  '第二种主从：左侧列表 + 右侧详细内容。背景从顶部开始，不放在公共标题下方。',
+                  key: const ValueKey('sidebar-master-detail-top-rule'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 24),
+                for (var index = 0; index < 7; index++) ...[
+                  Text(
+                    '详细分区 ${index + 1}',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '这里模拟表单、说明、编辑器、预览等丰富详情内容；切换左侧项目不会把详情区当成第二个列表路由。',
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MasterDetailPaneHeader extends StatelessWidget {
+  const _MasterDetailPaneHeader({
+    required this.title,
+    required this.subtitle,
+    this.onBack,
+    this.onMenu,
+    this.owned = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback? onBack;
+  final VoidCallback? onMenu;
+  final bool owned;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 12),
+      child: Row(
+        children: [
+          if (onBack != null)
+            IconButton(
+              onPressed: onBack,
+              tooltip: '返回',
+              icon: const Icon(Icons.arrow_back_rounded),
+            )
+          else if (onMenu != null)
+            IconButton(
+              key: const ValueKey('sidebar-master-detail-menu'),
+              onPressed: onMenu,
+              tooltip: '打开列表',
+              icon: const Icon(Icons.menu_rounded),
+            )
+          else
+            const SizedBox(width: 48),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (owned) ...[const SizedBox(width: 8), const _OwnedTestBadge()],
+          const SizedBox(width: 8),
+        ],
+      ),
+    );
   }
 }
 

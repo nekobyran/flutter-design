@@ -7,8 +7,11 @@
 - **新页面样本：**从 `assets/samples/standard_adaptive_page.dart` 生成结构，再接入真实数据；样本文案不得进入业务代码。
 
 ## 主从结构页面设计规范
-- 只有“竖屏可从主页面独立进入从页面，横屏才并列同一主/从页面”属于主从；导航侧栏+页面、目录栏+单工作区、筛选栏+结果区均不属于主从。
-- 竖屏主/从为独立路由且背景同色，不保留从栏卡片外观。
-- 分别保存 `previewDetailId` 与 `explicitDetailId/hasExplicitDetailSelection`。横屏默认高亮首项只算预览；点击、键盘激活、恢复详情或 deep link 才算真实选择。`AppAdaptiveMasterDetailLayout` 只负责并列几何，页面自身必须实现这套选择状态与 breakpoint 路由协调器，禁止仅用 `width >= breakpoint ? wide : compact` 重建两个布局冒充完成主从转换。
-- 横转竖：未真实选择回主页面；已选择则先记录当前 `detailPaneRect`，将主从作为旧页面，从页面由 `detailPaneRect.left` 的像素位置向左覆盖到全屏，路由只创建一次，并复用同一详情状态/ScrollController 以保留表单、滚动、焦点和未保存输入。竖转横时先让底层主从恢复并取得新的 detail pane 位置，再把当前详情路由严格反向收拢到新 `detailPaneRect.left` 后收敛路由层级；转换期间加锁防止重复 push/pop 和 breakpoint 抖动。
+- 主从页面正式分为两种：**标准路由型主从**与**侧边栏上下文型主从**。两者都属于页面骨架，不再把侧边栏上下文型当普通导航侧栏预览。
+- **标准路由型主从：**竖屏/紧凑宽度下主页面可独立进入从页面，横屏/宽屏才将同一主/从页面并列。适用于“列表 → 子列表”“列表 → 项目详情”等从页面具有真实路由/Back 语义的结构。竖屏主/从为独立路由，不保留从栏卡片外观。
+- 标准路由型分别保存 `previewDetailId` 与 `explicitDetailId/hasExplicitDetailSelection`。横屏默认高亮首项只算预览；点击、键盘激活、恢复详情或 deep link 才算真实选择。`AppAdaptiveMasterDetailLayout` 只负责并列几何，页面自身必须实现这套选择状态与 breakpoint 路由协调器，禁止仅用 `width >= breakpoint ? wide : compact` 重建两个布局冒充完成主从转换。
+- 标准路由型横转竖：未真实选择回主页面；已选择则先记录当前 `detailPaneRect`，将主从作为旧页面，从页面由 `detailPaneRect.left` 的像素位置向左覆盖到全屏，路由只创建一次，并复用同一详情状态/ScrollController 以保留表单、滚动、焦点和未保存输入。竖转横时先让底层主从恢复并取得新的 detail pane 位置，再把当前详情路由严格反向收拢到新 `detailPaneRect.left` 后收敛路由层级；转换期间加锁防止重复 push/pop 和 breakpoint 抖动。
+- **侧边栏上下文型主从：**左侧是持续存在的列表/目录/分类/工作区上下文，右侧是主要详细内容或工作区；左侧不是独立业务详情路由。典型使用条件就是“左侧列表 + 右侧丰富详细内容”。紧凑宽度下把左侧上下文收进应用自己的 drawer/sheet/pane 入口，右侧详情仍是当前页面，禁止为了复刻宽屏外观把左侧上下文 push 成一个假详情路由。
+- 选择规则：如果紧凑模式存在真正的“主页面 → 从页面”导航关系，包括列表→子列表或列表→项目详情，使用标准路由型；如果左侧仅负责持续切换右侧主要详情/工作区，使用侧边栏上下文型。
+- **顶部背景契约：**两种主从在宽屏时都必须让左右 pane 的背景/surface 从物理窗口顶部一直延伸到底部，包括状态栏背后；每个 pane 的标题/header 位于该 pane 内部，并只给可读/可交互内容消费状态栏/安全区 inset。禁止先放一个跨全宽标题/AppBar，再从标题下方才开始左右 pane 背景，也禁止嵌套 Scaffold 重复消费顶部 inset。
 - `AppAdaptiveMasterDetailLayout` 的持续宽度契约：调用方在 `<840dp` 使用单栏；`840–1199dp` 双栏时 master pane 默认 `360dp`；`>=1200dp` 时默认 `412dp`。仅真实产品布局需求允许显式覆盖 `masterWidth`，禁止从截图分辨率按比例放大这些逻辑宽度。

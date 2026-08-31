@@ -19,6 +19,16 @@ Ongoing rules for Navigation Compose, destination identity, list stability, pagi
 - Large-screen master-detail requires separate preview/default selection and explicit user selection when that difference changes compact-mode navigation behavior.
 - If the compact form uses independent detail destinations, define how rotation/window resizing maps between single-pane and two-pane states without losing edits or silently navigating to the wrong item.
 
+## Two master-detail page modes
+
+- Treat **standard route master-detail** and **sidebar-context master-detail** as two distinct page-shell patterns. Do not choose between them by visual width alone.
+- **Standard route master-detail** is the existing pattern: compact mode can navigate from the master page into an independent detail/subordinate page and expanded mode places those same master/detail destinations side by side. Use it for list -> sub-list, list -> item detail, or another relationship where the detail has real page/Back semantics. Keep preview/default selection separate from explicit selection so rotating or resizing does not silently turn a wide-screen preview into a compact navigation decision.
+- **Sidebar-context master-detail** is the second pattern: the left pane is a persistent list, directory, category, workspace, or context selector and the right pane is the primary detailed content/workspace. The left pane is not an independent business-detail route. In compact mode collapse that context list into an app-owned drawer/sheet/pane trigger while the selected right-side content remains the page; do not push the left context as if it were a detail destination merely to mimic the expanded layout.
+- Use sidebar-context master-detail when the characteristic structure is **left list + right rich detail/workspace**. Use standard route master-detail when master and detail are independently navigable pages, including **list + sub-list** and **list + item detail** flows.
+- On expanded layouts, both master-detail modes own the full page shell. The left and right pane background/surface layers must extend from the physical top edge of the window to the bottom edge, including behind the status bar. Put each pane's title/header inside that pane and apply status-bar/safe-content insets to readable/interactive content only. Do not render one cross-page title first and begin the pane backgrounds below that title.
+- Each pane owns its own surface and inset content. Avoid an extra full-width Scaffold/AppBar that visually cuts both pane backgrounds below the title; avoid double-applying status-bar insets inside nested pane content.
+
+
 ## Lazy lists and grids
 
 - Every explicit `key` in `LazyColumn`, `LazyRow`, `LazyVerticalGrid`, or paging items must be stable and unique in the visible data set.
