@@ -1,7 +1,7 @@
 # Initialization
 
 > Rule class: **initialization-only** unless a rule explicitly says **conditional/migration**.  
-> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@3`.
+> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@4`.
 
 
 ## Mandatory first-project rule
@@ -25,7 +25,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
   "skillMarker": "flutter-app-design@init-1",
   "state": "complete",
   "platforms": ["windows", "android"],
-        "template": {"id": "initialized-blank-flutter", "version": 3},
+        "template": {"id": "initialized-blank-flutter", "version": 4},
 
   "completedChecks": [],
   "projectIdentityMaterialized": true,
@@ -46,7 +46,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
 
 ### 2. Windows structural bootstrap
 - Provision `AppWindowsShell`, `WindowChrome`, `AppUiTokens`, `windows/runner/windows_shell_contract.h`, and the matching native runner integration once. Dart/native title-bar geometry and caption channel tokens must match.
-- Provision the client-area custom title bar with DPI-aware native minimum tracking size `720×560dp`, resize border `8dp`, title bar `32dp`, three `46dp` caption hit regions, native system menu/Snap/double-click maximize/drag/resize semantics, and DWM rounded-corner updates.
+- Provision the client-area custom title bar with DPI-aware native minimum tracking size `720×560dp`, resize border `8dp`, title bar `32dp`, three `46dp` caption hit regions, native system menu/Snap/double-click maximize/drag/resize semantics, and DWM rounded-corner updates. The Win32 style must explicitly exclude `WS_CAPTION` and suppress native non-client caption/frame painting. Flutter `WindowChrome` must be an overlay rather than a layout row: the page root paints from `y=0`, the 32dp title layer is transparent, and the same 32dp is injected into `MediaQuery` top padding/viewPadding so backgrounds extend under the title bar while interactive content stays below the drag strip.
 - Provision the default Windows window at `1301×855dp`, center it in the work area, and clamp each axis to the available work area on smaller displays.
 - Link `dwmapi.lib`, keep the Flutter/native caption method channel aligned, and verify normal/maximized corner behavior plus DPI changes. Ongoing desktop interaction/material/font/acrylic rules then come from `desktop.md`.
 

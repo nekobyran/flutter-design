@@ -6,11 +6,13 @@ Reusable Flutter/Material 3 baseline for Windows and Android. It intentionally c
 
 - Material 3 `ColorScheme` theme, opaque surfaces, shared page-transition baseline, and `debugShowCheckedModeBanner: false`.
 - Shared layered Escape dispatcher and reusable Windows app shell.
-- Windows custom title bar with native resize/caption hit testing, Snap/system-menu semantics, DPI-aware 720x560dp minimum size, 32dp title bar, 46dp caption buttons, DWM corner updates, and centered/clamped 1301x855dp default size.
+- Windows custom title bar with `WS_CAPTION` removed, native non-client caption painting suppressed, native resize/caption hit testing and Snap/system-menu semantics preserved, DPI-aware 720x560dp minimum size, a transparent 32dp Flutter title-bar overlay, 46dp caption buttons, page/surface backgrounds painted from y=0 with a matching MediaQuery safe-area inset, DWM corner updates, and centered/clamped 1301x855dp default size.
 - Android edge-to-edge startup, SafeArea content baseline, high-refresh display-mode request, and release-only fail-closed signing configuration.
 - Thin-Dart presentation boundary: normal pages/widgets stay UI-only, while Flutter/native side effects live in typed `lib/src/shared/platform/` adapters or shell adapters; the template includes a boundary regression test.
 - Application-owned `AppFilePickerButton`: Flutter draws and owns the complete file-browser window while `IoAppFileBrowserPlatform` uses only `dart:io` to enumerate locations the app can actually access; there is no `file_selector`, SAF/OpenDocument, Windows Common Item Dialog, or system picker fallback.
 - Application-owned `AppMoreWaysToOpenButton`: Flutter draws the complete handler window while `MethodChannelAppOpenWithPlatform` only asks the platform for real handlers and launches the exact handler selected in the app; Android queries `ACTION_VIEW` activities and Windows enumerates Shell `IAssocHandler` entries without invoking a system chooser.
+- Backend-neutral Material composite controls `AppVideoPlayer`, `AppImageViewerEditor`, `AppTextEditor`, and `AppMusicPlayer` are provisioned as reusable standard widgets. They expose typed UI state/callbacks while the host owns media decoding, media I/O, bitmap export, and persistence.
+
 
 ## First project creation is still mandatory Initialization
 

@@ -13,7 +13,7 @@
 
 - Material 3 与语义化 `ColorScheme`
 - 840dp 自适应导航断点
-- Windows 32dp 自绘顶栏，保留原生缩放、拖动、Snap、系统菜单与标题按钮命中区
+- Windows 32dp 透明自绘顶栏 overlay：窗口样式移除 `WS_CAPTION`，页面/侧栏/主从背景从 y=0 延伸到窗口顶部，同时保留原生缩放、拖动、Snap、系统菜单与标题按钮命中区
 - 亮色、暗色和跟随系统主题
 - 响应系统 `disableAnimations` 的 reduced-motion 行为
 - 140ms 独立页面覆盖式转场：新页始终不透明，仅旧页左移渐隐

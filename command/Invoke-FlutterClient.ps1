@@ -23,13 +23,17 @@ function Assert-Directory([string]$Path, [string]$Label) {
 }
 
 function Initialize-PortableWindowsToolchain {
-    $vsRoot = Join-Path $sdkRoot 'visual-studio-build-tools'
+    $vsRoot = Join-Path $sdkRoot 'visual-studio-build-tools-complete'
     $windowsSdkRoot = Join-Path $sdkRoot 'windows-sdk'
     $portableProgramFilesX86 = Join-Path $sdkRoot 'program-files-x86'
     $vswhere = Join-Path $portableProgramFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
     $msbuild = Join-Path $vsRoot 'MSBuild\Current\Bin\MSBuild.exe'
+    if ([string]::IsNullOrWhiteSpace($env:SystemDrive)) { $env:SystemDrive = 'C:' }
+    if ([string]::IsNullOrWhiteSpace($env:ProgramData)) { $env:ProgramData = 'C:\ProgramData' }
+    if ([string]::IsNullOrWhiteSpace($env:ALLUSERSPROFILE)) { $env:ALLUSERSPROFILE = $env:ProgramData }
     Assert-Directory $vsRoot 'Visual Studio Build Tools'
     Assert-Directory $windowsSdkRoot 'Windows SDK'
+
     Assert-Leaf $vswhere 'Portable vswhere shim'
     Assert-Leaf $msbuild 'MSBuild'
 
@@ -123,7 +127,11 @@ function Initialize-PortableWindowsToolchain {
 
 function Invoke-Flutter([string[]]$Arguments) {
     Assert-Leaf $flutter 'Flutter executable'
+    $localAppData = Join-Path $sdkRoot 'build-cache\flutter-design\local-app-data'
+    New-Item -ItemType Directory -Force -Path $localAppData | Out-Null
+    $env:LOCALAPPDATA = $localAppData
     & $flutter @Arguments
+
     if ($LASTEXITCODE -ne 0) {
         throw "Flutter failed with exit code ${LASTEXITCODE}: $($Arguments -join ' ')"
     }

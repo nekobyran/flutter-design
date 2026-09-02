@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-        "version": 3
+    "version": 4
   },
   "skillMarker": "flutter-app-design@init-1",
   "platforms": ["windows", "android"],
@@ -10,16 +10,22 @@
     "material3-theme",
     "shared-escape-dispatcher",
     "windows-custom-shell",
+    "windows-native-caption-disabled",
+    "windows-titlebar-overlay-underlay",
     "windows-dpi-minimum-size",
     "windows-native-caption-hit-testing",
     "windows-dwm-corners",
     "windows-default-1301x855",
     "android-edge-to-edge",
     "android-high-refresh-request",
-        "android-release-signing-fail-closed",
+    "android-release-signing-fail-closed",
     "thin-dart-platform-adapters",
     "standard-file-picker",
-    "standard-open-with-handler-discovery"
+    "standard-open-with-handler-discovery",
+    "standard-video-player",
+    "standard-image-viewer-editor",
+    "standard-text-editor",
+    "standard-music-player"
   ],
   "projectIdentityMaterialized": false,
   "androidReleaseSigningMaterialized": false,
