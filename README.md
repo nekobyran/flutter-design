@@ -1,30 +1,29 @@
 # Luma UI Lab
 
-面向 Windows 与 Android 的 Flutter Material 3 UI 展示模板。项目使用同一套页面、状态和回调，在桌面显示 `NavigationRail` 与设置主从布局，在移动端显示 `NavigationBar` 与独立详情路由。
+面向 Windows 与 Android 的 Flutter Material 3 UI 展示模板。项目使用同一套页面、状态和回调，在桌面显示 `NavigationRail`，在紧凑屏显示 `NavigationBar`；标准主从与侧边栏主从都复用同一份状态与详情模型，并在紧凑屏按各自语义切换到独立页面或详情主页面。
 
-## 页面
+## 顶层页面
 
-- **概览**：品牌 Hero、设计原则与状态摘要
-- **规范展示**：控件、动作菜单、多选栏、分类/筛选/页面标签、主从布局、动效、平台能力与 47 条规范索引
-- **主题实验室**：基于种子色实时生成 `ColorScheme`
-- **设置**：桌面主从布局与移动端独立详情页面
+- **控件**：应用自有控件目录与可交互测试页，包含动作菜单、文件选择、“更多方式打开”、标准/侧边栏主从、无缝卡片、Toast，以及视频、图片、文本和音乐控件。
+- **页面**：标准页面模板集合，包含设置页、列表页与详情页。标准设置页在宽屏使用贴边双 pane 主从布局，在紧凑屏使用真实独立详情路由。
+- **动画**：集中展示独立页面转场、同路由内容切换、侧边栏展开/收起、无缝卡片放大，以及底部、右上和顶部三类 Toast 动画。
+- **规则**：直接展示当前 Flutter Design 规范 Markdown，便于对照控件、页面、动效与平台规则。
 
 ## 设计特性
 
-- Material 3 与语义化 `ColorScheme`
-- 840dp 自适应导航断点
-- Windows 32dp 透明自绘顶栏 overlay：窗口样式移除 `WS_CAPTION`，页面/侧栏/主从背景从 y=0 延伸到窗口顶部，同时保留原生缩放、拖动、Snap、系统菜单与标题按钮命中区
-- 亮色、暗色和跟随系统主题
-- 响应系统 `disableAnimations` 的 reduced-motion 行为
-- 140ms 独立页面覆盖式转场：新页始终不透明，仅旧页左移渐隐
-- 官方 Material `AlertDialog` 改进样板：0.90→1.00 中心放大淡入、滚动内容、IME 提交、内联校验失败不关闭
-- 桌面右键/Menu/Shift+F10 与移动长按共享动作菜单；桌面菜单与移动 64dp 多选栏自适应
-- 触控、键鼠、Tooltip 与 Semantics 基础支持
-- 普通列表使用留白、分隔和状态层；卡片只用于独立强调内容
+- Material 3 与语义化 `ColorScheme`，支持亮色、暗色与跟随系统主题。
+- 840dp 自适应导航断点；桌面 `NavigationRail` 与移动 `NavigationBar` 共享 destination 模型，搜索动作使用 56dp 点击面与 28dp 居中图标。
+- 标准主从默认使用贴边双 pane：无额外 gap、无详情圆角、无 `Divider`/`VerticalDivider`，主从标题统一通过共享 pane header 对齐；紧凑屏详情使用真实 `AppIndependentPageRoute`。
+- 侧边栏主从保留旧版展开/收起语义：展开约 192ms、收起约 160ms，侧栏移动约 0.5W、内容移动约 1.0W；紧凑屏保持详情为主页面并以应用自有左侧上下文覆盖层提供导航。
+- 独立页面转场：进入约 260ms、返回约 300ms；同路由内容切换基线约 220ms，并统一响应系统 `disableAnimations`。
+- 无缝卡片从实际来源几何放大到大尺寸圆角 Material surface，进入约 280ms、返回约 240ms，背景带模糊/遮罩，关闭时沿原几何反向收回。
+- Toast 支持底部堆叠、右上卡片和顶部展开三种族系；包含进入/退出动画、底部寿命进度、点击展开详情，以及底部 Toast 右滑移除与详情打开期间暂停寿命等交互。
+- Windows 32dp 透明自绘顶栏 overlay：窗口样式移除 `WS_CAPTION`，页面/侧栏/主从背景从 y=0 延伸到窗口顶部，同时保留原生缩放、拖动、Snap、系统菜单与标题按钮命中区。
+- Android 使用 edge-to-edge 与高刷新率请求逻辑；Release 采用固定项目签名、代码/资源收缩、混淆和按 ABI 拆分构建。
+- “更多方式打开”由应用自绘候选列表负责展示；Android 使用显式 Activity 启动并处理 FileProvider/cache 路径，Windows 使用原生 Shell/COM 桥接，不依赖系统 chooser 作为 UI。
+- 触控、键鼠、Tooltip、Semantics 与 reduced-motion 基础支持完整保留。
 
-弹窗行为、列表 alpha + Y 位移动效以及选择动作优先级参考了开源项目 [MaterialFiles](https://github.com/zhanghai/MaterialFiles) 的 Material 组件使用方式；实现使用 Flutter 官方 Material 组件独立完成。
-
-## 运行
+## 运行与验证
 
 ```powershell
 pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action Analyze
@@ -35,4 +34,6 @@ pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action BuildAndroidRelea
 pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action RunWindowsDebug
 ```
 
-也可以直接使用 `command/flutter-client-*.cmd` 包装脚本。
+也可以直接使用 `command/flutter-client-*.cmd` 包装脚本。Windows 主机上 Flutter `flutter_tester.exe` 在大型聚合测试进程中可能出现宿主级不稳定，因此项目的 `Test` 动作会按测试文件隔离执行，避免把引擎进程问题误判为 Dart 测试失败。
+
+当前发布版本为 **v1.1.21**。
