@@ -3,7 +3,7 @@
 - 应用入口：`lib/main.dart`
 - 根应用与主题状态：`lib/src/app.dart`
 - 自适应应用外壳：`lib/src/app_shell.dart`
-- 页面：`lib/src/pages/overview/`、`components/`、`theme_lab/`、`settings/`
+- 顶层页面：`lib/src/pages/catalog/`、`pages/`、`animation/`、`rules/`；设置模板与详情页位于 `lib/src/pages/settings/`
 - 共享组件：`lib/src/shared/widgets/`
 - Material 3 主题：`lib/src/theme/app_theme.dart`
 - Windows 自绘顶栏：`lib/src/shared/window_chrome.dart`
