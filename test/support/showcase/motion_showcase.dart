@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../shared/widgets/showcase_section.dart';
+import 'showcase_section.dart';
 
 import 'showcase_list.dart';
 

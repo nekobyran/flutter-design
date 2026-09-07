@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../shared/widgets/adaptive_multi_select_action_bar.dart';
-import '../../shared/widgets/showcase_section.dart';
+import 'package:flutter_design/src/shared/widgets/adaptive_multi_select_action_bar.dart';
+import 'showcase_section.dart';
 import 'showcase_list.dart';
 
 class SelectionShowcase extends StatefulWidget {

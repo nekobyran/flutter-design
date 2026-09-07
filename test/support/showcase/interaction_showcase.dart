@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../shared/widgets/adaptive_action_menu.dart';
-import '../../shared/widgets/app_custom_painted_control.dart';
-import '../../shared/widgets/app_material_dialog.dart';
-import '../../shared/widgets/showcase_section.dart';
+import 'package:flutter_design/src/shared/widgets/adaptive_action_menu.dart';
+import 'package:flutter_design/src/shared/widgets/app_custom_painted_control.dart';
+import 'package:flutter_design/src/shared/widgets/app_material_dialog.dart';
+import 'showcase_section.dart';
 import 'showcase_list.dart';
 
 enum InteractionShowcaseMode { controls, menus }
