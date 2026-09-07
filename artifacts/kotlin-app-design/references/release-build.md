@@ -40,7 +40,7 @@ Do not use this partition to create or replace the one-time toolchain, package i
 **Scope**: Release variants and distributable Android artifacts.  
 **Conditions**: A release APK or AAB is requested.  
 **Action**: Use only the release-signing identity materialized by Complete Initialization. Never fall back to the debug signing configuration. Missing signing material, missing local credential configuration, certificate mismatch, or a changed release key is a hard failure and invalidates the initialization receipt. Do not generate a replacement key automatically. Never print, package, commit, or copy passwords, private keys, keystores, tokens, or credential-bearing local configuration into the skill, repository, logs, or release manifest.  
-**Evidence**: Release signing succeeds with the expected certificate identity/fingerprint recorded without secrets. Failure evidence identifies the missing or mismatched prerequisite without exposing credentials.
+**Evidence**: Release signing succeeds with the expected public-certificate continuity anchor verified directly without secrets. Failure evidence identifies the missing or mismatched prerequisite without exposing credentials.
 
 ### Release builds are optimized and reproducibly inspectable
 

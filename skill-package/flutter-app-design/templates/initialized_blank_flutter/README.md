@@ -21,12 +21,13 @@ This package contains `.flutter-app-design-template.json`, not `.flutter-app-des
 
 ## Android Release signing
 
-No keystore, password, `release.properties`, or certificate fingerprint is shipped here. Interactive Android debug/profile runs may work without those files, but explicit Android Debug APK/AAB packaging is prohibited. Release builds fail closed until both files exist:
+No keystore, password, `release.properties`, or project-specific signing certificate is shipped here. Interactive Android debug/profile runs may work without those files, but explicit Android Debug APK/AAB packaging is prohibited. Release builds fail closed until all three project files exist:
 
 - `android/app/signing/release.keystore`
 - `android/app/signing/release.properties`
+- `android/app/signing/release.cer`
 
-Copy `android/app/signing/release.properties.example` to the ignored real path and replace every placeholder locally. Use a project-unique persistent key and back it up securely. Never commit either real signing file.
+Copy `android/app/signing/release.properties.example` to the ignored real path and replace every placeholder locally. Use a project-unique persistent key and back it up securely. Export that key's public X.509 certificate to `release.cer` and commit the public certificate as the continuity anchor; the build compares certificate bytes directly. Never commit the real keystore or credential properties.
 
 ## Validation baseline
 

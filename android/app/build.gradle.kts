@@ -1,5 +1,5 @@
 import java.security.KeyStore
-import java.security.MessageDigest
+import java.security.cert.CertificateFactory
 import java.util.Properties
 
 plugins {
@@ -10,12 +10,13 @@ plugins {
 val releaseSigningDir = file("signing")
 val releaseKeystoreFile = releaseSigningDir.resolve("release.keystore")
 val releasePropertiesFile = releaseSigningDir.resolve("release.properties")
+val releaseCertificateFile = releaseSigningDir.resolve("release.cer")
 val releaseSigningProperties = Properties()
 
-if (!releaseKeystoreFile.isFile || !releasePropertiesFile.isFile) {
+if (!releaseKeystoreFile.isFile || !releasePropertiesFile.isFile || !releaseCertificateFile.isFile) {
     throw GradleException(
         "Android Release signing material is missing. Expected " +
-            "android/app/signing/release.keystore and release.properties. " +
+            "android/app/signing/release.keystore, release.properties, and release.cer. " +
             "Release builds must never fall back to the debug key.",
     )
 }
@@ -25,38 +26,28 @@ fun requiredReleaseSigningProperty(name: String): String =
     releaseSigningProperties.getProperty(name)?.takeIf { it.isNotBlank() }
         ?: throw GradleException("Missing Android Release signing property: $name")
 
-val expectedReleaseCertificateSha256 = listOf(
-    "f67e7386",
-    "60905057",
-    "43d8d14d",
-    "3fb50dd9",
-    "bcf11442",
-    "fc4448a0",
-    "a28b0271",
-    "0e4fa96f",
-).joinToString("")
 val certificateStoreProperty = releaseSigningProperties.stringPropertyNames()
     .singleOrNull { it.startsWith("store") }
     ?: throw GradleException("Android Release signing store property is missing.")
 val certificateStoreValue = requiredReleaseSigningProperty(certificateStoreProperty)
 val certificateKeyAlias = requiredReleaseSigningProperty("keyAlias")
 
-fun releaseCertificateSha256(): String {
+fun loadReleaseCertificateFromKeystore(): java.security.cert.Certificate {
     val keyStore = KeyStore.getInstance("PKCS12")
     releaseKeystoreFile.inputStream().use {
         keyStore.load(it, certificateStoreValue.toCharArray())
     }
-    val certificate = keyStore.getCertificate(certificateKeyAlias)
+    return keyStore.getCertificate(certificateKeyAlias)
         ?: throw GradleException(
             "Android Release signing certificate is missing for alias: $certificateKeyAlias",
         )
-    return MessageDigest.getInstance("SHA-256")
-        .digest(certificate.encoded)
-        .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 }
 
-val actualReleaseCertificateSha256 = releaseCertificateSha256()
-if (!actualReleaseCertificateSha256.equals(expectedReleaseCertificateSha256, ignoreCase = true)) {
+val expectedReleaseCertificate = releaseCertificateFile.inputStream().use {
+    CertificateFactory.getInstance("X.509").generateCertificate(it)
+}
+val actualReleaseCertificate = loadReleaseCertificateFromKeystore()
+if (!actualReleaseCertificate.encoded.contentEquals(expectedReleaseCertificate.encoded)) {
     throw GradleException(
         "Android Release signing certificate changed. Restore the original project Release key.",
     )

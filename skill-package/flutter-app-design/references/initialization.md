@@ -1,7 +1,7 @@
 # Initialization
 
 > Rule class: **initialization-only** unless a rule explicitly says **conditional/migration**.  
-> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@4`.
+> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@5`.
 
 
 ## Mandatory first-project rule
@@ -25,7 +25,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
   "skillMarker": "flutter-app-design@init-1",
   "state": "complete",
   "platforms": ["windows", "android"],
-        "template": {"id": "initialized-blank-flutter", "version": 4},
+  "template": {"id": "initialized-blank-flutter", "version": 5},
 
   "completedChecks": [],
   "projectIdentityMaterialized": true,
@@ -58,8 +58,8 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
 ### 4. Project-unique identity and release signing
 - **Never copy a private keystore, signing password, release.properties, existing certificate fingerprint, production credential, or other secret from the skill/template into a new project.** The reusable template contains none.
 - Materialize the new project's application/package/binary/display identity before completion; remove template placeholder identifiers from user-visible/package metadata.
-- For Android, create a new project-unique persistent Release keystore at the project's fixed signing path, or restore that same project's established key from its secure backup. Generate local credentials only into gitignored files. Configure `buildTypes.release` only to the dedicated release signing config; never fall back to debug signing.
-- Record non-secret signing-certificate identity/continuity evidence (for example subject, issuer, serial, or direct public-certificate comparison) and enforce continuity after first release identity establishment. Once established, a missing/mismatched key must fail Release rather than silently generating a replacement.
+- For Android, create a new project-unique persistent Release keystore at the project's fixed signing path, or restore that same project's established key from its secure backup. Generate local credentials only into gitignored files. Export the matching public X.509 certificate to `android/app/signing/release.cer` and keep that public certificate in Git as the continuity anchor. Configure `buildTypes.release` only to the dedicated release signing config; never fall back to debug signing.
+- Enforce direct byte-for-byte comparison between the active keystore certificate and the tracked public certificate. Once established, a missing/mismatched key or certificate must fail Release rather than silently generating a replacement.
 
 ### 5. Template materialization
 - Preferred reusable baseline: `templates/initialized_blank_flutter/` or `templates/initialized_blank_flutter.zip`.

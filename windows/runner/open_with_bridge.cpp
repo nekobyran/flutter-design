@@ -133,7 +133,7 @@ IDataObject* CreateFileDataObject(const std::wstring& path) {
   }
 
   PCUITEMID_CHILD child = ::ILFindLastID(absolute);
-    PCUITEMID_CHILD children[] = {child};
+  PCUITEMID_CHILD children[] = {child};
 
   IDataObject* data_object = nullptr;
   hr = ::SHCreateDataObject(parent, 1, children, nullptr, IID_PPV_ARGS(&data_object));

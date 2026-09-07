@@ -1,3 +1,5 @@
+import java.security.KeyStore
+import java.security.cert.CertificateFactory
 import java.util.Properties
 
 plugins {
@@ -8,16 +10,18 @@ plugins {
 val releaseSigningDir = file("signing")
 val releaseKeystoreFile = releaseSigningDir.resolve("release.keystore")
 val releasePropertiesFile = releaseSigningDir.resolve("release.properties")
+val releaseCertificateFile = releaseSigningDir.resolve("release.cer")
 val releaseRequested = gradle.startParameter.taskNames.any {
     it.contains("release", ignoreCase = true)
 }
-val releaseSigningReady = releaseKeystoreFile.isFile && releasePropertiesFile.isFile
+val releaseSigningReady =
+    releaseKeystoreFile.isFile && releasePropertiesFile.isFile && releaseCertificateFile.isFile
 val releaseSigningProperties = Properties()
 
 if (releaseRequested && !releaseSigningReady) {
     throw GradleException(
         "Android Release signing material is missing. Expected " +
-            "android/app/signing/release.keystore and release.properties. " +
+            "android/app/signing/release.keystore, release.properties, and release.cer. " +
             "Release builds never fall back to the debug key.",
     )
 }
@@ -29,6 +33,28 @@ if (releaseSigningReady) {
 fun requiredReleaseSigningProperty(name: String): String =
     releaseSigningProperties.getProperty(name)?.takeIf { it.isNotBlank() }
         ?: throw GradleException("Missing Android Release signing property: $name")
+
+fun verifyReleaseCertificateContinuity() {
+    val keyStore = KeyStore.getInstance("PKCS12")
+    releaseKeystoreFile.inputStream().use {
+        keyStore.load(it, requiredReleaseSigningProperty("storePassword").toCharArray())
+    }
+    val alias = requiredReleaseSigningProperty("keyAlias")
+    val actualCertificate = keyStore.getCertificate(alias)
+        ?: throw GradleException("Android Release signing certificate is missing for alias: $alias")
+    val expectedCertificate = releaseCertificateFile.inputStream().use {
+        CertificateFactory.getInstance("X.509").generateCertificate(it)
+    }
+    if (!actualCertificate.encoded.contentEquals(expectedCertificate.encoded)) {
+        throw GradleException(
+            "Android Release signing certificate changed. Restore the original project Release key.",
+        )
+    }
+}
+
+if (releaseSigningReady) {
+    verifyReleaseCertificateContinuity()
+}
 
 android {
     namespace = "com.example.initialized_blank_flutter"

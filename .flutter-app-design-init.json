@@ -8,23 +8,27 @@
   ],
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 4
+    "version": 5
   },
   "completedChecks": [
     "flutter-stable-3.47.2-verified",
-    "dart-format-118-files-clean",
+    "dart-format-lib-test-72-files-clean",
     "flutter-analyze-no-issues",
     "flutter-test-21-files-current-pass",
     "thin-dart-boundary-pass",
     "windows-debug-build-pass",
+    "windows-debug-launch-process-pass",
     "windows-custom-titlebar-and-shell-source-contract-pass",
     "android-edge-to-edge-and-high-refresh-source-contract-pass",
-    "android-release-signing-hardening-source-contract-pass",
+    "android-release-signing-direct-certificate-continuity-pass",
     "android-release-split-abi-build-pass",
-    "template-secret-file-scan-pass"
+    "android-release-apksigner-pass",
+    "template-v5-secret-file-scan-pass",
+    "template-v5-zip-byte-parity-pass",
+    "template-runtime-bridge-parity-pass"
   ],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
-  "verifiedAt": "2026-09-07T23:20:20.5955018+08:00",
-  "verificationNote": "Current tests passed file-by-file; aggregate Windows flutter_tester invocation is unstable on this host, so release verification uses isolated current test-file runs."
+  "verifiedAt": "2026-09-08T05:08:05.7068733+08:00",
+  "verificationNote": "Template v5 migrates Android Release certificate continuity from a digest-based fingerprint to direct comparison against tracked public release.cer, and carries the current Android/Windows bridge baselines. During the canonical per-file test sequence flutter_tester hit the known host-level 0xc0000005 instability at media_editor_controls_test.dart; with no tester process remaining, that file passed 4/4 in a fresh isolated process and every remaining test file passed. All 21 current test files therefore have current isolated passing evidence."
 }

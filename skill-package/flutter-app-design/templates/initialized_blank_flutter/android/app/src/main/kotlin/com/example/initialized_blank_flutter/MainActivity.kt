@@ -94,7 +94,6 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, OPEN_WITH_CHANNEL)
             .setMethodCallHandler { call, result ->
@@ -190,7 +189,7 @@ class MainActivity : FlutterActivity() {
         return uri to (resolverMimeType ?: extensionMimeType ?: "*/*")
     }
 
-        private fun fileProviderUri(file: File): Uri {
+    private fun fileProviderUri(file: File): Uri {
         require(file.isFile) { "File does not exist: ${file.path}" }
         val shareableFile = if (isInsideDirectory(file, codeCacheDir)) {
             val stagingDirectory = File(cacheDir, "open_with").apply { mkdirs() }
