@@ -143,7 +143,7 @@ A production Android app must have a stable dedicated release identity.
 - If release signing material or required credential configuration is unavailable, release build must fail closed.
 - Keep passwords/private keys/credential files out of Git even for private repositories unless an explicit secure repository policy states otherwise.
 - Keep the keystore and local credential configuration in a stable project-owned secure location/backup strategy. Rebuilding an SDK environment must not silently generate a new release key.
-- Record certificate SHA-256 in release verification evidence, not secret key material.
+- Record non-secret signing-certificate identity/continuity evidence (for example subject, issuer, serial, or direct public-certificate comparison), not secret key material.
 
 ### 10. Release/build quality gates
 

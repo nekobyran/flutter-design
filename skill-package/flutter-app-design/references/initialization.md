@@ -59,7 +59,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
 - **Never copy a private keystore, signing password, release.properties, existing certificate fingerprint, production credential, or other secret from the skill/template into a new project.** The reusable template contains none.
 - Materialize the new project's application/package/binary/display identity before completion; remove template placeholder identifiers from user-visible/package metadata.
 - For Android, create a new project-unique persistent Release keystore at the project's fixed signing path, or restore that same project's established key from its secure backup. Generate local credentials only into gitignored files. Configure `buildTypes.release` only to the dedicated release signing config; never fall back to debug signing.
-- Record the resulting certificate SHA-256 in a non-secret project verification record/config and enforce continuity after first release identity establishment. Once established, a missing/mismatched key must fail Release rather than silently generating a replacement.
+- Record non-secret signing-certificate identity/continuity evidence (for example subject, issuer, serial, or direct public-certificate comparison) and enforce continuity after first release identity establishment. Once established, a missing/mismatched key must fail Release rather than silently generating a replacement.
 
 ### 5. Template materialization
 - Preferred reusable baseline: `templates/initialized_blank_flutter/` or `templates/initialized_blank_flutter.zip`.
@@ -76,6 +76,6 @@ Before writing a `state=complete` receipt, run and record all applicable checks:
 - Android Verification must not invoke any Debug APK/AAB packaging task. Use source checks for edge-to-edge, high-refresh request, release signing separation, and every baseline Android standard-control bridge such as file open-with discovery; after the new project's unique Release key exists, build Android Release for package verification. If signing materialization or the Release build fails, Initialization fails and the receipt stays incomplete; never substitute Debug packaging.
 
 - Secret scan proving no keystore/password/release properties are present in the reusable template; validate receipt/template JSON schema and UTF-8.
-- If generated from the packaged template, compare the zip/file manifest and SHA-256 with `templates/initialized_blank_flutter.sha256`.
+- If generated from the packaged template, compare the archive entry set and file bytes directly against `templates/initialized_blank_flutter/`; no checksum sidecar is required.
 
 Only then write/update `.flutter-app-design-init.json` with non-empty `completedChecks` and the actual verification timestamp.

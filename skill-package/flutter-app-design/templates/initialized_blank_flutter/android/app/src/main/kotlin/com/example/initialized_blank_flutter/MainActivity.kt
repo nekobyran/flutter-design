@@ -4,12 +4,16 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.graphics.Color
+import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.Display
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
+
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -18,13 +22,79 @@ import java.io.File
 private const val OPEN_WITH_CHANNEL = "app.standard/open_with"
 
 class MainActivity : FlutterActivity() {
+    private lateinit var displayManager: DisplayManager
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = Unit
+
+        override fun onDisplayRemoved(displayId: Int) = Unit
+
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == currentDisplay()?.displayId) {
+                applyPreferredHighRefreshMode()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureEdgeToEdge()
+        displayManager = getSystemService(DisplayManager::class.java)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        displayManager.registerDisplayListener(displayListener, null)
+        applyPreferredHighRefreshMode()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyPreferredHighRefreshMode()
+    }
+
+    override fun onStop() {
+        displayManager.unregisterDisplayListener(displayListener)
+        super.onStop()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun configureEdgeToEdge() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        requestPreferredHighRefreshMode()
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+    }
+
+    private fun applyPreferredHighRefreshMode() {
+        val activeDisplay = currentDisplay() ?: return
+        val currentMode = activeDisplay.mode
+        val preferredMode = activeDisplay.supportedModes
+            .asSequence()
+            .filter {
+                it.physicalWidth == currentMode.physicalWidth &&
+                    it.physicalHeight == currentMode.physicalHeight
+            }
+            .filter { it.refreshRate >= 90f }
+            .maxByOrNull { it.refreshRate }
+            ?: return
+
+        val attributes = window.attributes
+        if (attributes.preferredDisplayModeId == preferredMode.modeId) return
+        attributes.preferredDisplayModeId = preferredMode.modeId
+        window.attributes = attributes
+    }
+
+    @Suppress("DEPRECATION")
+    private fun currentDisplay(): Display? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        display
+    } else {
+        windowManager.defaultDisplay
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, OPEN_WITH_CHANNEL)
             .setMethodCallHandler { call, result ->
@@ -64,11 +134,6 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        requestPreferredHighRefreshMode()
     }
 
     private fun queryOpenWithHandlers(path: String): List<Map<String, String>> {
@@ -125,14 +190,26 @@ class MainActivity : FlutterActivity() {
         return uri to (resolverMimeType ?: extensionMimeType ?: "*/*")
     }
 
-    private fun fileProviderUri(file: File): Uri {
+        private fun fileProviderUri(file: File): Uri {
         require(file.isFile) { "File does not exist: ${file.path}" }
+        val shareableFile = if (isInsideDirectory(file, codeCacheDir)) {
+            val stagingDirectory = File(cacheDir, "open_with").apply { mkdirs() }
+            file.copyTo(File(stagingDirectory, file.name), overwrite = true)
+        } else {
+            file
+        }
         return FileProvider.getUriForFile(
             this,
             "${applicationContext.packageName}.app_file_provider",
-            file,
+            shareableFile,
         )
     }
+
+    private fun isInsideDirectory(file: File, directory: File): Boolean {
+        val directoryPath = directory.canonicalFile.path.trimEnd(File.separatorChar) + File.separator
+        return file.canonicalFile.path.startsWith(directoryPath)
+    }
+
 
     @Suppress("DEPRECATION")
     private fun queryIntentActivities(intent: Intent): List<ResolveInfo> {
@@ -144,27 +221,5 @@ class MainActivity : FlutterActivity() {
         } else {
             packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
         }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun requestPreferredHighRefreshMode() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
-
-        val display = windowManager.defaultDisplay
-        val currentMode = display.mode
-        val preferred = display.supportedModes
-            .asSequence()
-            .filter {
-                it.physicalWidth == currentMode.physicalWidth &&
-                    it.physicalHeight == currentMode.physicalHeight
-            }
-            .maxByOrNull { it.refreshRate }
-            ?: return
-
-        if (preferred.refreshRate < 89f || preferred.modeId == currentMode.modeId) return
-
-        val attributes = window.attributes
-        attributes.preferredDisplayModeId = preferred.modeId
-        window.attributes = attributes
     }
 }

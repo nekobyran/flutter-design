@@ -50,13 +50,13 @@ Do not use this partition to create or replace the one-time toolchain, package i
 **Action**: Enable the project’s production code shrinking and resource shrinking where supported, use optimized ProGuard/R8 rules, and avoid shipping development-only diagnostics. Preserve required keep rules for reflection/serialization/JNI rather than disabling shrinking globally. When native code is present, preserve or separate symbols according to the project release policy. ABI splits or a universal artifact may be produced according to the project’s documented distribution target; do not silently drop a previously supported ABI.  
 **Evidence**: Release task succeeds; shrinker/packaging output is inspected; supported ABI set and native-symbol handling are recorded.
 
-### Artifacts are identified and hashed
+### Artifacts are identified and recorded
 
 **Priority**: High  
 **Scope**: APK, AAB, mapping files, symbols, and other stable release outputs.  
 **Conditions**: Stable deliverables are produced.  
-**Action**: Record each deliverable path, byte size, version/build identity, variant, ABI when applicable, and SHA-256. Use deterministic descriptive names when the project already has a naming convention. Do not rename or overwrite unrelated historical artifacts.  
-**Evidence**: A release manifest or equivalent record contains the artifact metadata and SHA-256 values.
+**Action**: Record each deliverable path, byte size, version/build identity, variant, and ABI when applicable. Use deterministic descriptive names when the project already has a naming convention. Do not rename or overwrite unrelated historical artifacts.
+**Evidence**: A release manifest or equivalent record contains the artifact metadata needed to identify each deliverable unambiguously.
 
 ### Install and launch smoke tests are part of Android delivery
 
@@ -83,6 +83,6 @@ Do not use this partition to create or replace the one-time toolchain, package i
 - Missing or changed release signing invalidates the initialization receipt and fails closed.
 - Production release uses project-approved shrinking/optimization and preserves required reflection/JNI behavior.
 - ABI and native-symbol behavior are explicit and do not silently reduce supported targets.
-- Stable artifacts include byte size and SHA-256 metadata.
+- Stable artifacts include byte size, version/build identity, variant, and ABI metadata when applicable.
 - Install/launch smoke testing uses the release artifact when a compatible target is available.
 - Environment blockers are isolated without fabricating private configuration or weakening required checks.
