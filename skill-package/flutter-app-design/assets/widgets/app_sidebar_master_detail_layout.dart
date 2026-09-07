@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
+import 'app_sidebar_layout.dart';
+
 /// Persistent-context master/detail layout.
 ///
-/// Wide layouts keep a context/list pane on the left and a rich detail/workspace
-/// pane on the right. Compact layouts keep the detail page as the primary route
-/// and reveal the context pane as an application-owned overlay. Both pane
-/// surfaces fill the complete layout bounds; callers place SafeArea/inset
-/// handling inside each pane so their backgrounds can extend behind system bars.
+/// Wide layouts keep the context pane on the left and the primary workspace on
+/// the right. The context pane can collapse with the same 0.5W/1.0W parallax
+/// motion as [AppSidebarLayout]. Compact layouts keep the detail page primary
+/// and reveal the context pane as an application-owned overlay.
 class AppSidebarMasterDetailLayout extends StatelessWidget {
   const AppSidebarMasterDetailLayout({
     super.key,
@@ -14,6 +15,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
     required this.detail,
     required this.compactSidebarOpen,
     required this.onCompactSidebarChanged,
+    this.wideSidebarExpanded = true,
     this.sidebarKey,
     this.detailKey,
     this.breakpoint = 840,
@@ -28,6 +30,10 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
   final Widget detail;
   final bool compactSidebarOpen;
   final ValueChanged<bool> onCompactSidebarChanged;
+
+  /// Controls the expandable wide sidebar. This affects presentation only; the
+  /// detail remains the primary page and its state is never replaced.
+  final bool wideSidebarExpanded;
   final Key? sidebarKey;
   final Key? detailKey;
   final double breakpoint;
@@ -43,26 +49,62 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= breakpoint) {
-          return Row(
+          final reducedMotion = MediaQuery.disableAnimationsOf(context);
+          final target = wideSidebarExpanded ? 1.0 : 0.0;
+          return TweenAnimationBuilder<double>(
             key: const ValueKey('app-sidebar-master-detail-wide'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                key: sidebarKey,
-                width: sidebarWidth,
-                child: Material(
-                  color: sidebarColor ?? scheme.surfaceContainerLow,
-                  child: sidebar,
+            tween: Tween<double>(end: target),
+            duration: reducedMotion
+                ? Duration.zero
+                : wideSidebarExpanded
+                ? appSidebarOpenDuration
+                : appSidebarCloseDuration,
+            curve: wideSidebarExpanded
+                ? Curves.easeOutCubic
+                : Curves.easeInCubic,
+            builder: (context, progress, _) {
+              final width = sidebarWidth;
+              final sidebarOffset =
+                  -width * appSidebarParallaxFactor * (1 - progress);
+              return ClipRect(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: width,
+                      child: Transform.translate(
+                        key: const ValueKey(
+                          'app-sidebar-master-detail-wide-sidebar-motion',
+                        ),
+                        offset: Offset(sidebarOffset, 0),
+                        child: IgnorePointer(
+                          ignoring: progress < .98,
+                          child: Material(
+                            key: sidebarKey,
+                            color: sidebarColor ?? scheme.surfaceContainerLow,
+                            child: sidebar,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: width * progress,
+                      top: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: Material(
+                        key: detailKey,
+                        color: detailColor ?? scheme.surface,
+                        child: detail,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              Expanded(
-                key: detailKey,
-                child: Material(
-                  color: detailColor ?? scheme.surface,
-                  child: detail,
-                ),
-              ),
-            ],
+              );
+            },
           );
         }
 

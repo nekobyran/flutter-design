@@ -24,7 +24,17 @@ $required = @(
     'assets/widgets/DesktopWallpaperDrawable.kt',
     'assets/widgets/AppFilePicker.kt',
     'assets/widgets/AppOpenWithPicker.kt',
+    'assets/widgets/AppVideoPlayer.kt',
+    'assets/widgets/AppImageViewerEditor.kt',
+        'assets/widgets/AppTextEditor.kt',
+    'assets/widgets/AppMusicPlayer.kt',
+    'assets/widgets/FlutterDesignMotion.kt',
+    'assets/widgets/AppIndependentPageSwitcher.kt',
+        'assets/widgets/AppDesignControls.kt',
+    'assets/widgets/AppSeamlessCard.kt',
+    'assets/widgets/AppToast.kt',
     'scripts/verify_skill.ps1'
+
 )
 
 $missing = @($required | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root $_) -PathType Leaf) })
@@ -104,9 +114,10 @@ foreach ($marker in @('namespace', 'applicationId', 'Compose', 'Material 3', 'ed
 
 $widgetRoot = Join-Path $root 'assets/widgets'
 $widgetSources = @(Get-ChildItem -LiteralPath $widgetRoot -Filter '*.kt' -File)
-if ($widgetSources.Count -ne 6) {
-    throw "Expected exactly six reusable Kotlin source assets, found $($widgetSources.Count)."
+if ($widgetSources.Count -ne 15) {
+    throw "Expected exactly fifteen reusable Kotlin source assets, found $($widgetSources.Count)."
 }
+
 foreach ($file in $widgetSources) {
     $text = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
     if ($text -notmatch '(?m)^package\s+com\.example\.kotlindesign\.widgets\s*$') {

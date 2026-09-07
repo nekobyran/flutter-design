@@ -44,18 +44,21 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 16),
                     child: Tooltip(
                       message: '搜索组件',
-                      child: FilledButton.tonalIcon(
+                      child: IconButton.filledTonal(
+                        key: const ValueKey('app-navigation-search'),
                         onPressed: () => onDestinationSelected(1),
-                        icon: const Icon(Icons.search_rounded),
-                        label: const SizedBox.shrink(),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(56, 56),
-                          maximumSize: const Size(56, 56),
-                          padding: EdgeInsets.zero,
+                        iconSize: 28,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 56,
+                          height: 56,
+                        ),
+                        style: IconButton.styleFrom(
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
+                        icon: const Icon(Icons.search_rounded, size: 28),
                       ),
                     ),
                   ),

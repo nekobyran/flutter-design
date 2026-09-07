@@ -30,7 +30,8 @@
 pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action Analyze
 pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action Test
 pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action BuildAllDebug
-pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action BuildAndroidRelease
+pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action BuildWindowsRelease
+pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action BuildAndroidReleaseSlim
 pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action RunWindowsDebug
 ```
 

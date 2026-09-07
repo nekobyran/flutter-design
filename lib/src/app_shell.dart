@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'pages/animation/animation_page.dart';
 import 'pages/catalog/control_catalog_page.dart';
+import 'pages/pages/pages_page.dart';
 import 'pages/rules/rules_page.dart';
 import 'shared/widgets/app_content_page_switcher.dart';
 
@@ -40,6 +42,16 @@ class _AppShellState extends State<AppShell> {
       label: '控件',
     ),
     NavigationDestination(
+      icon: Icon(Icons.web_asset_outlined),
+      selectedIcon: Icon(Icons.web_asset_rounded),
+      label: '页面',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.animation_outlined),
+      selectedIcon: Icon(Icons.animation_rounded),
+      label: '动画',
+    ),
+    NavigationDestination(
       icon: Icon(Icons.rule_folder_outlined),
       selectedIcon: Icon(Icons.rule_folder_rounded),
       label: '规则',
@@ -76,6 +88,11 @@ class _AppShellState extends State<AppShell> {
     final desktop = MediaQuery.sizeOf(context).width >= 840;
     final page = switch (_index) {
       0 => const ControlCatalogPage(),
+      1 => PagesPage(
+        themeMode: widget.themeMode,
+        onThemeModeChanged: widget.onThemeModeChanged,
+      ),
+      2 => const AnimationPage(),
       _ => const RulesPage(),
     };
 

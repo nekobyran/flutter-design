@@ -1,0 +1,2 @@
+# Keep heavyweight Flutter widget suites isolated on Windows.
+concurrency: 1

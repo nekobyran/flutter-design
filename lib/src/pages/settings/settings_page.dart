@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../shared/widgets/adaptive_master_detail_layout.dart';
 import '../../shared/widgets/app_content_page_switcher.dart';
+import '../../shared/widgets/app_master_detail_pane_header.dart';
 import '../../shared/widgets/app_page_header.dart';
 import '../../theme/app_page_transitions.dart';
 
@@ -202,6 +203,11 @@ class _SettingsPageState extends State<SettingsPage> {
     _scheduleDetailPaneCapture();
     final section = _visibleSection;
     return AppAdaptiveMasterDetailLayout(
+      outerPadding: EdgeInsets.zero,
+      gap: 0,
+      detailRadius: 0,
+      masterColor: Theme.of(context).colorScheme.surfaceContainerLow,
+      detailColor: Theme.of(context).colorScheme.surface,
       masterKey: const ValueKey('settings-wide-master'),
       detailKey: const ValueKey('settings-wide-detail'),
       master: SafeArea(
@@ -210,7 +216,7 @@ class _SettingsPageState extends State<SettingsPage> {
         bottom: false,
         child: Column(
           children: [
-            const _SettingsPaneHeader(
+            const AppMasterDetailPaneHeader(
               key: ValueKey('settings-master-header'),
               title: '设置',
             ),
@@ -237,7 +243,7 @@ class _SettingsPageState extends State<SettingsPage> {
               bottom: false,
               child: Column(
                 children: [
-                  _SettingsPaneHeader(
+                  AppMasterDetailPaneHeader(
                     key: ValueKey('settings-detail-header-$section'),
                     title: _sections[section].title,
                   ),
@@ -392,33 +398,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       ),
     };
-  }
-}
-
-class _SettingsPaneHeader extends StatelessWidget {
-  const _SettingsPaneHeader({super.key, required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 72,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ),
-      ),
-    );
   }
 }
 

@@ -32,7 +32,7 @@ class _NavigationShowcaseState extends State<NavigationShowcase> {
         const ShowcaseSection(
           title: '侧边栏控件',
           description:
-              '按参考视频标定：展开时页面向右移动完整 sidebar 宽度，sidebar 仅移动自身宽度的一半形成视差；标题与返回按钮属于稳定 header，不参与位移。',
+              '按参考视频标定：左侧栏约占视口 28%，open 约 192ms、close 约 160ms；页面向右移动完整 sidebar 宽度，sidebar 仅移动 0.5W 形成 reveal/parallax；表面使用自绘背景与右侧边缘线。',
           child: _SidebarPreview(),
         ),
         ShowcaseSection(

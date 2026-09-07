@@ -68,6 +68,14 @@ class ShowcaseUsageStandard {
       motion: '局部状态 80–200ms；滑块跟手，不增加人为延迟。',
       adaptive: '支持触摸、鼠标拖动和键盘；窄屏自动换行但不压缩可点击区域。',
     ),
+    '自绘控件': ShowcaseUsageStandard(
+      useWhen: '仅当 Material 没有等价控件且视觉编码本身承载信息时使用 CustomPainter。',
+      avoidWhen: '按钮、菜单、列表、输入和普通状态展示禁止为了风格统一改成自绘控件。',
+      interaction: '自绘区域必须包 Semantics；交互仍交给外层 Material/Focus/Ink 或明确手势模型。',
+      layout: '绘制范围必须有固定边界或父约束，不在无限画布上绘制；尺寸随内容和断点有界。',
+      motion: '只重绘局部 RepaintBoundary；进度变化可短动画，禁止全页 repaint 或循环装饰动画。',
+      adaptive: 'DPR、文本缩放、高对比度和屏幕阅读器都要可用；颜色必须取自 ColorScheme。',
+    ),
     '独立可点击卡片': ShowcaseUsageStandard(
       useWhen: '仅用于一个独立、需要把图标/说明/动作作为整体突出的内容单元。',
       avoidWhen: '列表项、设置项、菜单项和普通导航组禁止逐项卡片化。',
@@ -88,7 +96,8 @@ class ShowcaseUsageStandard {
       useWhen: '同一来源的一组次要操作、更多操作或层级动作使用共享自适应菜单。',
       avoidWhen: '页面主操作、持续可见状态切换和少量必须直接发现的动作不应藏进菜单。',
       interaction: '按钮单击打开；桌面右键/Menu/Shift+F10 与移动长按共享动作模型；子菜单支持键盘。',
-      layout: '宽度按内容测量并受 viewport 上限约束；四角同半径，子菜单贴边且保留至少 8dp 屏幕安全距。',
+      layout:
+          '宽度按内容测量并受 viewport 上限约束；四角同半径，子菜单默认与父菜单边缘零间隙贴合，只有接近屏幕边缘才由平台菜单定位避让。',
       motion: 'Material 渐显/渐隐约 150–250ms；关闭必须保留可见退出帧，减少动态时立即收敛。',
       adaptive: '桌面优先菜单，移动同类型选择可用 Material Dialog；文本缩放时行高和宽度有界增长。',
     ),
@@ -144,8 +153,10 @@ class ShowcaseUsageStandard {
       useWhen: '需要可收起的辅助目录/项目栏，同时保持页面主内容上下文时使用。',
       avoidWhen: '顶级应用导航、临时 Dialog 和移动端简单返回层级不使用该侧边栏模型。',
       interaction: '展开/收起由同一 controller 驱动；标题与返回按钮全程保持全局坐标。',
-      layout: '正文移动完整 sidebar 宽 W；sidebar 自身只移动 0.5W，禁止用 width 动画挤压正文。',
-      motion: 'open 约 192ms、close 约 160ms，0.5×/1.0× 视差；减少动态时直接到终态。',
+      layout:
+          '左侧栏约占视口 28% 且 248–428dp 有界；正文移动完整 sidebar 宽 W；sidebar 自身只移动 0.5W，禁止用 width 动画挤压正文。',
+      motion:
+          'open 约 192ms、close 约 160ms，0.5×/1.0× 视差；sidebar surface 使用自绘右边缘/渐变，不随内容 repaint；减少动态时直接到终态。',
       adaptive: '宽度按 viewport 有界自适应；触摸与鼠标使用同一 toggle 语义。',
     ),
     '一级分类栏': ShowcaseUsageStandard(
@@ -257,7 +268,8 @@ class ShowcaseUsageStandard {
       useWhen: 'Windows 客户端需要窗口壳、命中区、键鼠、Acrylic 与字体回退规范时使用。',
       avoidWhen: '禁止在业务页面复制一套 Windows 标题栏、Esc 或右键实现。',
       interaction: '缩放边缘→系统按钮→Flutter 交互→拖动区；Esc 一次消费一层且不退出应用。',
-      layout: '统一 AppWindowsShell/WindowChrome；标题栏与正文连续 surface，不加底部分割线。',
+      layout:
+          '统一 AppWindowsShell/WindowChrome；Windows 无 WS_CAPTION，正文从 y=0 铺底，透明标题栏 overlay 且不加底部分割线。',
       motion: '窗口系统行为优先 OS 原生反馈；Flutter 局部动效遵循统一 reduced-motion。',
       adaptive: 'DPI、窗口大小、远程桌面和高对比度变化后重新应用能力状态。',
     ),

@@ -6,10 +6,7 @@ const appContentPageTransitionDuration = Duration(milliseconds: 220);
 /// detail pane of wide master-detail layouts. Both call sites must use this
 /// exact implementation so their page-change motion cannot drift apart.
 class AppContentPageSwitcher extends StatelessWidget {
-  const AppContentPageSwitcher({
-    super.key,
-    required this.child,
-  });
+  const AppContentPageSwitcher({super.key, required this.child});
 
   final Widget child;
 

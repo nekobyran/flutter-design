@@ -15,7 +15,17 @@ Copy a file only when the target project has the same genuinely missing custom b
 - `DefaultAppIconDrawable.kt`: small generated fallback icon `Drawable`; performs no I/O from `draw()`.
 - `DesktopWallpaperDrawable.kt`: lightweight reusable wallpaper/background `Drawable` with cached drawing state.
 - `AppFilePicker.kt`: application-owned Compose Material file browser; renders its own dialog, enumerates app-accessible paths with `java.io.File`, and never launches SAF/OpenDocument or a system picker.
-- `AppOpenWithPicker.kt`: application-owned Material 3 "more ways to open" picker; queries visible `ACTION_VIEW` handlers with `PackageManager`, presents them inside the app, never invokes `Intent.createChooser`, and launches only the exact selected `ComponentName` with read-URI permission.
+- `AppVideoPlayer.kt`: backend-neutral Compose Material 3 video controls with timeline, transport, volume/mute, speed, fullscreen callback, and picture-adjustment state; host adapters own mpv/Media3/other decoding and media IO.
+- `AppImageViewerEditor.kt`: Compose Material 3 image viewer/editor with crop viewport/aspect, 90-degree rotation, zoom, brightness, contrast, saturation, reset, and apply state; host code owns decoding/export.
+- `AppTextEditor.kt`: Compose Material multi-line editor with bounded undo/redo history, status, read-only mode, and explicit save callback.
+- `AppMusicPlayer.kt`: backend-neutral Compose Material 3 music controls with metadata, timeline, previous/next, volume, shuffle, repeat, and playlist callback.
+- `AppOpenWithPicker.kt`: application-owned Material 3 "more ways to open" picker; queries visible `ACTION_VIEW` handlers with `PackageManager`, presents them inside the app with the FlutterDesign-equivalent responsive 560x560/fullscreen chooser, never invokes `Intent.createChooser`, and launches only the exact selected `ComponentName` with read-URI permission.
+- `FlutterDesignMotion.kt`: exact shared non-desktop FlutterDesign motion constants and cubic/three-point easing equivalents for route, sidebar, content-switcher, menu, dialog, multi-select, category, and split-handle behavior.
+- `AppIndependentPageSwitcher.kt`: independent-page push/pop implementation using the shared 260/300ms, 0.16W asymmetric shared-axis/fade-through contract with an opaque route surface and reduced-motion path.
+- `AppDesignControls.kt`: reusable Compose implementations for FlutterDesign-owned adaptive navigation, standard/sidebar master-detail, parallax sidebar, category bar, content switcher, page header, action menu/submenus, Material dialog, multi-select/pinned layout, and custom-painted signal control.
+- `AppSeamlessCard.kt`: source-rect container transform for a clickable card that expands into a larger Material detail surface and reverses into the same source geometry.
+- `AppToast.kt`: bottom, top-right, and top toast families with lifecycle progress, stacked/scrollable bottom notifications, right-swipe removal, seamless detail expansion, selectable/copyable text, and reduced-motion behavior.
+
 
 ## Integration requirements
 
@@ -28,4 +38,4 @@ Copy a file only when the target project has the same genuinely missing custom b
 
 ## Verification baseline
 
-The six Kotlin files in this directory are compile-checked together in a minimal Android/Compose fixture using the configured D/H-drive Android/JDK toolchain. Target projects still need their own compilation and behavior verification after package or API adaptation.
+The fifteen Kotlin source files in this directory are compile-checked together in a minimal Android/Compose fixture using the configured D/H-drive Android/JDK toolchain. Target projects still need their own compilation and behavior verification after package or API adaptation.

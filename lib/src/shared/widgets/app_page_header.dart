@@ -5,11 +5,13 @@ class AppPageHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.leading,
     this.actions = const [],
   });
 
   final String title;
   final String? subtitle;
+  final Widget? leading;
   final List<Widget> actions;
 
   @override
@@ -21,6 +23,10 @@ class AppPageHeader extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 24, 16, 18),
         child: Row(
           children: [
+            if (leading != null) ...[
+              SizedBox(width: 48, height: 48, child: leading),
+              const SizedBox(width: 12),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

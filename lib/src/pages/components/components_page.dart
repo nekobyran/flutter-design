@@ -43,7 +43,7 @@ class ComponentsPageState extends State<ComponentsPage> {
                     _ShowcaseGroupHeader(
                       icon: Icons.widgets_outlined,
                       title: '基础控件',
-                      description: '按钮、输入、选择、独立动作卡片与页面级主操作。',
+                      description: '按钮、输入、选择、自绘控件、独立动作卡片与页面级主操作。',
                     ),
                     InteractionShowcase(mode: InteractionShowcaseMode.controls),
                     _ShowcaseGroupHeader(

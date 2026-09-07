@@ -4,36 +4,53 @@ class AppPageHeader extends StatelessWidget {
   const AppPageHeader({
     super.key,
     required this.title,
+    this.subtitle,
+    this.leading,
     this.actions = const [],
   });
 
   final String title;
+  final String? subtitle;
+  final Widget? leading;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final textTheme = Theme.of(context).textTheme;
+    return ColoredBox(
       color: Theme.of(context).colorScheme.surface,
-      child: SafeArea(
-        bottom: false,
-        child: SizedBox(
-          height: 72,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 32, end: 20),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 16, 18),
+        child: Row(
+          children: [
+            if (leading != null) ...[
+              SizedBox(width: 48, height: 48, child: leading),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.headlineSmall,
+                    style: textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                ...actions,
-              ],
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle!,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
+            ...actions,
+          ],
         ),
       ),
     );

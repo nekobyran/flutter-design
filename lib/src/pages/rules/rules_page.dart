@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../shared/widgets/app_content_page_switcher.dart';
 import '../../shared/widgets/app_page_header.dart';
 
 @immutable
@@ -94,9 +95,11 @@ class _RulesPageState extends State<RulesPage> {
             ),
           ),
           Expanded(
-            child: KeyedSubtree(
-              key: ValueKey('rule-source-body-${source.label}'),
-              child: _RawRuleText(source: source),
+            child: AppContentPageSwitcher(
+              child: KeyedSubtree(
+                key: ValueKey('rule-source-body-${source.label}'),
+                child: _RawRuleText(source: source),
+              ),
             ),
           ),
         ],

@@ -1,21 +1,39 @@
-import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../../shared/platform/app_file_picker_platform.dart';
+import '../../shared/platform/showcase_demo_file_platform.dart';
+
 import '../../shared/widgets/adaptive_action_menu.dart';
 import '../../shared/widgets/adaptive_master_detail_layout.dart';
 import '../../shared/widgets/adaptive_multi_select_action_bar.dart';
 import '../../shared/widgets/adaptive_navigation_bar.dart';
 import '../../shared/widgets/app_category_bar.dart';
 import '../../shared/widgets/app_content_page_switcher.dart';
+import '../../shared/widgets/app_custom_painted_control.dart';
 import '../../shared/widgets/app_file_picker.dart';
 import '../../shared/widgets/app_material_dialog.dart';
+import '../../shared/widgets/app_image_viewer_editor.dart';
+import '../../shared/widgets/app_master_detail_pane_header.dart';
+import '../../shared/widgets/app_music_player.dart';
 import '../../shared/widgets/app_open_with.dart';
 import '../../shared/widgets/app_page_header.dart';
+import '../../shared/widgets/app_seamless_card.dart';
+import '../../shared/widgets/app_sidebar_layout.dart';
 import '../../shared/widgets/app_sidebar_master_detail_layout.dart';
+import '../../shared/widgets/app_text_editor.dart';
+import '../../shared/widgets/app_toast.dart';
+import '../../shared/widgets/app_video_player.dart';
+import '../../theme/app_page_transitions.dart';
 
 import 'control_catalog.dart';
+
+const _demoMusicTracks = <(String, String, Duration)>[
+  ('Material Night', 'Luma Sessions', Duration(minutes: 3, seconds: 46)),
+  ('Soft Container', 'Adaptive Echo', Duration(minutes: 4, seconds: 8)),
+  ('Shared Axis', 'Motion Lab', Duration(minutes: 2, seconds: 58)),
+];
 
 class ControlTestPage extends StatefulWidget {
   const ControlTestPage({super.key, required this.definition});
@@ -38,25 +56,247 @@ class _ControlTestPageState extends State<ControlTestPage> {
   int _category = 0;
   int _standardPreviewIndex = 0;
   int? _standardExplicitIndex;
+  final GlobalKey _standardDetailPaneCaptureKey = GlobalKey();
+  final ValueNotifier<Rect?> _standardDetailPaneRect = ValueNotifier<Rect?>(
+    null,
+  );
+  bool _standardCompactDetailRouteOpen = false;
+  bool? _standardLastWide;
   int _sidebarContextIndex = 0;
+
   bool _compactSidebarOpen = false;
+  bool _sidebarMasterDetailExpanded = true;
+  bool _sidebarExpanded = false;
   int _selectedCount = 2;
+  final AppToastController _toastController = AppToastController();
+
   bool _alternateContent = false;
   AppFileEntry? _selectedFile;
+  Timer? _mediaTicker;
+  AppVideoPlayerState _videoState = const AppVideoPlayerState(
+    position: Duration(seconds: 38),
+    duration: Duration(minutes: 4, seconds: 12),
+    volume: .72,
+  );
+  AppImageEditState _imageState = const AppImageEditState();
+  int _musicTrackIndex = 0;
+  AppMusicPlayerState _musicState = const AppMusicPlayerState(
+    title: 'Material Night',
+    artist: 'Luma Sessions',
+    position: Duration(seconds: 52),
+    duration: Duration(minutes: 3, seconds: 46),
+    volume: .68,
+  );
   late final Future<String> _openWithDemoPath;
 
   @override
   void initState() {
     super.initState();
-    _openWithDemoPath = _createOpenWithDemoFile();
+    _openWithDemoPath = createOpenWithShowcaseFile();
   }
 
-  Future<String> _createOpenWithDemoFile() async {
-    final file = File(
-      '${Directory.systemTemp.path}${Platform.pathSeparator}flutter_design_open_with_demo.txt',
+  bool _standardIsWide(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >=
+      AppAdaptiveMasterDetailLayout.expandedBreakpoint;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.definition.kind != ControlDemoKind.adaptiveMasterDetail) return;
+    final wide = _standardIsWide(context);
+    final wasWide = _standardLastWide;
+    _standardLastWide = wide;
+    final explicit = _standardExplicitIndex;
+    if (wasWide == true &&
+        !wide &&
+        explicit != null &&
+        !_standardCompactDetailRouteOpen) {
+      final originLeft = _standardDetailPaneRect.value?.left;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            _standardIsWide(context) ||
+            _standardCompactDetailRouteOpen) {
+          return;
+        }
+        _openStandardCompactDetail(explicit, orientationOriginLeft: originLeft);
+      });
+    }
+  }
+
+  void _scheduleStandardDetailPaneCapture() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_standardIsWide(context)) return;
+      final renderObject = _standardDetailPaneCaptureKey.currentContext
+          ?.findRenderObject();
+      if (renderObject is! RenderBox || !renderObject.hasSize) return;
+      final rect = renderObject.localToGlobal(Offset.zero) & renderObject.size;
+      if (_standardDetailPaneRect.value != rect) {
+        _standardDetailPaneRect.value = rect;
+      }
+    });
+  }
+
+  Future<void> _openStandardCompactDetail(
+    int index, {
+    double? orientationOriginLeft,
+  }) async {
+    if (!mounted || _standardCompactDetailRouteOpen) return;
+    setState(() {
+      _standardPreviewIndex = index;
+      _standardExplicitIndex = index;
+      _standardCompactDetailRouteOpen = true;
+    });
+
+    final collapseToWide = ValueNotifier<bool>(false);
+    late final AppIndependentPageRoute<void> route;
+    route = AppIndependentPageRoute<void>(
+      settings: const RouteSettings(name: 'catalog-standard-master-detail'),
+      transitionDuration: orientationOriginLeft == null
+          ? appIndependentPageTransitionDuration
+          : const Duration(milliseconds: 240),
+      reverseTransitionDuration: appIndependentPageReverseTransitionDuration,
+      pageBuilder: (routeContext, animation, secondaryAnimation) {
+        return _StandardCompactDetailHost(
+          breakpoint: AppAdaptiveMasterDetailLayout.expandedBreakpoint,
+          onBecameWide: () {
+            if (!collapseToWide.value) collapseToWide.value = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (route.isActive && routeContext.mounted) {
+                Navigator.of(routeContext).pop();
+              }
+            });
+          },
+          child: _StandardDetailPane(
+            selectedIndex: index,
+            onBack: () => Navigator.of(routeContext).pop(),
+          ),
+        );
+      },
+      transitionsBuilder: (routeContext, animation, secondaryAnimation, child) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: collapseToWide,
+          builder: (context, collapse, _) {
+            final orientationEntry =
+                orientationOriginLeft != null &&
+                animation.status != AnimationStatus.reverse;
+            if (collapse || orientationEntry) {
+              return ValueListenableBuilder<Rect?>(
+                valueListenable: _standardDetailPaneRect,
+                builder: (context, targetRect, _) {
+                  final originLeft = collapse
+                      ? targetRect?.left ?? orientationOriginLeft ?? 0
+                      : orientationOriginLeft ?? 0;
+                  return AnimatedBuilder(
+                    animation: animation,
+                    child: child,
+                    builder: (context, child) {
+                      final progress = Curves.easeInOutCubicEmphasized
+                          .transform(animation.value);
+                      return Transform.translate(
+                        key: const ValueKey(
+                          'catalog-standard-master-detail-orientation-translate',
+                        ),
+                        offset: Offset(originLeft * (1 - progress), 0),
+                        child: child,
+                      );
+                    },
+                  );
+                },
+              );
+            }
+            return const AppIndependentPageTransitionsBuilder()
+                .buildTransitions(
+                  route,
+                  routeContext,
+                  animation,
+                  secondaryAnimation,
+                  child,
+                );
+          },
+        );
+      },
     );
-    await file.writeAsString('Flutter Design 自绘“更多方式打开”测试文件。\n');
-    return file.path;
+
+    await Navigator.of(context).push<void>(route);
+    collapseToWide.dispose();
+    if (mounted) {
+      setState(() => _standardCompactDetailRouteOpen = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _mediaTicker?.cancel();
+    _standardDetailPaneRect.dispose();
+    _toastController.dispose();
+    super.dispose();
+  }
+
+  void _ensureMediaTicker() {
+    _mediaTicker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (!_videoState.playing && !_musicState.playing) {
+        _mediaTicker?.cancel();
+        _mediaTicker = null;
+        return;
+      }
+      setState(() {
+        if (_videoState.playing) {
+          final next = _videoState.position + const Duration(seconds: 1);
+          _videoState = next >= _videoState.duration
+              ? _videoState.copyWith(
+                  position: _videoState.duration,
+                  playing: false,
+                )
+              : _videoState.copyWith(position: next);
+        }
+        if (_musicState.playing) {
+          final next = _musicState.position + const Duration(seconds: 1);
+          if (next >= _musicState.duration) {
+            switch (_musicState.repeatMode) {
+              case AppMusicRepeatMode.one:
+                _musicState = _musicState.copyWith(position: Duration.zero);
+              case AppMusicRepeatMode.all:
+                _selectMusicTrack(
+                  (_musicTrackIndex + 1) % _demoMusicTracks.length,
+                );
+              case AppMusicRepeatMode.off:
+                _musicState = _musicState.copyWith(
+                  position: _musicState.duration,
+                  playing: false,
+                );
+            }
+          } else {
+            _musicState = _musicState.copyWith(position: next);
+          }
+        }
+      });
+    });
+  }
+
+  void _toggleVideoPlayback() {
+    setState(
+      () => _videoState = _videoState.copyWith(playing: !_videoState.playing),
+    );
+    if (_videoState.playing) _ensureMediaTicker();
+  }
+
+  void _toggleMusicPlayback() {
+    setState(
+      () => _musicState = _musicState.copyWith(playing: !_musicState.playing),
+    );
+    if (_musicState.playing) _ensureMediaTicker();
+  }
+
+  void _selectMusicTrack(int index) {
+    _musicTrackIndex = index;
+    final track = _demoMusicTracks[index];
+    _musicState = _musicState.copyWith(
+      title: track.$1,
+      artist: track.$2,
+      duration: track.$3,
+      position: Duration.zero,
+    );
   }
 
   void _notify(String message) {
@@ -248,6 +488,95 @@ class _ControlTestPageState extends State<ControlTestPage> {
             ),
           ),
         );
+      case ControlDemoKind.sidebarLayout:
+        return ColoredBox(
+          key: pageKey,
+          color: Theme.of(context).colorScheme.surface,
+          child: SafeArea(
+            child: AppSidebarLayout(
+              expanded: _sidebarExpanded,
+              header: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      tooltip: '返回',
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      definition.title,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      onPressed: () =>
+                          setState(() => _sidebarExpanded = !_sidebarExpanded),
+                      tooltip: _sidebarExpanded ? '收起侧边栏' : '展开侧边栏',
+                      icon: Icon(
+                        _sidebarExpanded
+                            ? Icons.menu_open_rounded
+                            : Icons.menu_rounded,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              sidebar: ListView(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                children: [
+                  Text('项目', style: Theme.of(context).textTheme.labelLarge),
+                  const SizedBox(height: 8),
+                  for (final item in const [
+                    ('Remote', Icons.computer_rounded),
+                    ('已安装', Icons.history_rounded),
+                    ('更多', Icons.more_horiz_rounded),
+                    ('nekostar', Icons.folder_outlined),
+                    ('gamelauncher', Icons.folder_outlined),
+                    ('Androidsimulator', Icons.folder_outlined),
+                  ])
+                    ListTile(
+                      dense: true,
+                      leading: Icon(item.$2, size: 20),
+                      title: Text(item.$1),
+                    ),
+                ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SegmentedButton<int>(
+                          segments: [
+                            ButtonSegment(value: 0, label: Text('聊天')),
+                            ButtonSegment(value: 1, label: Text('来源')),
+                          ],
+                          selected: {0},
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          'FlutterDesign Sidebar Motion',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '展开 192ms / 收起 160ms；sidebar 移动自身宽度 0.5 倍，正文移动完整 sidebar 宽度；顶部返回按钮与标题不参与运动。',
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
       case ControlDemoKind.sidebarMasterDetail:
         return Scaffold(
           key: pageKey,
@@ -258,6 +587,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
                 compactSidebarOpen: _compactSidebarOpen,
                 onCompactSidebarChanged: (value) =>
                     setState(() => _compactSidebarOpen = value),
+                wideSidebarExpanded: _sidebarMasterDetailExpanded,
                 sidebarKey: const ValueKey('sidebar-master-detail-pane'),
                 detailKey: const ValueKey('sidebar-master-detail-detail-pane'),
                 sidebar: _SidebarContextPane(
@@ -268,11 +598,24 @@ class _ControlTestPageState extends State<ControlTestPage> {
                     _compactSidebarOpen = false;
                   }),
                 ),
-                detail: _SidebarDetailPane(
-                  selectedIndex: _sidebarContextIndex,
-                  onOpenSidebar: wide
-                      ? null
-                      : () => setState(() => _compactSidebarOpen = true),
+                detail: AppContentPageSwitcher(
+                  child: KeyedSubtree(
+                    key: ValueKey('sidebar-detail-$_sidebarContextIndex'),
+                    child: _SidebarDetailPane(
+                      selectedIndex: _sidebarContextIndex,
+                      sidebarExpanded: wide
+                          ? _sidebarMasterDetailExpanded
+                          : _compactSidebarOpen,
+                      onToggleSidebar: () => setState(() {
+                        if (wide) {
+                          _sidebarMasterDetailExpanded =
+                              !_sidebarMasterDetailExpanded;
+                        } else {
+                          _compactSidebarOpen = !_compactSidebarOpen;
+                        }
+                      }),
+                    ),
+                  ),
                 ),
               );
             },
@@ -289,21 +632,13 @@ class _ControlTestPageState extends State<ControlTestPage> {
               final visibleIndex =
                   _standardExplicitIndex ?? _standardPreviewIndex;
               if (!wide) {
-                if (_standardExplicitIndex != null) {
-                  return _StandardDetailPane(
-                    selectedIndex: _standardExplicitIndex!,
-                    onBack: () => setState(() => _standardExplicitIndex = null),
-                  );
-                }
                 return _StandardMasterPane(
                   selectedIndex: _standardPreviewIndex,
                   onBack: () => Navigator.of(context).maybePop(),
-                  onSelected: (index) => setState(() {
-                    _standardPreviewIndex = index;
-                    _standardExplicitIndex = index;
-                  }),
+                  onSelected: _openStandardCompactDetail,
                 );
               }
+              _scheduleStandardDetailPaneCapture();
               return AppAdaptiveMasterDetailLayout(
                 outerPadding: EdgeInsets.zero,
                 gap: 0,
@@ -320,9 +655,44 @@ class _ControlTestPageState extends State<ControlTestPage> {
                     _standardExplicitIndex = index;
                   }),
                 ),
-                detail: _StandardDetailPane(selectedIndex: visibleIndex),
+                detail: AppContentPageSwitcher(
+                  child: KeyedSubtree(
+                    key: ValueKey('standard-detail-$visibleIndex'),
+                    child: _StandardDetailPane(selectedIndex: visibleIndex),
+                  ),
+                ),
               );
             },
+          ),
+        );
+      case ControlDemoKind.independentPageTransition:
+        return Scaffold(
+          key: pageKey,
+          appBar: _buildTestAppBar(definition),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Push：260ms，前后页面 ±0.16W shared-axis；Pop：300ms，前景约前 22% 完成位移、前 26% 淡出，背景整段恢复。',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: () => Navigator.of(context).push<void>(
+                      AppIndependentPageRoute<void>(
+                        pageBuilder: (context, animation, secondaryAnimation) =>
+                            const _IndependentTransitionDetailPage(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    label: const Text('进入独立页面'),
+                  ),
+                ],
+              ),
+            ),
           ),
         );
       case ControlDemoKind.pinnedMultiSelectLayout:
@@ -375,6 +745,82 @@ class _ControlTestPageState extends State<ControlTestPage> {
                   subtitle: const Text('完整页面列表内容'),
                 );
               },
+            ),
+          ),
+        );
+      case ControlDemoKind.toast:
+        return Scaffold(
+          key: pageKey,
+          body: AppToastHost(
+            controller: _toastController,
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  _FullPageInlineHeader(
+                    definition: definition,
+                    onBack: () => Navigator.of(context).maybePop(),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 48),
+                      children: [
+                        Text(
+                          '三类 Toast 都使用真实生命周期进度；底部 Toast 支持堆叠、滚动、右滑清除，并在点击详情期间暂停计时。',
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                        const SizedBox(height: 24),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            FilledButton.tonalIcon(
+                              key: const ValueKey('show-bottom-toast'),
+                              onPressed: () => _toastController.show(
+                                title: '底部通知',
+                                message: '从底部渐隐上移并先放大再回缩；右滑可清除，点击可展开详情并复制文本。',
+                              ),
+                              icon: const Icon(
+                                Icons.vertical_align_bottom_rounded,
+                              ),
+                              label: const Text('底部 Toast'),
+                            ),
+                            FilledButton.tonalIcon(
+                              key: const ValueKey('show-top-right-toast'),
+                              onPressed: () => _toastController.show(
+                                title: '右上通知',
+                                message: '卡片先以较大面积出现再缩回，文字从约 10° 倾斜复位并渐显。',
+                                placement: AppToastPlacement.topRight,
+                              ),
+                              icon: const Icon(Icons.north_east_rounded),
+                              label: const Text('右上 Toast'),
+                            ),
+                            FilledButton.tonalIcon(
+                              key: const ValueKey('show-top-toast'),
+                              onPressed: () => _toastController.show(
+                                title: '上方通知',
+                                message: '本体从中心向左右展开，关闭时严格反向收拢。',
+                                placement: AppToastPlacement.top,
+                                onTap: (_) async => _notify('上方 Toast 自定义点击事件'),
+                              ),
+                              icon: const Icon(
+                                Icons.vertical_align_top_rounded,
+                              ),
+                              label: const Text('上方 Toast'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        OutlinedButton.icon(
+                          onPressed: _toastController.clear,
+                          icon: const Icon(Icons.clear_all_rounded),
+                          label: const Text('清除全部 Toast'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -470,6 +916,70 @@ class _ControlTestPageState extends State<ControlTestPage> {
           prefixIcon: Icon(Icons.drive_file_rename_outline),
         ),
       ),
+      ControlDemoKind.videoPlayer => AppVideoPlayer(
+        state: _videoState,
+        title: 'Material Player · backend adapter demo',
+        preview: const _DemoVideoPreview(),
+        onPlayPause: _toggleVideoPlayback,
+        onSeek: (value) =>
+            setState(() => _videoState = _videoState.copyWith(position: value)),
+        onVolumeChanged: (value) =>
+            setState(() => _videoState = _videoState.copyWith(volume: value)),
+        onMuteChanged: (value) =>
+            setState(() => _videoState = _videoState.copyWith(muted: value)),
+        onPlaybackSpeedChanged: (value) => setState(
+          () => _videoState = _videoState.copyWith(playbackSpeed: value),
+        ),
+        onBrightnessChanged: (value) => setState(
+          () => _videoState = _videoState.copyWith(brightness: value),
+        ),
+        onContrastChanged: (value) =>
+            setState(() => _videoState = _videoState.copyWith(contrast: value)),
+        onSaturationChanged: (value) => setState(
+          () => _videoState = _videoState.copyWith(saturation: value),
+        ),
+        onFullscreen: () => _notify('全屏由宿主播放器后端/页面接管'),
+      ),
+      ControlDemoKind.imageViewerEditor => AppImageViewerEditor(
+        state: _imageState,
+        image: const _DemoImagePreview(),
+        onChanged: (value) => setState(() => _imageState = value),
+        onReset: () => setState(() => _imageState = const AppImageEditState()),
+        onApply: (value) => _notify(
+          '已应用：旋转 ${value.rotationQuarterTurns * 90}°，裁剪 ${(value.cropInset * 100).round()}%',
+        ),
+      ),
+      ControlDemoKind.textEditor => AppTextEditor(
+        initialText:
+            '# Material 文本编辑器\n\n这是可直接输入、撤销、重做并保存的标准编辑控件。\n\n- Material 3 工具栏\n- 多行文本\n- 本地历史\n- 宿主保存回调',
+        onSave: (value) => _notify('保存回调：${value.length} 字符'),
+      ),
+      ControlDemoKind.musicPlayer => AppMusicPlayer(
+        state: _musicState,
+        cover: const _DemoMusicCover(),
+        onPlayPause: _toggleMusicPlayback,
+        onPrevious: () => setState(
+          () => _selectMusicTrack(
+            (_musicTrackIndex - 1 + _demoMusicTracks.length) %
+                _demoMusicTracks.length,
+          ),
+        ),
+        onNext: () => setState(
+          () => _selectMusicTrack(
+            (_musicTrackIndex + 1) % _demoMusicTracks.length,
+          ),
+        ),
+        onSeek: (value) =>
+            setState(() => _musicState = _musicState.copyWith(position: value)),
+        onVolumeChanged: (value) =>
+            setState(() => _musicState = _musicState.copyWith(volume: value)),
+        onShuffleChanged: (value) =>
+            setState(() => _musicState = _musicState.copyWith(shuffle: value)),
+        onRepeatModeChanged: (value) => setState(
+          () => _musicState = _musicState.copyWith(repeatMode: value),
+        ),
+        onPlaylist: () => _notify('播放列表由宿主数据源提供'),
+      ),
       ControlDemoKind.filePicker => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -478,7 +988,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
           AppFilePickerButton(
             key: const ValueKey('app-file-picker-button'),
             value: _selectedFile,
-            initialDirectory: Directory.systemTemp.path,
+
             filters: const [
               AppFileFilter(label: '所有文件'),
               AppFileFilter(label: '文档', extensions: ['txt', 'md', 'json']),
@@ -628,15 +1138,18 @@ class _ControlTestPageState extends State<ControlTestPage> {
             onPressed: () => _notify('打开'),
           ),
           AppActionSubmenu(
+            itemKey: const ValueKey('catalog-action-submenu'),
             label: '导出为',
             icon: Icons.ios_share_rounded,
             entries: [
               AppActionMenuItem(
+                itemKey: const ValueKey('catalog-action-submenu-png'),
                 label: 'PNG',
                 icon: Icons.image_outlined,
                 onPressed: () => _notify('导出 PNG'),
               ),
               AppActionMenuItem(
+                itemKey: const ValueKey('catalog-action-submenu-json'),
                 label: 'JSON',
                 icon: Icons.data_object_rounded,
                 onPressed: () => _notify('导出 JSON'),
@@ -697,8 +1210,26 @@ class _ControlTestPageState extends State<ControlTestPage> {
           ),
         ),
       ),
+      ControlDemoKind.sidebarLayout => const SizedBox.shrink(),
       ControlDemoKind.sidebarMasterDetail => const SizedBox.shrink(),
       ControlDemoKind.adaptiveMasterDetail => const SizedBox.shrink(),
+      ControlDemoKind.independentPageTransition => const SizedBox.shrink(),
+      ControlDemoKind.customPaintedSignalControl => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppCustomPaintedSignalControl(
+            progress: _slider,
+            label: '同步进度',
+            valueLabel: '${(_slider * 100).round()}%',
+          ),
+          const SizedBox(height: 20),
+          Slider(
+            value: _slider,
+            label: '${(_slider * 100).round()}%',
+            onChanged: (value) => setState(() => _slider = value),
+          ),
+        ],
+      ),
       ControlDemoKind.adaptiveMultiSelectActionBar => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -814,7 +1345,144 @@ class _ControlTestPageState extends State<ControlTestPage> {
           ),
         ],
       ),
+      ControlDemoKind.seamlessCard => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: AppSeamlessCard(
+            semanticLabel: '展开无缝卡片',
+            child: Container(
+              key: const ValueKey('seamless-card-source'),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.bubble_chart_outlined, size: 34),
+                  SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('点击展开卡片'),
+                        SizedBox(height: 4),
+                        Text('源矩形连续放大到详情 Surface，关闭时反向回到原卡片。'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            expandedBuilder: (context) => Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.bubble_chart_rounded, size: 36),
+                      const SizedBox(width: 12),
+                      Text(
+                        '无缝卡片详情',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        tooltip: '关闭',
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  const Text(
+                    '动画使用真实屏幕源矩形与目标矩形插值，并同步圆角、背景遮罩和内容交接；适合卡片点击展开的气泡说明与详情。',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      ControlDemoKind.toast => const SizedBox.shrink(),
     };
+  }
+}
+
+class _StandardCompactDetailHost extends StatefulWidget {
+  const _StandardCompactDetailHost({
+    required this.breakpoint,
+    required this.onBecameWide,
+    required this.child,
+  });
+
+  final double breakpoint;
+  final VoidCallback onBecameWide;
+  final Widget child;
+
+  @override
+  State<_StandardCompactDetailHost> createState() =>
+      _StandardCompactDetailHostState();
+}
+
+class _StandardCompactDetailHostState
+    extends State<_StandardCompactDetailHost> {
+  bool _collapseRequested = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final wide = MediaQuery.sizeOf(context).width >= widget.breakpoint;
+    if (!wide) {
+      _collapseRequested = false;
+      return;
+    }
+    if (_collapseRequested) return;
+    _collapseRequested = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || MediaQuery.sizeOf(context).width < widget.breakpoint) {
+        return;
+      }
+      widget.onBecameWide();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+class _IndependentTransitionDetailPage extends StatelessWidget {
+  const _IndependentTransitionDetailPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('独立页面详情')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '返回时不是机械倒放：前景快速右移并淡出，底层页面从 -0.16W 在 300ms 内恢复。',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.arrow_back_rounded),
+                label: const Text('返回'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -841,7 +1509,7 @@ class _StandardMasterPane extends StatelessWidget {
             subtitle: '紧凑屏为独立主页面；选择后进入从页面',
             onBack: onBack,
           ),
-          const Divider(height: 1),
+
           Expanded(
             child: ListView.builder(
               itemCount: items.length,
@@ -869,7 +1537,7 @@ class _StandardDetailPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
+    return Material(
       color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         child: Column(
@@ -881,7 +1549,7 @@ class _StandardDetailPane extends StatelessWidget {
               onBack: onBack,
               owned: true,
             ),
-            const Divider(height: 1),
+
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
@@ -931,7 +1599,7 @@ class _SidebarContextPane extends StatelessWidget {
             onBack: onBack,
             owned: true,
           ),
-          const Divider(height: 1),
+
           Expanded(
             child: ListView.builder(
               itemCount: 8,
@@ -955,10 +1623,15 @@ class _SidebarContextPane extends StatelessWidget {
 }
 
 class _SidebarDetailPane extends StatelessWidget {
-  const _SidebarDetailPane({required this.selectedIndex, this.onOpenSidebar});
+  const _SidebarDetailPane({
+    required this.selectedIndex,
+    required this.sidebarExpanded,
+    required this.onToggleSidebar,
+  });
 
   final int selectedIndex;
-  final VoidCallback? onOpenSidebar;
+  final bool sidebarExpanded;
+  final VoidCallback onToggleSidebar;
 
   @override
   Widget build(BuildContext context) {
@@ -968,10 +1641,11 @@ class _SidebarDetailPane extends StatelessWidget {
         children: [
           _MasterDetailPaneHeader(
             title: '详细内容 · 工作区 ${selectedIndex + 1}',
-            subtitle: '左侧列表只切换上下文，右侧是持续的主要工作区',
-            onMenu: onOpenSidebar,
+            subtitle: '左侧列表可展开/收起，右侧持续保持主要工作区',
+            onMenu: onToggleSidebar,
+            menuExpanded: sidebarExpanded,
           ),
-          const Divider(height: 1),
+
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(28, 20, 28, 36),
@@ -1009,6 +1683,7 @@ class _MasterDetailPaneHeader extends StatelessWidget {
     required this.subtitle,
     this.onBack,
     this.onMenu,
+    this.menuExpanded = false,
     this.owned = false,
   });
 
@@ -1016,56 +1691,39 @@ class _MasterDetailPaneHeader extends StatelessWidget {
   final String subtitle;
   final VoidCallback? onBack;
   final VoidCallback? onMenu;
+  final bool menuExpanded;
   final bool owned;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 10, 8, 12),
-      child: Row(
-        children: [
-          if (onBack != null)
-            IconButton(
-              onPressed: onBack,
-              tooltip: '返回',
-              icon: const Icon(Icons.arrow_back_rounded),
-            )
-          else if (onMenu != null)
-            IconButton(
-              key: const ValueKey('sidebar-master-detail-menu'),
-              onPressed: onMenu,
-              tooltip: '打开列表',
-              icon: const Icon(Icons.menu_rounded),
-            )
-          else
-            const SizedBox(width: 48),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+    final leading = onBack != null
+        ? IconButton(
+            onPressed: onBack,
+            tooltip: '返回',
+            icon: const Icon(Icons.arrow_back_rounded),
+          )
+        : onMenu != null
+        ? IconButton(
+            key: const ValueKey('sidebar-master-detail-menu'),
+            onPressed: onMenu,
+            tooltip: menuExpanded ? '收起侧边栏' : '展开侧边栏',
+            icon: Icon(
+              menuExpanded ? Icons.menu_open_rounded : Icons.menu_rounded,
             ),
-          ),
-          if (owned) ...[const SizedBox(width: 8), const _OwnedTestBadge()],
-          const SizedBox(width: 8),
-        ],
-      ),
+          )
+        : null;
+    return AppMasterDetailPaneHeader(
+      title: title,
+      subtitle: subtitle,
+      leading: leading,
+      actions: owned
+          ? const [
+              Padding(
+                padding: EdgeInsets.only(right: 8),
+                child: _OwnedTestBadge(),
+              ),
+            ]
+          : const [],
     );
   }
 }
@@ -1147,6 +1805,129 @@ class _OwnedTestBadge extends StatelessWidget {
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: colors.onTertiary,
           fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+class _DemoVideoPreview extends StatelessWidget {
+  const _DemoVideoPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Theme.of(context).colorScheme.primary,
+            Theme.of(context).colorScheme.tertiary,
+            Theme.of(context).colorScheme.secondary,
+          ],
+        ),
+      ),
+      child: const Center(
+        child: Icon(
+          Icons.movie_filter_rounded,
+          size: 84,
+          color: Colors.white70,
+        ),
+      ),
+    );
+  }
+}
+
+class _DemoImagePreview extends StatelessWidget {
+  const _DemoImagePreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(-0.35, -0.25),
+          radius: 1.25,
+          colors: [colors.tertiary, colors.primary, colors.secondary],
+        ),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const Align(
+            alignment: Alignment(0.55, -0.35),
+            child: Icon(
+              Icons.wb_sunny_rounded,
+              size: 74,
+              color: Colors.white70,
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: FractionallySizedBox(
+              heightFactor: .44,
+              widthFactor: 1,
+              child: CustomPaint(painter: _DemoMountainPainter()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DemoMountainPainter extends CustomPainter {
+  const _DemoMountainPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = Colors.white.withValues(alpha: .55);
+    final path = Path()
+      ..moveTo(0, size.height)
+      ..lineTo(size.width * .24, size.height * .38)
+      ..lineTo(size.width * .43, size.height * .74)
+      ..lineTo(size.width * .66, size.height * .2)
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_DemoMountainPainter oldDelegate) => false;
+}
+
+class _DemoMusicCover extends StatelessWidget {
+  const _DemoMusicCover();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: SweepGradient(
+          colors: [
+            colors.primary,
+            colors.tertiary,
+            colors.secondary,
+            colors.primary,
+          ],
+        ),
+      ),
+      child: Center(
+        child: Container(
+          width: 86,
+          height: 86,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: colors.surface.withValues(alpha: .82),
+          ),
+          child: Icon(
+            Icons.graphic_eq_rounded,
+            size: 46,
+            color: colors.primary,
+          ),
         ),
       ),
     );

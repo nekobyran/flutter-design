@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/adaptive_action_menu.dart';
+import '../../shared/widgets/app_custom_painted_control.dart';
 import '../../shared/widgets/app_material_dialog.dart';
 import '../../shared/widgets/showcase_section.dart';
 import 'showcase_list.dart';
@@ -108,6 +109,29 @@ class _InteractionShowcaseState extends State<InteractionShowcase> {
                     labelText: '项目名称',
                     prefixIcon: Icon(Icons.drive_file_rename_outline),
                   ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const ShowcaseSection(
+          title: '自绘控件',
+          description:
+              '仅在 Material 没有等价控件时使用 CustomPainter；必须保留语义、有限绘制范围和可测试几何。',
+          child: DemoSurface(
+            child: Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                AppCustomPaintedSignalControl(
+                  progress: .72,
+                  label: '同步进度',
+                  valueLabel: '72%',
+                ),
+                AppCustomPaintedSignalControl(
+                  progress: .38,
+                  label: '资源占用',
+                  valueLabel: '38%',
                 ),
               ],
             ),

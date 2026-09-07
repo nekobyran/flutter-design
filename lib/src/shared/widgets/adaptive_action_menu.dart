@@ -32,7 +32,8 @@ class AppActionMenuMetrics {
   final double iconGap;
   final double shortcutGap;
 
-  static const double submenuEdgeOverlap = 1;
+  static const double screenEdgeInset = 8;
+  static const Offset submenuFlushOffset = Offset.zero;
 
   static AppActionMenuMetrics resolve(BuildContext context) {
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -284,6 +285,9 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
         colors.shadow.withValues(alpha: 0.28),
       ),
       elevation: const WidgetStatePropertyAll(8),
+      side: WidgetStatePropertyAll(
+        BorderSide(color: colors.outlineVariant.withValues(alpha: 0.22)),
+      ),
       padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(vertical: metrics.verticalPadding),
       ),
@@ -345,10 +349,7 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
       key: entry.itemKey,
       animated: !reduceMotion,
       clipBehavior: Clip.antiAlias,
-      alignmentOffset: const Offset(
-        -AppActionMenuMetrics.submenuEdgeOverlap,
-        0,
-      ),
+      alignmentOffset: AppActionMenuMetrics.submenuFlushOffset,
       style: _itemStyle(context, metrics),
       menuStyle: _menuStyle(context, submenuWidth, metrics),
       submenuIcon: WidgetStatePropertyAll(

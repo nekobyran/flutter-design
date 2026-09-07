@@ -26,6 +26,10 @@ void main() {
     expect(flutterBrowser, contains('dart:io'));
     expect(androidActivity, isNot(contains('Intent.createChooser')));
     expect(androidActivity, isNot(contains('ACTION_OPEN_DOCUMENT')));
+    expect(androidActivity, contains('codeCacheDir'));
+    expect(androidActivity, contains('File(cacheDir, "open_with")'));
+    expect(androidActivity, contains('copyTo'));
+
     expect(
       kotlinPicker,
       isNot(contains('ActivityResultContracts.OpenDocument')),

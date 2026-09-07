@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-            [ValidateSet('Analyze', 'Test', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
+            [ValidateSet('Analyze', 'Test', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWindowsRelease', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
     [string]$Action
 )
 
@@ -137,11 +137,25 @@ function Invoke-Flutter([string[]]$Arguments) {
     }
 }
 
+function Invoke-FlutterTestSuite {
+    $tests = Get-ChildItem -LiteralPath (Join-Path $projectRoot 'test') -Filter '*.dart' -File | Sort-Object Name
+    foreach ($test in $tests) {
+        $relative = [IO.Path]::GetRelativePath($projectRoot, $test.FullName).Replace('\\', '/')
+                Write-Host "TestFile: $relative"
+        Invoke-Flutter @('test', '--no-pub', '--concurrency=1', $relative)
+        Start-Sleep -Seconds 1
+    }
+}
+
+
+
 Push-Location $projectRoot
 try {
     switch ($Action) {
-        'Analyze' { Invoke-Flutter @('analyze') }
-                'Test' { Invoke-Flutter @('test') }
+                        'Analyze' { Invoke-Flutter @('analyze') }
+        'Test' { Invoke-FlutterTestSuite }
+
+
         'BuildAndroidRelease' { Invoke-Flutter @('build', 'apk', '--release') }
         'BuildAndroidReleaseSlim' {
             $splitDebugInfo = Join-Path $projectRoot 'verification\android-symbols'
@@ -157,10 +171,15 @@ try {
             )
         }
         'BuildWebDebug' { Invoke-Flutter @('build', 'web', '--debug') }
-        'BuildWindowsDebug' {
+                'BuildWindowsDebug' {
             Initialize-PortableWindowsToolchain
             Invoke-Flutter @('build', 'windows', '--debug')
         }
+        'BuildWindowsRelease' {
+            Initialize-PortableWindowsToolchain
+            Invoke-Flutter @('build', 'windows', '--release')
+        }
+
                         'BuildAllDebug' {
             Write-Host 'Android Debug packaging is prohibited; BuildAllDebug excludes Android.'
             Initialize-PortableWindowsToolchain

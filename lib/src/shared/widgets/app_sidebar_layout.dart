@@ -3,14 +3,16 @@ import 'package:flutter/material.dart';
 const appSidebarOpenDuration = Duration(milliseconds: 192);
 const appSidebarCloseDuration = Duration(milliseconds: 160);
 const appSidebarParallaxFactor = 0.5;
+const appSidebarViewportFraction = 0.28;
+const appSidebarMinWidth = 248.0;
+const appSidebarMaxWidth = 428.0;
 
-/// Video-calibrated parallax sidebar layout.
+/// Video-calibrated parallax left-sidebar layout.
 ///
-/// The header is intentionally outside both motion layers so title/back anchors
-/// remain geometrically stable. When the sidebar opens, the sidebar itself
-/// travels only half of its own width while the page content travels one full
-/// sidebar width. The content surface sits above the sidebar when closed, so the
-/// half-offset sidebar remains fully occluded until the page starts moving.
+/// The uploaded desktop recording shows a left panel that reveals from the left
+/// edge while the page content slides right. The sidebar visual surface is
+/// custom-painted so its selected rows and right edge sit on one continuous
+/// layer instead of looking like a generic Drawer/Card.
 class AppSidebarLayout extends StatefulWidget {
   const AppSidebarLayout({
     super.key,
@@ -34,7 +36,9 @@ class AppSidebarLayout extends StatefulWidget {
   final Color? sidebarColor;
 
   static double resolveSidebarWidth(double maxWidth) {
-    return (maxWidth * 0.30).clamp(240.0, 360.0).toDouble();
+    return (maxWidth * appSidebarViewportFraction)
+        .clamp(appSidebarMinWidth, appSidebarMaxWidth)
+        .toDouble();
   }
 
   @override
@@ -138,10 +142,13 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
                             offset: Offset(sidebarOffset, 0),
                             child: IgnorePointer(
                               ignoring: progress < 0.98,
-                              child: ColoredBox(
+                              child: AppSidebarSurface(
                                 color:
                                     widget.sidebarColor ??
                                     scheme.surfaceContainerLow,
+                                edgeColor: scheme.outlineVariant.withValues(
+                                  alpha: 0.40,
+                                ),
                                 child: widget.sidebar,
                               ),
                             ),
@@ -169,5 +176,67 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
         ),
       ],
     );
+  }
+}
+
+class AppSidebarSurface extends StatelessWidget {
+  const AppSidebarSurface({
+    super.key,
+    required this.color,
+    required this.edgeColor,
+    required this.child,
+  });
+
+  final Color color;
+  final Color edgeColor;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: CustomPaint(
+        key: const ValueKey('app-left-sidebar-custom-paint'),
+        painter: AppSidebarSurfacePainter(color: color, edgeColor: edgeColor),
+        child: Material(type: MaterialType.transparency, child: child),
+      ),
+    );
+  }
+}
+
+class AppSidebarSurfacePainter extends CustomPainter {
+  const AppSidebarSurfacePainter({
+    required this.color,
+    required this.edgeColor,
+  });
+
+  final Color color;
+  final Color edgeColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..color = color);
+
+    final edgeRect = Rect.fromLTWH(size.width - 1, 0, 1, size.height);
+    canvas.drawRect(edgeRect, Paint()..color = edgeColor);
+
+    final fadeRect = Rect.fromLTWH(size.width - 18, 0, 18, size.height);
+    canvas.drawRect(
+      fadeRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            Colors.transparent,
+            edgeColor.withValues(alpha: edgeColor.a * 0.35),
+          ],
+        ).createShader(fadeRect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant AppSidebarSurfacePainter oldDelegate) {
+    return color != oldDelegate.color || edgeColor != oldDelegate.edgeColor;
   }
 }

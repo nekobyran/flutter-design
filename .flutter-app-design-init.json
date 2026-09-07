@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "skillMarker": "flutter-app-design@init-1",
+  "state": "complete",
+  "platforms": [
+    "windows",
+    "android"
+  ],
+  "template": {
+    "id": "initialized-blank-flutter",
+    "version": 4
+  },
+  "completedChecks": [
+    "flutter-stable-3.47.2-verified",
+    "dart-format-118-files-clean",
+    "flutter-analyze-no-issues",
+    "flutter-test-21-files-current-pass",
+    "thin-dart-boundary-pass",
+    "windows-debug-build-pass",
+    "windows-custom-titlebar-and-shell-source-contract-pass",
+    "android-edge-to-edge-and-high-refresh-source-contract-pass",
+    "android-release-signing-hardening-source-contract-pass",
+    "android-release-split-abi-build-pass",
+    "template-secret-file-scan-pass"
+  ],
+  "projectIdentityMaterialized": true,
+  "androidReleaseSigningMaterialized": true,
+  "verifiedAt": "2026-09-07T23:20:20.5955018+08:00",
+  "verificationNote": "Current tests passed file-by-file; aggregate Windows flutter_tester invocation is unstable on this host, so release verification uses isolated current test-file runs."
+}
