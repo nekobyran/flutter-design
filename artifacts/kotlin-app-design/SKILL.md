@@ -88,6 +88,10 @@ The normal single-domain path is root + receipt + one reference. Load multiple r
 
 **Evidence**: Every custom-drawn implementation states the unmet requirement and why available platform primitives cannot satisfy it cleanly. Accessibility and interaction evidence accompanies any permitted custom control.
 
+For hierarchical action menus, keep the submenu surface flush with the parent menu edge by default. Only flip or inset the submenu when the popup would violate the viewport safe edge. Parent and submenu surfaces keep the same corner radius; placement must not visually square off the parent's right corners.
+
+For contextual large-screen sidebars, use the shared video-calibrated geometry when that interaction is requested: sidebar width is 28% of the available viewport clamped to 248-428dp, the sidebar moves 0.5W while content moves 1.0W, open is about 192ms and close about 160ms, and title/back controls stay outside the moving layers. Do not apply this as a top-level navigation rule.
+
 ### Reusable widget assets
 
 **Priority**: High
@@ -131,9 +135,7 @@ The normal single-domain path is root + receipt + one reference. Load multiple r
 - Required sections remain in this order: Trigger Conditions, Commands, Rule Properties, Rules, Workflow, Validation.
 - Required routed references exist exactly as `references/initialization.md`, `references/architecture-state.md`, `references/compose-material3.md`, `references/navigation-lists.md`, `references/data-background.md`, `references/motion-performance.md`, and `references/release-build.md`.
 - `references/SKILL.zh-CN.md` remains a non-canonical reading aid.
-- Reusable asset directory contains `README.md`, `AdaptiveSplitHandle.kt`, `WindowPreviewView.kt`, `DefaultAppIconDrawable.kt`, `DesktopWallpaperDrawable.kt`, `AppFilePicker.kt`, `AppOpenWithPicker.kt`, `AppVideoPlayer.kt`, `AppImageViewerEditor.kt`, `AppTextEditor.kt`, `AppMusicPlayer.kt`, `FlutterDesignMotion.kt`, `AppIndependentPageSwitcher.kt`, `AppDesignControls.kt`, `AppSeamlessCard.kt`, and `AppToast.kt` under `assets/widgets/`.
-
-
+- Reusable asset directory contains `README.md`, `AdaptiveSplitHandle.kt`, `WindowPreviewView.kt`, `DefaultAppIconDrawable.kt`, `DesktopWallpaperDrawable.kt`, `AppFilePicker.kt`, and `AppOpenWithPicker.kt` under `assets/widgets/`.
 - One-time project identity, namespace/application identity, toolchain, Compose/Material 3 baseline, edge-to-edge, release-signing continuity, build baseline, and receipt rules are owned only by Initialization.
 - Domain references contain ongoing rules and initialization invalidation triggers without duplicating initialization bodies.
 - Receipt validation preserves `schema=1`, `skillMarker=kotlin-app-design@init-1`, `state=complete`, project identity, materialized namespace/application id, toolchain/UI/edge-to-edge/build baselines, release-signing continuity state, and non-empty verified checks.

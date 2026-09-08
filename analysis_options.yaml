@@ -13,8 +13,8 @@ analyzer:
     - android/**
     - web/**
     - windows/**
-    - skill-package/flutter-app-design/templates/**
-    - verification/**
+    - artifacts/**
+    - skill-package/**
 include: package:flutter_lints/flutter.yaml
 
 linter:
