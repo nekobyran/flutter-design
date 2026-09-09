@@ -36,4 +36,4 @@ pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action RunWindowsDebug
 
 也可以直接使用 `command/flutter-client-*.cmd` 包装脚本。Windows 主机上 Flutter `flutter_tester.exe` 在大型聚合测试进程中可能出现宿主级不稳定，因此项目的 `Test` 动作会按测试文件隔离执行，避免把引擎进程问题误判为 Dart 测试失败。
 
-当前发布版本为 **v1.1.21**。
+当前发布版本为 **v1.1.22**。
