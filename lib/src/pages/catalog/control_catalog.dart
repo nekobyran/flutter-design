@@ -325,7 +325,7 @@ const controlCatalog = <ControlDefinition>[
   ControlDefinition(
     id: 'app-seamless-card',
     title: 'AppSeamlessCard',
-    subtitle: '源卡片到大圆角 surface 的无缝容器变换',
+    subtitle: '源卡片连续变成模态详情或另一张目标卡片',
     icon: Icons.auto_awesome_motion_rounded,
     kind: ControlDemoKind.seamlessCard,
     owned: true,

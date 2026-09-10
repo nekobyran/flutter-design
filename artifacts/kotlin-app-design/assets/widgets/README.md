@@ -23,7 +23,7 @@ Copy a file only when the target project has the same genuinely missing custom b
 - `FlutterDesignMotion.kt`: exact shared non-desktop FlutterDesign motion constants and cubic/three-point easing equivalents for route, sidebar, content-switcher, menu, dialog, multi-select, category, and split-handle behavior.
 - `AppIndependentPageSwitcher.kt`: independent-page push/pop implementation using the shared 260/300ms, 0.16W asymmetric shared-axis/fade-through contract with an opaque route surface and reduced-motion path.
 - `AppDesignControls.kt`: reusable Compose implementations for FlutterDesign-owned adaptive navigation, standard/sidebar master-detail, parallax sidebar, category bar, content switcher, page header, action menu/submenus, Material dialog, multi-select/pinned layout, and custom-painted signal control.
-- `AppSeamlessCard.kt`: source-rect container transform for a clickable card that expands into a larger Material detail surface and reverses into the same source geometry.
+- `AppSeamlessCard.kt`: source-rect container transform that can target either a modal detail surface or another non-modal card; source/target content keep fixed layout extents so text is handed off without glyph scaling or repeated reflow, and dismissal reverses into the same source geometry.
 - `AppToast.kt`: bottom, top-right, and top toast families with lifecycle progress, stacked/scrollable bottom notifications, right-swipe removal, seamless detail expansion, selectable/copyable text, and reduced-motion behavior.
 
 

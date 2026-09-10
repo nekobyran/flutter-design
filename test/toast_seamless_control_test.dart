@@ -25,10 +25,10 @@ void main() {
                   height: 96,
                   child: Center(child: Text('源卡片')),
                 ),
-                expandedBuilder: (context) => Center(
+                expandedBuilder: (context, dismiss) => Center(
                   child: IconButton(
                     key: const ValueKey('seamless-test-close'),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: dismiss,
                     tooltip: '关闭',
                     icon: const Icon(Icons.close_rounded),
                   ),
@@ -73,6 +73,124 @@ void main() {
       find.byKey(const ValueKey('app-seamless-card-surface')),
       findsNothing,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('seamless card can become a new card without scaling text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const targetRect = Rect.fromLTWH(500, 120, 320, 200);
+    var backgroundTaps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Stack(
+            children: [
+              Positioned(
+                left: 20,
+                top: 20,
+                child: TextButton(
+                  key: const ValueKey('seamless-card-background-action'),
+                  onPressed: () => backgroundTaps++,
+                  child: const Text('背景按钮'),
+                ),
+              ),
+              Center(
+                child: SizedBox(
+                  width: 240,
+                  child: AppSeamlessCard(
+                    presentation: AppSeamlessCardPresentation.card,
+                    targetRectBuilder: (context, sourceRect) => targetRect,
+                    targetBorderRadius: BorderRadius.all(Radius.circular(22)),
+                    child: const SizedBox(
+                      height: 96,
+                      child: Center(
+                        child: Text(
+                          '稳定源文字',
+                          key: ValueKey('seamless-card-source-text'),
+                        ),
+                      ),
+                    ),
+                    expandedBuilder: (context, dismiss) => Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            '目标卡片文字',
+                            key: ValueKey('seamless-card-detail-text'),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            key: const ValueKey('seamless-card-target-close'),
+                            onPressed: dismiss,
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final initialSourceTextRect = tester.getRect(
+      find.byKey(const ValueKey('seamless-card-source-text')),
+    );
+    await tester.tap(find.text('稳定源文字'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 112));
+
+    final surface = find.byKey(const ValueKey('app-seamless-card-surface'));
+    expect(surface, findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('app-seamless-card-backdrop')),
+      findsNothing,
+    );
+    final sourceTextInTransform = find.descendant(
+      of: surface,
+      matching: find.byKey(const ValueKey('seamless-card-source-text')),
+    );
+    final detailTextInTransform = find.descendant(
+      of: surface,
+      matching: find.byKey(const ValueKey('seamless-card-detail-text')),
+    );
+    final midSourceTextRect = tester.getRect(sourceTextInTransform);
+    final midDetailTextRect = tester.getRect(detailTextInTransform);
+    expect(
+      midSourceTextRect.height,
+      closeTo(initialSourceTextRect.height, 0.01),
+    );
+
+    await tester.pump(const Duration(milliseconds: 220));
+    final finalSurfaceRect = tester.getRect(surface);
+    final finalDetailTextRect = tester.getRect(detailTextInTransform);
+    expect(finalSurfaceRect.left, closeTo(targetRect.left, 0.5));
+    expect(finalSurfaceRect.top, closeTo(targetRect.top, 0.5));
+    expect(finalSurfaceRect.width, closeTo(targetRect.width, 0.5));
+    expect(finalSurfaceRect.height, closeTo(targetRect.height, 0.5));
+    expect(finalDetailTextRect.height, closeTo(midDetailTextRect.height, 0.01));
+
+    await tester.tap(
+      find.byKey(const ValueKey('seamless-card-background-action')),
+    );
+    await tester.pump();
+    expect(backgroundTaps, 1);
+
+    await tester.tap(find.byKey(const ValueKey('seamless-card-target-close')));
+    await tester.pump(appSeamlessCardReverseDuration);
+    await tester.pumpAndSettle();
+    expect(surface, findsNothing);
     expect(tester.takeException(), isNull);
   });
 

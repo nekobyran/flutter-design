@@ -1349,7 +1349,19 @@ class _ControlTestPageState extends State<ControlTestPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: AppSeamlessCard(
-            semanticLabel: '展开无缝卡片',
+            semanticLabel: '把源卡片变成目标卡片',
+            presentation: AppSeamlessCardPresentation.card,
+            targetBorderRadius: BorderRadius.circular(24),
+            targetRectBuilder: (context, sourceRect) {
+              final size = MediaQuery.sizeOf(context);
+              final width = (size.width - 48).clamp(1.0, 420.0).toDouble();
+              final height = (size.height - 160).clamp(180.0, 260.0).toDouble();
+              final left = size.width >= 760 ? size.width - width - 24 : 24.0;
+              final top = ((size.height - height) / 2)
+                  .clamp(24.0, size.height)
+                  .toDouble();
+              return Rect.fromLTWH(left, top, width, height);
+            },
             child: Container(
               key: const ValueKey('seamless-card-source'),
               padding: const EdgeInsets.all(20),
@@ -1366,16 +1378,16 @@ class _ControlTestPageState extends State<ControlTestPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('点击展开卡片'),
+                        Text('点击变成另一张卡片'),
                         SizedBox(height: 4),
-                        Text('源矩形连续放大到详情 Surface，关闭时反向回到原卡片。'),
+                        Text('同一个 Surface 沿真实几何移动到目标卡片位置，文字不参与缩放。'),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-            expandedBuilder: (context) => Padding(
+            expandedBuilder: (context, dismiss) => Padding(
               padding: const EdgeInsets.all(28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1390,7 +1402,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
                       ),
                       const Spacer(),
                       IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
+                        onPressed: dismiss,
                         tooltip: '关闭',
                         icon: const Icon(Icons.close_rounded),
                       ),
@@ -1398,7 +1410,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
                   ),
                   const SizedBox(height: 24),
                   const Text(
-                    '动画使用真实屏幕源矩形与目标矩形插值，并同步圆角、背景遮罩和内容交接；适合卡片点击展开的气泡说明与详情。',
+                    '这里使用无 scrim 的卡片模式：源卡片直接变成新的目标卡片。源内容保持原字号，目标内容按最终卡片尺寸提前排版，再通过淡入与轻微位移完成文字交接。',
                   ),
                 ],
               ),

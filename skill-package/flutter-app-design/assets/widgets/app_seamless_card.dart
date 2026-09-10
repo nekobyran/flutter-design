@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -5,13 +6,27 @@ import 'package:flutter/material.dart';
 const appSeamlessCardDuration = Duration(milliseconds: 280);
 const appSeamlessCardReverseDuration = Duration(milliseconds: 240);
 
-/// A source card that expands into a larger Material surface while preserving
-/// its screen-space origin. The route reverses into the same source rectangle.
+typedef AppSeamlessCardExpandedBuilder =
+    Widget Function(BuildContext context, VoidCallback dismiss);
+typedef AppSeamlessCardTargetRectBuilder =
+    Rect Function(BuildContext context, Rect sourceRect);
+
+enum AppSeamlessCardPresentation { modal, card }
+
+/// A source card that transforms into another Material surface while preserving
+/// its real screen-space origin.
+///
+/// [AppSeamlessCardPresentation.modal] keeps the traditional blurred/scrimmed
+/// detail treatment. [AppSeamlessCardPresentation.card] is a non-modal overlay:
+/// the source can become another card at a caller-provided target rectangle
+/// without turning the interaction into a dialog.
 class AppSeamlessCard extends StatefulWidget {
   const AppSeamlessCard({
     super.key,
     required this.child,
     required this.expandedBuilder,
+    this.presentation = AppSeamlessCardPresentation.modal,
+    this.targetRectBuilder,
     this.borderRadius = const BorderRadius.all(Radius.circular(24)),
     this.targetBorderRadius = const BorderRadius.all(Radius.circular(30)),
     this.maxWidth = 680,
@@ -20,7 +35,9 @@ class AppSeamlessCard extends StatefulWidget {
   });
 
   final Widget child;
-  final WidgetBuilder expandedBuilder;
+  final AppSeamlessCardExpandedBuilder expandedBuilder;
+  final AppSeamlessCardPresentation presentation;
+  final AppSeamlessCardTargetRectBuilder? targetRectBuilder;
   final BorderRadius borderRadius;
   final BorderRadius targetBorderRadius;
   final double maxWidth;
@@ -33,22 +50,24 @@ class AppSeamlessCard extends StatefulWidget {
 
 class _AppSeamlessCardState extends State<AppSeamlessCard> {
   final GlobalKey _anchorKey = GlobalKey();
-  bool _routeOpen = false;
+  bool _surfaceOpen = false;
 
   Future<void> _open() async {
-    if (_routeOpen) return;
-    setState(() => _routeOpen = true);
+    if (_surfaceOpen) return;
+    setState(() => _surfaceOpen = true);
     await showAppSeamlessCard<void>(
       context,
       anchorKey: _anchorKey,
       source: widget.child,
       expandedBuilder: widget.expandedBuilder,
+      presentation: widget.presentation,
+      targetRectBuilder: widget.targetRectBuilder,
       sourceBorderRadius: widget.borderRadius,
       targetBorderRadius: widget.targetBorderRadius,
       maxWidth: widget.maxWidth,
       maxHeight: widget.maxHeight,
     );
-    if (mounted) setState(() => _routeOpen = false);
+    if (mounted) setState(() => _surfaceOpen = false);
   }
 
   @override
@@ -64,7 +83,7 @@ class _AppSeamlessCardState extends State<AppSeamlessCard> {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: _open,
-            child: Opacity(opacity: _routeOpen ? 0 : 1, child: widget.child),
+            child: Opacity(opacity: _surfaceOpen ? 0 : 1, child: widget.child),
           ),
         ),
       ),
@@ -76,7 +95,9 @@ Future<T?> showAppSeamlessCard<T>(
   BuildContext context, {
   required GlobalKey anchorKey,
   required Widget source,
-  required WidgetBuilder expandedBuilder,
+  required AppSeamlessCardExpandedBuilder expandedBuilder,
+  AppSeamlessCardPresentation presentation = AppSeamlessCardPresentation.modal,
+  AppSeamlessCardTargetRectBuilder? targetRectBuilder,
   BorderRadius sourceBorderRadius = const BorderRadius.all(Radius.circular(24)),
   BorderRadius targetBorderRadius = const BorderRadius.all(Radius.circular(30)),
   double maxWidth = 680,
@@ -88,6 +109,31 @@ Future<T?> showAppSeamlessCard<T>(
   }
   final sourceRect =
       renderObject.localToGlobal(Offset.zero) & renderObject.size;
+
+  if (presentation == AppSeamlessCardPresentation.card) {
+    final overlay = Overlay.of(context);
+    final completer = Completer<T?>();
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (overlayContext) => _SeamlessCardOverlayEntry(
+        sourceRect: sourceRect,
+        source: source,
+        expandedBuilder: expandedBuilder,
+        targetRectBuilder: targetRectBuilder,
+        sourceBorderRadius: sourceBorderRadius,
+        targetBorderRadius: targetBorderRadius,
+        maxWidth: maxWidth,
+        maxHeight: maxHeight,
+        onDismissed: () {
+          entry.remove();
+          if (!completer.isCompleted) completer.complete(null);
+        },
+      ),
+    );
+    overlay.insert(entry);
+    return completer.future;
+  }
+
   final reduceMotion = MediaQuery.disableAnimationsOf(context);
   return Navigator.of(context).push<T>(
     PageRouteBuilder<T>(
@@ -106,15 +152,105 @@ Future<T?> showAppSeamlessCard<T>(
           sourceRect: sourceRect,
           source: source,
           expandedBuilder: expandedBuilder,
+          presentation: presentation,
+          targetRectBuilder: targetRectBuilder,
           sourceBorderRadius: sourceBorderRadius,
           targetBorderRadius: targetBorderRadius,
           maxWidth: maxWidth,
           maxHeight: maxHeight,
           animation: animation,
+          dismiss: () {
+            Navigator.of(routeContext).maybePop();
+          },
         );
       },
     ),
   );
+}
+
+class _SeamlessCardOverlayEntry extends StatefulWidget {
+  const _SeamlessCardOverlayEntry({
+    required this.sourceRect,
+    required this.source,
+    required this.expandedBuilder,
+    required this.targetRectBuilder,
+    required this.sourceBorderRadius,
+    required this.targetBorderRadius,
+    required this.maxWidth,
+    required this.maxHeight,
+    required this.onDismissed,
+  });
+
+  final Rect sourceRect;
+  final Widget source;
+  final AppSeamlessCardExpandedBuilder expandedBuilder;
+  final AppSeamlessCardTargetRectBuilder? targetRectBuilder;
+  final BorderRadius sourceBorderRadius;
+  final BorderRadius targetBorderRadius;
+  final double maxWidth;
+  final double maxHeight;
+  final VoidCallback onDismissed;
+
+  @override
+  State<_SeamlessCardOverlayEntry> createState() =>
+      _SeamlessCardOverlayEntryState();
+}
+
+class _SeamlessCardOverlayEntryState extends State<_SeamlessCardOverlayEntry>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animation = AnimationController(
+    vsync: this,
+    duration: appSeamlessCardDuration,
+    reverseDuration: appSeamlessCardReverseDuration,
+  );
+  bool _started = false;
+  bool _dismissing = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animation.value = 1;
+    } else {
+      _animation.forward();
+    }
+  }
+
+  Future<void> _dismiss() async {
+    if (_dismissing) return;
+    _dismissing = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animation.value = 0;
+    } else {
+      await _animation.reverse();
+    }
+    if (mounted) widget.onDismissed();
+  }
+
+  @override
+  void dispose() {
+    _animation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _SeamlessCardRouteSurface(
+      sourceRect: widget.sourceRect,
+      source: widget.source,
+      expandedBuilder: widget.expandedBuilder,
+      presentation: AppSeamlessCardPresentation.card,
+      targetRectBuilder: widget.targetRectBuilder,
+      sourceBorderRadius: widget.sourceBorderRadius,
+      targetBorderRadius: widget.targetBorderRadius,
+      maxWidth: widget.maxWidth,
+      maxHeight: widget.maxHeight,
+      animation: _animation,
+      dismiss: _dismiss,
+    );
+  }
 }
 
 class _SeamlessCardRouteSurface extends StatelessWidget {
@@ -122,23 +258,29 @@ class _SeamlessCardRouteSurface extends StatelessWidget {
     required this.sourceRect,
     required this.source,
     required this.expandedBuilder,
+    required this.presentation,
+    required this.targetRectBuilder,
     required this.sourceBorderRadius,
     required this.targetBorderRadius,
     required this.maxWidth,
     required this.maxHeight,
     required this.animation,
+    required this.dismiss,
   });
 
   final Rect sourceRect;
   final Widget source;
-  final WidgetBuilder expandedBuilder;
+  final AppSeamlessCardExpandedBuilder expandedBuilder;
+  final AppSeamlessCardPresentation presentation;
+  final AppSeamlessCardTargetRectBuilder? targetRectBuilder;
   final BorderRadius sourceBorderRadius;
   final BorderRadius targetBorderRadius;
   final double maxWidth;
   final double maxHeight;
   final Animation<double> animation;
+  final VoidCallback dismiss;
 
-  Rect _targetRect(BuildContext context) {
+  Rect _defaultTargetRect(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
     const edge = 16.0;
@@ -153,6 +295,22 @@ class _SeamlessCardRouteSurface extends StatelessWidget {
     return Rect.fromCenter(center: usable.center, width: width, height: height);
   }
 
+  Rect _targetRect(BuildContext context) {
+    return targetRectBuilder?.call(context, sourceRect) ??
+        _defaultTargetRect(context);
+  }
+
+  Widget _fixedExtent({required Size size, required Widget child}) {
+    return OverflowBox(
+      alignment: Alignment.topLeft,
+      minWidth: size.width,
+      maxWidth: size.width,
+      minHeight: size.height,
+      maxHeight: size.height,
+      child: SizedBox.fromSize(size: size, child: child),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -165,14 +323,13 @@ class _SeamlessCardRouteSurface extends StatelessWidget {
     );
     final sourceFade = CurvedAnimation(
       parent: animation,
-      curve: const Interval(0, .42, curve: Curves.easeOut),
-      reverseCurve: const Interval(.58, 1, curve: Curves.easeIn),
+      curve: const Interval(.08, .55, curve: Curves.easeOutCubic),
     );
     final detailFade = CurvedAnimation(
       parent: animation,
-      curve: const Interval(.18, .78, curve: Curves.easeOutCubic),
-      reverseCurve: const Interval(.12, .72, curve: Curves.easeInCubic),
+      curve: const Interval(.42, .92, curve: Curves.easeOutCubic),
     );
+    final isModal = presentation == AppSeamlessCardPresentation.modal;
 
     return Material(
       type: MaterialType.transparency,
@@ -186,21 +343,23 @@ class _SeamlessCardRouteSurface extends StatelessWidget {
             targetBorderRadius,
             t,
           )!;
-          final blur = 8 * t;
+          final blur = isModal ? 8 * t : 0.0;
+          final detailOpacity = detailFade.value;
           return Stack(
             fit: StackFit.expand,
             children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(context).maybePop(),
-                child: BackdropFilter(
-                  key: const ValueKey('app-seamless-card-backdrop'),
-                  filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-                  child: ColoredBox(
-                    color: scheme.scrim.withValues(alpha: .30 * t),
+              if (isModal)
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: dismiss,
+                  child: BackdropFilter(
+                    key: const ValueKey('app-seamless-card-backdrop'),
+                    filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                    child: ColoredBox(
+                      color: scheme.scrim.withValues(alpha: .30 * t),
+                    ),
                   ),
                 ),
-              ),
               Positioned.fromRect(
                 rect: rect,
                 child: RepaintBoundary(
@@ -215,26 +374,27 @@ class _SeamlessCardRouteSurface extends StatelessWidget {
                         fit: StackFit.expand,
                         children: [
                           IgnorePointer(
-                            ignoring: animation.value > .34,
+                            ignoring: animation.value > .48,
                             child: Opacity(
                               opacity: 1 - sourceFade.value,
-                              child: FittedBox(
-                                fit: BoxFit.fill,
-                                alignment: Alignment.topLeft,
-                                child: SizedBox(
-                                  width: sourceRect.width,
-                                  height: sourceRect.height,
-                                  child: source,
-                                ),
+                              child: _fixedExtent(
+                                size: sourceRect.size,
+                                child: source,
                               ),
                             ),
                           ),
                           IgnorePointer(
-                            ignoring: animation.value < .72,
+                            ignoring: animation.value < .78,
                             child: Opacity(
                               key: const ValueKey('app-seamless-card-expanded'),
-                              opacity: detailFade.value,
-                              child: expandedBuilder(context),
+                              opacity: detailOpacity,
+                              child: Transform.translate(
+                                offset: Offset(0, 8 * (1 - detailOpacity)),
+                                child: _fixedExtent(
+                                  size: target.size,
+                                  child: expandedBuilder(context, dismiss),
+                                ),
+                              ),
                             ),
                           ),
                         ],

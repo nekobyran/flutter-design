@@ -332,7 +332,8 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
         context,
         anchorKey: _surfaceKey,
         source: _visualSurface(interactive: false),
-        expandedBuilder: (context) => _ToastDetail(data: widget.data),
+        expandedBuilder: (context, dismiss) =>
+            _ToastDetail(data: widget.data, onClose: dismiss),
         sourceBorderRadius: BorderRadius.circular(24),
         targetBorderRadius: BorderRadius.circular(30),
         maxWidth: 620,
@@ -514,9 +515,10 @@ IconData _iconForPlacement(AppToastPlacement placement) => switch (placement) {
 };
 
 class _ToastDetail extends StatelessWidget {
-  const _ToastDetail({required this.data});
+  const _ToastDetail({required this.data, required this.onClose});
 
   final AppToastData data;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -543,7 +545,7 @@ class _ToastDetail extends StatelessWidget {
                 ),
                 IconButton(
                   key: const ValueKey('app-toast-detail-close'),
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: onClose,
                   tooltip: '关闭',
                   icon: const Icon(Icons.close_rounded),
                 ),

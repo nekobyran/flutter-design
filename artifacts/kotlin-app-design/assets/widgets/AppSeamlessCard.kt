@@ -6,11 +6,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -28,23 +31,37 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import kotlin.math.roundToInt
 
 private const val APP_SEAMLESS_CARD_ENTER_MILLIS = 280
 private const val APP_SEAMLESS_CARD_EXIT_MILLIS = 240
 
+enum class AppSeamlessCardPresentation {
+    Modal,
+    Card,
+}
+
 /**
- * FlutterDesign seamless source-card -> detail-surface container transform.
+ * FlutterDesign seamless source-surface -> target-surface container transform.
  *
- * The source's real window rectangle is captured at activation. The overlay is
- * laid out at its final size and uses transform/alpha for the morph, avoiding a
- * full-screen layout animation. Dismiss runs the same geometry in reverse.
+ * The source's real window rectangle is captured at activation. A modal target
+ * may use a scrim, while [AppSeamlessCardPresentation.Card] uses a non-focusable
+ * popup sized only to the moving card so the rest of the page remains usable.
+ * Source and target content keep their own fixed layout extents during the
+ * transform; glyphs are never scaled with the moving container.
+ *
+ * When [presentation] is [AppSeamlessCardPresentation.Card], callers should pass
+ * the measured target card [targetRect] in window coordinates.
  */
 @Composable
 fun AppSeamlessCard(
     child: @Composable () -> Unit,
     expandedContent: @Composable (dismiss: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    presentation: AppSeamlessCardPresentation = AppSeamlessCardPresentation.Modal,
+    targetRect: Rect? = null,
     sourceRadiusDp: Float = 24f,
     targetRadiusDp: Float = 30f,
     maxWidthDp: Float = 680f,
@@ -75,6 +92,8 @@ fun AppSeamlessCard(
         AppSeamlessCardOverlay(
             sourceRect = sourceRect,
             source = child,
+            presentation = presentation,
+            targetRect = targetRect,
             sourceRadiusDp = sourceRadiusDp,
             targetRadiusDp = targetRadiusDp,
             maxWidthDp = maxWidthDp,
@@ -92,6 +111,8 @@ fun AppSeamlessCard(
 private fun AppSeamlessCardOverlay(
     sourceRect: Rect,
     source: @Composable () -> Unit,
+    presentation: AppSeamlessCardPresentation,
+    targetRect: Rect?,
     sourceRadiusDp: Float,
     targetRadiusDp: Float,
     maxWidthDp: Float,
@@ -109,7 +130,10 @@ private fun AppSeamlessCardOverlay(
     }
     val progress by animateFloatAsState(
         targetValue = if (targetVisible && !dismissRequested) 1f else 0f,
-        animationSpec = tween(durationMillis = duration, easing = FlutterDesignMotion.EaseInOutCubic),
+        animationSpec = tween(
+            durationMillis = duration,
+            easing = FlutterDesignMotion.EaseInOutCubic,
+        ),
         finishedListener = { value ->
             if (dismissRequested && value <= 0f) onDismissed()
         },
@@ -120,65 +144,191 @@ private fun AppSeamlessCardOverlay(
         if (!dismissRequested) dismissRequested = true
     }
 
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) {
         targetVisible = true
     }
 
-    Dialog(
-        onDismissRequest = ::dismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
-    ) {
-        val density = LocalDensity.current
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val viewportWidthPx = with(density) { maxWidth.toPx() }
-            val viewportHeightPx = with(density) { maxHeight.toPx() }
-            val edgePx = with(density) { 16.dp.toPx() }
-            val targetWidthPx = minOf(viewportWidthPx - edgePx * 2f, with(density) { maxWidthDp.dp.toPx() })
-                .coerceAtLeast(1f)
-            val targetHeightPx = minOf(viewportHeightPx - edgePx * 2f, with(density) { maxHeightDp.dp.toPx() })
-                .coerceAtLeast(1f)
-            val targetLeftPx = (viewportWidthPx - targetWidthPx) / 2f
-            val targetTopPx = (viewportHeightPx - targetHeightPx) / 2f
-            val targetWidthDp = with(density) { targetWidthPx.toDp() }
-            val targetHeightDp = with(density) { targetHeightPx.toDp() }
-            val startScaleX = (sourceRect.width / targetWidthPx).coerceAtLeast(0.01f)
-            val startScaleY = (sourceRect.height / targetHeightPx).coerceAtLeast(0.01f)
-            val startTranslationX = sourceRect.left - targetLeftPx
-            val startTranslationY = sourceRect.top - targetTopPx
-            val radiusDp = sourceRadiusDp + (targetRadiusDp - sourceRadiusDp) * progress
-
-            Surface(
-                modifier = Modifier.fillMaxSize().clickable(onClick = ::dismiss),
-                color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.30f * progress),
-            ) {}
-
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .graphicsLayer {
-                        translationX = targetLeftPx + startTranslationX * (1f - progress)
-                        translationY = targetTopPx + startTranslationY * (1f - progress)
-                        scaleX = startScaleX + (1f - startScaleX) * progress
-                        scaleY = startScaleY + (1f - startScaleY) * progress
-                        transformOrigin = TransformOrigin(0f, 0f)
-                    }
-                    .size(targetWidthDp, targetHeightDp),
-                shape = RoundedCornerShape(radiusDp.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shadowElevation = (8f * progress).dp,
+    when (presentation) {
+        AppSeamlessCardPresentation.Modal -> {
+            Dialog(
+                onDismissRequest = ::dismiss,
+                properties = DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false,
+                ),
             ) {
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - (progress / 0.42f).coerceIn(0f, 1f) }) {
-                        source()
-                    }
-                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((progress - 0.18f) / 0.60f).coerceIn(0f, 1f) }) {
-                        expandedContent(::dismiss)
-                    }
+                val density = LocalDensity.current
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val viewportWidthPx = with(density) { maxWidth.toPx() }
+                    val viewportHeightPx = with(density) { maxHeight.toPx() }
+                    val edgePx = with(density) { 16.dp.toPx() }
+                    val targetWidthPx = minOf(
+                        viewportWidthPx - edgePx * 2f,
+                        with(density) { maxWidthDp.dp.toPx() },
+                    ).coerceAtLeast(1f)
+                    val targetHeightPx = minOf(
+                        viewportHeightPx - edgePx * 2f,
+                        with(density) { maxHeightDp.dp.toPx() },
+                    ).coerceAtLeast(1f)
+                    val resolvedTarget = targetRect ?: Rect(
+                        left = (viewportWidthPx - targetWidthPx) / 2f,
+                        top = (viewportHeightPx - targetHeightPx) / 2f,
+                        right = (viewportWidthPx + targetWidthPx) / 2f,
+                        bottom = (viewportHeightPx + targetHeightPx) / 2f,
+                    )
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(onClick = ::dismiss),
+                        color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.30f * progress),
+                    ) {}
+
+                    AppSeamlessMovingSurface(
+                        sourceRect = sourceRect,
+                        targetRect = resolvedTarget,
+                        source = source,
+                        expandedContent = expandedContent,
+                        dismiss = ::dismiss,
+                        sourceRadiusDp = sourceRadiusDp,
+                        targetRadiusDp = targetRadiusDp,
+                        progress = progress,
+                    )
+                }
+            }
+        }
+
+        AppSeamlessCardPresentation.Card -> {
+            val density = LocalDensity.current
+            val resolvedTarget = targetRect ?: sourceRect
+            val currentRect = lerpRect(sourceRect, resolvedTarget, progress)
+            val radiusDp = sourceRadiusDp + (targetRadiusDp - sourceRadiusDp) * progress
+            val widthDp = with(density) { currentRect.width.toDp() }
+            val heightDp = with(density) { currentRect.height.toDp() }
+
+            Popup(
+                alignment = Alignment.TopStart,
+                offset = IntOffset(
+                    currentRect.left.roundToInt(),
+                    currentRect.top.roundToInt(),
+                ),
+                onDismissRequest = ::dismiss,
+                properties = PopupProperties(
+                    focusable = false,
+                    dismissOnBackPress = false,
+                    dismissOnClickOutside = false,
+                ),
+            ) {
+                Surface(
+                    modifier = Modifier.size(widthDp, heightDp),
+                    shape = RoundedCornerShape(radiusDp.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shadowElevation = (8f * progress).dp,
+                ) {
+                    AppSeamlessFixedContent(
+                        sourceRect = sourceRect,
+                        targetRect = resolvedTarget,
+                        source = source,
+                        expandedContent = expandedContent,
+                        dismiss = ::dismiss,
+                        progress = progress,
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun AppSeamlessMovingSurface(
+    sourceRect: Rect,
+    targetRect: Rect,
+    source: @Composable () -> Unit,
+    expandedContent: @Composable (dismiss: () -> Unit) -> Unit,
+    dismiss: () -> Unit,
+    sourceRadiusDp: Float,
+    targetRadiusDp: Float,
+    progress: Float,
+) {
+    val density = LocalDensity.current
+    val currentRect = lerpRect(sourceRect, targetRect, progress)
+    val radiusDp = sourceRadiusDp + (targetRadiusDp - sourceRadiusDp) * progress
+    val widthDp = with(density) { currentRect.width.toDp() }
+    val heightDp = with(density) { currentRect.height.toDp() }
+
+    Surface(
+        modifier = Modifier
+            .offset {
+                IntOffset(
+                    currentRect.left.roundToInt(),
+                    currentRect.top.roundToInt(),
+                )
+            }
+            .size(widthDp, heightDp),
+        shape = RoundedCornerShape(radiusDp.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = (8f * progress).dp,
+    ) {
+        AppSeamlessFixedContent(
+            sourceRect = sourceRect,
+            targetRect = targetRect,
+            source = source,
+            expandedContent = expandedContent,
+            dismiss = dismiss,
+            progress = progress,
+        )
+    }
+}
+
+@Composable
+private fun AppSeamlessFixedContent(
+    sourceRect: Rect,
+    targetRect: Rect,
+    source: @Composable () -> Unit,
+    expandedContent: @Composable (dismiss: () -> Unit) -> Unit,
+    dismiss: () -> Unit,
+    progress: Float,
+) {
+    val density = LocalDensity.current
+    val sourceWidthDp = with(density) { sourceRect.width.toDp() }
+    val sourceHeightDp = with(density) { sourceRect.height.toDp() }
+    val targetWidthDp = with(density) { targetRect.width.toDp() }
+    val targetHeightDp = with(density) { targetRect.height.toDp() }
+    val sourceAlpha = 1f - ((progress - 0.08f) / 0.47f).coerceIn(0f, 1f)
+    val detailAlpha = ((progress - 0.42f) / 0.50f).coerceIn(0f, 1f)
+    val detailOffsetPx = with(density) { 8.dp.toPx() } * (1f - detailAlpha)
+
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .wrapContentSize(align = Alignment.TopStart, unbounded = true)
+                .requiredSize(sourceWidthDp, sourceHeightDp)
+                .graphicsLayer { alpha = sourceAlpha },
+        ) {
+            source()
+        }
+        Box(
+            modifier = Modifier
+                .wrapContentSize(align = Alignment.TopStart, unbounded = true)
+                .requiredSize(targetWidthDp, targetHeightDp)
+                .graphicsLayer {
+                    alpha = detailAlpha
+                    translationY = detailOffsetPx
+                },
+        ) {
+            expandedContent(dismiss)
+        }
+    }
+}
+
+private fun lerpRect(start: Rect, end: Rect, progress: Float): Rect {
+    return Rect(
+        left = start.left + (end.left - start.left) * progress,
+        top = start.top + (end.top - start.top) * progress,
+        right = start.right + (end.right - start.right) * progress,
+        bottom = start.bottom + (end.bottom - start.bottom) * progress,
+    )
 }

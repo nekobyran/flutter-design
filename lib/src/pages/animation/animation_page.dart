@@ -70,13 +70,14 @@ class _AnimationPageState extends State<AnimationPage> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 56),
               children: [
                 _MotionSection(
-                  title: '无缝卡片放大',
+                  title: '无缝容器变换',
                   description:
-                      '参考录屏：源卡片沿真实屏幕矩形放大为大圆角 surface，同时背景模糊；关闭严格反向回到源卡片。',
+                      '源卡片沿真实屏幕矩形连续变成目标 Surface；目标既可以是模态详情，也可以是页面中的另一张卡片，关闭严格反向回到来源。',
                   child: AppSeamlessCard(
                     semanticLabel: '打开无缝卡片动画',
                     child: const _SeamlessPreviewCard(),
-                    expandedBuilder: (context) => const _SeamlessExpandedCard(),
+                    expandedBuilder: (context, dismiss) =>
+                        _SeamlessExpandedCard(onClose: dismiss),
                   ),
                 ),
                 _MotionSection(
@@ -291,9 +292,9 @@ class _SeamlessPreviewCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('点击放大', style: Theme.of(context).textTheme.titleMedium),
+                Text('点击展开', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 4),
-                const Text('源卡片 → 模糊背景上的大圆角 surface → 原位收回'),
+                const Text('当前示例变成模态详情；同一控件也可直接变成页面中的另一张卡片'),
               ],
             ),
           ),
@@ -304,7 +305,9 @@ class _SeamlessPreviewCard extends StatelessWidget {
 }
 
 class _SeamlessExpandedCard extends StatelessWidget {
-  const _SeamlessExpandedCard();
+  const _SeamlessExpandedCard({required this.onClose});
+
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -326,7 +329,7 @@ class _SeamlessExpandedCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: onClose,
                 tooltip: '关闭',
                 icon: const Icon(Icons.close_rounded),
               ),
@@ -334,10 +337,12 @@ class _SeamlessExpandedCard extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           const Text(
-            '展开过程插值真实源卡片矩形、目标矩形与圆角。背景同步增加模糊与 scrim；反向动画使用同一几何路径回到触发卡片。',
+            '展开过程插值真实源卡片矩形、目标矩形与圆角。源内容保持原始排版尺寸，目标内容从一开始就按最终 Surface 尺寸布局，只通过渐显与轻微位移完成交接，避免文字跟随容器拉伸或突然重排。',
           ),
           const SizedBox(height: 16),
-          const Text('该容器变换也用于 Toast 点击后的详情窗口，因此通知的生命周期会在窗口打开期间暂停。'),
+          const Text(
+            '当前示例使用模态背景；切换为 card presentation 后可无 scrim 地变成另一张卡片。Toast 详情仍使用模态形态并在打开期间暂停通知寿命。',
+          ),
         ],
       ),
     );
