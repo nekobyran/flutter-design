@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../shared/platform/app_dynamic_island_message_platform.dart';
 import '../../shared/platform/app_file_picker_platform.dart';
 import '../../shared/platform/showcase_demo_file_platform.dart';
 
@@ -12,6 +13,7 @@ import '../../shared/widgets/adaptive_navigation_bar.dart';
 import '../../shared/widgets/app_category_bar.dart';
 import '../../shared/widgets/app_content_page_switcher.dart';
 import '../../shared/widgets/app_custom_painted_control.dart';
+import '../../shared/widgets/app_dynamic_island_message.dart';
 import '../../shared/widgets/app_file_picker.dart';
 import '../../shared/widgets/app_material_dialog.dart';
 import '../../shared/widgets/app_image_viewer_editor.dart';
@@ -69,6 +71,11 @@ class _ControlTestPageState extends State<ControlTestPage> {
   bool _sidebarExpanded = false;
   int _selectedCount = 2;
   final AppToastController _toastController = AppToastController();
+  final AppDynamicIslandMessageController _dynamicIslandController =
+      AppDynamicIslandMessageController();
+  final AppDynamicIslandMessagePlatform _dynamicIslandPlatform =
+      const MethodChannelAppDynamicIslandMessagePlatform();
+  String _dynamicIslandExternalStatus = '尚未检查应用外浮窗能力';
 
   bool _alternateContent = false;
   AppFileEntry? _selectedFile;
@@ -229,6 +236,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
     _mediaTicker?.cancel();
     _standardDetailPaneRect.dispose();
     _toastController.dispose();
+    _dynamicIslandController.dispose();
     super.dispose();
   }
 
@@ -297,6 +305,55 @@ class _ControlTestPageState extends State<ControlTestPage> {
       duration: track.$3,
       position: Duration.zero,
     );
+  }
+
+  void _showDynamicIslandPreview() {
+    _dynamicIslandController.show(
+      const AppDynamicIslandMessageData(
+        appName: 'Luma UI Lab',
+        title: '应用外消息',
+        message: '窗口从 120×27 连续变形成 330×82，文字保持最终布局尺寸。',
+      ),
+    );
+  }
+
+  Future<void> _showDynamicIslandExternal() async {
+    try {
+      final supported = await _dynamicIslandPlatform.isSupported();
+      if (!supported) {
+        if (mounted) {
+          setState(() => _dynamicIslandExternalStatus = '当前平台不支持应用外灵动岛浮窗');
+        }
+        return;
+      }
+      var permission = await _dynamicIslandPlatform.hasOverlayPermission();
+      if (!permission) {
+        permission = await _dynamicIslandPlatform.requestOverlayPermission();
+        if (!permission) {
+          if (mounted) {
+            setState(
+              () => _dynamicIslandExternalStatus = '已打开系统浮窗授权页；授权后再次点击“应用外显示”',
+            );
+          }
+          return;
+        }
+      }
+      await _dynamicIslandPlatform.showExternal(
+        const AppDynamicIslandExternalMessage(
+          appName: 'Luma UI Lab',
+          title: '应用外消息',
+          message: '该消息允许显示在其他应用上方。',
+        ),
+      );
+      if (mounted) setState(() => _dynamicIslandExternalStatus = '应用外灵动岛已显示');
+    } on AppDynamicIslandMessagePlatformException catch (error) {
+      if (mounted) {
+        setState(
+          () =>
+              _dynamicIslandExternalStatus = '${error.code}: ${error.message}',
+        );
+      }
+    }
   }
 
   void _notify(String message) {
@@ -745,6 +802,23 @@ class _ControlTestPageState extends State<ControlTestPage> {
                   subtitle: const Text('完整页面列表内容'),
                 );
               },
+            ),
+          ),
+        );
+      case ControlDemoKind.dynamicIslandMessage:
+        return Scaffold(
+          key: pageKey,
+          appBar: _buildTestAppBar(definition),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 48),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: _buildDemo(
+                  context,
+                  ControlDemoKind.dynamicIslandMessage,
+                ),
+              ),
             ),
           ),
         );
@@ -1214,6 +1288,55 @@ class _ControlTestPageState extends State<ControlTestPage> {
       ControlDemoKind.sidebarMasterDetail => const SizedBox.shrink(),
       ControlDemoKind.adaptiveMasterDetail => const SizedBox.shrink(),
       ControlDemoKind.independentPageTransition => const SizedBox.shrink(),
+      ControlDemoKind.dynamicIslandMessage => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: AppDynamicIslandMessage(
+              controller: _dynamicIslandController,
+              onTap: _dynamicIslandController.dismiss,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              FilledButton.icon(
+                key: const ValueKey('show-dynamic-island-preview'),
+                onPressed: _showDynamicIslandPreview,
+                icon: const Icon(Icons.animation_rounded),
+                label: const Text('应用内预览'),
+              ),
+              FilledButton.tonalIcon(
+                key: const ValueKey('show-dynamic-island-external'),
+                onPressed: _showDynamicIslandExternal,
+                icon: const Icon(Icons.open_in_new_rounded),
+                label: const Text('应用外显示'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  _dynamicIslandController.dismiss();
+                  await _dynamicIslandPlatform.hideExternal();
+                },
+                icon: const Icon(Icons.close_rounded),
+                label: const Text('关闭'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _dynamicIslandExternalStatus,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '共享基线：120×27 → 330×82；窗口宽/高/圆角使用 WinIsland 同参数 spring，内容 220ms 进入、280ms 退出。文字固定按最终 330×82 排版，不随容器缩放。',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ],
+      ),
       ControlDemoKind.customPaintedSignalControl => Column(
         mainAxisSize: MainAxisSize.min,
         children: [

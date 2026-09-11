@@ -25,6 +25,8 @@ Copy a file only when the target project has the same genuinely missing custom b
 - `AppDesignControls.kt`: reusable Compose implementations for FlutterDesign-owned adaptive navigation, standard/sidebar master-detail, parallax sidebar, category bar, content switcher, page header, action menu/submenus, Material dialog, multi-select/pinned layout, and custom-painted signal control.
 - `AppSeamlessCard.kt`: source-rect container transform that can target either a modal detail surface or another non-modal card; source/target content keep fixed layout extents so text is handed off without glyph scaling or repeated reflow, and dismissal reverses into the same source geometry.
 - `AppToast.kt`: bottom, top-right, and top toast families with lifecycle progress, stacked/scrollable bottom notifications, right-swipe removal, seamless detail expansion, selectable/copyable text, and reduced-motion behavior.
+- `AppDynamicIslandMessage.kt`: application-owned Dynamic Island message surface with shared 120x27dp -> 330x82dp geometry, WinIsland-compatible spring constants, 220ms content entrance, 280ms exit, fixed final text layout, and an Android platform-adapter contract for TYPE_APPLICATION_OVERLAY external messages.
+
 
 
 ## Integration requirements
@@ -38,4 +40,4 @@ Copy a file only when the target project has the same genuinely missing custom b
 
 ## Verification baseline
 
-The fifteen Kotlin source files in this directory are compile-checked together in a minimal Android/Compose fixture using the configured D/H-drive Android/JDK toolchain. Target projects still need their own compilation and behavior verification after package or API adaptation.
+The sixteen Kotlin source files in this directory are verified together by the packaged skill verifier and should be compile-checked in the target Android/Compose project after adaptation. Target projects still need their own behavior verification after package or API adaptation.

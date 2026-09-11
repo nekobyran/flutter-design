@@ -30,7 +30,11 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
 
-    RegisterPlugins(flutter_controller_->engine());
+      RegisterPlugins(flutter_controller_->engine());
+  dynamic_island_message_bridge_ =
+      std::make_unique<DynamicIslandMessageBridge>(
+          flutter_controller_->engine()->messenger(), GetHandle());
+
   open_with_bridge_ = std::make_unique<OpenWithBridge>(
       flutter_controller_->engine()->messenger());
   caption_visual_channel_ =
@@ -47,6 +51,8 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   caption_visual_channel_ = nullptr;
+
+  dynamic_island_message_bridge_ = nullptr;
   open_with_bridge_ = nullptr;
   flutter_controller_ = nullptr;
   Win32Window::OnDestroy();

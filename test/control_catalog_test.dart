@@ -20,13 +20,14 @@ void main() {
       'app-text-editor',
       'app-music-player',
       'app-seamless-card',
+      'app-dynamic-island-message',
       'app-toast',
     };
     final matches = controlCatalog.where((item) => expected.contains(item.id));
     expect(matches.map((item) => item.id).toSet(), expected);
     expect(matches.every((item) => item.owned), isTrue);
-    expect(controlCatalog.length, 36);
-    expect(controlCatalog.where((item) => item.owned).length, 21);
+    expect(controlCatalog.length, 37);
+    expect(controlCatalog.where((item) => item.owned).length, 22);
   });
   testWidgets('control catalog uses two portrait columns', (tester) async {
     expect(controlCatalog.take(2).map((item) => item.id).toList(), [

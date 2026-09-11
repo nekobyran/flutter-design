@@ -9,6 +9,7 @@ import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Display
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
@@ -20,9 +21,11 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 private const val OPEN_WITH_CHANNEL = "app.standard/open_with"
+private const val DYNAMIC_ISLAND_MESSAGE_CHANNEL = "app.standard/dynamic_island_message"
 
 class MainActivity : FlutterActivity() {
-    private lateinit var displayManager: DisplayManager
+            private lateinit var displayManager: DisplayManager
+    private lateinit var dynamicIslandMessageOverlay: DynamicIslandMessageOverlay
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) = Unit
 
@@ -39,6 +42,13 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         configureEdgeToEdge()
         displayManager = getSystemService(DisplayManager::class.java)
+        dynamicIslandMessageOverlay = DynamicIslandMessageOverlay(applicationContext) {
+            startActivity(
+                Intent(applicationContext, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                },
+            )
+        }
     }
 
     override fun onStart() {
@@ -55,6 +65,13 @@ class MainActivity : FlutterActivity() {
     override fun onStop() {
         displayManager.unregisterDisplayListener(displayListener)
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (::dynamicIslandMessageOverlay.isInitialized) {
+            dynamicIslandMessageOverlay.dispose()
+        }
+        super.onDestroy()
     }
 
     @Suppress("DEPRECATION")
@@ -128,6 +145,61 @@ class MainActivity : FlutterActivity() {
                         } catch (error: RuntimeException) {
                             result.error("OPEN_WITH_FAILED", error.message, null)
                         }
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DYNAMIC_ISLAND_MESSAGE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isSupported" -> result.success(dynamicIslandMessageOverlay.isSupported())
+                    "hasOverlayPermission" -> result.success(dynamicIslandMessageOverlay.hasPermission())
+                    "requestOverlayPermission" -> {
+                        if (dynamicIslandMessageOverlay.hasPermission()) {
+                            result.success(true)
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:$packageName"),
+                                ),
+                            )
+                            result.success(false)
+                        } else {
+                            result.success(true)
+                        }
+                    }
+
+                    "show" -> {
+                        val title = call.argument<String>("title").orEmpty()
+                        val message = call.argument<String>("message").orEmpty()
+                        val appName = call.argument<String>("appName").orEmpty()
+                        val durationMs = (call.argument<Number>("durationMs")?.toLong()
+                            ?: 5_000L).coerceAtLeast(400L)
+                        if (title.isBlank()) {
+                            result.error("INVALID_ARGUMENT", "title is required", null)
+                            return@setMethodCallHandler
+                        }
+                        if (!dynamicIslandMessageOverlay.hasPermission()) {
+                            result.error(
+                                "OVERLAY_PERMISSION_REQUIRED",
+                                "Display over other apps permission is required.",
+                                null,
+                            )
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            dynamicIslandMessageOverlay.show(appName, title, message, durationMs)
+                            result.success(null)
+                        } catch (error: RuntimeException) {
+                            result.error("DYNAMIC_ISLAND_SHOW_FAILED", error.message, null)
+                        }
+                    }
+
+                    "hide" -> {
+                        dynamicIslandMessageOverlay.hide()
+                        result.success(null)
                     }
 
                     else -> result.notImplemented()

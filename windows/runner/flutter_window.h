@@ -7,6 +7,7 @@
 
 #include <memory>
 
+#include "dynamic_island_message_bridge.h"
 #include "open_with_bridge.h"
 #include "win32_window.h"
 
@@ -24,8 +25,9 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
-    flutter::DartProject project_;
+      flutter::DartProject project_;
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+      std::unique_ptr<DynamicIslandMessageBridge> dynamic_island_message_bridge_;
   std::unique_ptr<OpenWithBridge> open_with_bridge_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       caption_visual_channel_;

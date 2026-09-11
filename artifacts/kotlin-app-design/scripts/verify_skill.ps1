@@ -32,7 +32,8 @@ $required = @(
     'assets/widgets/AppIndependentPageSwitcher.kt',
         'assets/widgets/AppDesignControls.kt',
     'assets/widgets/AppSeamlessCard.kt',
-    'assets/widgets/AppToast.kt',
+        'assets/widgets/AppToast.kt',
+    'assets/widgets/AppDynamicIslandMessage.kt',
     'scripts/verify_skill.ps1'
 
 )
@@ -114,8 +115,8 @@ foreach ($marker in @('namespace', 'applicationId', 'Compose', 'Material 3', 'ed
 
 $widgetRoot = Join-Path $root 'assets/widgets'
 $widgetSources = @(Get-ChildItem -LiteralPath $widgetRoot -Filter '*.kt' -File)
-if ($widgetSources.Count -ne 15) {
-    throw "Expected exactly fifteen reusable Kotlin source assets, found $($widgetSources.Count)."
+if ($widgetSources.Count -ne 16) {
+    throw "Expected exactly sixteen reusable Kotlin source assets, found $($widgetSources.Count)."
 }
 
 foreach ($file in $widgetSources) {

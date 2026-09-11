@@ -131,7 +131,7 @@ The normal single-domain path is root + receipt + one reference. Load multiple r
 - Required sections remain in this order: Trigger Conditions, Commands, Rule Properties, Rules, Workflow, Validation.
 - Required routed references exist exactly as `references/initialization.md`, `references/architecture-state.md`, `references/compose-material3.md`, `references/navigation-lists.md`, `references/data-background.md`, `references/motion-performance.md`, and `references/release-build.md`.
 - `references/SKILL.zh-CN.md` remains a non-canonical reading aid.
-- Reusable asset directory contains `README.md`, `AdaptiveSplitHandle.kt`, `WindowPreviewView.kt`, `DefaultAppIconDrawable.kt`, `DesktopWallpaperDrawable.kt`, `AppFilePicker.kt`, `AppOpenWithPicker.kt`, `AppVideoPlayer.kt`, `AppImageViewerEditor.kt`, `AppTextEditor.kt`, `AppMusicPlayer.kt`, `FlutterDesignMotion.kt`, `AppIndependentPageSwitcher.kt`, `AppDesignControls.kt`, `AppSeamlessCard.kt`, and `AppToast.kt` under `assets/widgets/`.
+- Reusable asset directory contains `README.md`, `AdaptiveSplitHandle.kt`, `WindowPreviewView.kt`, `DefaultAppIconDrawable.kt`, `DesktopWallpaperDrawable.kt`, `AppFilePicker.kt`, `AppOpenWithPicker.kt`, `AppVideoPlayer.kt`, `AppImageViewerEditor.kt`, `AppTextEditor.kt`, `AppMusicPlayer.kt`, `FlutterDesignMotion.kt`, `AppIndependentPageSwitcher.kt`, `AppDesignControls.kt`, `AppSeamlessCard.kt`, `AppDynamicIslandMessage.kt`, and `AppToast.kt` under `assets/widgets/`.
 
 
 - One-time project identity, namespace/application identity, toolchain, Compose/Material 3 baseline, edge-to-edge, release-signing continuity, build baseline, and receipt rules are owned only by Initialization.

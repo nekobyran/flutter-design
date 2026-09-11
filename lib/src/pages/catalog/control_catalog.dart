@@ -38,6 +38,7 @@ enum ControlDemoKind {
   contentPageSwitcher,
   pageHeader,
   seamlessCard,
+  dynamicIslandMessage,
   toast,
 }
 
@@ -329,6 +330,15 @@ const controlCatalog = <ControlDefinition>[
     icon: Icons.auto_awesome_motion_rounded,
     kind: ControlDemoKind.seamlessCard,
     owned: true,
+  ),
+  ControlDefinition(
+    id: 'app-dynamic-island-message',
+    title: 'AppDynamicIslandMessage',
+    subtitle: 'WinIsland 动画契约的应用外顶层灵动岛消息',
+    icon: Icons.sensors_rounded,
+    kind: ControlDemoKind.dynamicIslandMessage,
+    owned: true,
+    presentation: ControlDemoPresentation.fullPage,
   ),
   ControlDefinition(
     id: 'app-toast',
