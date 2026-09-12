@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/app_content_page_switcher.dart';
+import '../../shared/widgets/app_material_dialog.dart';
 import '../../shared/widgets/app_page_header.dart';
 import '../../shared/widgets/app_seamless_card.dart';
 import '../../shared/widgets/app_sidebar_layout.dart';
@@ -124,6 +125,60 @@ class _AnimationPageState extends State<AnimationPage> {
                             ),
                           ),
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+                _MotionSection(
+                  title: '自有 Material 弹窗动画',
+                  description:
+                      '官方 Material 3 弹窗进入使用 0.80→1.00 中心放大 + 淡入 400ms；退出保持最终尺寸，仅淡出 150ms。',
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      FilledButton.icon(
+                        key: const ValueKey(
+                          'animation-material-dialog-trigger',
+                        ),
+                        onPressed: () async {
+                          final result = await showAppMaterialNameDialog(
+                            context,
+                          );
+                          if (!context.mounted || result == null) return;
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(content: Text('已创建“$result”')),
+                            );
+                        },
+                        icon: const Icon(Icons.create_new_folder_outlined),
+                        label: const Text('新建项目'),
+                      ),
+                      OutlinedButton.icon(
+                        key: const ValueKey(
+                          'animation-material-dialog-confirm-trigger',
+                        ),
+                        onPressed: () => showAppMaterialDialog<void>(
+                          context,
+                          builder: (context) => AlertDialog(
+                            icon: const Icon(Icons.delete_outline_rounded),
+                            title: const Text('删除所选项目？'),
+                            content: const Text('此操作只用于展示确认弹窗的 Material 语义。'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('取消'),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('确认删除'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        icon: const Icon(Icons.delete_outline_rounded),
+                        label: const Text('确认弹窗'),
                       ),
                     ],
                   ),

@@ -1254,12 +1254,25 @@ fun AppMaterialDialog(
     confirmButton: @Composable () -> Unit,
     dismissButton: @Composable (() -> Unit)? = null,
 ) {
-    val reduced = flutterDesignReducedMotion()
+            val reduced = flutterDesignReducedMotion()
     var mounted by remember { mutableStateOf(visible) }
+    var animatedVisible by remember { mutableStateOf(false) }
     LaunchedEffect(visible, reduced) {
         if (visible) {
             mounted = true
+            if (reduced) {
+                animatedVisible = true
+            } else {
+                // Ensure the dialog content is mounted for one frame in its
+                // hidden state so an initial visible=true request still runs
+                // the 0.80 -> 1.00 enter transition instead of appearing at
+                // the final frame immediately.
+                animatedVisible = false
+                withFrameNanos { }
+                animatedVisible = true
+            }
         } else if (mounted) {
+            animatedVisible = false
             if (!reduced) delay(FlutterDesignMotion.MaterialDialogExitMillis.toLong())
             mounted = false
         }
@@ -1267,7 +1280,7 @@ fun AppMaterialDialog(
     if (mounted) {
         Dialog(onDismissRequest = onDismissRequest) {
             AnimatedVisibility(
-                visible = visible,
+                visible = animatedVisible,
                 enter = if (reduced) EnterTransition.None else fadeIn(
                     tween(
                         FlutterDesignMotion.MaterialDialogEnterMillis,
