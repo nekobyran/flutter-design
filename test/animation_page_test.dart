@@ -22,7 +22,11 @@ void main() {
     final trigger = find.byKey(
       const ValueKey('animation-material-dialog-trigger'),
     );
-    await tester.ensureVisible(trigger);
+    await tester.scrollUntilVisible(
+      trigger,
+      320,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
     expect(find.text('自有 Material 弹窗动画'), findsOneWidget);
 
@@ -66,6 +70,47 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('animation page exposes the Dynamic Island morph demo', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: AnimationPage())),
+    );
+    await tester.pumpAndSettle();
+
+    final trigger = find.byKey(
+      const ValueKey('animation-dynamic-island-trigger'),
+    );
+    await tester.ensureVisible(trigger);
+    await tester.pumpAndSettle();
+
+    expect(find.text('灵动岛消息动画'), findsOneWidget);
+    final surface = find.byKey(const ValueKey('app-dynamic-island-surface'));
+    expect(surface, findsOneWidget);
+    expect(tester.getSize(surface), const Size(120, 27));
+
+    await tester.tap(trigger);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final midSize = tester.getSize(surface);
+    expect(midSize.width, greaterThan(120));
+    expect(midSize.width, lessThan(348));
+    expect(midSize.height, greaterThan(27));
+    expect(find.text('灵动岛消息'), findsWidgets);
+
+    for (var frame = 0; frame < 70; frame += 1) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final expandedSize = tester.getSize(surface);
+    expect(expandedSize.width, greaterThan(300));
+    expect(expandedSize.height, greaterThan(70));
   });
 
   test(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/app_content_page_switcher.dart';
+import '../../shared/widgets/app_dynamic_island_message.dart';
 import '../../shared/widgets/app_material_dialog.dart';
 import '../../shared/widgets/app_page_header.dart';
 import '../../shared/widgets/app_seamless_card.dart';
@@ -16,13 +17,26 @@ class AnimationPage extends StatefulWidget {
 
 class _AnimationPageState extends State<AnimationPage> {
   final AppToastController _toastController = AppToastController();
+  final AppDynamicIslandMessageController _dynamicIslandController =
+      AppDynamicIslandMessageController();
   bool _alternateContent = false;
   bool _sidebarExpanded = false;
 
   @override
   void dispose() {
+    _dynamicIslandController.dispose();
     _toastController.dispose();
     super.dispose();
+  }
+
+  void _showDynamicIslandPreview() {
+    _dynamicIslandController.show(
+      const AppDynamicIslandMessageData(
+        appName: 'Luma UI Lab',
+        title: '灵动岛消息',
+        message: '120×27 连续变形成 330×82，正文按最终尺寸排版。',
+      ),
+    );
   }
 
   void _showBottomToast() {
@@ -63,13 +77,54 @@ class _AnimationPageState extends State<AnimationPage> {
         children: [
           const AppPageHeader(
             title: '动画',
-            subtitle: '页面、容器、侧边栏与通知动效；全部支持减少动态效果',
+            subtitle: '页面、容器、弹窗、灵动岛、侧边栏与通知动效；全部支持减少动态效果',
           ),
           Expanded(
             child: ListView(
               key: const PageStorageKey('animation-showcase'),
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 56),
               children: [
+                _MotionSection(
+                  title: '灵动岛消息动画',
+                  description:
+                      '常驻紧凑态为 120×27；触发消息后以可重定向 spring 连续变形成 330×82，并保持正文按最终尺寸排版。应用外浮窗使用同一几何与动效契约。',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: AppDynamicIslandMessage(
+                          controller: _dynamicIslandController,
+                          onTap: _dynamicIslandController.dismiss,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          FilledButton.icon(
+                            key: const ValueKey(
+                              'animation-dynamic-island-trigger',
+                            ),
+                            onPressed: _showDynamicIslandPreview,
+                            icon: const Icon(
+                              Icons.notifications_active_rounded,
+                            ),
+                            label: const Text('播放灵动岛消息'),
+                          ),
+                          OutlinedButton.icon(
+                            key: const ValueKey(
+                              'animation-dynamic-island-dismiss',
+                            ),
+                            onPressed: _dynamicIslandController.dismiss,
+                            icon: const Icon(Icons.close_rounded),
+                            label: const Text('收回紧凑态'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
                 _MotionSection(
                   title: '无缝容器变换',
                   description:
@@ -183,6 +238,7 @@ class _AnimationPageState extends State<AnimationPage> {
                     ],
                   ),
                 ),
+
                 _MotionSection(
                   title: '侧边栏展开 / 收起',
                   description:
