@@ -11,6 +11,7 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
     this.gap = 0,
     this.detailRadius = 0,
     this.outerPadding = EdgeInsets.zero,
+
     this.masterColor,
     this.detailColor,
   });
@@ -19,6 +20,8 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
   final Widget detail;
   final Key? masterKey;
   final Key? detailKey;
+
+  /// Overrides the Animeko-referenced adaptive width when non-null.
   final double? masterWidth;
   final double gap;
   final double detailRadius;
@@ -49,6 +52,7 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
               Material(
                 key: masterKey,
                 color: masterColor ?? colors.surfaceContainerLow,
+
                 child: SizedBox(width: resolvedMasterWidth, child: master),
               ),
               SizedBox(width: gap),
@@ -56,6 +60,7 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
                 key: detailKey,
                 child: Material(
                   color: detailColor ?? colors.surface,
+
                   borderRadius: BorderRadius.circular(detailRadius),
                   clipBehavior: Clip.antiAlias,
                   child: detail,

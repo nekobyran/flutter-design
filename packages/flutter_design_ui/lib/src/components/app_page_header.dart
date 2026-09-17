@@ -16,10 +16,9 @@ class AppPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
+    final textTheme = Theme.of(context).textTheme;
     return ColoredBox(
-      color: theme.colorScheme.surface,
+      color: Theme.of(context).colorScheme.surface,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 24, 16, 18),
         child: Row(
@@ -43,7 +42,7 @@ class AppPageHeader extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
