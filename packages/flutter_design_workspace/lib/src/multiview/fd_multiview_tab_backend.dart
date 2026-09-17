@@ -4,17 +4,22 @@ import 'package:multiview_desktop/multiview_desktop.dart';
 import '../fd_tab_tear_off.dart';
 import '../fd_workspace_tab.dart';
 
-class FdMultiViewTabBackend implements FdTabTearOffBackend {
-  const FdMultiViewTabBackend({
+/// Default desktop implementation for FlutterDesign tab tear-off.
+///
+/// The provider is intentionally hidden from the public constructor so this
+/// class can move to Flutter's official windowing backend later without
+/// changing application code.
+class FdDesktopTabBackend implements FdTabTearOffBackend {
+  const FdDesktopTabBackend({
     this.initialSize = const Size(960, 720),
     this.minimumSize = const Size(420, 320),
-    this.titleBarStyle = TitleBarStyle.hidden,
+    this.frameless = true,
     this.tearOffAnchor = const Offset(120, 20),
   });
 
   final Size initialSize;
   final Size minimumSize;
-  final TitleBarStyle titleBarStyle;
+  final bool frameless;
 
   /// Pointer offset inside the newly detached window.
   final Offset tearOffAnchor;
@@ -43,7 +48,8 @@ class FdMultiViewTabBackend implements FdTabTearOffBackend {
         size: initialSize,
         minimumSize: minimumSize,
         alignment: Alignment.topCenter,
-        titleBarStyle: titleBarStyle,
+        titleBarStyle:
+            frameless ? TitleBarStyle.hidden : TitleBarStyle.normal,
       ),
     );
 
@@ -59,5 +65,10 @@ class FdMultiViewTabBackend implements FdTabTearOffBackend {
       }
     }
     return publicId;
+  }
+
+  @override
+  Future<void> closeDetachedTab(int windowId) async {
+    await MultiViewDesktop.fromId(windowId).closeWindow();
   }
 }
