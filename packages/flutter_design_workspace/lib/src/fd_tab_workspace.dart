@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+
+import 'fd_draggable_tab_strip.dart';
+import 'fd_tab_controller.dart';
+import 'fd_tab_tear_off.dart';
+import 'fd_workspace_tab.dart';
+
+class FdTabWorkspace extends StatelessWidget {
+  const FdTabWorkspace({
+    super.key,
+    required this.controller,
+    required this.tearOffBackend,
+    required this.detachedWindowBuilder,
+    this.emptyBuilder,
+    this.tabStripHeight = 40,
+  });
+
+  final FdTabController controller;
+  final FdTabTearOffBackend tearOffBackend;
+  final FdDetachedTabWindowBuilder detachedWindowBuilder;
+  final WidgetBuilder? emptyBuilder;
+  final double tabStripHeight;
+
+  Future<void> _tearOff(
+    BuildContext context,
+    FdWorkspaceTab tab,
+    Offset globalPosition,
+  ) async {
+    final windowId = await tearOffBackend.openDetachedTab(
+      parentContext: context,
+      tab: tab,
+      globalPosition: globalPosition,
+      windowBuilder: detachedWindowBuilder,
+    );
+    if (windowId != null) {
+      controller.remove(tab.id);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final selected = controller.selectedTab;
+        return Column(
+          children: [
+            FdDraggableTabStrip(
+              controller: controller,
+              height: tabStripHeight,
+              onTearOff: (tab, position) => _tearOff(
+                context,
+                tab,
+                position,
+              ),
+            ),
+            Expanded(
+              child: selected == null
+                  ? (emptyBuilder?.call(context) ?? const SizedBox.shrink())
+                  : KeyedSubtree(
+                      key: ValueKey<String>(selected.id),
+                      child: selected.builder(context),
+                    ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
