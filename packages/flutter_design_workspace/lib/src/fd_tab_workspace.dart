@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'fd_draggable_tab_strip.dart';
 import 'fd_tab_controller.dart';
 import 'fd_tab_tear_off.dart';
+import 'fd_tab_transfer_coordinator.dart';
 import 'fd_workspace_tab.dart';
 
 class FdTabWorkspace extends StatelessWidget {
   const FdTabWorkspace({
     super.key,
     required this.controller,
+    required this.transferCoordinator,
     required this.tearOffBackend,
     required this.detachedWindowBuilder,
     this.emptyBuilder,
@@ -16,6 +18,7 @@ class FdTabWorkspace extends StatelessWidget {
   });
 
   final FdTabController controller;
+  final FdTabTransferCoordinator transferCoordinator;
   final FdTabTearOffBackend tearOffBackend;
   final FdDetachedTabWindowBuilder detachedWindowBuilder;
   final WidgetBuilder? emptyBuilder;
@@ -26,15 +29,14 @@ class FdTabWorkspace extends StatelessWidget {
     FdWorkspaceTab tab,
     Offset globalPosition,
   ) async {
-    final windowId = await tearOffBackend.openDetachedTab(
+    await transferCoordinator.detach(
       parentContext: context,
-      tab: tab,
+      source: controller,
+      tabId: tab.id,
       globalPosition: globalPosition,
+      backend: tearOffBackend,
       windowBuilder: detachedWindowBuilder,
     );
-    if (windowId != null) {
-      controller.remove(tab.id);
-    }
   }
 
   @override
@@ -59,7 +61,7 @@ class FdTabWorkspace extends StatelessWidget {
                   ? (emptyBuilder?.call(context) ?? const SizedBox.shrink())
                   : KeyedSubtree(
                       key: ValueKey<String>(selected.id),
-                      child: selected.builder(context),
+                      child: selected.builder(context, selected.session),
                     ),
             ),
           ],
