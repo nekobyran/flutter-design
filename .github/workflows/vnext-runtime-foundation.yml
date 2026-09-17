@@ -1,0 +1,31 @@
+name: vNext runtime foundation
+
+on:
+  push:
+    branches:
+      - vnext/runtime-foundation
+  workflow_dispatch:
+
+jobs:
+  flutter:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Flutter version
+        run: flutter --version
+      - name: Resolve workspace
+        run: flutter pub get
+      - name: Analyze UI package
+        run: flutter analyze packages/flutter_design_ui
+      - name: Test UI package
+        run: flutter test packages/flutter_design_ui/test
+      - name: Analyze workspace package
+        run: flutter analyze packages/flutter_design_workspace
+      - name: Test workspace package
+        run: flutter test packages/flutter_design_workspace/test
+      - name: Analyze root app
+        run: flutter analyze
