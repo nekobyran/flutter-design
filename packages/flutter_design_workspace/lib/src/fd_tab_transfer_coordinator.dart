@@ -10,12 +10,14 @@ class FdDetachedTabRecord {
   const FdDetachedTabRecord({
     required this.tab,
     required this.windowId,
+    required this.backend,
     required this.source,
     required this.sourceIndex,
   });
 
   final FdWorkspaceTab tab;
   final int windowId;
+  final FdTabTearOffBackend backend;
   final FdTabController source;
   final int sourceIndex;
 }
@@ -24,7 +26,8 @@ class FdDetachedTabRecord {
 ///
 /// The source tab is removed only after the detached FlutterView has been
 /// created successfully. A failed window creation therefore leaves the source
-/// workspace unchanged. Reattaching restores the same durable [FdTabSession].
+/// workspace unchanged. Reattaching restores the same durable [FdTabSession]
+/// after closing the detached OS window.
 class FdTabTransferCoordinator extends ChangeNotifier {
   final Map<String, FdDetachedTabRecord> _detached =
       <String, FdDetachedTabRecord>{};
@@ -57,11 +60,15 @@ class FdTabTransferCoordinator extends ChangeNotifier {
     if (windowId == null) return null;
 
     final removed = source.remove(tabId);
-    if (removed == null) return null;
+    if (removed == null) {
+      await backend.closeDetachedTab(windowId);
+      return null;
+    }
 
     final record = FdDetachedTabRecord(
       tab: removed,
       windowId: windowId,
+      backend: backend,
       source: source,
       sourceIndex: sourceIndex,
     );
@@ -71,15 +78,22 @@ class FdTabTransferCoordinator extends ChangeNotifier {
     return record;
   }
 
-  bool reattach(
+  Future<bool> reattach(
     String tabId, {
     FdTabController? target,
     int? index,
     bool select = true,
-  }) {
-    final record = _detached.remove(tabId);
+  }) async {
+    final record = _detached[tabId];
     if (record == null) return false;
 
+    try {
+      await record.backend.closeDetachedTab(record.windowId);
+    } catch (_) {
+      return false;
+    }
+
+    _detached.remove(tabId);
     final destination = target ?? record.source;
     destination.restore(
       record.tab,
@@ -91,7 +105,8 @@ class FdTabTransferCoordinator extends ChangeNotifier {
     return true;
   }
 
-  /// Releases a detached tab after its window has been permanently closed.
+  /// Releases a detached tab after its window has already been permanently
+  /// closed by the user or platform.
   ///
   /// Set [disposeSession] only if the product owns the session lifecycle here.
   bool release(String tabId, {bool disposeSession = false}) {
