@@ -57,7 +57,9 @@ abstract final class FdTheme {
       ),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant,
-        thickness: 1,
+        // Flutter defines 0 as a one-physical-pixel hairline. This stays
+        // crisp at Windows fractional DPI instead of becoming 1.25/1.5 px.
+        thickness: 0,
       ),
       tooltipTheme: target == TargetPlatform.windows
           ? TooltipThemeData(
