@@ -49,11 +49,11 @@ class FdTabController extends ChangeNotifier {
   void reorder(String id, int targetIndex) {
     final from = _tabs.indexWhere((tab) => tab.id == id);
     if (from < 0 || _tabs.isEmpty) return;
-    final clamped = targetIndex.clamp(0, _tabs.length - 1);
+    final clamped = targetIndex.clamp(0, _tabs.length - 1) as int;
     if (from == clamped) return;
     final tab = _tabs.removeAt(from);
     final destination = from < clamped ? clamped - 1 : clamped;
-    _tabs.insert(destination.clamp(0, _tabs.length), tab);
+    _tabs.insert(destination.clamp(0, _tabs.length) as int, tab);
     notifyListeners();
   }
 
@@ -65,7 +65,8 @@ class FdTabController extends ChangeNotifier {
       if (_tabs.isEmpty) {
         _selectedId = null;
       } else {
-        _selectedId = _tabs[index.clamp(0, _tabs.length - 1)].id;
+        final nextIndex = index.clamp(0, _tabs.length - 1) as int;
+        _selectedId = _tabs[nextIndex].id;
       }
     }
     notifyListeners();
@@ -74,7 +75,7 @@ class FdTabController extends ChangeNotifier {
 
   void restore(FdWorkspaceTab tab, {int? index, bool select = true}) {
     if (_tabs.any((item) => item.id == tab.id)) return;
-    final destination = (index ?? _tabs.length).clamp(0, _tabs.length);
+    final destination = (index ?? _tabs.length).clamp(0, _tabs.length) as int;
     _tabs.insert(destination, tab);
     if (select || _selectedId == null) {
       _selectedId = tab.id;
