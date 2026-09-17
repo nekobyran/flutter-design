@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 FdWorkspaceTab tab(String id) => FdWorkspaceTab(
       id: id,
       title: id.toUpperCase(),
-      builder: (_) => const SizedBox.shrink(),
+      session: FdBasicTabSession(id: id),
+      builder: (_, __) => const SizedBox.shrink(),
     );
 
 void main() {
@@ -27,14 +28,16 @@ void main() {
     expect(controller.tabs.map((item) => item.id), ['a', 'c']);
   });
 
-  test('restore preserves tab identity and can reselect it', () {
+  test('restore preserves the same durable session', () {
     final controller = FdTabController(tabs: [tab('a'), tab('b')]);
     final detached = controller.remove('b')!;
+    final session = detached.session;
 
     controller.restore(detached, index: 1, select: true);
 
     expect(controller.tabs.map((item) => item.id), ['a', 'b']);
     expect(controller.selectedId, 'b');
+    expect(controller.tabs.last.session, same(session));
   });
 
   test('rejects duplicate tab ids', () {
