@@ -1,17 +1,24 @@
+import 'package:flex_seed_scheme/flex_seed_scheme.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app_page_transitions.dart';
+import 'app_typography.dart';
 
 abstract final class AppTheme {
   static ThemeData create({
     required Color seedColor,
     required Brightness brightness,
   }) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
+    final scheme = SeedColorScheme.fromSeeds(
       brightness: brightness,
+      primaryKey: seedColor,
+      tones: FlexTones.material(brightness).monochromeSurfaces(),
+      respectMonochromeSeed: true,
+      useExpressiveOnContainerColors: true,
     );
-    return ThemeData(
+    final target = defaultTargetPlatform;
+    var theme = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
@@ -28,20 +35,32 @@ abstract final class AppTheme {
       cardTheme: CardThemeData(
         elevation: 0,
         color: scheme.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
+      dialogTheme: const DialogThemeData(surfaceTintColor: Colors.transparent),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surfaceContainerHighest.withValues(alpha: .58),
+        fillColor: scheme.surfaceContainerHighest,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant.withValues(alpha: .7),
+        color: scheme.outlineVariant,
         thickness: 1,
       ),
+      tooltipTheme: target == TargetPlatform.windows
+          ? TooltipThemeData(
+              textStyle: TextStyle(
+                fontFamily: AppTypography.windowsFamily,
+                fontFamilyFallback: AppTypography.windowsFallback,
+                fontSize: 12,
+                color: scheme.onInverseSurface,
+              ),
+            )
+          : null,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: AppIndependentPageTransitionsBuilder(),
@@ -53,5 +72,13 @@ abstract final class AppTheme {
         },
       ),
     );
+    theme = theme.copyWith(
+      textTheme: AppTypography.applyPlatformFontStack(theme.textTheme, target),
+      primaryTextTheme: AppTypography.applyPlatformFontStack(
+        theme.primaryTextTheme,
+        target,
+      ),
+    );
+    return theme;
   }
 }
