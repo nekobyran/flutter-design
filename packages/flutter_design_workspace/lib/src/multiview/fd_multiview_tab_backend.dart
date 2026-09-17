@@ -9,11 +9,15 @@ class FdMultiViewTabBackend implements FdTabTearOffBackend {
     this.initialSize = const Size(960, 720),
     this.minimumSize = const Size(420, 320),
     this.titleBarStyle = TitleBarStyle.hidden,
+    this.tearOffAnchor = const Offset(120, 20),
   });
 
   final Size initialSize;
   final Size minimumSize;
   final TitleBarStyle titleBarStyle;
+
+  /// Pointer offset inside the newly detached window.
+  final Offset tearOffAnchor;
 
   @override
   Future<int?> openDetachedTab({
@@ -22,8 +26,17 @@ class FdMultiViewTabBackend implements FdTabTearOffBackend {
     required Offset globalPosition,
     required FdDetachedTabWindowBuilder windowBuilder,
   }) async {
-    return openWindow(
-      (context, publicId) => windowBuilder(context, tab),
+    final sourceWindow = MultiViewDesktop.of(parentContext);
+    Offset? sourcePosition;
+    try {
+      sourcePosition = await sourceWindow.getPosition();
+    } catch (_) {
+      // Positioning is best-effort. Window creation must not fail only because
+      // one compositor cannot report the source frame position.
+    }
+
+    final publicId = await openWindow(
+      (context, id) => windowBuilder(context, tab),
       parentContext: parentContext,
       options: WindowOptions(
         title: tab.title,
@@ -33,5 +46,18 @@ class FdMultiViewTabBackend implements FdTabTearOffBackend {
         titleBarStyle: titleBarStyle,
       ),
     );
+
+    if (sourcePosition != null) {
+      try {
+        final detached = MultiViewDesktop.fromId(publicId);
+        await detached.setPosition(
+          sourcePosition + globalPosition - tearOffAnchor,
+        );
+      } catch (_) {
+        // Keep the successfully-created window if explicit positioning is not
+        // supported by the current desktop compositor/backend.
+      }
+    }
+    return publicId;
   }
 }
