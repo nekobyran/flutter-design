@@ -18,6 +18,7 @@ class _Backend implements FdTabTearOffBackend {
   _Backend(this.result);
 
   final int? result;
+  final List<int> closed = <int>[];
 
   @override
   Future<int?> openDetachedTab({
@@ -26,6 +27,11 @@ class _Backend implements FdTabTearOffBackend {
     required Offset globalPosition,
     required FdDetachedTabWindowBuilder windowBuilder,
   }) async => result;
+
+  @override
+  Future<void> closeDetachedTab(int windowId) async {
+    closed.add(windowId);
+  }
 }
 
 FdWorkspaceTab _tab(String id, _Session session) => FdWorkspaceTab(
@@ -69,7 +75,9 @@ void main() {
     expect(session.hostMoves, 0);
   });
 
-  testWidgets('reattach restores the identical durable session', (tester) async {
+  testWidgets('reattach closes the detached view and restores the same session', (
+    tester,
+  ) async {
     late BuildContext context;
     await tester.pumpWidget(
       Directionality(
@@ -86,13 +94,14 @@ void main() {
     final session = _Session(id: 'a');
     final source = FdTabController(tabs: [_tab('a', session)]);
     final coordinator = FdTabTransferCoordinator();
+    final backend = _Backend(42);
 
     final record = await coordinator.detach(
       parentContext: context,
       source: source,
       tabId: 'a',
       globalPosition: Offset.zero,
-      backend: _Backend(42),
+      backend: backend,
       windowBuilder: (_, tab) => tab.builder(context, tab.session),
     );
 
@@ -101,7 +110,8 @@ void main() {
     expect(record?.tab.session, same(session));
     expect(session.hostMoves, 1);
 
-    expect(coordinator.reattach('a'), isTrue);
+    expect(await coordinator.reattach('a'), isTrue);
+    expect(backend.closed, [42]);
     expect(source.tabs.single.session, same(session));
     expect(session.hostMoves, 2);
     expect(coordinator.detached, isEmpty);
