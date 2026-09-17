@@ -14,4 +14,6 @@ abstract interface class FdTabTearOffBackend {
     required Offset globalPosition,
     required FdDetachedTabWindowBuilder windowBuilder,
   });
+
+  Future<void> closeDetachedTab(int windowId);
 }
