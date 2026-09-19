@@ -155,19 +155,17 @@ class AppMotionController extends ChangeNotifier {
          vsync: vsync,
          value: initialValue.clamp(0.0, 1.0),
        ) {
-        _reduceMotion = reduceMotion;
+    _reduceMotion = reduceMotion;
     _target = initialValue.clamp(0.0, 1.0);
     _controller.addListener(notifyListeners);
-
   }
 
-    final AppMotionSpec spec;
+  final AppMotionSpec spec;
   final AnimationController _controller;
   bool _reduceMotion = false;
   double _target = 0;
 
   TickerFuture? _activeTicker;
-
 
   double get value => _controller.value;
   double get velocity => _controller.velocity;
@@ -181,9 +179,8 @@ class AppMotionController extends ChangeNotifier {
     if (_reduceMotion == value) return;
     _reduceMotion = value;
     if (value && isAnimating) {
-            _controller.stop(canceled: false);
+      _controller.stop(canceled: false);
       _controller.value = _target;
-
     }
   }
 
@@ -192,10 +189,9 @@ class AppMotionController extends ChangeNotifier {
     bool spring = false,
     double retainedVelocity = .35,
   }) async {
-        final resolvedTarget = target.clamp(0.0, 1.0);
+    final resolvedTarget = target.clamp(0.0, 1.0);
     _target = resolvedTarget;
     if (_reduceMotion) {
-
       _controller.stop(canceled: false);
       _controller.value = resolvedTarget;
       return;
@@ -232,12 +228,11 @@ class AppMotionController extends ChangeNotifier {
     return animateTo(target, spring: true);
   }
 
-    void jumpTo(double target) {
+  void jumpTo(double target) {
     _controller.stop(canceled: false);
     _target = target.clamp(0.0, 1.0);
     _controller.value = _target;
   }
-
 
   Future<void> whenSettled() async {
     final active = _activeTicker;

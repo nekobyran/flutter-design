@@ -83,7 +83,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
     final media = MediaQuery.of(context);
     final sidebar = media.orientation == Orientation.landscape;
     final scheme = Theme.of(context).colorScheme;
-        final surface =
+    final surface =
         surfaceColor ?? scheme.surfaceContainerLow.withValues(alpha: 1);
 
     final outline = outlineColor ?? scheme.outlineVariant;

@@ -86,7 +86,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final hierarchy = theme.extension<AppSurfaceHierarchy>();
-        final surface =
+    final surface =
         surfaceColor ??
         hierarchy?.navigationSurface ??
         scheme.surfaceContainerLow.withValues(alpha: 1);

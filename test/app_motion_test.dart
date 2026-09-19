@@ -173,7 +173,7 @@ void main() {
         .opacity;
     expect(opacity, 1);
     final settledFrames = await tester.pumpAndSettle();
-        expect(settledFrames, lessThanOrEqualTo(1));
+    expect(settledFrames, lessThanOrEqualTo(1));
     expect(tester.binding.transientCallbackCount, 0);
   });
 
@@ -198,10 +198,11 @@ void main() {
     // This measures the shared motion math only, not raster/GPU frame time.
     // Keeping it far below 8.33ms leaves the 120Hz frame budget to layout,
     // paint, compositing, and the platform embedder.
-    print(
+    debugPrint(
       'MOTION_CORE_AVG_US=${averageMicros.toStringAsFixed(2)} '
       'ITERATIONS=$iterations BUDGET_120HZ_US=8333',
     );
-        expect(averageMicros, lessThan(8333));
+
+    expect(averageMicros, lessThan(8333));
   });
 }

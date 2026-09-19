@@ -91,10 +91,9 @@ class _AppShellState extends State<AppShell> {
           bottom: false,
           child: _PersistentTopLevelPages(index: index, pages: pages),
         );
-                return AppAdaptiveNavigationBar(
+        return AppAdaptiveNavigationBar(
           controller: _navigationController,
           destinations: _destinations,
-
 
           appTitle: 'Luma UI Lab',
           appIcon: Icons.auto_awesome_rounded,

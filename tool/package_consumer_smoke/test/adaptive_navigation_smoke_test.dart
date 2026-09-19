@@ -26,7 +26,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         await tester.pumpWidget(
           MaterialApp(
-                        theme: AppTheme.create(
+            theme: AppTheme.create(
               seedColor: Colors.blue,
               brightness: Brightness.light,
               transparentWindow: true,
@@ -44,7 +44,6 @@ void main() {
               ],
               child: const SizedBox.expand(),
             ),
-
           ),
         );
         await tester.pumpAndSettle();
@@ -65,7 +64,7 @@ void main() {
         find.byKey(const ValueKey('app-adaptive-navigation-sidebar')),
         findsOneWidget,
       );
-            expect(controller.value, 1);
+      expect(controller.value, 1);
       expect(find.text('Package host'), findsOneWidget);
       expect(find.text('Search'), findsOneWidget);
       final sidebarFinder = find.byKey(
@@ -76,7 +75,7 @@ void main() {
         tester.element(sidebarFinder),
       ).extension<AppSurfaceHierarchy>()!;
       expect(sidebar.color, hierarchy.navigationSurface);
-            expect(sidebar.color?.a, 1);
+      expect(sidebar.color?.a, 1);
     },
   );
 }
