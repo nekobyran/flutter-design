@@ -4,8 +4,8 @@ param(
     [string[]]$TestPath = @(),
     [string]$RequestId = ([guid]::NewGuid().ToString('n')),
     [string]$Model,
-    [ValidateSet('low', 'medium', 'high', 'xhigh', 'max', 'ultra')][string]$Reasoning,
-    [ValidateRange(1, 86400)][int]$TimeoutSeconds = 3600,
+    [string]$Reasoning,
+    [string]$TimeoutSeconds = '3600',
     [switch]$DryRun,
     [ValidateSet('Text', 'Json')][string]$Output = 'Text'
 )

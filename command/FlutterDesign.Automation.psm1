@@ -2,6 +2,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $script:ContractVersion = '1.0.0'
+$script:ReasoningLevels = @('low', 'medium', 'high', 'xhigh', 'max', 'ultra')
 $script:ExitCodes = @{ success = 0; invalid_request = 2; unavailable_dependency = 3; execution_failed = 4; timeout = 5; internal = 10 }
 $script:Actions = [ordered]@{
     Capabilities = @{ description = 'Discover the public contract and local runtime capabilities.'; platforms = @('Windows', 'Android'); arguments = @() }
@@ -148,7 +149,7 @@ function Invoke-BoundedProcess {
 
 function Get-ModelCapabilities {
     $command = Get-Command codex -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $command) { return [pscustomobject]@{ available = $false; executable = $null; version = $null; models = @(); modelSelection = $false; reasoningSelection = $false; probe = 'codex executable not found' } }
+    if (-not $command) { return [pscustomobject]@{ available = $false; executable = $null; version = $null; models = @(); modelSelection = $false; reasoningSelection = $false; reasoningTransport = $null; probe = 'codex executable not found' } }
     $version = $null
     $help = ''
     try {
@@ -157,7 +158,7 @@ function Get-ModelCapabilities {
         $helpProbe = Invoke-BoundedProcess -FilePath $command.Source -ArgumentList @('exec', '--help') -WorkingDirectory (Get-Location).Path -TimeoutSeconds 10
         $help = $helpProbe.stdout + [Environment]::NewLine + $helpProbe.stderr
     } catch {
-        return [pscustomobject]@{ available = $true; executable = $command.Source; version = $version; models = @(); modelSelection = $false; reasoningSelection = $false; probe = ConvertTo-SafeText $_.Exception.Message }
+        return [pscustomobject]@{ available = $true; executable = $command.Source; version = $version; models = @(); modelSelection = $false; reasoningSelection = $false; reasoningTransport = $null; probe = ConvertTo-SafeText $_.Exception.Message }
     }
     $models = @()
     try {
@@ -167,7 +168,8 @@ function Get-ModelCapabilities {
             $models = @($parsed | ForEach-Object { if ($_ -is [string]) { $_ } elseif ($_.id) { [string]$_.id } elseif ($_.name) { [string]$_.name } } | Where-Object { $_ } | Select-Object -Unique)
         }
     } catch {}
-    [pscustomobject]@{ available = $true; executable = $command.Source; version = $version; models = $models; modelSelection = [bool]($help -match '(?m)(?:^|\s)--model(?:\s|,|=)'); reasoningSelection = [bool]($help -match 'model_reasoning_effort|reasoning'); probe = 'runtime' }
+        $configSelection = [bool]($help -match '(?m)(?:^|\s)(?:-c|--config)(?:\s|,|=)')
+    [pscustomobject]@{ available = $true; executable = $command.Source; version = $version; models = $models; modelSelection = [bool]($help -match '(?m)(?:^|\s)--model(?:\s|,|=)'); reasoningSelection = [bool]($configSelection -or $help -match 'model_reasoning_effort|reasoning'); reasoningTransport = if ($configSelection) { 'config:model_reasoning_effort' } elseif ($help -match 'reasoning') { 'native' } else { $null }; probe = 'runtime' }
 }
 
 function Get-FlutterDesignCapabilities {
@@ -188,7 +190,7 @@ function Get-FlutterDesignCapabilities {
         transports = @('cli-json', 'mcp-stdio')
         errors = [pscustomobject]$script:ExitCodes
         runtime = [pscustomobject]@{ powershell = $PSVersionTable.PSVersion.ToString(); flutter = [pscustomobject]@{ available = $flutterAvailable; executable = if ($flutterAvailable) { $context.Flutter } else { $null }; version = $flutterVersion }; model = Get-ModelCapabilities }
-        reasoningLevels = @('low', 'medium', 'high', 'xhigh', 'max', 'ultra')
+        reasoningLevels = @($script:ReasoningLevels)
         secrets = 'redacted from stdout, stderr, and errors'
     }
 }
@@ -203,7 +205,7 @@ function Resolve-ActionCommand {
             if ($testPath.Count -eq 0) { return ,@('flutter', @('test', '--no-pub', '--concurrency=1')) }
             $invalid = @($testPath | Where-Object { [string]::IsNullOrWhiteSpace($_) -or [IO.Path]::IsPathRooted($_) -or $_ -match '(^|[\\/])\.\.([\\/]|$)' })
             if ($invalid.Count -gt 0) { throw [System.ArgumentException]::new('testPath must contain project-relative paths without parent traversal.') }
-            return ,@('flutter', @('test', '--no-pub', '--concurrency=1') + $testPath)
+            return ,@('flutter', (@('test', '--no-pub', '--concurrency=1') + $testPath))
         }
         'BuildAndroidRelease' { return ,@('flutter', @('build', 'apk', '--release')) }
         'BuildAndroidReleaseSlim' { return ,@('flutter', @('build', 'apk', '--release', '--split-per-abi', '--obfuscate', "--split-debug-info=$(Join-Path $Context.ProjectRoot 'verification\android-symbols')", '--tree-shake-icons')) }
@@ -218,9 +220,14 @@ function Resolve-ActionCommand {
 
 function Invoke-FlutterDesignAction {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][string]$Action, [hashtable]$Arguments = @{}, [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot), [string]$RequestId = ([guid]::NewGuid().ToString('n')), [AllowNull()][string]$Model, [AllowNull()][ValidateSet('low', 'medium', 'high', 'xhigh', 'max', 'ultra')][string]$Reasoning, [ValidateRange(1, 86400)][int]$TimeoutSeconds = 3600, [switch]$DryRun)
-    $startedAt = [datetime]::UtcNow
+    param([Parameter(Mandatory)][string]$Action, [hashtable]$Arguments = @{}, [string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot), [AllowNull()][string]$RequestId = ([guid]::NewGuid().ToString('n')), [AllowNull()][string]$Model, [AllowNull()][string]$Reasoning, [AllowNull()][object]$TimeoutSeconds = 3600, [switch]$DryRun)
+        $startedAt = [datetime]::UtcNow
     try {
+        if ([string]::IsNullOrWhiteSpace($RequestId) -or $RequestId.Length -gt 128) { return New-AutomationResult $Action ([string]$RequestId) $startedAt $false 'invalid_request' $null (New-AutomationError 'invalid_request_id' 'requestId must contain 1 to 128 characters.' $null) }
+        if (-not [string]::IsNullOrWhiteSpace($Model) -and $Model.Length -gt 128) { return New-AutomationResult $Action $RequestId $startedAt $false 'invalid_request' $null (New-AutomationError 'invalid_model' 'model must contain at most 128 characters.' $null) }
+        if (-not [string]::IsNullOrWhiteSpace($Reasoning) -and $Reasoning -notin $script:ReasoningLevels) { return New-AutomationResult $Action $RequestId $startedAt $false 'invalid_request' $null (New-AutomationError 'invalid_reasoning' 'reasoning is not supported.' ([pscustomobject]@{ allowed = @($script:ReasoningLevels) })) }
+        $resolvedTimeoutSeconds = 0
+        if (-not [int]::TryParse([string]$TimeoutSeconds, [ref]$resolvedTimeoutSeconds) -or $resolvedTimeoutSeconds -lt 1 -or $resolvedTimeoutSeconds -gt 86400) { return New-AutomationResult $Action $RequestId $startedAt $false 'invalid_request' $null (New-AutomationError 'invalid_timeout' 'timeoutSeconds must be an integer from 1 to 86400.' $null) }
         if (-not $script:Actions.Contains($Action)) { return New-AutomationResult $Action $RequestId $startedAt $false 'invalid_request' $null (New-AutomationError 'unknown_action' "Unknown action '$Action'." ([pscustomobject]@{ allowed = @($script:Actions.Keys) })) }
         $unknownArguments = @($Arguments.Keys | Where-Object { $_ -notin @($script:Actions[$Action].arguments) })
         if ($unknownArguments.Count -gt 0) { return New-AutomationResult $Action $RequestId $startedAt $false 'invalid_request' $null (New-AutomationError 'unknown_argument' 'The action contains unsupported arguments.' ([pscustomobject]@{ names = $unknownArguments })) }
@@ -228,12 +235,12 @@ function Invoke-FlutterDesignAction {
         $context = Get-AutomationContext $ProjectRoot
         $resolved = Resolve-ActionCommand -Action $Action -Arguments $Arguments -Context $context
         $programArguments = @($resolved[1])
-        $data = [ordered]@{ command = [string]$resolved[0]; arguments = $programArguments; projectRoot = $context.ProjectRoot; dryRun = [bool]$DryRun; model = if ([string]::IsNullOrWhiteSpace($Model)) { $null } else { $Model }; reasoning = if ([string]::IsNullOrWhiteSpace($Reasoning)) { $null } else { $Reasoning }; stdout = ''; stderr = ''; processExitCode = $null; toolchain = $null; launchedProcessId = $null }
+        $data = [ordered]@{ command = [string]$resolved[0]; arguments = $programArguments; projectRoot = $context.ProjectRoot; dryRun = [bool]$DryRun; model = if ([string]::IsNullOrWhiteSpace($Model)) { $null } else { $Model }; reasoning = if ([string]::IsNullOrWhiteSpace($Reasoning)) { $null } else { $Reasoning }; modelApplied = $false; reasoningApplied = $false; stdout = ''; stderr = ''; processExitCode = $null; toolchain = $null; launchedProcessId = $null }
         if ($DryRun) { return New-AutomationResult $Action $RequestId $startedAt $true 'success' ([pscustomobject]$data) $null }
         Assert-Leaf $context.Flutter 'Flutter executable'
         if ($Action -in @('BuildWindowsDebug', 'BuildWindowsRelease', 'BuildAllDebug', 'RunWindowsDebug')) { $data.toolchain = Initialize-PortableWindowsToolchain -Context $context } else { $localAppData = Join-Path $context.SdkRoot 'build-cache\flutter-design\local-app-data'; New-Item -ItemType Directory -Force -Path $localAppData | Out-Null; $env:LOCALAPPDATA = $localAppData }
         if ($Action -eq 'BuildAndroidReleaseSlim') { New-Item -ItemType Directory -Force -Path (Join-Path $context.ProjectRoot 'verification\android-symbols') | Out-Null }
-                        $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList $programArguments -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $TimeoutSeconds
+                        $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList $programArguments -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $resolvedTimeoutSeconds
         if ($Action -eq 'Test' -and -not $Arguments.ContainsKey('testPath') -and $processResult.processExitCode -ne 0 -and ($processResult.processExitCode -eq 79 -or $processResult.stdout -match 'did not complete')) {
             $stdoutParts = [System.Collections.Generic.List[string]]::new()
             $stderrParts = [System.Collections.Generic.List[string]]::new()
@@ -244,7 +251,7 @@ function Invoke-FlutterDesignAction {
             foreach ($test in $tests) {
                 $relative = [IO.Path]::GetRelativePath($context.ProjectRoot, $test.FullName).Replace('\\', '/')
                 $stdoutParts.Add("TestFile: $relative")
-                $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList @('test', '--no-pub', '--concurrency=1', $relative) -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $TimeoutSeconds
+                $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList @('test', '--no-pub', '--concurrency=1', $relative) -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $resolvedTimeoutSeconds
                 if ($processResult.stdout) { $stdoutParts.Add($processResult.stdout) }
                 if ($processResult.stderr) { $stderrParts.Add($processResult.stderr) }
                 if ($processResult.processExitCode -ne 0) { break }

@@ -20,8 +20,12 @@ paths are rejected. Shared request fields are `requestId`, `model`, `reasoning`,
 
 The model name is caller-supplied rather than hard-coded. `Capabilities` probes
 the local Codex executable at runtime and reports whether model and reasoning
-selection are supported, plus any model list the installed CLI can return. A
-failed model probe does not block Flutter actions.
+selection are supported, the reasoning transport (for example
+`config:model_reasoning_effort`), plus any model list the installed CLI can
+return. A failed model probe does not block Flutter actions. Current Flutter
+build/test actions preserve these fields as request context and explicitly
+return `modelApplied: false` and `reasoningApplied: false`; they do not launch a
+model or claim that model settings changed the Flutter process.
 
 ## Result and exit codes
 
@@ -53,5 +57,9 @@ protocol messages are the only stdout output.
 
 Run `pwsh -NoProfile -File command/Test-FlutterDesignAutomation.ps1` for the
 schema, adapter, CLI, MCP, exit-code, model/reasoning, and capability contract.
-Use the same CLI entry with `Analyze`, `Test`, `BuildWindowsDebug`, or
-`BuildAndroidRelease` for real integration gates.
+Add `-Integration` for a real CLI/MCP runtime capability probe that is isolated
+from in-progress application source. Add `-AppIntegration` for real CLI and MCP
+execution of `test/control_catalog_test.dart`; it requires the current
+application source to compile. Use the shared CLI entry with
+`Analyze`, `Test`, `BuildWindowsDebug`, or `BuildAndroidRelease` for the complete
+application integration gates.

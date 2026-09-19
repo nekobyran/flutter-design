@@ -6,26 +6,158 @@
   "type": "object",
   "required": ["action"],
   "properties": {
-    "action": {"type":"string","enum":["Capabilities","Analyze","Test","BuildAndroidRelease","BuildAndroidReleaseSlim","BuildWindowsDebug","BuildWindowsRelease","BuildWebDebug","BuildAllDebug","RunWindowsDebug"]},
-    "arguments": {"type":"object","properties":{"testPath":{"type":"array","items":{"type":"string","minLength":1},"default":[]}},"additionalProperties":false,"default":{}},
-    "requestId": {"type":"string","minLength":1,"maxLength":128},
-    "model": {"type":"string","minLength":1,"maxLength":128},
-    "reasoning": {"type":"string","enum":["low","medium","high","xhigh","max","ultra"]},
-    "timeoutSeconds": {"type":"integer","minimum":1,"maximum":86400},
-    "dryRun": {"type":"boolean","default":false}
+    "action": {
+      "type": "string",
+      "enum": [
+        "Capabilities",
+        "Analyze",
+        "Test",
+        "BuildAndroidRelease",
+        "BuildAndroidReleaseSlim",
+        "BuildWindowsDebug",
+        "BuildWindowsRelease",
+        "BuildWebDebug",
+        "BuildAllDebug",
+        "RunWindowsDebug"
+      ]
+    },
+    "arguments": {
+      "type": "object",
+      "properties": {
+        "testPath": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": []
+        }
+      },
+      "additionalProperties": false,
+      "default": {}
+    },
+    "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "model": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "reasoning": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "xhigh", "max", "ultra"]
+    },
+    "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 86400 },
+    "dryRun": { "type": "boolean", "default": false }
   },
   "additionalProperties": false,
   "$defs": {
-    "result": {
-      "type":"object",
-      "required":["contractVersion","requestId","action","ok","exitCode","category","startedAt","durationMs","data","error"],
-      "properties":{
-        "contractVersion":{"const":"1.0.0"},"requestId":{"type":"string"},"action":{"type":"string"},"ok":{"type":"boolean"},"exitCode":{"type":"integer"},
-        "category":{"enum":["success","invalid_request","unavailable_dependency","execution_failed","timeout","internal"]},
-        "startedAt":{"type":"string","format":"date-time"},"durationMs":{"type":"integer","minimum":0},"data":{"type":["object","null"]},
-        "error":{"oneOf":[{"type":"null"},{"type":"object","required":["code","message"],"properties":{"code":{"type":"string"},"message":{"type":"string"},"details":{"type":["object","null"]}},"additionalProperties":false}]}
+    "executionData": {
+      "type": "object",
+      "required": [
+        "command",
+        "arguments",
+        "projectRoot",
+        "dryRun",
+        "model",
+        "reasoning",
+        "modelApplied",
+        "reasoningApplied",
+        "stdout",
+        "stderr",
+        "processExitCode",
+        "toolchain",
+        "launchedProcessId"
+      ],
+      "properties": {
+        "command": { "type": "string" },
+        "arguments": { "type": "array", "items": { "type": "string" } },
+        "projectRoot": { "type": "string" },
+        "dryRun": { "type": "boolean" },
+        "model": { "type": ["string", "null"] },
+        "reasoning": { "type": ["string", "null"] },
+        "modelApplied": { "type": "boolean" },
+        "reasoningApplied": { "type": "boolean" },
+        "stdout": { "type": "string" },
+        "stderr": { "type": "string" },
+        "processExitCode": { "type": ["integer", "null"] },
+        "toolchain": { "type": ["object", "null"] },
+        "launchedProcessId": { "type": ["integer", "null"] }
       },
-      "additionalProperties":false
+      "additionalProperties": false
+    },
+    "capabilitiesData": {
+      "type": "object",
+      "required": [
+        "contractVersion",
+        "schema",
+        "actions",
+        "transports",
+        "errors",
+        "runtime",
+        "reasoningLevels",
+        "secrets"
+      ],
+      "properties": {
+        "contractVersion": { "const": "1.0.0" },
+        "schema": { "type": "string" },
+        "actions": { "type": "array", "items": { "type": "object" } },
+        "transports": { "type": "array", "items": { "type": "string" } },
+        "errors": { "type": "object" },
+        "runtime": { "type": "object" },
+        "reasoningLevels": { "type": "array", "items": { "type": "string" } },
+        "secrets": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "required": [
+        "contractVersion",
+        "requestId",
+        "action",
+        "ok",
+        "exitCode",
+        "category",
+        "startedAt",
+        "durationMs",
+        "data",
+        "error"
+      ],
+      "properties": {
+        "contractVersion": { "const": "1.0.0" },
+        "requestId": { "type": "string" },
+        "action": { "type": "string" },
+        "ok": { "type": "boolean" },
+        "exitCode": { "type": "integer" },
+        "category": {
+          "enum": [
+            "success",
+            "invalid_request",
+            "unavailable_dependency",
+            "execution_failed",
+            "timeout",
+            "internal"
+          ]
+        },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "durationMs": { "type": "integer", "minimum": 0 },
+        "data": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/executionData" },
+            { "$ref": "#/$defs/capabilitiesData" }
+          ]
+        },
+        "error": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["code", "message", "details"],
+              "properties": {
+                "code": { "type": "string" },
+                "message": { "type": "string" },
+                "details": { "type": ["object", "null"] }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
     }
   }
 }
