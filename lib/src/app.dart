@@ -1,6 +1,12 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_shell.dart';
+import 'shared/platform/app_windows_backdrop_platform.dart';
 import 'shared/widgets/adaptive_action_menu.dart';
 import 'shared/windows_app_shell.dart';
 import 'theme/app_theme.dart';
@@ -15,8 +21,46 @@ class LumaShowcaseApp extends StatefulWidget {
 class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final AppShellController _shellController = AppShellController();
+  final MethodChannelAppWindowsBackdropPlatform _windowsBackdropPlatform =
+      MethodChannelAppWindowsBackdropPlatform();
+  StreamSubscription<bool>? _windowsBackdropSubscription;
   ThemeMode _themeMode = ThemeMode.system;
+
   Color _seedColor = const Color(0xFF6750A4);
+  bool _windowsBackdropEnabled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+      _windowsBackdropSubscription = _windowsBackdropPlatform.activeChanges
+          .distinct()
+          .listen((enabled) {
+            if (!mounted || enabled == _windowsBackdropEnabled) return;
+            setState(() => _windowsBackdropEnabled = enabled);
+          });
+    }
+    _initializeWindowsBackdrop();
+  }
+
+  @override
+  void dispose() {
+    unawaited(_windowsBackdropSubscription?.cancel());
+    unawaited(_windowsBackdropPlatform.dispose());
+    super.dispose();
+  }
+
+  Future<void> _initializeWindowsBackdrop() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) return;
+    try {
+      if (!await _windowsBackdropPlatform.isSupported()) return;
+      final enabled = await _windowsBackdropPlatform.setEnabled(true);
+      if (!mounted || !enabled) return;
+      setState(() => _windowsBackdropEnabled = true);
+    } on PlatformException {
+      // Opaque Material surfaces remain the deterministic fallback.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,11 +72,18 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
       theme: AppTheme.create(
         seedColor: _seedColor,
         brightness: Brightness.light,
+        transparentWindow: _windowsBackdropEnabled,
+        windowsFontFallback:
+            !kIsWeb && defaultTargetPlatform == TargetPlatform.windows,
       ),
       darkTheme: AppTheme.create(
         seedColor: _seedColor,
         brightness: Brightness.dark,
+        transparentWindow: _windowsBackdropEnabled,
+        windowsFontFallback:
+            !kIsWeb && defaultTargetPlatform == TargetPlatform.windows,
       ),
+
       builder: (context, child) => AppWindowsShell(
         navigatorKey: _navigatorKey,
         title: 'Flutter Design 控件库',

@@ -13,7 +13,12 @@ namespace {
 #define DWMWA_USE_IMMERSIVE_DARK_MODE 20
 #endif
 
+#ifndef DWMWA_SYSTEMBACKDROP_TYPE
+#define DWMWA_SYSTEMBACKDROP_TYPE 38
+#endif
+
 #ifndef WM_NCUAHDRAWCAPTION
+
 #define WM_NCUAHDRAWCAPTION 0x00AE
 #endif
 
@@ -108,10 +113,48 @@ LRESULT HitTestWindowFrame(HWND hwnd, LPARAM lparam) {
   return HTCAPTION;
 }
 
-void ExtendTitleBarIntoClientArea(HWND hwnd) {
+bool IsWindows11SystemBackdropBuild() {
+  using RtlGetVersion = LONG(WINAPI*)(OSVERSIONINFOW*);
+  const HMODULE module = GetModuleHandleW(L"ntdll.dll");
+  if (!module) return false;
+  const auto rtl_get_version =
+      reinterpret_cast<RtlGetVersion>(GetProcAddress(module, "RtlGetVersion"));
+  if (!rtl_get_version) return false;
+
+  OSVERSIONINFOW version_info{};
+  version_info.dwOSVersionInfoSize = sizeof(version_info);
+  return rtl_get_version(&version_info) == 0 &&
+         version_info.dwMajorVersion >= 10 &&
+         version_info.dwBuildNumber >= 22621;
+}
+
+bool IsHighContrastEnabled() {
+  HIGHCONTRASTW high_contrast{};
+  high_contrast.cbSize = sizeof(high_contrast);
+  return SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(high_contrast),
+                               &high_contrast, 0) != FALSE &&
+         (high_contrast.dwFlags & HCF_HIGHCONTRASTON) != 0;
+}
+
+bool IsBackdropEnvironmentAvailable() {
+  BOOL composition_enabled = FALSE;
+  return IsWindows11SystemBackdropBuild() &&
+         DwmIsCompositionEnabled(&composition_enabled) == S_OK &&
+         composition_enabled != FALSE &&
+         GetSystemMetrics(SM_REMOTESESSION) == 0 &&
+         !IsHighContrastEnabled();
+}
+
+void ExtendFrameIntoClientArea(HWND hwnd, bool full_window) {
   const double scale_factor = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;
-  MARGINS margins = {0, 0, Scale(windows_shell::kTitleBarLogicalHeight, scale_factor), 0};
+  MARGINS margins = full_window
+                        ? MARGINS{-1, -1, -1, -1}
+                        : MARGINS{0, 0,
+                                  Scale(windows_shell::kTitleBarLogicalHeight,
+                                        scale_factor),
+                                  0};
   DwmExtendFrameIntoClientArea(hwnd, &margins);
+
   SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
                SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOMOVE | SWP_NOSIZE |
                    SWP_FRAMECHANGED);
@@ -206,8 +249,9 @@ bool Win32Window::Create(const std::wstring& title, const Point& origin,
     return false;
   }
 
-  UpdateTheme(window);
-  ExtendTitleBarIntoClientArea(window);
+    UpdateTheme(window);
+  UpdateFrameExtension();
+
   if (!OnCreate()) {
     Destroy();
     return false;
@@ -340,10 +384,11 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
       SetWindowPos(hwnd, nullptr, rect->left, rect->top,
                    rect->right - rect->left, rect->bottom - rect->top,
                    SWP_NOZORDER | SWP_NOACTIVATE);
-      ExtendTitleBarIntoClientArea(hwnd);
+            ReapplySystemBackdrop();
       return 0;
+
     }
-    case WM_SIZE: {
+        case WM_SIZE: {
       const RECT rect = GetClientArea();
       if (child_content_) {
         MoveWindow(child_content_, rect.left, rect.top, rect.right - rect.left,
@@ -352,18 +397,25 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
       windows_shell::UpdateRoundedCornerPreference(hwnd);
       SetCaptionButtonVisualState(caption_hovered_button_,
                                   caption_pressed_button_, true);
+      ReapplySystemBackdrop();
       return 0;
     }
     case WM_ACTIVATE:
+      ReapplySystemBackdrop();
       if (child_content_) SetFocus(child_content_);
       return 0;
+    case WM_THEMECHANGED:
+    case WM_SETTINGCHANGE:
     case WM_DWMCOLORIZATIONCOLORCHANGED:
       UpdateTheme(hwnd);
-      ExtendTitleBarIntoClientArea(hwnd);
+      ReapplySystemBackdrop();
       return 0;
     case WM_DWMCOMPOSITIONCHANGED:
-      ExtendTitleBarIntoClientArea(hwnd);
+      ReapplySystemBackdrop();
       return 0;
+
+
+
   }
 
   return DefWindowProc(hwnd, message, wparam, lparam);
@@ -423,7 +475,45 @@ RECT Win32Window::GetClientArea() {
 
 HWND Win32Window::GetHandle() { return window_handle_; }
 
+bool Win32Window::IsSystemBackdropSupported() const {
+  return window_handle_ && IsBackdropEnvironmentAvailable();
+}
+
+bool Win32Window::SetSystemBackdropEnabled(bool enabled) {
+  system_backdrop_requested_ = enabled;
+  return ReapplySystemBackdrop();
+}
+
+bool Win32Window::IsSystemBackdropActive() const {
+  return system_backdrop_active_;
+}
+
+bool Win32Window::ReapplySystemBackdrop() {
+  if (!window_handle_) return false;
+
+  const bool should_enable =
+      system_backdrop_requested_ && IsBackdropEnvironmentAvailable();
+  const int backdrop_type = should_enable ? 3 : 1;
+  const HRESULT result =
+      DwmSetWindowAttribute(window_handle_, DWMWA_SYSTEMBACKDROP_TYPE,
+                            &backdrop_type, sizeof(backdrop_type));
+    const bool previous_active = system_backdrop_active_;
+  system_backdrop_active_ = should_enable && SUCCEEDED(result);
+  UpdateFrameExtension();
+  if (system_backdrop_active_ != previous_active) {
+    OnSystemBackdropActiveChanged(system_backdrop_active_);
+  }
+  return system_backdrop_requested_ ? system_backdrop_active_ : true;
+
+}
+
+void Win32Window::UpdateFrameExtension() {
+  if (!window_handle_) return;
+  ExtendFrameIntoClientArea(window_handle_, system_backdrop_active_);
+}
+
 void Win32Window::SetQuitOnClose(bool quit_on_close) {
+
   quit_on_close_ = quit_on_close;
 }
 
@@ -433,6 +523,8 @@ void Win32Window::OnDestroy() {}
 
 void Win32Window::OnCaptionButtonVisualState(int hovered_button,
                                              int pressed_button) {}
+
+void Win32Window::OnSystemBackdropActiveChanged(bool active) {}
 
 void Win32Window::SetCaptionButtonVisualState(int hovered_button,
                                               int pressed_button, bool force) {

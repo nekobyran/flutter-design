@@ -40,10 +40,16 @@ class Win32Window {
                                  LPARAM const lparam) noexcept;
   virtual bool OnCreate();
   virtual void OnDestroy();
-  virtual void OnCaptionButtonVisualState(int hovered_button,
+      virtual void OnCaptionButtonVisualState(int hovered_button,
                                           int pressed_button);
+  virtual void OnSystemBackdropActiveChanged(bool active);
+  bool IsSystemBackdropSupported() const;
+
+  bool SetSystemBackdropEnabled(bool enabled);
+  bool IsSystemBackdropActive() const;
 
  private:
+
   friend class WindowClassRegistrar;
 
   static LRESULT CALLBACK WndProc(HWND const window, UINT const message,
@@ -59,12 +65,17 @@ class Win32Window {
   static Win32Window* GetThisFromHandle(HWND const window) noexcept;
   static void UpdateTheme(HWND const window);
 
-  void DetachChildContent();
+    void DetachChildContent();
   void NotifyDestroyedOnce();
+  bool ReapplySystemBackdrop();
+  void UpdateFrameExtension();
   void SetCaptionButtonVisualState(int hovered_button, int pressed_button,
                                    bool force = false);
 
   bool quit_on_close_ = false;
+  bool system_backdrop_requested_ = false;
+  bool system_backdrop_active_ = false;
+
   bool destroy_notified_ = true;
   int caption_hovered_button_ = 0;
   int caption_pressed_button_ = 0;

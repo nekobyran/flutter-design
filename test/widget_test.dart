@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/app.dart';
 
+Finder navigationDestination(String label) =>
+    find.byKey(ValueKey('app-navigation-destination-$label'));
+
 void main() {
   testWidgets(
     'showcase shell exposes controls pages animation and rules on wide layouts',
@@ -15,13 +18,16 @@ void main() {
       await tester.pumpWidget(const LumaShowcaseApp());
       await tester.pumpAndSettle();
 
-      expect(find.text('控件'), findsWidgets);
-      expect(find.text('页面'), findsOneWidget);
-      expect(find.text('动画'), findsOneWidget);
-      expect(find.text('规则'), findsOneWidget);
+      expect(navigationDestination('控件'), findsOneWidget);
+      expect(navigationDestination('页面'), findsOneWidget);
+      expect(navigationDestination('动画'), findsOneWidget);
+      expect(navigationDestination('规则'), findsOneWidget);
       expect(find.text('概览'), findsNothing);
       expect(find.text('主题'), findsNothing);
-      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('app-adaptive-navigation-sidebar')),
+        findsOneWidget,
+      );
 
       expect(
         find.byKey(const ValueKey('control-catalog-grid')),
@@ -40,7 +46,7 @@ void main() {
 
     await tester.pumpWidget(const LumaShowcaseApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('页面'));
+    await tester.tap(navigationDestination('页面'));
     await tester.pumpAndSettle();
 
     expect(find.text('标准页面'), findsOneWidget);
@@ -60,11 +66,17 @@ void main() {
     await tester.pumpWidget(const LumaShowcaseApp());
     await tester.pumpAndSettle();
 
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationRail), findsNothing);
-    expect(find.text('控件'), findsWidgets);
-    expect(find.text('页面'), findsOneWidget);
-    expect(find.text('动画'), findsOneWidget);
-    expect(find.text('规则'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('app-adaptive-navigation-bottom-bar')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('app-adaptive-navigation-sidebar')),
+      findsNothing,
+    );
+    expect(navigationDestination('控件'), findsOneWidget);
+    expect(navigationDestination('页面'), findsOneWidget);
+    expect(navigationDestination('动画'), findsOneWidget);
+    expect(navigationDestination('规则'), findsOneWidget);
   });
 }

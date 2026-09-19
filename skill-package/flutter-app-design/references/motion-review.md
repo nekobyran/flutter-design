@@ -1,5 +1,9 @@
 # Motion Review and Validation
 
+External methodology reference: `external/emilkowalski-animation-reference/SKILL.md`. It is pinned, provenance-recorded, advisory only, and never overrides FlutterDesign motion tokens or platform/accessibility contracts.
+
+
+
 > Rule class: **ongoing**. Load this partition for animation audit/review, opportunity discovery, terminology, or validation methodology. Pair with the implementation partition only when a change is actually being designed.
 
 ## Review checklist

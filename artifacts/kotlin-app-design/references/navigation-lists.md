@@ -32,7 +32,8 @@ Ongoing rules for Navigation Compose, destination identity, list stability, pagi
 
 ## FlutterDesign-equivalent non-desktop navigation shells
 
-- `AppAdaptiveNavigationBar` uses the same 840dp breakpoint as FlutterDesign. Compact presentation is `NavigationBar`; expanded presentation is `NavigationRail`. Destination models, selection, callbacks, and the business child remain one stable state tree across the breakpoint. On the rail, destinations are vertically centered, the 56x56dp search action stays in the top leading region with 16dp bottom spacing, its search glyph is about 28dp and centered, and no extra vertical divider is inserted between rail and content.
+- `AppAdaptiveNavigationBar` owns one destination/state model for both presentations. Portrait uses the bottom bar; landscape uses a 232dp sidebar, widened to 264dp at the large-screen threshold. The landscape sidebar owns an opaque `surfaceContainerLow` layer with only the top-right/bottom-right 12dp corners rounded, then renders app icon + bold title, an optional pill-shaped icon+label quick action, and icon+label destinations. Selection uses one moving indicator (280ms cubic `0.2,0,0,1`; reduced motion = 0ms) rather than two independent instant color swaps. Orientation changes preserve destination identity/state and must not synthesize a different route model.
+
 
 - `AppAdaptiveMasterDetailLayout` resolves the master pane to 360dp at 840–1199dp and 412dp at >=1200dp. The standard route master-detail default is flush: zero outer padding, zero pane gap, zero detail radius, `surfaceContainerLow` master surface, and `surface` detail surface. It must not insert a visual divider between panes. A deliberately inset/decorated product layout may override those presentation values explicitly; the master-width breakpoints remain canonical.
 

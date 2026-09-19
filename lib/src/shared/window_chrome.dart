@@ -72,8 +72,8 @@ class _WindowChromeState extends State<WindowChrome> {
   Widget build(BuildContext context) {
     if (!_isWindows) return widget.child;
 
-    final scheme = Theme.of(context).colorScheme;
     final mediaQuery = MediaQuery.of(context);
+
     final titleBarHeight = AppUiTokens.windowsTitleBarHeight;
     final contentMediaQuery = mediaQuery.copyWith(
       padding: EdgeInsets.fromLTRB(
@@ -91,7 +91,8 @@ class _WindowChromeState extends State<WindowChrome> {
     );
 
     return ColoredBox(
-      color: scheme.surface,
+      color: Theme.of(context).scaffoldBackgroundColor,
+
       child: Stack(
         fit: StackFit.expand,
         children: [

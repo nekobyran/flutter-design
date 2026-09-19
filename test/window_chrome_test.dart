@@ -4,8 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_design/src/app.dart';
+import 'package:flutter_design/src/shared/platform/app_windows_backdrop_platform.dart';
+
 import 'package:flutter_design/src/shared/window_chrome.dart';
+
 import 'package:flutter_design/src/shared/windows_app_shell.dart';
+import 'package:flutter_design/src/theme/app_theme.dart';
 import 'package:flutter_design/src/theme/app_ui_tokens.dart';
 
 void main() {
@@ -67,6 +72,92 @@ void main() {
       }
     },
   );
+
+  testWidgets('Acrylic keeps the Windows title bar transparent', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    try {
+      final theme = AppTheme.create(
+        seedColor: const Color(0xFF6750A4),
+        brightness: Brightness.dark,
+        transparentWindow: true,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: const WindowChrome(
+            title: 'Acrylic',
+            titleIcon: Icons.window_rounded,
+            child: SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final titleBar = tester.widget<Container>(
+        find.byKey(const ValueKey('windows-custom-titlebar')),
+      );
+      expect(titleBar.color, Colors.transparent);
+      expect(theme.scaffoldBackgroundColor, Colors.transparent);
+      expect(theme.appBarTheme.backgroundColor, Colors.transparent);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('native backdrop activity keeps the app theme in sync', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel('app/windows_backdrop');
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'isSupported') return true;
+      if (call.method == 'setEnabled') return true;
+      return null;
+    });
+
+    try {
+      await tester.pumpWidget(const LumaShowcaseApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 260));
+
+      ThemeData currentTheme() => Theme.of(
+        tester.element(find.byKey(const ValueKey('windows-custom-titlebar'))),
+      );
+
+      expect(currentTheme().scaffoldBackgroundColor, Colors.transparent);
+
+      final inactive = const StandardMethodCodec().encodeMethodCall(
+        MethodCall('activeChanged', false),
+      );
+      await messenger.handlePlatformMessage(
+        'app/windows_backdrop',
+        inactive,
+        (_) {},
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(currentTheme().scaffoldBackgroundColor, isNot(Colors.transparent));
+
+      final active = const StandardMethodCodec().encodeMethodCall(
+        MethodCall('activeChanged', true),
+      );
+      await messenger.handlePlatformMessage(
+        'app/windows_backdrop',
+        active,
+        (_) {},
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(currentTheme().scaffoldBackgroundColor, Colors.transparent);
+    } finally {
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 
   testWidgets('non-Windows targets do not receive desktop window chrome', (
     tester,
@@ -218,5 +309,83 @@ void main() {
 
     expect(host, contains('windows_shell::kCaptionVisualChannel'));
     expect(host, contains('IsZoomed(GetHandle())'));
+  });
+
+  for (final scale in <double>[1.25, 1.5]) {
+    testWidgets('Windows title bar stays unclipped at ${scale}x DPI', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      tester.view.devicePixelRatio = scale;
+      tester.view.physicalSize = Size(1280 * scale, 720 * scale);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      try {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: WindowChrome(
+              title: 'Flutter Design 控件库 · 中文字体回退与裁剪验证',
+              titleIcon: Icons.window_rounded,
+              child: SizedBox.expand(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final titleBar = tester.getRect(
+          find.byKey(const ValueKey('windows-custom-titlebar')),
+        );
+        final captions = tester.getRect(
+          find.byKey(const ValueKey('windows-caption-visuals')),
+        );
+        expect(titleBar.height, AppUiTokens.windowsTitleBarHeight);
+        expect(captions.width, AppUiTokens.windowsCaptionButtonsWidth);
+        expect(tester.takeException(), isNull);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
+
+  test(
+    'Windows backdrop adapter forwards native activeChanged state',
+    () async {
+      final adapter = MethodChannelAppWindowsBackdropPlatform();
+      final active = adapter.activeChanges.first;
+      final encoded = const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('activeChanged', true),
+      );
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage('app/windows_backdrop', encoded, (_) {});
+      expect(await active, isTrue);
+      await adapter.dispose();
+    },
+  );
+
+  test('runtime Windows host implements the promised system backdrop', () {
+    final native = File('windows/runner/win32_window.cpp').readAsStringSync();
+    final host = File('windows/runner/flutter_window.cpp').readAsStringSync();
+    final contract = File(
+      'windows/runner/windows_shell_contract.h',
+    ).readAsStringSync();
+    final adapter = File(
+      'lib/src/shared/platform/app_windows_backdrop_platform.dart',
+    ).readAsStringSync();
+
+    for (final token in [
+      'DWMWA_SYSTEMBACKDROP_TYPE',
+      'IsBackdropEnvironmentAvailable',
+      'SM_REMOTESESSION',
+      'SPI_GETHIGHCONTRAST',
+      'DwmIsCompositionEnabled',
+      'MARGINS{-1, -1, -1, -1}',
+      'ReapplySystemBackdrop',
+    ]) {
+      expect(native, contains(token), reason: 'missing backdrop token $token');
+    }
+    expect(contract, contains('app/windows_backdrop'));
+    expect(host, contains('windows_shell::kBackdropChannel'));
+    expect(host, contains('SetSystemBackdropEnabled'));
+    expect(adapter, contains("MethodChannel('app/windows_backdrop')"));
   });
 }

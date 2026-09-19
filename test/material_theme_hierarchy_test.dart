@@ -1,0 +1,120 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_design/src/shared/widgets/app_material_dialog.dart';
+import 'package:flutter_design/src/theme/app_theme.dart';
+
+void main() {
+  test('opaque Material 3 theme keeps semantic surface hierarchy', () {
+    final theme = AppTheme.create(
+      seedColor: const Color(0xFF6750A4),
+      brightness: Brightness.light,
+    );
+    final scheme = theme.colorScheme;
+
+    expect(theme.useMaterial3, isTrue);
+    expect(theme.scaffoldBackgroundColor, scheme.surface);
+    expect(scheme.surface.a, 1);
+    expect(scheme.surfaceContainerLow.a, 1);
+    expect(scheme.surfaceContainer.a, 1);
+    expect(scheme.surfaceContainerHigh.a, 1);
+    expect(scheme.surfaceContainerHighest.a, 1);
+    expect(scheme.surfaceContainerLow, isNot(scheme.surfaceContainer));
+    expect(scheme.surfaceContainer, isNot(scheme.surfaceContainerHigh));
+    expect(scheme.surfaceContainerHigh, isNot(scheme.surfaceContainerHighest));
+    expect(theme.cardTheme.elevation, 0);
+    expect(theme.cardTheme.color, scheme.surfaceContainerLow);
+  });
+
+  test('Windows backdrop theme exposes ordered translucent surface layers', () {
+    final theme = AppTheme.create(
+      seedColor: const Color(0xFF6750A4),
+      brightness: Brightness.dark,
+      transparentWindow: true,
+      windowsFontFallback: true,
+    );
+    final scheme = theme.colorScheme;
+
+    expect(theme.scaffoldBackgroundColor, Colors.transparent);
+    expect(theme.canvasColor, Colors.transparent);
+    expect(theme.appBarTheme.backgroundColor, Colors.transparent);
+    expect(scheme.surface.a, closeTo(.42, .001));
+    expect(scheme.surfaceContainerLow.a, closeTo(.52, .001));
+    expect(scheme.surfaceContainer.a, closeTo(.62, .001));
+    expect(scheme.surfaceContainerHigh.a, closeTo(.72, .001));
+    expect(scheme.surfaceContainerHighest.a, closeTo(.82, .001));
+    final surfaces = theme.extension<AppSurfaceHierarchy>()!;
+    expect(surfaces.navigationSurface.a, 1);
+    expect(surfaces.overlaySurface.a, 1);
+    expect(surfaces.overlaySurfaceHigh.a, 1);
+    expect(theme.dialogTheme.backgroundColor?.a, 1);
+    expect(theme.popupMenuTheme.color?.a, 1);
+    final menuBackground = theme.menuTheme.style?.backgroundColor?.resolve({});
+    expect(menuBackground?.a, 1);
+
+    expect(
+      theme.textTheme.bodyMedium?.fontFamilyFallback,
+      contains('Microsoft YaHei'),
+    );
+    expect(
+      theme.textTheme.labelMedium?.fontFamilyFallback,
+      contains('Microsoft YaHei'),
+    );
+  });
+
+  testWidgets(
+    'Acrylic dialog stays opaque and blocks clicks from reaching the desktop layer',
+    (tester) async {
+      var backgroundTaps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.create(
+            seedColor: const Color(0xFF6750A4),
+            brightness: Brightness.dark,
+            transparentWindow: true,
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => backgroundTaps += 1,
+                child: Center(
+                  child: FilledButton(
+                    key: const ValueKey('open-acrylic-dialog'),
+                    onPressed: () => showAppMaterialDialog<void>(
+                      context,
+                      barrierDismissible: false,
+                      builder: (context) => const AlertDialog(
+                        key: ValueKey('acrylic-opaque-dialog'),
+                        title: Text('独立 Surface'),
+                        content: Text('Acrylic 下不能透出桌面。'),
+                      ),
+                    ),
+                    child: const Text('打开'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('open-acrylic-dialog')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 420));
+
+      final theme = Theme.of(
+        tester.element(find.byKey(const ValueKey('acrylic-opaque-dialog'))),
+      );
+      expect(theme.dialogTheme.backgroundColor?.a, 1);
+      expect(theme.extension<AppSurfaceHierarchy>()!.overlaySurface.a, 1);
+
+      await tester.tapAt(const Offset(12, 12));
+      await tester.pump();
+      expect(backgroundTaps, 0);
+      expect(
+        find.byKey(const ValueKey('acrylic-opaque-dialog')),
+        findsOneWidget,
+      );
+    },
+  );
+}
