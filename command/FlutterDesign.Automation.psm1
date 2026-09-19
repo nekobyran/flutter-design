@@ -144,7 +144,39 @@ function Invoke-BoundedProcess {
         try { $process.Kill($true) } catch {}
         throw [System.TimeoutException]::new("Process timed out after $TimeoutSeconds seconds.")
     }
-    [pscustomobject]@{ processExitCode = $process.ExitCode; stdout = ConvertTo-SafeText $stdoutTask.GetAwaiter().GetResult(); stderr = ConvertTo-SafeText $stderrTask.GetAwaiter().GetResult() }
+            [pscustomobject]@{ processExitCode = $process.ExitCode; stdout = ConvertTo-SafeText $stdoutTask.GetAwaiter().GetResult(); stderr = ConvertTo-SafeText $stderrTask.GetAwaiter().GetResult() }
+}
+
+function Get-FailedFlutterTestPaths {
+    param([string]$Output, [string]$ProjectRoot)
+    if ([string]::IsNullOrWhiteSpace($Output)) { return @() }
+    $paths = [System.Collections.Generic.List[string]]::new()
+    $inFailingTests = $false
+    foreach ($line in ($Output -split '\r?\n')) {
+        if ($line -match '^Failing tests:\s*$') {
+            $inFailingTests = $true
+            continue
+        }
+        $failureLine = $line -match 'Failed to load|did not complete|\[E\]'
+        if (-not $failureLine -and -not ($inFailingTests -and $line -match '^\s+.*test[\\/].*\.dart')) {
+            if ($inFailingTests -and -not [string]::IsNullOrWhiteSpace($line)) { $inFailingTests = $false }
+            continue
+        }
+        $match = [regex]::Match($line, '(?i)(test[\\/][^:\r\n"]+?\.dart)')
+        if (-not $match.Success) { continue }
+        $relative = $match.Groups[1].Value.Replace('\\', '/')
+        if (-not $paths.Contains($relative) -and (Test-Path -LiteralPath (Join-Path $ProjectRoot $relative) -PathType Leaf)) {
+            $paths.Add($relative)
+        }
+    }
+    return @($paths)
+}
+
+function Get-RemainingTimeoutSeconds {
+    param([datetime]$Deadline)
+    $remaining = [int][math]::Ceiling(($Deadline - [datetime]::UtcNow).TotalSeconds)
+    if ($remaining -lt 1) { throw [System.TimeoutException]::new('The action timeout budget was exhausted.') }
+    return $remaining
 }
 
 function Get-ModelCapabilities {
@@ -232,6 +264,7 @@ function Invoke-FlutterDesignAction {
         $unknownArguments = @($Arguments.Keys | Where-Object { $_ -notin @($script:Actions[$Action].arguments) })
         if ($unknownArguments.Count -gt 0) { return New-AutomationResult $Action $RequestId $startedAt $false 'invalid_request' $null (New-AutomationError 'unknown_argument' 'The action contains unsupported arguments.' ([pscustomobject]@{ names = $unknownArguments })) }
         if ($Action -eq 'Capabilities') { return New-AutomationResult $Action $RequestId $startedAt $true 'success' (Get-FlutterDesignCapabilities -ProjectRoot $ProjectRoot) $null }
+                        $deadline = [datetime]::UtcNow.AddSeconds($resolvedTimeoutSeconds)
         $context = Get-AutomationContext $ProjectRoot
         $resolved = Resolve-ActionCommand -Action $Action -Arguments $Arguments -Context $context
         $programArguments = @($resolved[1])
@@ -240,22 +273,27 @@ function Invoke-FlutterDesignAction {
         Assert-Leaf $context.Flutter 'Flutter executable'
         if ($Action -in @('BuildWindowsDebug', 'BuildWindowsRelease', 'BuildAllDebug', 'RunWindowsDebug')) { $data.toolchain = Initialize-PortableWindowsToolchain -Context $context } else { $localAppData = Join-Path $context.SdkRoot 'build-cache\flutter-design\local-app-data'; New-Item -ItemType Directory -Force -Path $localAppData | Out-Null; $env:LOCALAPPDATA = $localAppData }
         if ($Action -eq 'BuildAndroidReleaseSlim') { New-Item -ItemType Directory -Force -Path (Join-Path $context.ProjectRoot 'verification\android-symbols') | Out-Null }
-                        $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList $programArguments -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $resolvedTimeoutSeconds
-        if ($Action -eq 'Test' -and -not $Arguments.ContainsKey('testPath') -and $processResult.processExitCode -ne 0 -and ($processResult.processExitCode -eq 79 -or $processResult.stdout -match 'did not complete')) {
+        $remainingTimeout = Get-RemainingTimeoutSeconds -Deadline $deadline
+        $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList $programArguments -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $remainingTimeout
+        $testHostFailure = $processResult.stdout -match 'did not complete|Connection closed before test suite loaded'
+        if ($Action -eq 'Test' -and -not $Arguments.ContainsKey('testPath') -and $processResult.processExitCode -ne 0 -and ($processResult.processExitCode -eq 79 -or $testHostFailure)) {
             $stdoutParts = [System.Collections.Generic.List[string]]::new()
             $stderrParts = [System.Collections.Generic.List[string]]::new()
-            $stdoutParts.Add('Aggregate test host failed; retrying by isolated test file.')
+            $failedOutput = $processResult.stdout + [Environment]::NewLine + $processResult.stderr
+            $failedTestPaths = @(Get-FailedFlutterTestPaths -Output $failedOutput -ProjectRoot $context.ProjectRoot)
+            if ($failedTestPaths.Count -eq 0) {
+                $failedTestPaths = @(Get-ChildItem -LiteralPath (Join-Path $context.ProjectRoot 'test') -Filter '*.dart' -File | Sort-Object Name | ForEach-Object { [IO.Path]::GetRelativePath($context.ProjectRoot, $_.FullName).Replace('\\', '/') })
+            }
+            $stdoutParts.Add("Aggregate test host failed; retrying $($failedTestPaths.Count) affected test file(s) in isolation.")
             if ($processResult.stdout) { $stdoutParts.Add($processResult.stdout) }
             if ($processResult.stderr) { $stderrParts.Add($processResult.stderr) }
-            $tests = Get-ChildItem -LiteralPath (Join-Path $context.ProjectRoot 'test') -Filter '*.dart' -File | Sort-Object Name
-            foreach ($test in $tests) {
-                $relative = [IO.Path]::GetRelativePath($context.ProjectRoot, $test.FullName).Replace('\\', '/')
+            foreach ($relative in $failedTestPaths) {
                 $stdoutParts.Add("TestFile: $relative")
-                $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList @('test', '--no-pub', '--concurrency=1', $relative) -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $resolvedTimeoutSeconds
+                $remainingTimeout = Get-RemainingTimeoutSeconds -Deadline $deadline
+                $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList @('test', '--no-pub', '--concurrency=1', $relative) -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $remainingTimeout
                 if ($processResult.stdout) { $stdoutParts.Add($processResult.stdout) }
                 if ($processResult.stderr) { $stderrParts.Add($processResult.stderr) }
                 if ($processResult.processExitCode -ne 0) { break }
-                Start-Sleep -Seconds 1
             }
             $processResult.stdout = $stdoutParts -join [Environment]::NewLine
             $processResult.stderr = $stderrParts -join [Environment]::NewLine

@@ -39,7 +39,7 @@
       "type": "string",
       "enum": ["low", "medium", "high", "xhigh", "max", "ultra"]
     },
-    "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 86400 },
+    "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 86400, "description": "Total wall-clock budget for the action, including any isolated test-host recovery." },
     "dryRun": { "type": "boolean", "default": false }
   },
   "additionalProperties": false,

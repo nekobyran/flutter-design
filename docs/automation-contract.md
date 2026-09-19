@@ -16,7 +16,9 @@ Both adapters call `command/FlutterDesign.Automation.psm1`. The JSON Schema is
 
 `Test` accepts project-relative `testPath` values. Parent traversal and absolute
 paths are rejected. Shared request fields are `requestId`, `model`, `reasoning`,
-`timeoutSeconds`, and `dryRun`.
+`timeoutSeconds`, and `dryRun`. An aggregate Flutter test-host disconnect is
+recovered by rerunning only the affected test files in isolation; the initial run
+and recovery share the same total timeout budget.
 
 The model name is caller-supplied rather than hard-coded. `Capabilities` probes
 the local Codex executable at runtime and reports whether model and reasoning
@@ -39,7 +41,7 @@ Every CLI JSON response and MCP `structuredContent` uses the same envelope:
 | 2 | `invalid_request` | Unknown action or invalid argument |
 | 3 | `unavailable_dependency` | Required SDK/toolchain file is missing |
 | 4 | `execution_failed` | Flutter returned a non-zero exit code |
-| 5 | `timeout` | Bounded child process exceeded its timeout |
+| 5 | `timeout` | The action exceeded its total wall-clock budget, including test-host recovery |
 | 10 | `internal` | Unexpected adapter failure |
 
 Credential-shaped text is redacted before stdout, stderr, or error messages are

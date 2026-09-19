@@ -14,10 +14,17 @@ function Assert-True([bool]$Condition, [string]$Message) {
 function Invoke-McpLines([string[]]$Messages) {
     @(($Messages -join [Environment]::NewLine) | & pwsh -NoProfile -File $mcp -ProjectRoot $projectRoot | ForEach-Object { $_ | ConvertFrom-Json -Depth 32 })
 }
+$module = Import-Module (Join-Path $PSScriptRoot 'FlutterDesign.Automation.psm1') -Force -PassThru
 $schema = Get-Content -LiteralPath $schemaPath -Raw | ConvertFrom-Json -Depth 32
 Assert-True ($schema.contractVersion -eq '1.0.0') 'contract schema version'
 Assert-True (@($schema.properties.action.enum).Count -eq 10) 'contract action catalog'
 Assert-True ($null -ne $schema.'$defs'.executionData -and $null -ne $schema.'$defs'.capabilitiesData) 'contract publishes action result data schemas'
+$hostFailureSample = @('00:01 +1: D:/vibecoding/project/flutter-design/test/control_catalog_test.dart: control catalog passes', 'Failed to load "D:/vibecoding/project/flutter-design/test/app_shell_lifecycle_test.dart": Connection closed before test suite loaded.') -join [Environment]::NewLine
+$isolatedRetryPaths = @(& $module { param($Output, $Root) Get-FailedFlutterTestPaths -Output $Output -ProjectRoot $Root } $hostFailureSample $projectRoot)
+Assert-True ($isolatedRetryPaths.Count -eq 1 -and $isolatedRetryPaths[0] -eq 'test/app_shell_lifecycle_test.dart') 'test-host recovery selects only affected test files'
+$expiredBudget = $false
+try { & $module { Get-RemainingTimeoutSeconds -Deadline ([datetime]::UtcNow.AddSeconds(-1)) } | Out-Null } catch [System.TimeoutException] { $expiredBudget = $true }
+Assert-True $expiredBudget 'test-host recovery shares the action timeout budget'
 
 $cliJson = & pwsh -NoProfile -File $cli -Action Analyze -DryRun -Output Json -RequestId cli-contract -Model dynamic-model -Reasoning high
 Assert-True ($LASTEXITCODE -eq 0) 'CLI success exit code'
