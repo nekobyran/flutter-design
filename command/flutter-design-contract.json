@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flutterdesign.local/contracts/automation-v1.schema.json",
+  "title": "FlutterDesign Automation Contract",
+  "contractVersion": "1.0.0",
+  "type": "object",
+  "required": ["action"],
+  "properties": {
+    "action": {"type":"string","enum":["Capabilities","Analyze","Test","BuildAndroidRelease","BuildAndroidReleaseSlim","BuildWindowsDebug","BuildWindowsRelease","BuildWebDebug","BuildAllDebug","RunWindowsDebug"]},
+    "arguments": {"type":"object","properties":{"testPath":{"type":"array","items":{"type":"string","minLength":1},"default":[]}},"additionalProperties":false,"default":{}},
+    "requestId": {"type":"string","minLength":1,"maxLength":128},
+    "model": {"type":"string","minLength":1,"maxLength":128},
+    "reasoning": {"type":"string","enum":["low","medium","high","xhigh","max","ultra"]},
+    "timeoutSeconds": {"type":"integer","minimum":1,"maximum":86400},
+    "dryRun": {"type":"boolean","default":false}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "result": {
+      "type":"object",
+      "required":["contractVersion","requestId","action","ok","exitCode","category","startedAt","durationMs","data","error"],
+      "properties":{
+        "contractVersion":{"const":"1.0.0"},"requestId":{"type":"string"},"action":{"type":"string"},"ok":{"type":"boolean"},"exitCode":{"type":"integer"},
+        "category":{"enum":["success","invalid_request","unavailable_dependency","execution_failed","timeout","internal"]},
+        "startedAt":{"type":"string","format":"date-time"},"durationMs":{"type":"integer","minimum":0},"data":{"type":["object","null"]},
+        "error":{"oneOf":[{"type":"null"},{"type":"object","required":["code","message"],"properties":{"code":{"type":"string"},"message":{"type":"string"},"details":{"type":["object","null"]}},"additionalProperties":false}]}
+      },
+      "additionalProperties":false
+    }
+  }
+}

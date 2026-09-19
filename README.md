@@ -38,6 +38,10 @@ pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action BuildAndroidRelea
 pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action RunWindowsDebug
 ```
 
-也可以直接使用 `command/flutter-client-*.cmd` 包装脚本。Windows 主机上 Flutter `flutter_tester.exe` 在大型聚合测试进程中可能出现宿主级不稳定，因此项目的 `Test` 动作会按测试文件隔离执行，避免把引擎进程问题误判为 Dart 测试失败。
+也可以直接使用 `command/flutter-client-*.cmd` 包装脚本。Windows 主机上 Flutter `flutter_tester.exe` 偶尔存在宿主级不稳定，因此项目的 `Test` 动作先运行完整套件，并只在检测到宿主异常时按测试文件隔离回退，避免把引擎进程问题误判为 Dart 测试失败。
+
+## MCP + CLI 自动化契约
+
+CLI 与 MCP 共用 `command/FlutterDesign.Automation.psm1` 中的 action、参数、结果、错误和退出码。公开 JSON Schema 位于 `command/flutter-design-contract.json`，MCP stdio 入口为 `command/flutter-design-mcp.cmd`，契约回归入口为 `command/flutter-design-contract-test.cmd`。完整注册与调用说明见 `docs/automation-contract.md`。
 
 当前发布版本为 **v1.1.22**。
