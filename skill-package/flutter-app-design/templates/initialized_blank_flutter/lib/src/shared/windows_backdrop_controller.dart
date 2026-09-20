@@ -1,0 +1,117 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+@immutable
+class WindowsBackdropState {
+  const WindowsBackdropState({
+    this.requested = false,
+    this.effective = false,
+    this.supported = false,
+    this.reason = 'uninitialized',
+  });
+
+  final bool requested;
+  final bool effective;
+  final bool supported;
+  final String reason;
+
+  factory WindowsBackdropState.fromMap(Map<Object?, Object?> map) {
+    return WindowsBackdropState(
+      requested: map['requested'] == true,
+      effective: map['effective'] == true,
+      supported: map['supported'] == true,
+      reason: map['reason'] is String ? map['reason']! as String : 'unknown',
+    );
+  }
+}
+
+final class WindowsBackdropController extends ChangeNotifier {
+  WindowsBackdropController._();
+
+  static final WindowsBackdropController instance =
+      WindowsBackdropController._();
+
+  static const MethodChannel _channel = MethodChannel('app/windows_backdrop');
+
+  WindowsBackdropState _state = const WindowsBackdropState();
+  bool _initialized = false;
+  Future<void> _serial = Future<void>.value();
+  bool? _pendingValue;
+  Future<bool>? _pendingResult;
+
+  WindowsBackdropState get state => _state;
+  bool get requested => _state.requested;
+  bool get effective => _state.effective;
+  bool get supported => _state.supported;
+  String get reason => _state.reason;
+
+  bool get _isWindows =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+
+  Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+    if (!_isWindows) {
+      _state = const WindowsBackdropState(reason: 'not_windows');
+      return;
+    }
+    _channel.setMethodCallHandler(_handleNativeCall);
+    try {
+      final value = await _channel.invokeMethod<Object?>('getState');
+      _update(value);
+    } on MissingPluginException {
+      _state = const WindowsBackdropState(reason: 'native_bridge_unavailable');
+      notifyListeners();
+    } on PlatformException {
+      _state = const WindowsBackdropState(reason: 'native_bridge_failed');
+      notifyListeners();
+    }
+  }
+
+  Future<bool> setEnabled(bool enabled) {
+    if (!_isWindows) return Future<bool>.value(false);
+    final pending = _pendingResult;
+    if (_pendingValue == enabled && pending != null) return pending;
+
+    final completer = Completer<bool>();
+    _pendingValue = enabled;
+    _pendingResult = completer.future;
+    _serial = _serial.then((_) async {
+      try {
+        final value = await _channel.invokeMethod<Object?>(
+          'setEnabled',
+          <String, Object?>{'enabled': enabled},
+        );
+        _update(value);
+        completer.complete(enabled ? _state.effective : !_state.effective);
+      } on Object {
+        completer.complete(false);
+      } finally {
+        if (identical(_pendingResult, completer.future)) {
+          _pendingResult = null;
+          _pendingValue = null;
+        }
+      }
+    });
+    return completer.future;
+  }
+
+  Future<void> _handleNativeCall(MethodCall call) async {
+    if (call.method == 'stateChanged') _update(call.arguments);
+  }
+
+  void _update(Object? value) {
+    if (value is! Map<Object?, Object?>) return;
+    final next = WindowsBackdropState.fromMap(value);
+    if (next.requested == _state.requested &&
+        next.effective == _state.effective &&
+        next.supported == _state.supported &&
+        next.reason == _state.reason) {
+      return;
+    }
+    _state = next;
+    notifyListeners();
+  }
+}
