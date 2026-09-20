@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -132,9 +133,18 @@ fun AppMoreWaysToOpenButton(
             if (!loading) {
                 loading = true
                 scope.launch {
-                    handlers = resolvedRegistry.queryHandlers(uri, mimeType)
-                    loading = false
-                    showDialog = true
+                    try {
+                        handlers = resolvedRegistry.queryHandlers(uri, mimeType)
+                        showDialog = true
+                    } catch (error: Throwable) {
+                        Toast.makeText(
+                            context,
+                            error.message ?: "无法查询可打开应用",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    } finally {
+                        loading = false
+                    }
                 }
             }
         },
@@ -161,8 +171,16 @@ fun AppMoreWaysToOpenButton(
             onDismiss = { showDialog = false },
             onSelected = { handler ->
                 showDialog = false
-                resolvedRegistry.openWith(uri, mimeType, handler)
-                onOpened?.invoke(handler)
+                try {
+                    resolvedRegistry.openWith(uri, mimeType, handler)
+                    onOpened?.invoke(handler)
+                } catch (error: Throwable) {
+                    Toast.makeText(
+                        context,
+                        error.message ?: "无法使用所选应用打开文件",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
             },
         )
     }
