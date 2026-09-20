@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/app.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog_page.dart';
 import 'support/showcase/motion_showcase.dart';
-import 'package:flutter_design/src/theme/app_page_transitions.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 import 'package:flutter_design/src/theme/app_theme.dart';
 
 void main() {
