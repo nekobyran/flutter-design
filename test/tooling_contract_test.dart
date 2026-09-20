@@ -25,11 +25,13 @@ void main() {
       'testTemplate',
       'verifyKotlinSkill',
       'buildWindowsRelease',
+      'buildBlankWindowsRelease',
     ]) {
       expect(domain, contains(action));
     }
 
     expect(cli, contains('tool/flutter_design_action.dart'));
+    expect(cli, contains('BuildBlankWindowsRelease'));
     expect(mcp, contains('run_flutter_design_action'));
     expect(workflow, contains('tool/flutter_design_action.dart'));
   });
