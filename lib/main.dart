@@ -5,11 +5,9 @@ import 'package:flutter_design_workspace/flutter_design_workspace.dart';
 import 'src/app.dart';
 
 void main() {
-  final desktop = !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.windows ||
-          defaultTargetPlatform == TargetPlatform.macOS ||
-          defaultTargetPlatform == TargetPlatform.linux);
-  if (desktop) {
+  final workspaceDesktop =
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+  if (workspaceDesktop) {
     runFdWorkspaceDesktopApp(
       home: (context, viewId) => LumaShowcaseApp(viewId: viewId),
     );
