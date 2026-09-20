@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog_page.dart';
 import 'package:flutter_design/src/pages/catalog/control_test_page.dart';
-import 'package:flutter_design/src/shared/widgets/adaptive_action_menu.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 
 void main() {
   Future<void> pumpCatalog(WidgetTester tester, Size size) async {
