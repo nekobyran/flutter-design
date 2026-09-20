@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../desktop/fd_pixel_grid.dart';
 import '../theme/fd_surface_theme.dart';
 
 /// Google Play independent-page motion calibrated from the user supplied video.
@@ -273,13 +274,6 @@ class AppPixelSnappedSlideTransition extends AnimatedWidget {
   final bool transformHitTests;
   final Widget child;
 
-  double _snap(double logicalPixels, double devicePixelRatio) {
-    if (devicePixelRatio <= 0 || !devicePixelRatio.isFinite) {
-      return logicalPixels;
-    }
-    return (logicalPixels * devicePixelRatio).round() / devicePixelRatio;
-  }
-
   @override
   Widget build(BuildContext context) {
     final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1;
@@ -294,8 +288,8 @@ class AppPixelSnappedSlideTransition extends AnimatedWidget {
           );
         }
         final offset = Offset(
-          _snap(position.value.dx * size.width, dpr),
-          _snap(position.value.dy * size.height, dpr),
+          FdPixelGrid.snap(position.value.dx * size.width, dpr),
+          FdPixelGrid.snap(position.value.dy * size.height, dpr),
         );
         return Transform.translate(
           offset: offset,
