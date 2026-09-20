@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_design_ui/flutter_design_ui.dart';
 
@@ -7,10 +8,20 @@ class SettingsPage extends StatefulWidget {
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    this.backdropRequested = false,
+    this.backdropEffective = false,
+    this.backdropSupported = false,
+    this.backdropReason = 'disabled',
+    this.onBackdropChanged,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final bool backdropRequested;
+  final bool backdropEffective;
+  final bool backdropSupported;
+  final String backdropReason;
+  final ValueChanged<bool>? onBackdropChanged;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -271,6 +282,9 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Widget _detail(int index, {VoidCallback? routeRefresh}) {
+    final isWindows =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+
     void updateDetail(VoidCallback mutation) {
       setState(mutation);
       routeRefresh?.call();
@@ -304,6 +318,22 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ],
           ),
+          if (isWindows)
+            _SettingsGroup(
+              title: 'Windows 材质',
+              children: [
+                SwitchListTile(
+                  value: widget.backdropRequested,
+                  onChanged: widget.onBackdropChanged == null ||
+                          (!widget.backdropSupported &&
+                              !widget.backdropRequested)
+                      ? null
+                      : widget.onBackdropChanged,
+                  title: const Text('Acrylic 背景'),
+                  subtitle: Text(_backdropStatusLabel()),
+                ),
+              ],
+            ),
           const _SettingsGroup(
             title: '显示',
             children: [
@@ -393,6 +423,22 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ],
       ),
+    };
+  }
+
+  String _backdropStatusLabel() {
+    if (widget.backdropEffective) return 'Desktop Acrylic 已生效';
+    return switch (widget.backdropReason) {
+      'high_contrast' => '高对比度模式下自动回退为不透明表面',
+      'remote_session' => '远程会话下自动回退为不透明表面',
+      'composition_unavailable' => '桌面合成不可用，当前使用不透明表面',
+      'system_backdrop_unsupported' => '当前 Windows 版本不支持系统 Acrylic',
+      'apply_failed' => '系统 Acrylic 应用失败，当前使用不透明表面',
+      'native_bridge_unavailable' => 'Windows Acrylic 原生桥接不可用',
+      'native_bridge_failed' => 'Windows Acrylic 原生桥接初始化失败',
+      _ => widget.backdropRequested
+          ? 'Acrylic 已请求，等待系统环境可用'
+          : '关闭时使用不透明 Material 表面',
     };
   }
 }

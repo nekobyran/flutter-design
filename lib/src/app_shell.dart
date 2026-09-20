@@ -20,6 +20,11 @@ class AppShell extends StatefulWidget {
     required this.seedColor,
     required this.onThemeModeChanged,
     required this.onSeedColorChanged,
+    this.backdropRequested = false,
+    this.backdropEffective = false,
+    this.backdropSupported = false,
+    this.backdropReason = 'disabled',
+    this.onBackdropChanged,
   });
 
   final AppShellController controller;
@@ -27,6 +32,11 @@ class AppShell extends StatefulWidget {
   final Color seedColor;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<Color> onSeedColorChanged;
+  final bool backdropRequested;
+  final bool backdropEffective;
+  final bool backdropSupported;
+  final String backdropReason;
+  final ValueChanged<bool>? onBackdropChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -91,6 +101,11 @@ class _AppShellState extends State<AppShell> {
       1 => PagesPage(
         themeMode: widget.themeMode,
         onThemeModeChanged: widget.onThemeModeChanged,
+        backdropRequested: widget.backdropRequested,
+        backdropEffective: widget.backdropEffective,
+        backdropSupported: widget.backdropSupported,
+        backdropReason: widget.backdropReason,
+        onBackdropChanged: widget.onBackdropChanged,
       ),
       2 => const AnimationPage(),
       _ => const RulesPage(),

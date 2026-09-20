@@ -8,10 +8,20 @@ class PagesPage extends StatelessWidget {
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    this.backdropRequested = false,
+    this.backdropEffective = false,
+    this.backdropSupported = false,
+    this.backdropReason = 'disabled',
+    this.onBackdropChanged,
   });
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final bool backdropRequested;
+  final bool backdropEffective;
+  final bool backdropSupported;
+  final String backdropReason;
+  final ValueChanged<bool>? onBackdropChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +43,11 @@ class PagesPage extends StatelessWidget {
                     builder: (_) => SettingsPage(
                       themeMode: themeMode,
                       onThemeModeChanged: onThemeModeChanged,
+                      backdropRequested: backdropRequested,
+                      backdropEffective: backdropEffective,
+                      backdropSupported: backdropSupported,
+                      backdropReason: backdropReason,
+                      onBackdropChanged: onBackdropChanged,
                     ),
                   ),
                 ),
