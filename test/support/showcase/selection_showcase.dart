@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 
-import 'package:flutter_design/src/shared/widgets/adaptive_multi_select_action_bar.dart';
+
 import 'showcase_section.dart';
 import 'showcase_list.dart';
 
