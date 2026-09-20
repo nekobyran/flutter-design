@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-            [ValidateSet('Analyze', 'Test', 'ResolveWorkspace', 'FormatCheck', 'AnalyzeUi', 'TestUi', 'AnalyzeWorkspace', 'TestWorkspace', 'AnalyzeRoot', 'TestRoot', 'ResolveTemplate', 'AnalyzeTemplate', 'TestTemplate', 'VerifyKotlinSkill', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWindowsRelease', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
+            [ValidateSet('Analyze', 'Test', 'ResolveWorkspace', 'FormatCheck', 'AnalyzeUi', 'TestUi', 'AnalyzeWorkspace', 'TestWorkspace', 'AnalyzeRoot', 'TestRoot', 'ResolveTemplate', 'AnalyzeTemplate', 'TestTemplate', 'VerifyKotlinSkill', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWindowsRelease', 'BuildBlankWindowsRelease', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
     [string]$Action
 )
 
@@ -139,18 +139,25 @@ function Invoke-DomainAction([string]$DomainAction) {
     & $dart run tool/flutter_design_action.dart $DomainAction
     $exitCode = $LASTEXITCODE
     if ($exitCode -ne 0) {
-        throw "FlutterDesign domain action failed with exit code $exitCode`: $DomainAction"
+        [Console]::Error.WriteLine("FlutterDesign domain action failed with exit code $exitCode - $DomainAction")
+        exit $exitCode
     }
 }
 function Invoke-Flutter([string[]]$Arguments) {
-    Assert-Leaf $flutter 'Flutter executable'
+    $flutterCommand = Get-Command flutter -ErrorAction SilentlyContinue
+    $resolvedFlutter = if ($flutterCommand) { $flutterCommand.Source } else { $flutter }
+    if (-not $flutterCommand) {
+        Assert-Leaf $resolvedFlutter 'Flutter executable'
+    }
     $localAppData = Join-Path $sdkRoot 'build-cache\flutter-design\local-app-data'
     New-Item -ItemType Directory -Force -Path $localAppData | Out-Null
     $env:LOCALAPPDATA = $localAppData
-    & $flutter @Arguments
+    & $resolvedFlutter @Arguments
+    $exitCode = $LASTEXITCODE
 
-    if ($LASTEXITCODE -ne 0) {
-        throw "Flutter failed with exit code ${LASTEXITCODE}: $($Arguments -join ' ')"
+    if ($exitCode -ne 0) {
+        [Console]::Error.WriteLine("Flutter failed with exit code $exitCode - $($Arguments -join ' ')")
+        exit $exitCode
     }
 }
 
@@ -207,6 +214,10 @@ try {
         'BuildWindowsRelease' {
             Initialize-PortableWindowsToolchain
             Invoke-DomainAction 'buildWindowsRelease'
+        }
+        'BuildBlankWindowsRelease' {
+            Initialize-PortableWindowsToolchain
+            Invoke-DomainAction 'buildBlankWindowsRelease'
         }
 
                         'BuildAllDebug' {
