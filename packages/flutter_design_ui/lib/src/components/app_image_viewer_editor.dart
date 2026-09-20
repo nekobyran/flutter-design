@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/fd_surface_theme.dart';
+
 @immutable
 class AppImageEditState {
   const AppImageEditState({
@@ -86,7 +88,7 @@ class AppImageViewerEditor extends StatelessWidget {
       label: '$title，支持裁剪、旋转、缩放和调色',
       child: Material(
         clipBehavior: Clip.antiAlias,
-        color: colors.surfaceContainerLow,
+        color: surfaces.containerLow,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
