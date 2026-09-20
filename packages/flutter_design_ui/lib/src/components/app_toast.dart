@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app_seamless_card.dart';
+import '../theme/fd_surface_theme.dart';
 
 enum AppToastPlacement { bottom, topRight, top }
 
@@ -347,6 +348,7 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
 
   Widget _visualSurface({required bool interactive}) {
     final scheme = Theme.of(context).colorScheme;
+    final surfaces = FdSurfaceTheme.of(context);
     final content = AnimatedBuilder(
       animation: Listenable.merge([_entry, _lifetime, _fadeExit]),
       builder: (context, _) {
@@ -360,7 +362,7 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
 
           constraints: const BoxConstraints(minHeight: 68),
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerHigh,
+            color: surfaces.containerHigh,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
               color: scheme.outlineVariant.withValues(alpha: .55),
