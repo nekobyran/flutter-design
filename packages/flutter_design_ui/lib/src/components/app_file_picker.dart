@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../theme/fd_surface_theme.dart';
 import 'package:flutter/services.dart';
 
 @immutable
@@ -284,7 +286,7 @@ class _AppFilePickerDialogState extends State<_AppFilePickerDialog> {
           autofocus: true,
           child: Material(
             key: const ValueKey('app-file-picker-dialog'),
-            color: Theme.of(context).colorScheme.surface,
+            color: FdSurfaceTheme.of(context).surface,
             child: SafeArea(
               child: Column(
                 children: [
@@ -378,7 +380,7 @@ class _AppFilePickerDialogState extends State<_AppFilePickerDialog> {
               constraints: const BoxConstraints(minHeight: 40),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                color: FdSurfaceTheme.of(context).containerLow,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: SelectableText(
