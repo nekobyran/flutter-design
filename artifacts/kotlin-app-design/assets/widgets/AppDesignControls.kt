@@ -1338,6 +1338,7 @@ fun AppAdaptiveMultiSelectActionBar(
     val bottomSafeArea = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
+    val reduceMotion = flutterDesignReducedMotion()
     val hasHiddenActions by remember {
         derivedStateOf { scrollState.maxValue > 0 && scrollState.value < scrollState.maxValue - 1 }
     }
@@ -1399,13 +1400,17 @@ fun AppAdaptiveMultiSelectActionBar(
                                 scrollState.value + scrollState.viewportSize * 0.72f
                             ).roundToInt().coerceAtMost(scrollState.maxValue)
                             scope.launch {
-                                scrollState.animateScrollTo(
-                                    value = target,
-                                    animationSpec = tween(
-                                        durationMillis = FlutterDesignMotion.MultiSelectActionScrollMillis,
-                                        easing = FlutterDesignMotion.EaseOutCubic,
-                                    ),
-                                )
+                                if (reduceMotion) {
+                                    scrollState.scrollTo(target)
+                                } else {
+                                    scrollState.animateScrollTo(
+                                        value = target,
+                                        animationSpec = tween(
+                                            durationMillis = FlutterDesignMotion.MultiSelectActionScrollMillis,
+                                            easing = FlutterDesignMotion.EaseOutCubic,
+                                        ),
+                                    )
+                                }
                             }
                         },
                     ) {
