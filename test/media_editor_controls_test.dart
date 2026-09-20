@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_design/src/shared/widgets/app_image_viewer_editor.dart';
-import 'package:flutter_design/src/shared/widgets/app_music_player.dart';
-import 'package:flutter_design/src/shared/widgets/app_text_editor.dart';
-import 'package:flutter_design/src/shared/widgets/app_video_player.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
