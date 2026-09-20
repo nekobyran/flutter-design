@@ -19,11 +19,23 @@ class AppCategoryBar extends StatefulWidget {
 class _AppCategoryBarState extends State<AppCategoryBar>
     with SingleTickerProviderStateMixin {
   late TabController _controller;
+  bool _reduceMotion = false;
 
   @override
   void initState() {
     super.initState();
     _createController();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion == _reduceMotion) return;
+    final index = _controller.index;
+    _reduceMotion = reduceMotion;
+    _controller.dispose();
+    _createController(initialIndex: index);
   }
 
   @override
@@ -33,15 +45,21 @@ class _AppCategoryBarState extends State<AppCategoryBar>
       _controller.dispose();
       _createController();
     } else if (_controller.index != widget.selectedIndex) {
-      _controller.animateTo(widget.selectedIndex);
+      if (_reduceMotion) {
+        _controller.index = widget.selectedIndex;
+      } else {
+        _controller.animateTo(widget.selectedIndex);
+      }
     }
   }
 
-  void _createController() {
+  void _createController({int? initialIndex}) {
     _controller = TabController(
       length: widget.labels.length,
-      initialIndex: widget.selectedIndex,
-      animationDuration: const Duration(milliseconds: 220),
+      initialIndex: initialIndex ?? widget.selectedIndex,
+      animationDuration: _reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
       vsync: this,
     );
   }
