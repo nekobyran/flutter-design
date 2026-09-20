@@ -527,7 +527,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
       case ControlDemoKind.sidebarLayout:
         return ColoredBox(
           key: pageKey,
-          color: Theme.of(context).colorScheme.surface,
+          color: FdSurfaceTheme.of(context).surface,
           child: SafeArea(
             child: AppSidebarLayout(
               expanded: _sidebarExpanded,
@@ -679,8 +679,8 @@ class _ControlTestPageState extends State<ControlTestPage> {
                 outerPadding: EdgeInsets.zero,
                 gap: 0,
                 detailRadius: 0,
-                masterColor: Theme.of(context).colorScheme.surfaceContainerLow,
-                detailColor: Theme.of(context).colorScheme.surface,
+                masterColor: FdSurfaceTheme.of(context).containerLow,
+                detailColor: FdSurfaceTheme.of(context).surface,
                 masterKey: const ValueKey('standard-master-detail-master-pane'),
                 detailKey: const ValueKey('standard-master-detail-detail-pane'),
                 master: _StandardMasterPane(
@@ -1653,7 +1653,7 @@ class _StandardDetailPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Theme.of(context).colorScheme.surface,
+      color: FdSurfaceTheme.of(context).surface,
       child: SafeArea(
         child: Column(
           key: const ValueKey('standard-detail-pane-content'),
@@ -1853,7 +1853,7 @@ class _FullPageInlineHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
-      color: theme.colorScheme.surface,
+      color: FdSurfaceTheme.of(context).surface,
       child: SizedBox(
         height: 64,
         child: Padding(
@@ -1892,7 +1892,7 @@ class _DemoPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      color: FdSurfaceTheme.of(context).containerLow,
       borderRadius: BorderRadius.circular(28),
       clipBehavior: Clip.antiAlias,
       child: Padding(
