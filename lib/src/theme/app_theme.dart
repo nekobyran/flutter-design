@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_design_ui/flutter_design_ui.dart';
 
-import 'app_page_transitions.dart';
-
 abstract final class AppTheme {
   static ThemeData create({
     required Color seedColor,
