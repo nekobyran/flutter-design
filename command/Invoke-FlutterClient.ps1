@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-            [ValidateSet('Analyze', 'Test', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWindowsRelease', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
+            [ValidateSet('Analyze', 'Test', 'ResolveWorkspace', 'FormatCheck', 'AnalyzeUi', 'TestUi', 'AnalyzeWorkspace', 'TestWorkspace', 'AnalyzeRoot', 'TestRoot', 'ResolveTemplate', 'AnalyzeTemplate', 'TestTemplate', 'VerifyKotlinSkill', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWindowsRelease', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
     [string]$Action
 )
 
@@ -125,6 +125,23 @@ function Initialize-PortableWindowsToolchain {
     Write-Host "BuildCache: $cacheRoot"
 }
 
+function Resolve-DartExecutable {
+    $command = Get-Command dart -ErrorAction SilentlyContinue
+    if ($command) { return $command.Source }
+
+    $portable = Join-Path $sdkRoot 'flutter\bin\dart.bat'
+    Assert-Leaf $portable 'Dart executable'
+    return $portable
+}
+
+function Invoke-DomainAction([string]$DomainAction) {
+    $dart = Resolve-DartExecutable
+    & $dart run tool/flutter_design_action.dart $DomainAction
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -ne 0) {
+        throw "FlutterDesign domain action failed with exit code $exitCode`: $DomainAction"
+    }
+}
 function Invoke-Flutter([string[]]$Arguments) {
     Assert-Leaf $flutter 'Flutter executable'
     $localAppData = Join-Path $sdkRoot 'build-cache\flutter-design\local-app-data'
@@ -152,8 +169,20 @@ function Invoke-FlutterTestSuite {
 Push-Location $projectRoot
 try {
     switch ($Action) {
-                        'Analyze' { Invoke-Flutter @('analyze') }
-        'Test' { Invoke-FlutterTestSuite }
+                        'Analyze' { Invoke-DomainAction 'analyzeRoot' }
+        'Test' { Invoke-DomainAction 'testRoot' }
+        'ResolveWorkspace' { Invoke-DomainAction 'resolveWorkspace' }
+        'FormatCheck' { Invoke-DomainAction 'formatCheck' }
+        'AnalyzeUi' { Invoke-DomainAction 'analyzeUi' }
+        'TestUi' { Invoke-DomainAction 'testUi' }
+        'AnalyzeWorkspace' { Invoke-DomainAction 'analyzeWorkspace' }
+        'TestWorkspace' { Invoke-DomainAction 'testWorkspace' }
+        'AnalyzeRoot' { Invoke-DomainAction 'analyzeRoot' }
+        'TestRoot' { Invoke-DomainAction 'testRoot' }
+        'ResolveTemplate' { Invoke-DomainAction 'resolveTemplate' }
+        'AnalyzeTemplate' { Invoke-DomainAction 'analyzeTemplate' }
+        'TestTemplate' { Invoke-DomainAction 'testTemplate' }
+        'VerifyKotlinSkill' { Invoke-DomainAction 'verifyKotlinSkill' }
 
 
         'BuildAndroidRelease' { Invoke-Flutter @('build', 'apk', '--release') }
@@ -177,7 +206,7 @@ try {
         }
         'BuildWindowsRelease' {
             Initialize-PortableWindowsToolchain
-            Invoke-Flutter @('build', 'windows', '--release')
+            Invoke-DomainAction 'buildWindowsRelease'
         }
 
                         'BuildAllDebug' {
