@@ -104,6 +104,58 @@ void main() {
     expect(controller.position.isScrollingNotifier.value, isFalse);
   });
 
+  testWidgets('file picker dialog uses backdrop semantic surface', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: FdTheme.create(
+          seedColor: Colors.blue,
+          brightness: Brightness.light,
+          surfaceMode: FdSurfaceMode.backdrop,
+        ),
+        home: Scaffold(
+          body: AppFilePickerButton(
+            browser: _Browser(),
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(AppFilePickerButton));
+    await tester.pumpAndSettle();
+
+    final material = tester.widget<Material>(
+      find.byKey(const ValueKey('app-file-picker-dialog')),
+    );
+    expect(material.color?.a, lessThan(1.0));
+  });
+
+  testWidgets('open-with dialog uses backdrop semantic surface', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: FdTheme.create(
+          seedColor: Colors.blue,
+          brightness: Brightness.light,
+          surfaceMode: FdSurfaceMode.backdrop,
+        ),
+        home: Scaffold(
+          body: AppMoreWaysToOpenButton(
+            path: '/tmp/example.txt',
+            platform: _OpenWith(),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(AppMoreWaysToOpenButton));
+    await tester.pumpAndSettle();
+
+    final material = tester.widget<Material>(
+      find.byKey(const ValueKey('app-open-with-dialog')),
+    );
+    expect(material.color?.a, lessThan(1.0));
+  });
+
   testWidgets('category bar disables motion when reduced motion is requested', (
     tester,
   ) async {
