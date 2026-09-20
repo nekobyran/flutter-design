@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_surface_theme.dart';
+
 /// Google Play independent-page motion calibrated from the user supplied video.
 ///
 /// The first video-matched implementation (`a81f07d`) got the forward motion
@@ -129,8 +131,10 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
 
   Color _routeSurface(BuildContext context) {
     final theme = Theme.of(context);
+    final surfaces = AppSurfaceTheme.of(context);
+    if (surfaces.isBackdrop) return surfaces.root;
     final scaffold = theme.scaffoldBackgroundColor;
-    return scaffold.a == 0 ? theme.colorScheme.surface : scaffold;
+    return scaffold.a == 0 ? surfaces.surface : scaffold;
   }
 
   Widget buildOutgoingTransition(
