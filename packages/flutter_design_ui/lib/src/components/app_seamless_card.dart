@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../theme/fd_surface_theme.dart';
+
 const appSeamlessCardDuration = Duration(milliseconds: 280);
 const appSeamlessCardReverseDuration = Duration(milliseconds: 240);
 
@@ -314,6 +316,7 @@ class _SeamlessCardRouteSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final surfaces = FdSurfaceTheme.of(context);
     final target = _targetRect(context);
     final rectTween = RectTween(begin: sourceRect, end: target);
     final curved = CurvedAnimation(
@@ -368,7 +371,7 @@ class _SeamlessCardRouteSurface extends StatelessWidget {
                     clipBehavior: Clip.antiAlias,
                     child: Material(
                       key: const ValueKey('app-seamless-card-surface'),
-                      color: scheme.surfaceContainerHigh,
+                      color: surfaces.containerHigh,
                       elevation: 8 * t,
                       child: Stack(
                         fit: StackFit.expand,
