@@ -16,8 +16,10 @@ class FdWorkspaceViewScope extends InheritedWidget {
 
   static int viewIdOf(BuildContext context) {
     final value = maybeViewIdOf(context);
-    assert(value != null, 'No FdWorkspaceViewScope found in context.');
-    return value!;
+    if (value == null) {
+      throw StateError('No FdWorkspaceViewScope found in context.');
+    }
+    return value;
   }
 
   @override
