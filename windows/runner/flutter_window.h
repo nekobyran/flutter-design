@@ -1,8 +1,8 @@
 #ifndef RUNNER_FLUTTER_WINDOW_H_
 #define RUNNER_FLUTTER_WINDOW_H_
 
+#include <flutter/binary_messenger_impl.h>
 #include <flutter/dart_project.h>
-#include <flutter/flutter_view_controller.h>
 #include <flutter/method_channel.h>
 
 #include <memory>
@@ -25,9 +25,9 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
-      flutter::DartProject project_;
-  std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
-      std::unique_ptr<DynamicIslandMessageBridge> dynamic_island_message_bridge_;
+  flutter::DartProject project_;
+  std::unique_ptr<flutter::BinaryMessengerImpl> messenger_;
+  std::unique_ptr<DynamicIslandMessageBridge> dynamic_island_message_bridge_;
   std::unique_ptr<OpenWithBridge> open_with_bridge_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       caption_visual_channel_;

@@ -29,13 +29,26 @@ void main() {
 
 ## Windows host requirement
 
-The current backend uses one engine with multiple FlutterViews. A Windows host that enables workspace multi-window must set the primary Flutter window to not terminate the process immediately when that HWND closes:
+The Windows runner must use the multiview_desktop shared engine rather than owning a
+separate `FlutterViewController`. The host contract is:
 
-```cpp
-window.SetQuitOnClose(false);
-```
+- call `MultiViewDesktopInitializeShellIntegration()` after COM initialization;
+- forward duplicate-process taskbar activations with
+  `MultiViewDesktopTryForwardTaskbarMenuActivation()`;
+- call `MultiViewDesktopPrepareEngine(project, hwnd)` before creating the main view;
+- create the primary view with
+  `MultiViewDesktopCreateMainView(hwnd, width, height, RegisterPlugins)`;
+- obtain the Flutter child HWND through
+  `MultiViewDesktopGetFlutterHwnd(MultiViewDesktopGetMainViewId())`;
+- forward top-level messages through `MultiViewDesktopHandleWindowProc`;
+- reload fonts through `MultiViewDesktopGetEngineRef()`;
+- set `window.SetQuitOnClose(false)`; MVD `CloseMode` owns process shutdown.
 
-Apply this only when multi-window workspace support is enabled. It is intentionally not forced into every blank Flutter project.
+Runner-owned MethodChannels can keep using the shared engine by wrapping
+`FlutterDesktopEngineGetMessenger(MultiViewDesktopGetEngineRef())` in a
+`flutter::BinaryMessengerImpl`.
+
+The app runner in this repository implements this contract directly.
 
 ## Native cross-window drag
 

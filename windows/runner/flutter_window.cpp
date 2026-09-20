@@ -1,8 +1,8 @@
 #include "flutter_window.h"
 
 #include <flutter/standard_method_codec.h>
-
-#include <optional>
+#include <flutter_windows.h>
+#include <multiview_desktop/multi_view_desktop_plugin.h>
 
 #include "flutter/generated_plugin_registrant.h"
 #include "windows_shell_contract.h"
@@ -23,38 +23,38 @@ FlutterWindow::~FlutterWindow() { Destroy(); }
 bool FlutterWindow::OnCreate() {
   if (!Win32Window::OnCreate()) return false;
 
-  RECT frame = GetClientArea();
-  flutter_controller_ = std::make_unique<flutter::FlutterViewController>(
-      frame.right - frame.left, frame.bottom - frame.top, project_);
-  if (!flutter_controller_->engine() || !flutter_controller_->view()) {
-    return false;
-  }
+  const RECT frame = GetClientArea();
+  const int width = frame.right - frame.left;
+  const int height = frame.bottom - frame.top;
 
-      RegisterPlugins(flutter_controller_->engine());
+  MultiViewDesktopPrepareEngine(project_, GetHandle());
+  MultiViewDesktopCreateMainView(GetHandle(), width, height, RegisterPlugins);
+
+  const int64_t main_view_id = MultiViewDesktopGetMainViewId();
+  const HWND flutter_hwnd = MultiViewDesktopGetFlutterHwnd(main_view_id);
+  const FlutterDesktopEngineRef engine = MultiViewDesktopGetEngineRef();
+  if (!engine || !flutter_hwnd) return false;
+
+  messenger_ = std::make_unique<flutter::BinaryMessengerImpl>(
+      FlutterDesktopEngineGetMessenger(engine));
   dynamic_island_message_bridge_ =
-      std::make_unique<DynamicIslandMessageBridge>(
-          flutter_controller_->engine()->messenger(), GetHandle());
-
-  open_with_bridge_ = std::make_unique<OpenWithBridge>(
-      flutter_controller_->engine()->messenger());
+      std::make_unique<DynamicIslandMessageBridge>(messenger_.get(), GetHandle());
+  open_with_bridge_ =
+      std::make_unique<OpenWithBridge>(messenger_.get());
   caption_visual_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
-          flutter_controller_->engine()->messenger(),
-          windows_shell::kCaptionVisualChannel,
+          messenger_.get(), windows_shell::kCaptionVisualChannel,
           &flutter::StandardMethodCodec::GetInstance());
 
-  SetChildContent(flutter_controller_->view()->GetNativeWindow());
-  flutter_controller_->engine()->SetNextFrameCallback([this]() { Show(); });
-  flutter_controller_->ForceRedraw();
+  SetChildContent(flutter_hwnd);
   return true;
 }
 
 void FlutterWindow::OnDestroy() {
-  caption_visual_channel_ = nullptr;
-
-  dynamic_island_message_bridge_ = nullptr;
-  open_with_bridge_ = nullptr;
-  flutter_controller_ = nullptr;
+  caption_visual_channel_.reset();
+  dynamic_island_message_bridge_.reset();
+  open_with_bridge_.reset();
+  messenger_.reset();
   Win32Window::OnDestroy();
 }
 
@@ -63,6 +63,9 @@ void FlutterWindow::OnCaptionButtonVisualState(int hovered_button,
   if (!caption_visual_channel_) return;
   auto state = std::make_unique<flutter::EncodableValue>(
       flutter::EncodableMap{
+          {flutter::EncodableValue("viewId"),
+           flutter::EncodableValue(
+               static_cast<int64_t>(MultiViewDesktopGetMainViewId()))},
           {flutter::EncodableValue("hovered"),
            flutter::EncodableValue(hovered_button)},
           {flutter::EncodableValue("pressed"),
@@ -94,15 +97,15 @@ LRESULT FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       return Win32Window::MessageHandler(hwnd, message, wparam, lparam);
   }
 
-  if (flutter_controller_) {
-    std::optional<LRESULT> result =
-        flutter_controller_->HandleTopLevelWindowProc(hwnd, message, wparam,
-                                                      lparam);
-    if (result) return *result;
+  if (message == WM_FONTCHANGE) {
+    FlutterDesktopEngineReloadSystemFonts(MultiViewDesktopGetEngineRef());
   }
 
-  if (message == WM_FONTCHANGE && flutter_controller_) {
-    flutter_controller_->engine()->ReloadSystemFonts();
+  LRESULT result = 0;
+  if (MultiViewDesktopHandleWindowProc(
+          hwnd, message, wparam, lparam, &result)) {
+    return result;
   }
+
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);
 }
