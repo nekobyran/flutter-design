@@ -2,7 +2,9 @@
 
 #include <dwmapi.h>
 #include <flutter_windows.h>
-#include <windowsx.h>\n\n#include <cmath>
+#include <windowsx.h>
+
+#include <cmath>
 
 #include "resource.h"
 #include "windows_shell_contract.h"

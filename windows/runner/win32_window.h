@@ -3,7 +3,9 @@
 
 #include <windows.h>
 
-#include <string>\n\n#include "windows_backdrop_controller.h"
+#include <string>
+
+#include "windows_backdrop_controller.h"
 
 // High-DPI Win32 host with a Flutter-painted title bar and native window
 // semantics. Resize borders, caption buttons, Snap, the system menu and
@@ -70,7 +72,8 @@ class Win32Window {
   int caption_pressed_button_ = 0;
   HWND window_handle_ = nullptr;
   HWND child_content_ = nullptr;
-  WNDPROC original_child_wndproc_ = nullptr;\n  WindowsBackdropController backdrop_controller_;
+  WNDPROC original_child_wndproc_ = nullptr;
+  WindowsBackdropController backdrop_controller_;
 };
 
 #endif  // RUNNER_WIN32_WINDOW_H_
