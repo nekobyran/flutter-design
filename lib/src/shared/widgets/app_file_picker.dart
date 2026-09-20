@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart'
+    show AppFileBrowserPlatform, AppFileEntry;
 
 import '../platform/app_file_picker_platform.dart';
 
