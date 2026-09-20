@@ -34,11 +34,46 @@ bool FlutterWindow::OnCreate() {
   open_with_bridge_ = std::make_unique<OpenWithBridge>(
       flutter_controller_->engine()->messenger());
   caption_visual_channel_ =
-
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(),
           windows_shell::kCaptionVisualChannel,
           &flutter::StandardMethodCodec::GetInstance());
+  backdrop_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(),
+          windows_shell::kBackdropChannel,
+          &flutter::StandardMethodCodec::GetInstance());
+  backdrop_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                 result) {
+        if (call.method_name() == "getState") {
+          result->Success(EncodeBackdropState(GetBackdropState()));
+          return;
+        }
+        if (call.method_name() == "setEnabled") {
+          const auto* arguments =
+              std::get_if<flutter::EncodableMap>(call.arguments());
+          if (!arguments) {
+            result->Error("INVALID_ARGUMENT", "Expected argument map.");
+            return;
+          }
+          const auto it = arguments->find(flutter::EncodableValue("enabled"));
+          if (it == arguments->end()) {
+            result->Error("INVALID_ARGUMENT", "enabled is required.");
+            return;
+          }
+          const auto* enabled = std::get_if<bool>(&it->second);
+          if (!enabled) {
+            result->Error("INVALID_ARGUMENT", "enabled must be bool.");
+            return;
+          }
+          result->Success(
+              EncodeBackdropState(SetBackdropRequested(*enabled)));
+          return;
+        }
+        result->NotImplemented();
+      });
 
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
   flutter_controller_->engine()->SetNextFrameCallback([this]() { Show(); });
@@ -47,6 +82,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  backdrop_channel_ = nullptr;
   caption_visual_channel_ = nullptr;
   open_with_bridge_ = nullptr;
   flutter_controller_ = nullptr;
@@ -67,6 +103,32 @@ void FlutterWindow::OnCaptionButtonVisualState(int hovered_button,
            flutter::EncodableValue(IsZoomed(GetHandle()) != FALSE)},
       });
   caption_visual_channel_->InvokeMethod("update", std::move(state));
+}
+
+flutter::EncodableValue FlutterWindow::EncodeBackdropState(
+    const WindowsBackdropState& state) const {
+  return flutter::EncodableValue(flutter::EncodableMap{
+      {flutter::EncodableValue("requested"),
+       flutter::EncodableValue(state.requested)},
+      {flutter::EncodableValue("effective"),
+       flutter::EncodableValue(state.effective)},
+      {flutter::EncodableValue("supported"),
+       flutter::EncodableValue(state.supported)},
+      {flutter::EncodableValue("reason"),
+       flutter::EncodableValue(state.reason)},
+  });
+}
+
+void FlutterWindow::SendBackdropState(const WindowsBackdropState& state) {
+  if (!backdrop_channel_) return;
+  backdrop_channel_->InvokeMethod(
+      "stateChanged",
+      std::make_unique<flutter::EncodableValue>(EncodeBackdropState(state)));
+}
+
+void FlutterWindow::OnBackdropStateChanged(
+    const WindowsBackdropState& state) {
+  SendBackdropState(state);
 }
 
 LRESULT FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
