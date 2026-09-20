@@ -145,7 +145,7 @@ class _DesktopPinnedMultiSelectBar extends StatelessWidget {
         colors.surfaceContainer;
     return Material(
       color: barColor,
-      shape: Border(top: BorderSide(color: colors.outlineVariant)),
+      shape: Border(top: BorderSide(color: colors.outlineVariant, width: 0)),
       child: SizedBox(
         width: double.infinity,
         height: AppPinnedMultiSelectLayout.actionBarHeight,
@@ -246,13 +246,17 @@ class _AppAdaptiveMultiSelectActionBarState
     }
   }
 
-  void _showNextActions() {
+  void _showNextActions(BuildContext context) {
     if (!_scrollController.hasClients) return;
     final position = _scrollController.position;
     final target = (position.pixels + position.viewportDimension * 0.72).clamp(
       0.0,
       position.maxScrollExtent,
     );
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scrollController.jumpTo(target);
+      return;
+    }
     _scrollController.animateTo(
       target,
       duration: const Duration(milliseconds: 220),
@@ -376,7 +380,7 @@ class _AppAdaptiveMultiSelectActionBarState
               ),
               if (_hasHiddenActions)
                 IconButton(
-                  onPressed: _showNextActions,
+                  onPressed: () => _showNextActions(context),
                   tooltip: '更多操作',
                   icon: const Icon(Icons.arrow_forward_rounded),
                 ),
