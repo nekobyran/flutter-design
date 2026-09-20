@@ -109,7 +109,11 @@ final class WindowsBackdropController extends ChangeNotifier {
   }
 
   Future<bool> applyToView(int viewId) async {
-    if (!_isWindows || !_state.requested) return false;
+    if (!_isWindows) return false;
+    if (!_state.requested) {
+      _viewEffective[viewId] = false;
+      return false;
+    }
     try {
       final value = await _channel.invokeMethod<Object?>(
         'applyToView',
