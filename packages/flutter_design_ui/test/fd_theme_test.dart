@@ -25,12 +25,18 @@ void main() {
     expect(output.bodyMedium?.fontFamily, FdTypography.windowsFamily);
     expect(
       output.bodyMedium?.fontFamilyFallback,
-      contains('Microsoft YaHei UI'),
+      equals(const <String>['Microsoft YaHei']),
     );
   });
 
   test('pixel grid snaps to physical pixels at fractional scale', () {
     expect(FdPixelGrid.snap(1, 1.25), 0.8);
     expect(FdPixelGrid.physicalPixel(1.25), 0.8);
+    expect(FdPixelGrid.physicalPixel(double.nan), 1);
+    expect(FdPixelGrid.snap(1.2, double.infinity), 1.2);
+    expect(
+      FdPixelGrid.snapRect(const Rect.fromLTWH(0.3, 0.3, 1, 1), 1.25),
+      const Rect.fromLTRB(0, 0, 1.6, 1.6),
+    );
   });
 }
