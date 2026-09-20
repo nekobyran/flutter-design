@@ -111,19 +111,45 @@ class AppActionMenuMetrics {
 
 /// Exposes whether an app action menu currently owns the top interaction layer.
 abstract final class AppMenuLayer {
-  static final List<VoidCallback> _closeCallbacks = [];
+  static final Map<Object, List<VoidCallback>> _closeCallbacksByView =
+      <Object, List<VoidCallback>>{};
 
-  static bool get isOpen => _closeCallbacks.isNotEmpty;
+  static bool get isOpen =>
+      _closeCallbacksByView.values.any((callbacks) => callbacks.isNotEmpty);
 
+  static bool isOpenFor(BuildContext context) =>
+      _closeCallbacksByView[View.of(context)]?.isNotEmpty ?? false;
+
+  /// Legacy single-view fallback. Multi-view shells should use [closeTopFor].
   static bool closeTop() {
-    if (_closeCallbacks.isEmpty) return false;
-    _closeCallbacks.last();
+    for (final callbacks in _closeCallbacksByView.values.toList().reversed) {
+      if (callbacks.isEmpty) continue;
+      callbacks.last();
+      return true;
+    }
+    return false;
+  }
+
+  static bool closeTopFor(BuildContext context) =>
+      _closeTopForView(View.of(context));
+
+  static bool _closeTopForView(Object view) {
+    final callbacks = _closeCallbacksByView[view];
+    if (callbacks == null || callbacks.isEmpty) return false;
+    callbacks.last();
     return true;
   }
 
-  static void _opened(VoidCallback close) => _closeCallbacks.add(close);
+  static void _opened(Object view, VoidCallback close) {
+    (_closeCallbacksByView[view] ??= <VoidCallback>[]).add(close);
+  }
 
-  static void _closed(VoidCallback close) => _closeCallbacks.remove(close);
+  static void _closed(Object view, VoidCallback close) {
+    final callbacks = _closeCallbacksByView[view];
+    if (callbacks == null) return;
+    callbacks.remove(close);
+    if (callbacks.isEmpty) _closeCallbacksByView.remove(view);
+  }
 }
 
 @immutable
@@ -196,19 +222,39 @@ class AppAdaptiveActionMenu extends StatefulWidget {
 class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
   bool _registeredOpen = false;
   MenuController? _menuController;
+  Object? _menuView;
+  late final VoidCallback _closeCallback = _closeRootMenu;
 
   void _closeRootMenu() => _menuController?.close();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nextView = View.of(context);
+    final previousView = _menuView;
+    if (identical(previousView, nextView)) return;
+    if (_registeredOpen && previousView != null) {
+      AppMenuLayer._closed(previousView, _closeCallback);
+    }
+    _menuView = nextView;
+    if (_registeredOpen) {
+      AppMenuLayer._opened(nextView, _closeCallback);
+    }
+  }
 
   void _handleOpen() {
     if (_registeredOpen) return;
     _registeredOpen = true;
-    AppMenuLayer._opened(_closeRootMenu);
+    final view = _menuView ?? View.of(context);
+    _menuView = view;
+    AppMenuLayer._opened(view, _closeCallback);
   }
 
   void _handleClose() {
     if (!_registeredOpen) return;
     _registeredOpen = false;
-    AppMenuLayer._closed(_closeRootMenu);
+    final view = _menuView;
+    if (view != null) AppMenuLayer._closed(view, _closeCallback);
   }
 
   @override
