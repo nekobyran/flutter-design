@@ -119,7 +119,7 @@ class _SettingsPageState extends State<SettingsPage> {
             builder: (routeContext, setRouteState) {
               return Scaffold(
                 body: Material(
-                  color: Theme.of(routeContext).colorScheme.surface,
+                  color: FdSurfaceTheme.of(routeContext).surface,
                   child: SafeArea(
                     child: _MobileDetail(
                       key: const ValueKey('settings-compact-detail-route'),
@@ -202,8 +202,8 @@ class _SettingsPageState extends State<SettingsPage> {
       outerPadding: EdgeInsets.zero,
       gap: 0,
       detailRadius: 0,
-      masterColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      detailColor: Theme.of(context).colorScheme.surface,
+      masterColor: FdSurfaceTheme.of(context).containerLow,
+      detailColor: FdSurfaceTheme.of(context).surface,
       masterKey: const ValueKey('settings-wide-master'),
       detailKey: const ValueKey('settings-wide-detail'),
       master: SafeArea(
