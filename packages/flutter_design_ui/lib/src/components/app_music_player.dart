@@ -79,6 +79,7 @@ class AppMusicPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final surfaces = FdSurfaceTheme.of(context);
     return Semantics(
       container: true,
       label: '音乐播放器：${state.title}，${state.artist}',
