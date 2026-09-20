@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 
 import 'pages/animation/animation_page.dart';
 import 'pages/catalog/control_catalog_page.dart';
 import 'pages/pages/pages_page.dart';
 import 'pages/rules/rules_page.dart';
-import 'shared/widgets/app_content_page_switcher.dart';
 
 class AppShellController {
   VoidCallback? _handleEscape;
