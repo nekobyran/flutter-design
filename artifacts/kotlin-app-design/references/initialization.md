@@ -91,6 +91,7 @@ app/src/main/java/<package>/
 For new UI, prefer Jetpack Compose + Material 3. Existing XML/View projects may remain hybrid and migrate incrementally.
 
 - Install one application theme based on `MaterialTheme` and semantic `ColorScheme` roles.
+- Treat brand accent and structural surfaces as separate inputs: seed/generated primary-secondary-tertiary roles may carry product identity, while `surface` / `surfaceContainer*` roles stay neutral or low-chroma by default so large backgrounds are not tinted by the brand seed.
 - Support light/dark mode unless the product explicitly has a different requirement.
 - Enable edge-to-edge window content and define the initial WindowInsets ownership strategy.
 - System bars are not extra app-colored strips; backgrounds may draw behind them while interactive/readable content respects the appropriate insets.
