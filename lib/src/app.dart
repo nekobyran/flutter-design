@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 
 import 'app_shell.dart';
-import 'shared/widgets/adaptive_action_menu.dart';
 import 'shared/windows_app_shell.dart';
 import 'theme/app_theme.dart';
 
