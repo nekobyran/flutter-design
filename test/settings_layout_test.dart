@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_design/src/pages/settings/settings_page.dart';
-import 'package:flutter_design/src/shared/widgets/adaptive_master_detail_layout.dart';
-import 'package:flutter_design/src/shared/widgets/app_content_page_switcher.dart';
-import 'package:flutter_design/src/shared/widgets/app_page_header.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 
 void main() {
   testWidgets('desktop settings owns equal master and detail pane headers', (
