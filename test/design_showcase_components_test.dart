@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/showcase/interaction_showcase.dart';
 import 'support/showcase/showcase_list.dart';
-import 'package:flutter_design/src/shared/widgets/app_custom_painted_control.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 import 'support/showcase/showcase_section.dart';
 import 'package:flutter_design/src/theme/app_theme.dart';
 
