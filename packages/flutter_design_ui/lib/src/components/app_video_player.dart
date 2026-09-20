@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/fd_surface_theme.dart';
+
 @immutable
 class AppVideoPlayerState {
   const AppVideoPlayerState({
@@ -97,7 +99,7 @@ class AppVideoPlayer extends StatelessWidget {
       label: title == null ? '视频播放器' : '视频播放器：$title',
       child: Material(
         clipBehavior: Clip.antiAlias,
-        color: colors.surfaceContainerLow,
+        color: surfaces.containerLow,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
