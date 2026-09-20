@@ -1,6 +1,6 @@
 # FlutterDesign component package contract
 
-Candidate version: `1.2.0-dev.1+25`.
+Release version: `1.2.0+25`.
 
 Consumers import only:
 
@@ -57,7 +57,4 @@ consumer analysis/tests, and package publish validation.
 
 ## App release dependency
 
-This is a package candidate, not a formal app release. The main App Release must
-wait for this gate and the mainline acrylic, Material hierarchy, Windows text/DPI,
-Android landscape, and final release verification to pass together. Only then
-should the candidate version be promoted to a stable app/package version.
+The stable app/package release is cut only after package, Acrylic/Material, Windows DPI/text, Android landscape, motion, and release-artifact verification pass from the same final mainline commit.

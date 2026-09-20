@@ -1,6 +1,9 @@
-## 1.2.0-dev.1+25
+## 1.2.0+25
 
-- Added the stable `package:flutter_design/flutter_design.dart` public barrel.
-- Added public component, platform-contract, theme, and animation exports.
-- Added detachable-session identity and lifecycle contracts.
-- Added an independent path-dependency consumer smoke and package CI gate.
+- Added the stable `package:flutter_design/flutter_design.dart` public barrel, independent consumer smoke, package CI gate, and detach/reattach session contract.
+- Added a shared motion system (`AppMotionSpec`, `AppMotionController`, `MorphProgress`) with interruptible spring retargeting, reduced-motion handling, long-frame clamping, fixed-step integration, and eight reusable scene families.
+- Added auditable animation-design guidance with pinned MIT provenance for `emilkowalski/skills`; no third-party implementation code is vendored.
+- Reworked adaptive navigation into one shared sidebar/bottom-bar state model with orientation switching, persistent destination state, landscape header/quick capsule, icon+title destinations, and curved moving selection indicator.
+- Added Windows system backdrop integration with opaque dialog/menu tonal surfaces, transparent title-bar/root composition, high-contrast/remote/composition fallback, and native backdrop state synchronization.
+- Added Material surface hierarchy tests, Windows 125%/150% DPI and Chinese font-fallback coverage, and Android fixed-landscape regression coverage.
+- Unified MCP and CLI automation contracts and bounded Flutter test-host recovery.
