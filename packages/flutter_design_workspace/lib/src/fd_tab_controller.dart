@@ -48,6 +48,8 @@ class FdTabController extends ChangeNotifier {
 
   bool containsId(String id) => _tabs.any((tab) => tab.id == id);
 
+  bool isIdReserved(String id) => _reservedIds.contains(id);
+
   int indexOfExact(FdWorkspaceTab tab) =>
       _tabs.indexWhere((candidate) => identical(candidate, tab));
 
