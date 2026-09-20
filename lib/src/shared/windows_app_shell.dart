@@ -35,6 +35,7 @@ class AppWindowsShell extends StatelessWidget {
       closeTopTransientLayer: closeTopTransientLayer,
       onRootEscape: onRootEscape,
       editableTextConsumesEscape: editableTextConsumesEscape,
+      scopeContext: context,
     );
 
     return CallbackShortcuts(
