@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_surface_theme.dart';
 import '../theme/app_ui_tokens.dart';
 
 abstract final class WindowsChromeContract {
@@ -91,7 +92,7 @@ class _WindowChromeState extends State<WindowChrome> {
     );
 
     return ColoredBox(
-      color: scheme.surface,
+      color: AppSurfaceTheme.of(context).root,
       child: Stack(
         fit: StackFit.expand,
         children: [
