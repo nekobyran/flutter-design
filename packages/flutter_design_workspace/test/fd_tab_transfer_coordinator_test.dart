@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_design_workspace/flutter_design_workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,23 +16,49 @@ class _Session extends FdTabSession {
   }
 }
 
-class _Backend implements FdTabTearOffBackend {
-  _Backend(this.result);
-
-  final int? result;
-  final List<int> closed = <int>[];
+class _Handle implements FdDetachedWindowHandle {
+  _Handle(this.id, {this.allowClose = true, this.autoClose = true});
 
   @override
-  Future<int?> openDetachedTab({
+  final int id;
+
+  bool allowClose;
+  bool autoClose;
+  int closeRequests = 0;
+  final Completer<void> _closed = Completer<void>();
+
+  @override
+  Future<void> get closed => _closed.future;
+
+  @override
+  Future<bool> requestClose() async {
+    closeRequests += 1;
+    if (!allowClose) return false;
+    if (autoClose) completeClosed();
+    return true;
+  }
+
+  void completeClosed() {
+    if (!_closed.isCompleted) _closed.complete();
+  }
+}
+
+class _Backend implements FdTabTearOffBackend {
+  _Backend(this.opener);
+
+  final Future<FdDetachedWindowHandle?> Function(FdDetachedTabHost host) opener;
+  bool? hostAttachedDuringOpen;
+
+  @override
+  Future<FdDetachedWindowHandle?> openDetachedTab({
     required BuildContext parentContext,
     required FdWorkspaceTab tab,
+    required FdDetachedTabHost host,
     required Offset globalPosition,
     required FdDetachedTabWindowBuilder windowBuilder,
-  }) async => result;
-
-  @override
-  Future<void> closeDetachedTab(int windowId) async {
-    closed.add(windowId);
+  }) {
+    hostAttachedDuringOpen = host.isAttached;
+    return opener(host);
   }
 }
 
@@ -41,60 +69,53 @@ FdWorkspaceTab _tab(String id, _Session session) => FdWorkspaceTab(
       builder: (_, __) => const SizedBox.shrink(),
     );
 
+Future<BuildContext> _pumpContext(WidgetTester tester) async {
+  late BuildContext context;
+  await tester.pumpWidget(
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: Builder(
+        builder: (value) {
+          context = value;
+          return const SizedBox.shrink();
+        },
+      ),
+    ),
+  );
+  return context;
+}
+
 void main() {
   testWidgets('failed tear-off leaves source ownership unchanged', (tester) async {
-    late BuildContext context;
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: Builder(
-          builder: (value) {
-            context = value;
-            return const SizedBox.shrink();
-          },
-        ),
-      ),
-    );
-
+    final context = await _pumpContext(tester);
     final session = _Session(id: 'a');
     final source = FdTabController(tabs: [_tab('a', session)]);
     final coordinator = FdTabTransferCoordinator();
+    final backend = _Backend((_) async => null);
 
     final result = await coordinator.detach(
       parentContext: context,
       source: source,
       tabId: 'a',
       globalPosition: Offset.zero,
-      backend: _Backend(null),
-      windowBuilder: (_, tab) => tab.builder(context, tab.session),
+      backend: backend,
+      windowBuilder: (_, host) => const SizedBox.shrink(),
     );
 
     expect(result, isNull);
+    expect(backend.hostAttachedDuringOpen, isFalse);
     expect(source.tabs.single.id, 'a');
     expect(coordinator.detached, isEmpty);
     expect(session.hostMoves, 0);
   });
 
-  testWidgets('reattach closes the detached view and restores the same session', (
-    tester,
-  ) async {
-    late BuildContext context;
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: Builder(
-          builder: (value) {
-            context = value;
-            return const SizedBox.shrink();
-          },
-        ),
-      ),
-    );
-
+  testWidgets('tear-off attaches session only after source commit', (tester) async {
+    final context = await _pumpContext(tester);
     final session = _Session(id: 'a');
     final source = FdTabController(tabs: [_tab('a', session)]);
+    final handle = _Handle(42);
+    final backend = _Backend((_) async => handle);
     final coordinator = FdTabTransferCoordinator();
-    final backend = _Backend(42);
 
     final record = await coordinator.detach(
       parentContext: context,
@@ -102,18 +123,154 @@ void main() {
       tabId: 'a',
       globalPosition: Offset.zero,
       backend: backend,
-      windowBuilder: (_, tab) => tab.builder(context, tab.session),
+      windowBuilder: (_, host) => const SizedBox.shrink(),
     );
 
-    expect(record?.windowId, 42);
+    expect(backend.hostAttachedDuringOpen, isFalse);
+    expect(record?.host.isAttached, isTrue);
+    expect(record?.host.tab?.session, same(session));
     expect(source.tabs, isEmpty);
-    expect(record?.tab.session, same(session));
     expect(session.hostMoves, 1);
+  });
 
-    expect(await coordinator.reattach('a'), isTrue);
-    expect(backend.closed, [42]);
+  testWidgets('same-id replacement during open is not removed', (tester) async {
+    final context = await _pumpContext(tester);
+    final originalSession = _Session(id: 'a');
+    final replacementSession = _Session(id: 'a');
+    final original = _tab('a', originalSession);
+    final source = FdTabController(tabs: [original]);
+    final handle = _Handle(42);
+    final gate = Completer<FdDetachedWindowHandle?>();
+    final backend = _Backend((_) => gate.future);
+    final coordinator = FdTabTransferCoordinator();
+
+    final detachFuture = coordinator.detach(
+      parentContext: context,
+      source: source,
+      tabId: 'a',
+      globalPosition: Offset.zero,
+      backend: backend,
+      windowBuilder: (_, host) => const SizedBox.shrink(),
+    );
+
+    expect(source.removeExact(original), same(original));
+    final replacement = _tab('a', replacementSession);
+    source.add(replacement);
+    gate.complete(handle);
+
+    expect(await detachFuture, isNull);
+    expect(source.tabs.single, same(replacement));
+    expect(source.tabs.single.session, same(replacementSession));
+    expect(handle.closeRequests, 1);
+    expect(coordinator.detached, isEmpty);
+  });
+
+  testWidgets('reattach waits for actual native closure', (tester) async {
+    final context = await _pumpContext(tester);
+    final session = _Session(id: 'a');
+    final source = FdTabController(tabs: [_tab('a', session)]);
+    final handle = _Handle(42, autoClose: false);
+    final backend = _Backend((_) async => handle);
+    final coordinator = FdTabTransferCoordinator(
+      closeTimeout: const Duration(seconds: 30),
+    );
+
+    final record = await coordinator.detach(
+      parentContext: context,
+      source: source,
+      tabId: 'a',
+      globalPosition: Offset.zero,
+      backend: backend,
+      windowBuilder: (_, host) => const SizedBox.shrink(),
+    );
+    expect(record?.host.isAttached, isTrue);
+
+    final reattachFuture = coordinator.reattach('a');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(handle.closeRequests, 1);
+    expect(source.tabs, isEmpty);
+    expect(record?.host.isAttached, isFalse);
+
+    handle.completeClosed();
+    expect(await reattachFuture, isTrue);
     expect(source.tabs.single.session, same(session));
     expect(session.hostMoves, 2);
     expect(coordinator.detached, isEmpty);
+  });
+
+  testWidgets('duplicate target keeps detached ownership unchanged', (tester) async {
+    final context = await _pumpContext(tester);
+    final session = _Session(id: 'a');
+    final source = FdTabController(tabs: [_tab('a', session)]);
+    final handle = _Handle(42);
+    final backend = _Backend((_) async => handle);
+    final coordinator = FdTabTransferCoordinator();
+
+    final record = await coordinator.detach(
+      parentContext: context,
+      source: source,
+      tabId: 'a',
+      globalPosition: Offset.zero,
+      backend: backend,
+      windowBuilder: (_, host) => const SizedBox.shrink(),
+    );
+    final target = FdTabController(tabs: [_tab('a', _Session(id: 'a'))]);
+
+    expect(await coordinator.reattach('a', target: target), isFalse);
+    expect(handle.closeRequests, 0);
+    expect(record?.host.isAttached, isTrue);
+    expect(coordinator.recordFor('a'), same(record));
+  });
+
+  testWidgets('prevented close restores detached host', (tester) async {
+    final context = await _pumpContext(tester);
+    final session = _Session(id: 'a');
+    final source = FdTabController(tabs: [_tab('a', session)]);
+    final handle = _Handle(42, allowClose: false);
+    final backend = _Backend((_) async => handle);
+    final coordinator = FdTabTransferCoordinator();
+
+    final record = await coordinator.detach(
+      parentContext: context,
+      source: source,
+      tabId: 'a',
+      globalPosition: Offset.zero,
+      backend: backend,
+      windowBuilder: (_, host) => const SizedBox.shrink(),
+    );
+
+    expect(await coordinator.reattach('a'), isFalse);
+    expect(record?.host.isAttached, isTrue);
+    expect(source.tabs, isEmpty);
+    expect(coordinator.recordFor('a'), same(record));
+  });
+
+  testWidgets('manual native close releases record through callback', (tester) async {
+    final context = await _pumpContext(tester);
+    final session = _Session(id: 'a');
+    final source = FdTabController(tabs: [_tab('a', session)]);
+    final handle = _Handle(42, autoClose: false);
+    final backend = _Backend((_) async => handle);
+    FdWorkspaceTab? closedTab;
+    final coordinator = FdTabTransferCoordinator(
+      onDetachedTabClosed: (tab) => closedTab = tab,
+    );
+
+    final record = await coordinator.detach(
+      parentContext: context,
+      source: source,
+      tabId: 'a',
+      globalPosition: Offset.zero,
+      backend: backend,
+      windowBuilder: (_, host) => const SizedBox.shrink(),
+    );
+
+    handle.completeClosed();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(record?.host.isAttached, isFalse);
+    expect(coordinator.detached, isEmpty);
+    expect(closedTab?.session, same(session));
   });
 }
