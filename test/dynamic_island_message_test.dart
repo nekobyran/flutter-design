@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
 import 'package:flutter_design/src/shared/platform/app_dynamic_island_message_platform.dart';
-import 'package:flutter_design/src/shared/widgets/app_dynamic_island_message.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
