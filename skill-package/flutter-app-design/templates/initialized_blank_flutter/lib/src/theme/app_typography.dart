@@ -5,15 +5,7 @@ abstract final class AppTypography {
   static const String windowsFamily = 'Segoe UI';
 
   static const List<String> windowsFallback = <String>[
-    'Microsoft YaHei UI',
     'Microsoft YaHei',
-    'Microsoft JhengHei UI',
-    'Microsoft JhengHei',
-    'Yu Gothic UI',
-    'Meiryo UI',
-    'Noto Sans CJK SC',
-    'Noto Sans CJK TC',
-    'Noto Sans CJK JP',
   ];
 
   static TextTheme applyPlatformFontStack(
