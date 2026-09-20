@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_design/src/shared/platform/app_file_picker_platform.dart';
-import 'package:flutter_design/src/shared/widgets/app_file_picker.dart';
 
 final class _FakeFileBrowserPlatform implements AppFileBrowserPlatform {
   final Map<String, List<AppFileEntry>> directories = const {
