@@ -81,6 +81,22 @@ class FdDesktopTabBackend implements FdTabTearOffBackend {
 
     final lifecycle = FdMultiviewLifecycleRegistry.instance;
     lifecycle.markOpened(publicId);
+    final handle = _FdMultiviewWindowHandle(
+      publicId,
+      lifecycle,
+      userClosable: tab.canClose,
+    );
+
+    if (!tab.canClose) {
+      final detached = MultiViewDesktop.fromId(publicId);
+      try {
+        await detached.setPreventClose(true);
+        await detached.setClosable(false);
+      } catch (_) {
+        await handle.requestClose();
+        rethrow;
+      }
+    }
 
     if (sourcePosition != null) {
       try {
@@ -94,17 +110,22 @@ class FdDesktopTabBackend implements FdTabTearOffBackend {
       }
     }
 
-    return _FdMultiviewWindowHandle(publicId, lifecycle);
+    return handle;
   }
 }
 
 final class _FdMultiviewWindowHandle implements FdDetachedWindowHandle {
-  _FdMultiviewWindowHandle(this.id, this.lifecycle);
+  _FdMultiviewWindowHandle(
+    this.id,
+    this.lifecycle, {
+    required this.userClosable,
+  });
 
   @override
   final int id;
 
   final FdMultiviewLifecycleRegistry lifecycle;
+  final bool userClosable;
 
   @override
   Future<void> get closed => lifecycle.closed(id);
@@ -112,6 +133,24 @@ final class _FdMultiviewWindowHandle implements FdDetachedWindowHandle {
   @override
   Future<bool> requestClose() async {
     final window = MultiViewDesktop.fromId(id);
+    if (!userClosable) {
+      try {
+        await window.setPreventClose(false);
+        await window.setClosable(true);
+        await window.closeWindow();
+        return true;
+      } catch (_) {
+        try {
+          await window.setPreventClose(true);
+          await window.setClosable(false);
+        } catch (_) {
+          // Preserve the original close failure. Native guard restoration is
+          // best-effort because the window may already be tearing down.
+        }
+        return false;
+      }
+    }
+
     if (await window.isPreventClose()) return false;
     if (!await window.isClosable()) return false;
     await window.closeWindow();
