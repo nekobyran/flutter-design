@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/fd_surface_theme.dart';
+
 /// A small, intentionally self-painted status control.
 ///
 /// Use this only when the visual language has no Material equivalent. It keeps
@@ -23,6 +25,7 @@ class AppCustomPaintedSignalControl extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final clampedProgress = progress.clamp(0.0, 1.0).toDouble();
+    final surfaces = FdSurfaceTheme.of(context);
     return Semantics(
       excludeSemantics: true,
       label: label,
@@ -33,6 +36,7 @@ class AppCustomPaintedSignalControl extends StatelessWidget {
           painter: _SignalControlPainter(
             progress: clampedProgress,
             colors: theme.colorScheme,
+            surfaces: surfaces,
           ),
           child: SizedBox(
             width: 176,
@@ -66,10 +70,15 @@ class AppCustomPaintedSignalControl extends StatelessWidget {
 }
 
 class _SignalControlPainter extends CustomPainter {
-  const _SignalControlPainter({required this.progress, required this.colors});
+  const _SignalControlPainter({
+    required this.progress,
+    required this.colors,
+    required this.surfaces,
+  });
 
   final double progress;
   final ColorScheme colors;
+  final FdSurfaceTheme surfaces;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -79,7 +88,7 @@ class _SignalControlPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [colors.surfaceContainerHigh, colors.surfaceContainerLow],
+        colors: [surfaces.containerHigh, surfaces.containerLow],
       ).createShader(rect);
     canvas.drawRRect(radius, surfacePaint);
 
@@ -136,6 +145,8 @@ class _SignalControlPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SignalControlPainter oldDelegate) {
-    return progress != oldDelegate.progress || colors != oldDelegate.colors;
+    return progress != oldDelegate.progress ||
+        colors != oldDelegate.colors ||
+        surfaces != oldDelegate.surfaces;
   }
 }
