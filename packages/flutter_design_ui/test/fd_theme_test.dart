@@ -13,6 +13,24 @@ void main() {
     expect(theme.colorScheme.surface.a, 1);
     expect(theme.inputDecorationTheme.fillColor?.a, 1);
     expect(theme.cardTheme.surfaceTintColor, Colors.transparent);
+    expect(theme.dividerTheme.thickness, 0);
+  });
+
+  test('backdrop mode keeps ColorScheme opaque and structural roots transparent', () {
+    final theme = FdTheme.create(
+      seedColor: const Color(0xFF6750A4),
+      brightness: Brightness.dark,
+      platform: TargetPlatform.windows,
+      surfaceMode: FdSurfaceMode.backdrop,
+    );
+    final surfaces = theme.extension<FdSurfaceTheme>()!;
+
+    expect(theme.colorScheme.surface.a, 1);
+    expect(theme.scaffoldBackgroundColor, Colors.transparent);
+    expect(theme.canvasColor, Colors.transparent);
+    expect(theme.appBarTheme.backgroundColor, Colors.transparent);
+    expect(surfaces.surface.a, closeTo(.42, .001));
+    expect(surfaces.containerHighest.a, closeTo(.82, .001));
   });
 
   test('Windows typography installs CJK-aware fallback stack', () {
