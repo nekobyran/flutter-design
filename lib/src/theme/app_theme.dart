@@ -5,11 +5,13 @@ abstract final class AppTheme {
   static ThemeData create({
     required Color seedColor,
     required Brightness brightness,
+    FdSurfaceMode surfaceMode = FdSurfaceMode.opaque,
   }) {
     final base = FdTheme.create(
       seedColor: seedColor,
       brightness: brightness,
       neutralSurfaces: true,
+      surfaceMode: surfaceMode,
     );
     return base.copyWith(
       pageTransitionsTheme: const PageTransitionsTheme(
