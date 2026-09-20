@@ -2,12 +2,12 @@ import 'dart:ui';
 
 abstract final class FdPixelGrid {
   static double physicalPixel(double devicePixelRatio) {
-    if (devicePixelRatio <= 0) return 1;
+    if (devicePixelRatio <= 0 || !devicePixelRatio.isFinite) return 1;
     return 1 / devicePixelRatio;
   }
 
   static double snap(double logicalPixels, double devicePixelRatio) {
-    if (devicePixelRatio <= 0) return logicalPixels;
+    if (devicePixelRatio <= 0 || !devicePixelRatio.isFinite) return logicalPixels;
     return (logicalPixels * devicePixelRatio).round() / devicePixelRatio;
   }
 
