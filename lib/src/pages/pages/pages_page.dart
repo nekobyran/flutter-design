@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 
-import '../../shared/widgets/app_page_header.dart';
 import '../settings/settings_page.dart';
 
 class PagesPage extends StatelessWidget {
