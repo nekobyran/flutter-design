@@ -77,7 +77,7 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
         navigatorKey: _navigatorKey,
         title: 'Flutter Design 控件库',
         titleIcon: Icons.auto_awesome_mosaic_rounded,
-        closeTopTransientLayer: AppMenuLayer.closeTop,
+        closeTopTransientLayer: () => AppMenuLayer.closeTopFor(context),
         onRootEscape: _shellController.handleEscape,
         child: child ?? const SizedBox.shrink(),
       ),
