@@ -16,6 +16,12 @@ void main() {
     expect(AppPixelGrid.physicalPixel(1.25), 0.8);
     expect(AppPixelGrid.snap(1, 1.25), 0.8);
     expect(AppPixelGrid.snap(1.2, 1.25), 1.6);
+    expect(AppPixelGrid.physicalPixel(double.nan), 1);
+    expect(AppPixelGrid.snap(1.2, double.infinity), 1.2);
+    expect(
+      AppPixelGrid.snapRect(const Rect.fromLTWH(0.3, 0.3, 1, 1), 1.25),
+      const Rect.fromLTRB(0, 0, 1.6, 1.6),
+    );
   });
 
   test('Windows typography has CJK system fallback', () {
@@ -25,7 +31,7 @@ void main() {
       TargetPlatform.windows,
     );
     expect(output.bodyMedium?.fontFamily, 'Segoe UI');
-    expect(output.bodyMedium?.fontFamilyFallback, contains('Microsoft YaHei UI'));
+    expect(output.bodyMedium?.fontFamilyFallback, equals(const <String>['Microsoft YaHei']));
   });
 
   test('Material entities use opaque neutral surfaces', () {
