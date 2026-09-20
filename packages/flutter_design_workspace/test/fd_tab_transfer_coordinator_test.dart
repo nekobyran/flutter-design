@@ -199,6 +199,44 @@ void main() {
     expect(coordinator.detached, isEmpty);
   });
 
+  testWidgets(
+    'accepted reattach waits past cleanup timeout for actual close',
+    (tester) async {
+      final context = await _pumpContext(tester);
+      final session = _Session(id: 'a');
+      final source = FdTabController(tabs: [_tab('a', session)]);
+      final handle = _Handle(42, autoClose: false);
+      final backend = _Backend((_) async => handle);
+      final coordinator = FdTabTransferCoordinator(
+        closeTimeout: const Duration(milliseconds: 1),
+      );
+
+      final record = await coordinator.detach(
+        parentContext: context,
+        source: source,
+        tabId: 'a',
+        globalPosition: Offset.zero,
+        backend: backend,
+        windowBuilder: (_, host) => const SizedBox.shrink(),
+      );
+
+      var completed = false;
+      final future = coordinator.reattach('a').then((value) {
+        completed = true;
+        return value;
+      });
+      await tester.pump(const Duration(milliseconds: 10));
+
+      expect(completed, isFalse);
+      expect(source.tabs, isEmpty);
+      expect(record?.host.isAttached, isFalse);
+
+      handle.completeClosed();
+      expect(await future, isTrue);
+      expect(source.tabs.single.session, same(session));
+    },
+  );
+
   testWidgets('duplicate target keeps detached ownership unchanged', (tester) async {
     final context = await _pumpContext(tester);
     final session = _Session(id: 'a');
