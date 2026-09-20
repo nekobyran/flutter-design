@@ -9,14 +9,22 @@ typedef FdTabContentBuilder = Widget Function(
 
 @immutable
 class FdWorkspaceTab {
-  const FdWorkspaceTab({
+  FdWorkspaceTab({
     required this.id,
     required this.title,
     required this.session,
     required this.builder,
     this.icon,
     this.canClose = true,
-  }) : assert(id == session.id, 'Tab and session ids must match.');
+  }) {
+    if (id != session.id) {
+      throw ArgumentError.value(
+        id,
+        'id',
+        'Tab id must match session.id (${session.id}).',
+      );
+    }
+  }
 
   final String id;
   final String title;
