@@ -24,5 +24,6 @@ export 'src/components/app_video_player.dart';
 export 'src/desktop/fd_desktop_metrics.dart';
 export 'src/desktop/fd_pixel_grid.dart';
 export 'src/motion/app_page_transitions.dart';
+export 'src/theme/fd_surface_theme.dart';
 export 'src/theme/fd_theme.dart';
 export 'src/theme/fd_typography.dart';
