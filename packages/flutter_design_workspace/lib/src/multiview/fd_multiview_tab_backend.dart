@@ -3,6 +3,7 @@ import 'package:multiview_desktop/multiview_desktop.dart';
 
 import '../fd_tab_tear_off.dart';
 import '../fd_workspace_tab.dart';
+import 'fd_multiview_lifecycle.dart';
 
 /// Default desktop implementation for FlutterDesign tab tear-off.
 ///
@@ -12,7 +13,7 @@ import '../fd_workspace_tab.dart';
 class FdDesktopTabBackend implements FdTabTearOffBackend {
   const FdDesktopTabBackend({
     this.initialSize = const Size(960, 720),
-    this.minimumSize = const Size(420, 320),
+    this.minimumSize = const Size(720, 560),
     this.frameless = true,
     this.tearOffAnchor = const Offset(120, 20),
   });
@@ -25,9 +26,10 @@ class FdDesktopTabBackend implements FdTabTearOffBackend {
   final Offset tearOffAnchor;
 
   @override
-  Future<int?> openDetachedTab({
+  Future<FdDetachedWindowHandle?> openDetachedTab({
     required BuildContext parentContext,
     required FdWorkspaceTab tab,
+    required FdDetachedTabHost host,
     required Offset globalPosition,
     required FdDetachedTabWindowBuilder windowBuilder,
   }) async {
@@ -41,7 +43,7 @@ class FdDesktopTabBackend implements FdTabTearOffBackend {
     }
 
     final publicId = await openWindow(
-      (context, id) => windowBuilder(context, tab),
+      (context, id) => windowBuilder(context, host),
       parentContext: parentContext,
       options: WindowOptions(
         title: tab.title,
@@ -52,6 +54,9 @@ class FdDesktopTabBackend implements FdTabTearOffBackend {
             frameless ? TitleBarStyle.hidden : TitleBarStyle.normal,
       ),
     );
+
+    final lifecycle = FdMultiviewLifecycleRegistry.instance;
+    lifecycle.markOpened(publicId);
 
     if (sourcePosition != null) {
       try {
@@ -64,11 +69,28 @@ class FdDesktopTabBackend implements FdTabTearOffBackend {
         // supported by the current desktop compositor/backend.
       }
     }
-    return publicId;
+
+    return _FdMultiviewWindowHandle(publicId, lifecycle);
   }
+}
+
+final class _FdMultiviewWindowHandle implements FdDetachedWindowHandle {
+  _FdMultiviewWindowHandle(this.id, this.lifecycle);
 
   @override
-  Future<void> closeDetachedTab(int windowId) async {
-    await MultiViewDesktop.fromId(windowId).closeWindow();
+  final int id;
+
+  final FdMultiviewLifecycleRegistry lifecycle;
+
+  @override
+  Future<void> get closed => lifecycle.closed(id);
+
+  @override
+  Future<bool> requestClose() async {
+    final window = MultiViewDesktop.fromId(id);
+    if (await window.isPreventClose()) return false;
+    if (!await window.isClosable()) return false;
+    await window.closeWindow();
+    return true;
   }
 }
