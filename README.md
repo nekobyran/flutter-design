@@ -1,6 +1,6 @@
 # Luma UI Lab
 
-面向 Windows 与 Android 的 Flutter Material 3 UI 展示模板。项目使用同一套页面、状态和回调，在桌面显示 `NavigationRail`，在紧凑屏显示 `NavigationBar`；标准主从与侧边栏主从都复用同一份状态与详情模型，并在紧凑屏按各自语义切换到独立页面或详情主页面。
+面向 Windows 与 Android 的 Flutter Material 3 UI 展示模板。项目使用同一套页面、状态和回调，并通过 package 级 `AppAdaptiveNavigationBar` 在竖屏显示底栏、横屏显示侧栏；选中状态、语义、曲线高亮、页面状态与路由保持一致。标准主从与侧边栏主从同样复用一份状态与详情模型。
 
 ## 顶层页面
 
@@ -14,7 +14,7 @@
 ## 设计特性
 
 - Material 3 与语义化 `ColorScheme`，支持亮色、暗色与跟随系统主题。
-- 840dp 自适应导航断点；桌面 `NavigationRail` 与移动 `NavigationBar` 共享 destination 模型，搜索动作使用 56dp 点击面与 28dp 居中图标。
+- 自适应导航只维护一个 package 控件与 `AppAdaptiveNavigationController`：竖屏为底栏，横屏为独立 Material sidebar；横屏 header 使用应用图标 + 粗体标题，可选快捷动作为胶囊式图标+标题按钮，导航项为图标+标题；280ms emphasized curve 高亮指示器支持反向、reduced-motion 与状态保持。
 - 标准主从默认使用贴边双 pane：无额外 gap、无详情圆角、无 `Divider`/`VerticalDivider`，主从标题统一通过共享 pane header 对齐；紧凑屏详情使用真实 `AppIndependentPageRoute`。
 - 侧边栏主从保留旧版展开/收起语义：展开约 192ms、收起约 160ms，侧栏移动约 0.5W、内容移动约 1.0W；紧凑屏保持详情为主页面并以应用自有左侧上下文覆盖层提供导航。
 - 独立页面转场：进入约 260ms、返回约 300ms；同路由内容切换基线约 220ms，并统一响应系统 `disableAnimations`。
@@ -44,7 +44,7 @@ pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action RunWindowsDebug
 
 CLI 与 MCP 共用 `command/FlutterDesign.Automation.psm1` 中的 action、参数、结果、错误和退出码。公开 JSON Schema 位于 `command/flutter-design-contract.json`，MCP stdio 入口为 `command/flutter-design-mcp.cmd`，契约回归入口为 `command/flutter-design-contract-test.cmd`。完整注册与调用说明见 `docs/automation-contract.md`。
 
-当前正式发布版本为 **v1.2.0**；组件 package 版本为 **1.2.0+25**。
+当前发布基线为 **v1.2.1 / 1.2.1+26**；正式 GitHub Release 只从通过最终门禁的同一提交生成。
 
 ## 作为组件 package 使用
 
@@ -54,7 +54,7 @@ CLI 与 MCP 共用 `command/FlutterDesign.Automation.psm1` 中的 action、参�
 import 'package:flutter_design/flutter_design.dart';
 ```
 
-公开入口覆盖自有组件、所需平台契约、Material 主题、独立页动画和 detach/reattach 会话契约。完整映射与生命周期说明见 `docs/component-package.md`；独立 consumer 与 package 校验入口为：
+公开入口覆盖自有组件、所需平台契约、Material 主题、独立页动画，以及标签页与宿主多窗口共享的 detach/reattach 会话契约。完整映射与生命周期说明见 `docs/component-package.md`；独立 consumer 与 package 校验入口为：
 
 ```powershell
 pwsh -NoProfile -File command/Test-FlutterPackage.ps1

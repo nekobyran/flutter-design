@@ -1,3 +1,8 @@
+## 1.2.1+26
+
+- Added the public `AppTabbedWorkspaceController` contract that coordinates tab order and selection with stable detachable-session identities across host-owned windows.
+- Kept declared Flutter Design rule assets in the package archive while excluding duplicate component/template sources.
+
 ## 1.2.0+25
 
 - Added the stable `package:flutter_design/flutter_design.dart` public barrel, independent consumer smoke, package CI gate, and detach/reattach session contract.

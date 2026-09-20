@@ -1,6 +1,6 @@
 # FlutterDesign component package contract
 
-Release version: `1.2.0+25`.
+Package integration version: `1.2.1+26`.
 
 Consumers import only:
 
@@ -30,6 +30,7 @@ Named mappings required by the package:
 | Music player | `AppMusicPlayer`, `AppMusicPlayerState`, `AppMusicRepeatMode` |
 | Text editor | `AppTextEditor` |
 | Detachable session | `AppDetachableSessionRegistry`, session/identity/attachment types |
+| Tabs and host windows | `AppTabbedWorkspaceController`, `AppWorkspaceTab`, `AppWorkspaceTabIdentity` |
 
 The public barrel also exposes the adaptive navigation, action menu, master-detail,
 multi-select, page header/category, sidebar, file picker, open-with, video player,
@@ -43,6 +44,14 @@ reattach updates the source binding on the same session instance. Closing a
 detached window transitions the session to `closed` and removes it from the
 registry.
 
+`AppTabbedWorkspaceController` is the package-to-mainline boundary for tabs and
+multi-window hosts. It owns tab order and selection while the existing registry
+owns session identity. `detachTab` removes the source tab, marks the source
+unavailable, and returns the same session for the host to place in a native
+window. `reattachWindow` binds that session to a new source tab without changing
+its identity. The main application remains responsible for creating, focusing,
+and closing native windows.
+
 ## Verification
 
 Run from the repository root:
@@ -53,7 +62,9 @@ pwsh -NoProfile -File command/Test-FlutterPackage.ps1
 
 The independent consumer has its own `pubspec.yaml` and imports only the public
 barrel. The command gates formatting, root analysis/tests, consumer resolution,
-consumer analysis/tests, and package publish validation.
+consumer analysis/tests, package publish validation, and creation of the consumable
+`build/package/flutter_design-<version>.zip` archive. Package CI uploads that
+archive as the `flutter-design-package` artifact.
 
 ## App release dependency
 

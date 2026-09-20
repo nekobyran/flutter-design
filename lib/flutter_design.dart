@@ -2,6 +2,7 @@ export 'src/motion/app_motion.dart';
 export 'src/motion/app_motion_scene.dart';
 
 export 'src/package/app_detachable_session.dart';
+export 'src/package/app_tabbed_workspace.dart';
 export 'src/shared/platform/app_dynamic_island_message_platform.dart';
 export 'src/shared/platform/app_file_picker_platform.dart';
 export 'src/shared/platform/app_open_with_platform.dart';

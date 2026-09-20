@@ -8,8 +8,10 @@
 /command/
 /docs/
 /main/
-/skill-package/
+/skill-package/flutter-app-design/assets/**
+/skill-package/flutter-app-design/templates/**
 /test/
+/flutter_*.log
 /tool/
 /verification/
 /web/

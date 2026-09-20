@@ -25,3 +25,9 @@ jobs:
       - name: Verify package and independent consumer
         shell: pwsh
         run: ./command/Test-FlutterPackage.ps1
+      - name: Upload consumable package archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-design-package
+          path: build/package/*.zip
+          if-no-files-found: error
