@@ -2,6 +2,7 @@ import 'package:flex_seed_scheme/flex_seed_scheme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'fd_surface_theme.dart';
 import 'fd_typography.dart';
 
 abstract final class FdTheme {
@@ -9,6 +10,7 @@ abstract final class FdTheme {
     required Color seedColor,
     required Brightness brightness,
     bool neutralSurfaces = true,
+    FdSurfaceMode surfaceMode = FdSurfaceMode.opaque,
     TargetPlatform? platform,
   }) {
     final baseTones = FlexTones.material(brightness);
@@ -24,32 +26,43 @@ abstract final class FdTheme {
     );
 
     final target = platform ?? defaultTargetPlatform;
+    final surfaces = FdSurfaceTheme.fromScheme(scheme, surfaceMode);
     var theme = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: scheme.surface,
+      canvasColor: surfaces.root,
+      scaffoldBackgroundColor: surfaces.root,
+      extensions: <ThemeExtension<dynamic>>[surfaces],
+      appBarTheme: AppBarTheme(
+        backgroundColor: surfaces.root,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surfaceContainer,
+        backgroundColor: surfaces.container,
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: scheme.surface,
+        backgroundColor: surfaces.surface,
         indicatorColor: scheme.secondaryContainer,
         selectedIconTheme: IconThemeData(color: scheme.primary),
         unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: scheme.surfaceContainerLow,
+        color: surfaces.containerLow,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
         ),
       ),
-      dialogTheme: const DialogThemeData(surfaceTintColor: Colors.transparent),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surfaces.containerHigh,
+        surfaceTintColor: Colors.transparent,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surfaceContainerHighest,
+        fillColor: surfaces.containerHighest,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
