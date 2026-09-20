@@ -363,4 +363,46 @@ void main() {
       expect(closedTab, isNull);
     },
   );
+  testWidgets(
+    'closed reattach restore failure falls back to source',
+    (tester) async {
+      final context = await _pumpContext(tester);
+      final session = _Session(id: 'a');
+      final source = FdTabController(tabs: [_tab('a', session)]);
+      final target = FdTabController();
+      final handle = _Handle(42, autoClose: false);
+      final backend = _Backend((_) async => handle);
+      final coordinator = FdTabTransferCoordinator(
+        closeTimeout: const Duration(seconds: 30),
+      );
+
+      final record = await coordinator.detach(
+        parentContext: context,
+        source: source,
+        tabId: 'a',
+        globalPosition: Offset.zero,
+        backend: backend,
+        windowBuilder: (_, host) => const SizedBox.shrink(),
+      );
+      expect(record?.host.isAttached, isTrue);
+
+      final future = coordinator.reattach('a', target: target);
+      await Future<void>.delayed(Duration.zero);
+      expect(target.isIdReserved('a'), isTrue);
+
+      // Simulate a hostile consumer breaking the destination reservation after
+      // the native close transaction has already been accepted.
+      target.releaseIdReservation('a');
+      handle.completeClosed();
+
+      expect(await future, isFalse);
+      expect(target.tabs, isEmpty);
+      expect(source.tabs.single.session, same(session));
+      expect(coordinator.detached, isEmpty);
+      expect(record?.host.isAttached, isFalse);
+      expect(session.hostMoves, 2);
+    },
+  );
+
+
 }
