@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_sidebar_layout.dart';
+import '../theme/fd_surface_theme.dart';
 
 /// Persistent-context master/detail layout.
 ///
@@ -46,6 +47,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final surfaces = FdSurfaceTheme.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= breakpoint) {
@@ -84,7 +86,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
                           ignoring: progress < .98,
                           child: Material(
                             key: sidebarKey,
-                            color: sidebarColor ?? scheme.surfaceContainerLow,
+                            color: sidebarColor ?? surfaces.containerLow,
                             child: sidebar,
                           ),
                         ),
@@ -97,7 +99,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
                       bottom: 0,
                       child: Material(
                         key: detailKey,
-                        color: detailColor ?? scheme.surface,
+                        color: detailColor ?? surfaces.surface,
                         child: detail,
                       ),
                     ),
@@ -120,7 +122,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
           children: [
             Material(
               key: detailKey,
-              color: detailColor ?? scheme.surface,
+              color: detailColor ?? surfaces.surface,
               child: detail,
             ),
             IgnorePointer(
@@ -148,7 +150,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
               width: resolvedSidebarWidth,
               child: Material(
                 key: sidebarKey,
-                color: sidebarColor ?? scheme.surfaceContainerLow,
+                color: sidebarColor ?? surfaces.containerLow,
                 elevation: compactSidebarOpen ? 8 : 0,
                 child: sidebar,
               ),
