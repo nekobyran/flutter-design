@@ -48,6 +48,23 @@ Runner-owned MethodChannels can keep using the shared engine by wrapping
 `FlutterDesktopEngineGetMessenger(MultiViewDesktopGetEngineRef())` in a
 `flutter::BinaryMessengerImpl`.
 
+## Detached window chrome
+
+`FdDesktopTabBackend` keeps detached windows on the FlutterDesign desktop
+baseline by default:
+
+- initial size is 960x720 logical pixels;
+- minimum size is 720x560 logical pixels;
+- the native background is transparent so an effective backdrop can show
+  through;
+- frameless windows are wrapped in the provider's standard 32dp
+  `WindowCaption` so drag/minimize/maximize/close remain functional.
+
+A product that supplies its own complete caption/chrome can set
+`wrapFramelessCaption: false`. In that mode the product owns the draggable
+caption surface and all caption affordances; do not disable the provider
+caption while leaving a frameless window without another drag region.
+
 The app runner in this repository implements this contract directly.
 
 ## Native cross-window drag
