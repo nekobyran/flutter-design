@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:multiview_desktop/multiview_desktop.dart';
 
+import 'fd_workspace_view_scope.dart';
 import 'multiview/fd_multiview_lifecycle.dart';
 
 typedef FdWorkspaceRootBuilder = Widget Function(
@@ -18,7 +19,10 @@ void runFdWorkspaceDesktopApp({
   Widget Function(Widget child)? globalScope,
 }) {
   runMultiApp(
-    home: home,
+    home: (context, viewId) => FdWorkspaceViewScope(
+      viewId: viewId,
+      child: home(context, viewId),
+    ),
     globalScope: globalScope,
     config: MultiAppConfig(
       observers: <WindowObserver>[

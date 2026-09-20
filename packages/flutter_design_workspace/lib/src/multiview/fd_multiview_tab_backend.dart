@@ -3,6 +3,7 @@ import 'package:multiview_desktop/multiview_desktop.dart';
 
 import '../fd_tab_tear_off.dart';
 import '../fd_workspace_tab.dart';
+import '../fd_workspace_view_scope.dart';
 import 'fd_multiview_lifecycle.dart';
 
 /// Default desktop implementation for FlutterDesign tab tear-off.
@@ -43,7 +44,10 @@ class FdDesktopTabBackend implements FdTabTearOffBackend {
     }
 
     final publicId = await openWindow(
-      (context, id) => windowBuilder(context, host),
+      (context, id) => FdWorkspaceViewScope(
+        viewId: id,
+        child: windowBuilder(context, host),
+      ),
       parentContext: parentContext,
       options: WindowOptions(
         title: tab.title,
