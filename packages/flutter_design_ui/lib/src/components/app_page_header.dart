@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/fd_surface_theme.dart';
+
 class AppPageHeader extends StatelessWidget {
   const AppPageHeader({
     super.key,
@@ -18,7 +20,7 @@ class AppPageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return ColoredBox(
-      color: Theme.of(context).colorScheme.surface,
+      color: FdSurfaceTheme.of(context).surface,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 24, 16, 18),
         child: Row(
