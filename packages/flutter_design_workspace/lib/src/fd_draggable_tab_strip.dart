@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'fd_tab_controller.dart';
@@ -43,6 +45,17 @@ class _FdDraggableTabStripState extends State<FdDraggableTabStrip> {
     return !expanded.contains(local);
   }
 
+  void _reportTearOffError(Object error, StackTrace stack) {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'flutter_design_workspace',
+        context: ErrorDescription('while tearing off a workspace tab'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -54,59 +67,106 @@ class _FdDraggableTabStripState extends State<FdDraggableTabStrip> {
           height: widget.height,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
-            itemCount: tabs.length,
-            itemBuilder: (context, index) {
-              final tab = tabs[index];
+            itemCount: tabs.isEmpty ? 0 : tabs.length * 2 + 1,
+            itemBuilder: (context, itemIndex) {
+              if (itemIndex.isEven) {
+                return _InsertionTarget(
+                  insertionIndex: itemIndex ~/ 2,
+                  controller: widget.controller,
+                  height: widget.height,
+                );
+              }
+
+              final tab = tabs[itemIndex ~/ 2];
               final selected = widget.controller.selectedId == tab.id;
-              return DragTarget<String>(
-                onWillAcceptWithDetails: (details) => details.data != tab.id,
-                onAcceptWithDetails: (details) {
-                  widget.controller.reorder(details.data, index);
-                },
-                builder: (context, candidateData, rejectedData) {
-                  final highlighted = candidateData.isNotEmpty;
-                  final tabChild = _TabSurface(
-                    tab: tab,
-                    selected: selected,
-                    highlighted: highlighted,
-                    onSelected: () => widget.controller.select(tab.id),
-                    onClose: tab.canClose
-                        ? () => widget.controller.remove(tab.id)
-                        : null,
-                  );
-                  return Draggable<String>(
-                    data: tab.id,
-                    dragAnchorStrategy: pointerDragAnchorStrategy,
-                    feedback: Material(
-                      color: Colors.transparent,
-                      child: SizedBox(
-                        width: 220,
-                        height: widget.height,
-                        child: _TabSurface(
-                          tab: tab,
-                          selected: true,
-                          elevated: true,
-                        ),
-                      ),
+              final tabChild = _TabSurface(
+                tab: tab,
+                selected: selected,
+                onSelected: () => widget.controller.select(tab.id),
+                onClose: tab.canClose
+                    ? () => widget.controller.remove(tab.id)
+                    : null,
+              );
+              return Draggable<String>(
+                data: tab.id,
+                dragAnchorStrategy: pointerDragAnchorStrategy,
+                feedback: Material(
+                  color: Colors.transparent,
+                  child: SizedBox(
+                    width: 220,
+                    height: widget.height,
+                    child: _TabSurface(
+                      tab: tab,
+                      selected: true,
+                      elevated: true,
                     ),
-                    childWhenDragging: Opacity(opacity: .35, child: tabChild),
-                    onDragStarted: () => _lastGlobalPosition = null,
-                    onDragUpdate: (details) {
-                      _lastGlobalPosition = details.globalPosition;
-                    },
-                    onDragEnd: (details) async {
-                      final callback = widget.onTearOff;
-                      final position = _lastGlobalPosition ?? details.offset;
-                      _lastGlobalPosition = null;
-                      if (callback != null && _isOutsideStrip(position)) {
-                        await callback(tab, position);
-                      }
-                    },
-                    child: tabChild,
-                  );
+                  ),
+                ),
+                childWhenDragging: Opacity(opacity: .35, child: tabChild),
+                onDragStarted: () => _lastGlobalPosition = null,
+                onDragUpdate: (details) {
+                  _lastGlobalPosition = details.globalPosition;
                 },
+                onDragEnd: (details) {
+                  final callback = widget.onTearOff;
+                  final position = _lastGlobalPosition ?? details.offset;
+                  _lastGlobalPosition = null;
+                  if (callback != null && _isOutsideStrip(position)) {
+                    unawaited(
+                      callback(tab, position).catchError(
+                        (Object error, StackTrace stack) {
+                          _reportTearOffError(error, stack);
+                        },
+                      ),
+                    );
+                  }
+                },
+                child: tabChild,
               );
             },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _InsertionTarget extends StatelessWidget {
+  const _InsertionTarget({
+    required this.insertionIndex,
+    required this.controller,
+    required this.height,
+  });
+
+  final int insertionIndex;
+  final FdTabController controller;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (details) =>
+          controller.containsId(details.data),
+      onAcceptWithDetails: (details) {
+        controller.reorder(details.data, insertionIndex);
+      },
+      builder: (context, candidateData, rejectedData) {
+        final highlighted = candidateData.isNotEmpty;
+        return SizedBox(
+          width: highlighted ? 18 : 10,
+          height: height,
+          child: Center(
+            child: AnimatedContainer(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 120),
+              width: highlighted ? 2 : 0,
+              height: height - 10,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
           ),
         );
       },
@@ -118,7 +178,6 @@ class _TabSurface extends StatelessWidget {
   const _TabSurface({
     required this.tab,
     required this.selected,
-    this.highlighted = false,
     this.elevated = false,
     this.onSelected,
     this.onClose,
@@ -126,7 +185,6 @@ class _TabSurface extends StatelessWidget {
 
   final FdWorkspaceTab tab;
   final bool selected;
-  final bool highlighted;
   final bool elevated;
   final VoidCallback? onSelected;
   final VoidCallback? onClose;
@@ -136,9 +194,7 @@ class _TabSurface extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final background = selected
         ? scheme.surfaceContainerHighest
-        : highlighted
-            ? scheme.surfaceContainerHigh
-            : scheme.surfaceContainerLow;
+        : scheme.surfaceContainerLow;
     return Material(
       color: background,
       elevation: elevated ? 4 : 0,
@@ -168,7 +224,9 @@ class _TabSurface extends StatelessWidget {
                   const SizedBox(width: 4),
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    tooltip: 'Close tab',
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
                     onPressed: onClose,
                     icon: const Icon(Icons.close, size: 16),
                   ),
