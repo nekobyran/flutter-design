@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:multiview_desktop/multiview_desktop.dart';
 
 import '../fd_tab_tear_off.dart';
@@ -16,12 +16,19 @@ class FdDesktopTabBackend implements FdTabTearOffBackend {
     this.initialSize = const Size(960, 720),
     this.minimumSize = const Size(720, 560),
     this.frameless = true,
+    this.wrapFramelessCaption = true,
     this.tearOffAnchor = const Offset(120, 20),
   });
 
   final Size initialSize;
   final Size minimumSize;
   final bool frameless;
+
+  /// Adds the provider's standard 32dp drag caption when [frameless] is true.
+  ///
+  /// Set this to false only when the detached content supplies a complete
+  /// custom drag/caption surface itself.
+  final bool wrapFramelessCaption;
 
   /// Pointer offset inside the newly detached window.
   final Offset tearOffAnchor;
@@ -44,10 +51,22 @@ class FdDesktopTabBackend implements FdTabTearOffBackend {
     }
 
     final publicId = await openWindow(
-      (context, id) => FdWorkspaceViewScope(
-        viewId: id,
-        child: windowBuilder(context, host),
-      ),
+      (context, id) {
+        final content = windowBuilder(context, host);
+        final framed = frameless && wrapFramelessCaption
+            ? Column(
+                children: [
+                  WindowCaption(
+                    title: Text(tab.title),
+                    backgroundColor: Colors.transparent,
+                    brightness: Theme.of(context).brightness,
+                  ),
+                  Expanded(child: content),
+                ],
+              )
+            : content;
+        return FdWorkspaceViewScope(viewId: id, child: framed);
+      },
       parentContext: parentContext,
       options: WindowOptions(
         title: tab.title,
