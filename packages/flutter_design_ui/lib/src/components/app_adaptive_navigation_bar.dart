@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/fd_surface_theme.dart';
+
 class AppDestination {
   const AppDestination(this.label, this.icon, this.selectedIcon);
   final String label;
@@ -25,9 +27,10 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final desktop = MediaQuery.sizeOf(context).width >= desktopBreakpoint;
+    final surfaces = FdSurfaceTheme.of(context);
     return Scaffold(
       body: ColoredBox(
-        color: Theme.of(context).colorScheme.surface,
+        color: surfaces.root,
         child: Row(
           children: [
             Visibility(
