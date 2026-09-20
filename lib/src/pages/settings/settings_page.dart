@@ -371,7 +371,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
-                    child: Text('176/128 ms'),
+                    child: Text('260/300 ms'),
                   ),
                 ),
               ),
