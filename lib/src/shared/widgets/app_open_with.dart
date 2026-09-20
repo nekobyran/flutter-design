@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart'
+    show AppOpenWithEntry, AppOpenWithPlatform, AppOpenWithPlatformException;
 
 import '../platform/app_open_with_platform.dart';
 
