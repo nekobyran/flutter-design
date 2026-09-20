@@ -4,9 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/showcase/interaction_showcase.dart';
 import 'support/showcase/selection_showcase.dart';
 import 'support/showcase/showcase_list.dart';
-import 'package:flutter_design/src/shared/widgets/adaptive_action_menu.dart';
-import 'package:flutter_design/src/shared/widgets/app_material_dialog.dart';
-import 'package:flutter_design/src/shared/widgets/app_sidebar_layout.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 import 'support/showcase/showcase_section.dart';
 import 'package:flutter_design/src/theme/app_theme.dart';
 
