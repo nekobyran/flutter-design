@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart'
+    show FdSurfaceTheme;
 
 import '../theme/app_ui_tokens.dart';
 
@@ -91,7 +93,7 @@ class _WindowChromeState extends State<WindowChrome> {
     );
 
     return ColoredBox(
-      color: scheme.surface,
+      color: FdSurfaceTheme.of(context).root,
       child: Stack(
         fit: StackFit.expand,
         children: [
