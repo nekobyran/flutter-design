@@ -3,11 +3,77 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_design_ui/flutter_design_ui.dart'
     show FdSurfaceTheme;
+import 'package:flutter_design_workspace/flutter_design_workspace.dart'
+    show FdWorkspaceViewScope;
 
 import '../theme/app_ui_tokens.dart';
 
 abstract final class WindowsChromeContract {
   static const captionVisualChannel = 'app/windows_caption_visuals';
+}
+
+typedef _CaptionVisualListener = void Function(
+  int hovered,
+  int pressed,
+  bool maximized,
+);
+
+final class _CaptionVisualRegistration {
+  const _CaptionVisualRegistration(this.owner, this.listener);
+
+  final Object owner;
+  final _CaptionVisualListener listener;
+}
+
+final class _WindowsCaptionVisualDispatcher {
+  _WindowsCaptionVisualDispatcher._();
+
+  static final _WindowsCaptionVisualDispatcher instance =
+      _WindowsCaptionVisualDispatcher._();
+
+  static const MethodChannel _channel = MethodChannel(
+    WindowsChromeContract.captionVisualChannel,
+  );
+
+  final Map<int, _CaptionVisualRegistration> _listeners =
+      <int, _CaptionVisualRegistration>{};
+  bool _installed = false;
+
+  void register(
+    int viewId,
+    Object owner,
+    _CaptionVisualListener listener,
+  ) {
+    _listeners[viewId] = _CaptionVisualRegistration(owner, listener);
+    if (_installed) return;
+    _installed = true;
+    _channel.setMethodCallHandler(_handleCaptionVisualUpdate);
+  }
+
+  void unregister(int viewId, Object owner) {
+    final registration = _listeners[viewId];
+    if (registration == null || !identical(registration.owner, owner)) return;
+    _listeners.remove(viewId);
+  }
+
+  Future<void> _handleCaptionVisualUpdate(MethodCall call) async {
+    if (call.method != 'update' || call.arguments is! Map) return;
+    final arguments = call.arguments as Map;
+    final hovered = arguments['hovered'];
+    final pressed = arguments['pressed'];
+    final maximized = arguments['maximized'];
+    final rawViewId = arguments['viewId'];
+    if (hovered is! int || pressed is! int || maximized is! bool) return;
+
+    _CaptionVisualRegistration? registration;
+    if (rawViewId is int) {
+      registration = _listeners[rawViewId];
+    } else if (_listeners.length == 1) {
+      // Compatibility for old/native test payloads that predate view routing.
+      registration = _listeners.values.single;
+    }
+    registration?.listener(hovered, pressed, maximized);
+  }
 }
 
 class WindowChrome extends StatefulWidget {
@@ -27,42 +93,50 @@ class WindowChrome extends StatefulWidget {
 }
 
 class _WindowChromeState extends State<WindowChrome> {
-  static const _channel = MethodChannel(
-    WindowsChromeContract.captionVisualChannel,
-  );
-
   int _hoveredButton = 0;
   int _pressedButton = 0;
   bool _maximized = false;
+  int? _viewId;
 
   bool get _isWindows =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
 
   @override
-  void initState() {
-    super.initState();
-    if (_isWindows) {
-      _channel.setMethodCallHandler(_handleCaptionVisualUpdate);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_isWindows) return;
+    final nextViewId = FdWorkspaceViewScope.maybeViewIdOf(context) ?? 0;
+    final previousViewId = _viewId;
+    if (previousViewId == nextViewId) return;
+    if (previousViewId != null) {
+      _WindowsCaptionVisualDispatcher.instance.unregister(
+        previousViewId,
+        this,
+      );
     }
+    _viewId = nextViewId;
+    _WindowsCaptionVisualDispatcher.instance.register(
+      nextViewId,
+      this,
+      _applyCaptionVisualUpdate,
+    );
   }
 
   @override
   void dispose() {
-    if (_isWindows) {
-      _channel.setMethodCallHandler(null);
+    final viewId = _viewId;
+    if (_isWindows && viewId != null) {
+      _WindowsCaptionVisualDispatcher.instance.unregister(viewId, this);
     }
     super.dispose();
   }
 
-  Future<void> _handleCaptionVisualUpdate(MethodCall call) async {
-    if (call.method != 'update' || call.arguments is! Map) return;
-    final arguments = call.arguments as Map;
-    final hovered = arguments['hovered'];
-    final pressed = arguments['pressed'];
-    final maximized = arguments['maximized'];
-    if (hovered is! int || pressed is! int || maximized is! bool || !mounted) {
-      return;
-    }
+  void _applyCaptionVisualUpdate(
+    int hovered,
+    int pressed,
+    bool maximized,
+  ) {
+    if (!mounted) return;
     setState(() {
       _hoveredButton = hovered;
       _pressedButton = pressed;
