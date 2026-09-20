@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_design/src/shared/widgets/adaptive_navigation_bar.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 
 void main() {
   testWidgets('rail search action is centered 56dp with a 28dp search glyph', (
