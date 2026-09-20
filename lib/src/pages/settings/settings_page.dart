@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 
-import '../../shared/widgets/adaptive_master_detail_layout.dart';
-import '../../shared/widgets/app_content_page_switcher.dart';
-import '../../shared/widgets/app_master_detail_pane_header.dart';
-import '../../shared/widgets/app_page_header.dart';
-import '../../theme/app_page_transitions.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
