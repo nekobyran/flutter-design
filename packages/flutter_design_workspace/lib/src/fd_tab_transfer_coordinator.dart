@@ -146,7 +146,7 @@ class FdTabTransferCoordinator extends ChangeNotifier {
         return false;
       }
 
-      await record.handle.closed.timeout(closeTimeout);
+      await record.handle.closed;
 
       final restored = destination.restore(
         record.tab,
