@@ -1,12 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 
-import '../../shared/widgets/app_content_page_switcher.dart';
-import '../../shared/widgets/app_dynamic_island_message.dart';
-import '../../shared/widgets/app_material_dialog.dart';
-import '../../shared/widgets/app_page_header.dart';
-import '../../shared/widgets/app_seamless_card.dart';
-import '../../shared/widgets/app_sidebar_layout.dart';
-import '../../shared/widgets/app_toast.dart';
 
 class AnimationPage extends StatefulWidget {
   const AnimationPage({super.key});
