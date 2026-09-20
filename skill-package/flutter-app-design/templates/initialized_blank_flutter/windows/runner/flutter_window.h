@@ -21,6 +21,7 @@ class FlutterWindow : public Win32Window {
   void OnDestroy() override;
   void OnCaptionButtonVisualState(int hovered_button,
                                   int pressed_button) override;
+  void OnBackdropStateChanged(const WindowsBackdropState& state) override;
   LRESULT MessageHandler(HWND window, UINT const message, WPARAM const wparam,
                          LPARAM const lparam) noexcept override;
 
@@ -30,6 +31,12 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<OpenWithBridge> open_with_bridge_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       caption_visual_channel_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      backdrop_channel_;
+
+  flutter::EncodableValue EncodeBackdropState(
+      const WindowsBackdropState& state) const;
+  void SendBackdropState(const WindowsBackdropState& state);
 
 };
 
