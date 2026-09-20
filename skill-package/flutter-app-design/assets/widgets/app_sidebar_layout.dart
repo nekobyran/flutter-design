@@ -193,10 +193,16 @@ class AppSidebarSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final edgeWidth = dpr > 0 && dpr.isFinite ? 1 / dpr : 1.0;
     return RepaintBoundary(
       child: CustomPaint(
         key: const ValueKey('app-left-sidebar-custom-paint'),
-        painter: AppSidebarSurfacePainter(color: color, edgeColor: edgeColor),
+        painter: AppSidebarSurfacePainter(
+          color: color,
+          edgeColor: edgeColor,
+          edgeWidth: edgeWidth,
+        ),
         child: Material(type: MaterialType.transparency, child: child),
       ),
     );
@@ -207,17 +213,24 @@ class AppSidebarSurfacePainter extends CustomPainter {
   const AppSidebarSurfacePainter({
     required this.color,
     required this.edgeColor,
+    required this.edgeWidth,
   });
 
   final Color color;
   final Color edgeColor;
+  final double edgeWidth;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     canvas.drawRect(rect, Paint()..color = color);
 
-    final edgeRect = Rect.fromLTWH(size.width - 1, 0, 1, size.height);
+    final edgeRect = Rect.fromLTWH(
+      size.width - edgeWidth,
+      0,
+      edgeWidth,
+      size.height,
+    );
     canvas.drawRect(edgeRect, Paint()..color = edgeColor);
 
     final fadeRect = Rect.fromLTWH(size.width - 18, 0, 18, size.height);
@@ -237,6 +250,8 @@ class AppSidebarSurfacePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant AppSidebarSurfacePainter oldDelegate) {
-    return color != oldDelegate.color || edgeColor != oldDelegate.edgeColor;
+    return color != oldDelegate.color ||
+        edgeColor != oldDelegate.edgeColor ||
+        edgeWidth != oldDelegate.edgeWidth;
   }
 }
