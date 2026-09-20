@@ -304,6 +304,7 @@ class _AppAdaptiveMultiSelectActionBarState
 
   Widget _buildMobile(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final surfaces = FdSurfaceTheme.of(context);
     final barColor =
         Theme.of(context).navigationBarTheme.backgroundColor ??
         surfaces.container;
