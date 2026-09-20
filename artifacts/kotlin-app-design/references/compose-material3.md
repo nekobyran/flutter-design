@@ -5,6 +5,7 @@ Ongoing Android UI rules. Prefer platform and Material primitives before custom 
 ## Material 3 and theme
 
 - Derive screen/component colors from `MaterialTheme.colorScheme` semantic roles. Do not hard-code screenshot colors into business screens.
+- When generating a scheme from a brand seed, keep large structural `surface` / `surfaceContainer*` roles neutral or low-chroma and reserve stronger seed hue for accent, selection, focus, and action roles. Dynamic color may replace the scheme on supported devices, but should preserve the same semantic separation.
 - Keep typography and shapes centralized. A component may define local dimensions when they are truly component geometry, not a second product theme.
 - Selected/hover/focused/pressed/disabled/error states must remain distinguishable without relying on color alone.
 - Use standard Material 3 controls for buttons, FABs, text fields, switches, checkboxes, radios, sliders, chips, menus, dialogs, sheets, navigation, progress, snackbars, and standard surfaces unless a concrete product requirement cannot be expressed with them.
