@@ -3,12 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app_page_transitions.dart';
+import 'app_surface_theme.dart';
 import 'app_typography.dart';
 
 abstract final class AppTheme {
   static ThemeData create({
     required Color seedColor,
     required Brightness brightness,
+    AppSurfaceMode surfaceMode = AppSurfaceMode.opaque,
   }) {
     final scheme = SeedColorScheme.fromSeeds(
       brightness: brightness,
@@ -18,30 +20,41 @@ abstract final class AppTheme {
       useExpressiveOnContainerColors: true,
     );
     final target = defaultTargetPlatform;
+    final surfaces = AppSurfaceTheme.fromScheme(scheme, surfaceMode);
     var theme = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: scheme.surface,
+      canvasColor: surfaces.root,
+      scaffoldBackgroundColor: surfaces.root,
+      extensions: <ThemeExtension<dynamic>>[surfaces],
+      appBarTheme: AppBarTheme(
+        backgroundColor: surfaces.root,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surfaceContainer,
+        backgroundColor: surfaces.container,
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: scheme.surface,
+        backgroundColor: surfaces.surface,
         indicatorColor: scheme.secondaryContainer,
         selectedIconTheme: IconThemeData(color: scheme.primary),
         unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: scheme.surfaceContainerLow,
+        color: surfaces.containerLow,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
-      dialogTheme: const DialogThemeData(surfaceTintColor: Colors.transparent),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surfaces.containerHigh,
+        surfaceTintColor: Colors.transparent,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surfaceContainerHighest,
+        fillColor: surfaces.containerHighest,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
@@ -49,7 +62,7 @@ abstract final class AppTheme {
       ),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant,
-        thickness: 1,
+        thickness: 0,
       ),
       tooltipTheme: target == TargetPlatform.windows
           ? TooltipThemeData(
