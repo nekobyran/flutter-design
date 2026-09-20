@@ -49,6 +49,32 @@ void main() {
     }
   });
 
+  test('template Windows host owns Acrylic capability and fallback', () {
+    final contract =
+        File('windows/runner/windows_shell_contract.h').readAsStringSync();
+    final backdrop =
+        File('windows/runner/windows_backdrop_controller.cpp').readAsStringSync();
+    final host = File('windows/runner/win32_window.cpp').readAsStringSync();
+    final flutterHost =
+        File('windows/runner/flutter_window.cpp').readAsStringSync();
+    final cmake = File('windows/runner/CMakeLists.txt').readAsStringSync();
+
+    expect(contract, contains('app/windows_backdrop'));
+    expect(backdrop, contains('DWMWA_SYSTEMBACKDROP_TYPE'));
+    expect(backdrop, contains('kDwmSystemBackdropTransientWindow'));
+    expect(backdrop, contains('DwmIsCompositionEnabled'));
+    expect(backdrop, contains('SPI_GETHIGHCONTRAST'));
+    expect(backdrop, contains('SM_REMOTESESSION'));
+    expect(backdrop, contains('PersistRequestedPreference(true)'));
+    expect(host, contains('std::lround'));
+    expect(host, contains('case WM_THEMECHANGED:'));
+    expect(host, contains('case WM_SETTINGCHANGE:'));
+    expect(host, contains('case WM_DWMCOMPOSITIONCHANGED:'));
+    expect(flutterHost, contains('windows_shell::kBackdropChannel'));
+    expect(flutterHost, contains('SetBackdropRequested(*enabled)'));
+    expect(cmake, contains('windows_backdrop_controller.cpp'));
+  });
+
   test('native host suppresses the Windows caption frame', () {
     final native = File('windows/runner/win32_window.cpp').readAsStringSync();
     expect(native, contains('WS_OVERLAPPEDWINDOW & ~WS_CAPTION'));
