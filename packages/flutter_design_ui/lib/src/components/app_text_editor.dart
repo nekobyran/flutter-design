@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/fd_surface_theme.dart';
+
 class AppTextEditor extends StatefulWidget {
   const AppTextEditor({
     super.key,
@@ -91,6 +93,7 @@ class _AppTextEditorState extends State<AppTextEditor> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final surfaces = FdSurfaceTheme.of(context);
     final text = _controller.text;
     final lineCount = text.isEmpty ? 1 : '\n'.allMatches(text).length + 1;
 
@@ -98,7 +101,7 @@ class _AppTextEditorState extends State<AppTextEditor> {
       container: true,
       label: widget.title,
       child: Material(
-        color: colors.surfaceContainerLow,
+        color: surfaces.containerLow,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         clipBehavior: Clip.antiAlias,
         child: Column(
