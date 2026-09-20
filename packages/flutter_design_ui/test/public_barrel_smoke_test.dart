@@ -58,6 +58,52 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('multi-select paging jumps when reduced motion is requested', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 200),
+            disableAnimations: true,
+          ),
+          child: Scaffold(
+            body: AppAdaptiveMultiSelectActionBar(
+              selectedCount: 1,
+              totalCount: 12,
+              onToggleSelectAll: () {},
+              platform: TargetPlatform.android,
+              actions: List<AppMultiSelectAction>.generate(
+                12,
+                (index) => AppMultiSelectAction(
+                  label: 'Action $index',
+                  icon: Icons.star_outline,
+                  onPressed: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final next = find.byTooltip('更多操作');
+    expect(next, findsOneWidget);
+
+    final scrollView = tester.widget<SingleChildScrollView>(
+      find.byType(SingleChildScrollView),
+    );
+    final controller = scrollView.controller!;
+    final before = controller.offset;
+
+    await tester.tap(next);
+
+    expect(controller.offset, greaterThan(before));
+    expect(controller.position.isScrollingNotifier.value, isFalse);
+  });
+
   testWidgets('category bar disables motion when reduced motion is requested', (
     tester,
   ) async {
