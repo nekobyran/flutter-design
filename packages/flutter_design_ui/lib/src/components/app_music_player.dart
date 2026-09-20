@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/fd_surface_theme.dart';
+
 enum AppMusicRepeatMode { off, all, one }
 
 @immutable
@@ -81,7 +83,7 @@ class AppMusicPlayer extends StatelessWidget {
       container: true,
       label: '音乐播放器：${state.title}，${state.artist}',
       child: Material(
-        color: colors.surfaceContainerLow,
+        color: surfaces.containerLow,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         clipBehavior: Clip.antiAlias,
         child: Padding(
