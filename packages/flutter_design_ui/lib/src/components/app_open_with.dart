@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/fd_surface_theme.dart';
+
 class AppOpenWithEntry {
   const AppOpenWithEntry({required this.id, required this.label, this.detail});
 
@@ -42,7 +44,7 @@ Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
       final compact = size.width < 620 || size.height < 560;
       final content = Material(
         key: const ValueKey('app-open-with-dialog'),
-        color: Theme.of(context).colorScheme.surface,
+        color: FdSurfaceTheme.of(context).surface,
         child: SafeArea(
           child: Column(
             children: [
