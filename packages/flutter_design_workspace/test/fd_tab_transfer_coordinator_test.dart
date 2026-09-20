@@ -62,10 +62,16 @@ class _Backend implements FdTabTearOffBackend {
   }
 }
 
-FdWorkspaceTab _tab(String id, _Session session) => FdWorkspaceTab(
+FdWorkspaceTab _tab(
+  String id,
+  _Session session, {
+  bool canClose = true,
+}) =>
+    FdWorkspaceTab(
       id: id,
       title: id,
       session: session,
+      canClose: canClose,
       builder: (_, __) => const SizedBox.shrink(),
     );
 
@@ -130,6 +136,10 @@ void main() {
     expect(record?.host.isAttached, isTrue);
     expect(record?.host.tab?.session, same(session));
     expect(source.tabs, isEmpty);
+    expect(
+      () => source.add(_tab('a', _Session(id: 'a'))),
+      throwsArgumentError,
+    );
     expect(session.hostMoves, 1);
   });
 
@@ -310,5 +320,47 @@ void main() {
     expect(record?.host.isAttached, isFalse);
     expect(coordinator.detached, isEmpty);
     expect(closedTab?.session, same(session));
+
+    source.add(_tab('a', _Session(id: 'a')));
+    expect(source.tabs.single.id, 'a');
   });
+
+  testWidgets(
+    'forced native close restores a non-closable detached tab',
+    (tester) async {
+      final context = await _pumpContext(tester);
+      final session = _Session(id: 'a');
+      final source = FdTabController(
+        tabs: [_tab('a', session, canClose: false)],
+      );
+      final handle = _Handle(42, autoClose: false);
+      final backend = _Backend((_) async => handle);
+      FdWorkspaceTab? closedTab;
+      final coordinator = FdTabTransferCoordinator(
+        onDetachedTabClosed: (tab) => closedTab = tab,
+      );
+
+      final record = await coordinator.detach(
+        parentContext: context,
+        source: source,
+        tabId: 'a',
+        globalPosition: Offset.zero,
+        backend: backend,
+        windowBuilder: (_, host) => const SizedBox.shrink(),
+      );
+
+      expect(source.tabs, isEmpty);
+      expect(record?.host.isAttached, isTrue);
+
+      handle.completeClosed();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(coordinator.detached, isEmpty);
+      expect(record?.host.isAttached, isFalse);
+      expect(source.tabs.single.session, same(session));
+      expect(source.tabs.single.canClose, isFalse);
+      expect(session.hostMoves, 2);
+      expect(closedTab, isNull);
+    },
+  );
 }
