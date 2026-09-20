@@ -81,6 +81,7 @@ class AppImageViewerEditor extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final surfaces = FdSurfaceTheme.of(context);
     final previewRatio = state.cropAspectRatio ?? 4 / 3;
 
     return Semantics(
