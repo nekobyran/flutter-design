@@ -25,33 +25,29 @@ jobs:
       - name: Flutter version
         run: flutter --version
       - name: Resolve workspace
-        run: flutter pub get
+        run: dart run tool/flutter_design_action.dart resolveWorkspace
       - name: Format check
-        run: dart format --output=none --set-exit-if-changed .
+        run: dart run tool/flutter_design_action.dart formatCheck
       - name: Analyze UI package
-        run: flutter analyze packages/flutter_design_ui
+        run: dart run tool/flutter_design_action.dart analyzeUi
       - name: Test UI package
-        run: flutter test packages/flutter_design_ui/test
+        run: dart run tool/flutter_design_action.dart testUi
       - name: Analyze workspace package
-        run: flutter analyze packages/flutter_design_workspace
+        run: dart run tool/flutter_design_action.dart analyzeWorkspace
       - name: Test workspace package
-        run: flutter test packages/flutter_design_workspace/test
+        run: dart run tool/flutter_design_action.dart testWorkspace
       - name: Analyze root app
-        run: flutter analyze
+        run: dart run tool/flutter_design_action.dart analyzeRoot
       - name: Test root app
-        run: flutter test --no-pub --concurrency=1
+        run: dart run tool/flutter_design_action.dart testRoot
       - name: Resolve blank template
-        working-directory: skill-package/flutter-app-design/templates/initialized_blank_flutter
-        run: flutter pub get
+        run: dart run tool/flutter_design_action.dart resolveTemplate
       - name: Analyze blank template
-        working-directory: skill-package/flutter-app-design/templates/initialized_blank_flutter
-        run: flutter analyze
+        run: dart run tool/flutter_design_action.dart analyzeTemplate
       - name: Test blank template
-        working-directory: skill-package/flutter-app-design/templates/initialized_blank_flutter
-        run: flutter test --no-pub
+        run: dart run tool/flutter_design_action.dart testTemplate
       - name: Verify Kotlin design skill
-        shell: pwsh
-        run: ./artifacts/kotlin-app-design/scripts/verify_skill.ps1
+        run: dart run tool/flutter_design_action.dart verifyKotlinSkill
 
   windows-release:
     needs: quality
@@ -66,14 +62,12 @@ jobs:
       - name: Flutter version
         run: flutter --version
       - name: Resolve workspace
-        run: flutter pub get
+        run: dart run tool/flutter_design_action.dart resolveWorkspace
       - name: Windows shell contract
         run: flutter test test/window_chrome_test.dart --no-pub
       - name: Build Windows release
-        run: flutter build windows --release
+        run: dart run tool/flutter_design_action.dart buildWindowsRelease
       - name: Resolve blank template
-        working-directory: skill-package/flutter-app-design/templates/initialized_blank_flutter
-        run: flutter pub get
+        run: dart run tool/flutter_design_action.dart resolveTemplate
       - name: Build blank template Windows release
-        working-directory: skill-package/flutter-app-design/templates/initialized_blank_flutter
-        run: flutter build windows --release
+        run: dart run tool/flutter_design_action.dart buildBlankWindowsRelease

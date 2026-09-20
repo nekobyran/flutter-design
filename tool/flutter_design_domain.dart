@@ -1,0 +1,208 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+enum FlutterDesignAction {
+  resolveWorkspace,
+  formatCheck,
+  analyzeUi,
+  testUi,
+  analyzeWorkspace,
+  testWorkspace,
+  analyzeRoot,
+  testRoot,
+  resolveTemplate,
+  analyzeTemplate,
+  testTemplate,
+  verifyKotlinSkill,
+  buildWindowsRelease,
+  buildBlankWindowsRelease,
+}
+
+final class FlutterDesignActionResult {
+  const FlutterDesignActionResult({
+    required this.action,
+    required this.command,
+    required this.workingDirectory,
+    required this.exitCode,
+    required this.stdout,
+    required this.stderr,
+  });
+
+  final FlutterDesignAction action;
+  final List<String> command;
+  final String workingDirectory;
+  final int exitCode;
+  final String stdout;
+  final String stderr;
+
+  bool get passed => exitCode == 0;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'action': action.name,
+        'command': command,
+        'workingDirectory': workingDirectory,
+        'status': passed ? 'PASS' : 'FAIL',
+        'exitCode': exitCode,
+        'stdout': stdout,
+        'stderr': stderr,
+      };
+}
+
+final class FlutterDesignDomain {
+  FlutterDesignDomain({String? projectRoot})
+      : projectRoot = projectRoot ?? _defaultProjectRoot();
+
+  final String projectRoot;
+
+  String get templateRoot => _join(
+        projectRoot,
+        'skill-package/flutter-app-design/templates/initialized_blank_flutter',
+      );
+
+  Future<FlutterDesignActionResult> run(FlutterDesignAction action) async {
+    final spec = _spec(action);
+    final executable = spec.command.first;
+    final args = spec.command.sublist(1);
+    final result = await Process.run(
+      executable,
+      args,
+      workingDirectory: spec.workingDirectory,
+      runInShell: Platform.isWindows,
+      stdoutEncoding: utf8,
+      stderrEncoding: utf8,
+    );
+    return FlutterDesignActionResult(
+      action: action,
+      command: spec.command,
+      workingDirectory: spec.workingDirectory,
+      exitCode: result.exitCode,
+      stdout: result.stdout as String,
+      stderr: result.stderr as String,
+    );
+  }
+
+  _ActionSpec _spec(FlutterDesignAction action) {
+    return switch (action) {
+      FlutterDesignAction.resolveWorkspace => _root(<String>[
+          'flutter',
+          'pub',
+          'get',
+        ]),
+      FlutterDesignAction.formatCheck => _root(<String>[
+          'dart',
+          'format',
+          '--output=none',
+          '--set-exit-if-changed',
+          '.',
+        ]),
+      FlutterDesignAction.analyzeUi => _root(<String>[
+          'flutter',
+          'analyze',
+          'packages/flutter_design_ui',
+        ]),
+      FlutterDesignAction.testUi => _root(<String>[
+          'flutter',
+          'test',
+          'packages/flutter_design_ui/test',
+        ]),
+      FlutterDesignAction.analyzeWorkspace => _root(<String>[
+          'flutter',
+          'analyze',
+          'packages/flutter_design_workspace',
+        ]),
+      FlutterDesignAction.testWorkspace => _root(<String>[
+          'flutter',
+          'test',
+          'packages/flutter_design_workspace/test',
+        ]),
+      FlutterDesignAction.analyzeRoot => _root(<String>[
+          'flutter',
+          'analyze',
+        ]),
+      FlutterDesignAction.testRoot => _root(<String>[
+          'flutter',
+          'test',
+          '--no-pub',
+          '--concurrency=1',
+        ]),
+      FlutterDesignAction.resolveTemplate => _template(<String>[
+          'flutter',
+          'pub',
+          'get',
+        ]),
+      FlutterDesignAction.analyzeTemplate => _template(<String>[
+          'flutter',
+          'analyze',
+        ]),
+      FlutterDesignAction.testTemplate => _template(<String>[
+          'flutter',
+          'test',
+          '--no-pub',
+        ]),
+      FlutterDesignAction.verifyKotlinSkill => _root(<String>[
+          'pwsh',
+          '-NoProfile',
+          '-File',
+          'artifacts/kotlin-app-design/scripts/verify_skill.ps1',
+        ]),
+      FlutterDesignAction.buildWindowsRelease => _windowsOnly(
+          action,
+          projectRoot,
+          <String>['flutter', 'build', 'windows', '--release'],
+        ),
+      FlutterDesignAction.buildBlankWindowsRelease => _windowsOnly(
+          action,
+          templateRoot,
+          <String>['flutter', 'build', 'windows', '--release'],
+        ),
+    };
+  }
+
+  _ActionSpec _root(List<String> command) =>
+      _ActionSpec(command, projectRoot);
+
+  _ActionSpec _template(List<String> command) =>
+      _ActionSpec(command, templateRoot);
+
+  _ActionSpec _windowsOnly(
+    FlutterDesignAction action,
+    String workingDirectory,
+    List<String> command,
+  ) {
+    if (!Platform.isWindows) {
+      throw UnsupportedError(
+        '${action.name} is only available on Windows.',
+      );
+    }
+    return _ActionSpec(command, workingDirectory);
+  }
+
+  static String _defaultProjectRoot() {
+    final script = File.fromUri(Platform.script).absolute;
+    return script.parent.parent.path;
+  }
+
+  static String _join(String root, String child) =>
+      root.endsWith(Platform.pathSeparator)
+          ? '$root$child'
+          : '$root${Platform.pathSeparator}$child';
+}
+
+final class _ActionSpec {
+  const _ActionSpec(this.command, this.workingDirectory);
+
+  final List<String> command;
+  final String workingDirectory;
+}
+
+FlutterDesignAction parseFlutterDesignAction(String value) {
+  for (final action in FlutterDesignAction.values) {
+    if (action.name.toLowerCase() == value.toLowerCase()) return action;
+  }
+  throw ArgumentError.value(
+    value,
+    'action',
+    'Unknown FlutterDesign domain action.',
+  );
+}
