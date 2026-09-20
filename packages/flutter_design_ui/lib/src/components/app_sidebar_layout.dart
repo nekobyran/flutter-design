@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../desktop/fd_desktop_metrics.dart';
+import '../theme/fd_surface_theme.dart';
+
 const appSidebarOpenDuration = Duration(milliseconds: 192);
 const appSidebarCloseDuration = Duration(milliseconds: 160);
 const appSidebarParallaxFactor = 0.5;
@@ -103,6 +106,7 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final surfaces = FdSurfaceTheme.of(context);
     return Column(
       children: [
         SizedBox(
@@ -110,7 +114,7 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
           height: widget.headerHeight,
           width: double.infinity,
           child: ColoredBox(
-            color: widget.contentColor ?? scheme.surface,
+            color: widget.contentColor ?? surfaces.surface,
             child: widget.header,
           ),
         ),
@@ -145,7 +149,7 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
                               child: AppSidebarSurface(
                                 color:
                                     widget.sidebarColor ??
-                                    scheme.surfaceContainerLow,
+                                    surfaces.containerLow,
                                 edgeColor: scheme.outlineVariant.withValues(
                                   alpha: 0.40,
                                 ),
@@ -189,6 +193,7 @@ class AppSidebarSurface extends StatelessWidget {
 
   final Color color;
   final Color edgeColor;
+  final double edgeWidth;
   final Widget child;
 
   @override
@@ -196,7 +201,11 @@ class AppSidebarSurface extends StatelessWidget {
     return RepaintBoundary(
       child: CustomPaint(
         key: const ValueKey('app-left-sidebar-custom-paint'),
-        painter: AppSidebarSurfacePainter(color: color, edgeColor: edgeColor),
+        painter: AppSidebarSurfacePainter(
+          color: color,
+          edgeColor: edgeColor,
+          edgeWidth: FdDesktopMetrics.of(context).hairline,
+        ),
         child: Material(type: MaterialType.transparency, child: child),
       ),
     );
@@ -207,6 +216,7 @@ class AppSidebarSurfacePainter extends CustomPainter {
   const AppSidebarSurfacePainter({
     required this.color,
     required this.edgeColor,
+    required this.edgeWidth,
   });
 
   final Color color;
@@ -217,7 +227,12 @@ class AppSidebarSurfacePainter extends CustomPainter {
     final rect = Offset.zero & size;
     canvas.drawRect(rect, Paint()..color = color);
 
-    final edgeRect = Rect.fromLTWH(size.width - 1, 0, 1, size.height);
+    final edgeRect = Rect.fromLTWH(
+      size.width - edgeWidth,
+      0,
+      edgeWidth,
+      size.height,
+    );
     canvas.drawRect(edgeRect, Paint()..color = edgeColor);
 
     final fadeRect = Rect.fromLTWH(size.width - 18, 0, 18, size.height);
@@ -237,6 +252,8 @@ class AppSidebarSurfacePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant AppSidebarSurfacePainter oldDelegate) {
-    return color != oldDelegate.color || edgeColor != oldDelegate.edgeColor;
+    return color != oldDelegate.color ||
+        edgeColor != oldDelegate.edgeColor ||
+        edgeWidth != oldDelegate.edgeWidth;
   }
 }
