@@ -2,7 +2,7 @@
 
 #include <dwmapi.h>
 #include <flutter_windows.h>
-#include <windowsx.h>
+#include <windowsx.h>\n\n#include <cmath>
 
 #include "resource.h"
 #include "windows_shell_contract.h"
@@ -32,7 +32,7 @@ static int g_active_window_count = 0;
 using EnableNonClientDpiScaling = BOOL __stdcall(HWND hwnd);
 
 int Scale(int source, double scale_factor) {
-  return static_cast<int>(source * scale_factor);
+  return static_cast<int>(std::lround(source * scale_factor));
 }
 
 int CaptionButtonIdFromHit(WPARAM hit) {
@@ -108,9 +108,15 @@ LRESULT HitTestWindowFrame(HWND hwnd, LPARAM lparam) {
   return HTCAPTION;
 }
 
-void ExtendTitleBarIntoClientArea(HWND hwnd) {
-  const double scale_factor = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;
-  MARGINS margins = {0, 0, Scale(windows_shell::kTitleBarLogicalHeight, scale_factor), 0};
+void ApplyWindowFrameMargins(HWND hwnd, bool full_backdrop) {
+  MARGINS margins{};
+  if (full_backdrop) {
+    margins = {-1, -1, -1, -1};
+  } else {
+    const double scale_factor = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;
+    margins = {0, 0,
+               Scale(windows_shell::kTitleBarLogicalHeight, scale_factor), 0};
+  }
   DwmExtendFrameIntoClientArea(hwnd, &margins);
   SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
                SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOMOVE | SWP_NOSIZE |
@@ -207,7 +213,8 @@ bool Win32Window::Create(const std::wstring& title, const Point& origin,
   }
 
   UpdateTheme(window);
-  ExtendTitleBarIntoClientArea(window);
+  backdrop_controller_.Initialize(window);
+  ApplyFrameMargins(window);
   if (!OnCreate()) {
     Destroy();
     return false;
@@ -340,7 +347,7 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
       SetWindowPos(hwnd, nullptr, rect->left, rect->top,
                    rect->right - rect->left, rect->bottom - rect->top,
                    SWP_NOZORDER | SWP_NOACTIVATE);
-      ExtendTitleBarIntoClientArea(hwnd);
+      ReapplyBackdrop(hwnd);
       return 0;
     }
     case WM_SIZE: {
@@ -350,19 +357,26 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
                    rect.bottom - rect.top, TRUE);
       }
       windows_shell::UpdateRoundedCornerPreference(hwnd);
+      ReapplyBackdrop(hwnd);
       SetCaptionButtonVisualState(caption_hovered_button_,
                                   caption_pressed_button_, true);
       return 0;
     }
     case WM_ACTIVATE:
+      ReapplyBackdrop(hwnd);
       if (child_content_) SetFocus(child_content_);
+      return 0;
+    case WM_THEMECHANGED:
+    case WM_SETTINGCHANGE:
+      UpdateTheme(hwnd);
+      ReapplyBackdrop(hwnd);
       return 0;
     case WM_DWMCOLORIZATIONCOLORCHANGED:
       UpdateTheme(hwnd);
-      ExtendTitleBarIntoClientArea(hwnd);
+      ReapplyBackdrop(hwnd);
       return 0;
     case WM_DWMCOMPOSITIONCHANGED:
-      ExtendTitleBarIntoClientArea(hwnd);
+      ReapplyBackdrop(hwnd);
       return 0;
   }
 
@@ -427,12 +441,39 @@ void Win32Window::SetQuitOnClose(bool quit_on_close) {
   quit_on_close_ = quit_on_close;
 }
 
+WindowsBackdropState Win32Window::GetBackdropState() const {
+  return backdrop_controller_.state();
+}
+
+WindowsBackdropState Win32Window::SetBackdropRequested(bool enabled) {
+  const WindowsBackdropState previous = backdrop_controller_.state();
+  const WindowsBackdropState next = backdrop_controller_.SetRequested(enabled);
+  ApplyFrameMargins(window_handle_);
+  if (next != previous) OnBackdropStateChanged(next);
+  return next;
+}
+
+void Win32Window::ReapplyBackdrop(HWND hwnd) {
+  const WindowsBackdropState previous = backdrop_controller_.state();
+  const WindowsBackdropState next = backdrop_controller_.Reapply();
+  ApplyFrameMargins(hwnd);
+  if (next != previous) OnBackdropStateChanged(next);
+}
+
+void Win32Window::ApplyFrameMargins(HWND hwnd) {
+  if (!hwnd) return;
+  ApplyWindowFrameMargins(hwnd, backdrop_controller_.state().effective);
+}
+
 bool Win32Window::OnCreate() { return true; }
 
 void Win32Window::OnDestroy() {}
 
 void Win32Window::OnCaptionButtonVisualState(int hovered_button,
                                              int pressed_button) {}
+
+void Win32Window::OnBackdropStateChanged(
+    const WindowsBackdropState& state) {}
 
 void Win32Window::SetCaptionButtonVisualState(int hovered_button,
                                               int pressed_button, bool force) {

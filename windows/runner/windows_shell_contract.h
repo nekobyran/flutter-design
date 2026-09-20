@@ -16,7 +16,7 @@ inline constexpr int kResizeBorderLogicalWidth = 8;
 inline constexpr int kTitleBarLogicalHeight = 32;
 inline constexpr int kCaptionButtonLogicalWidth = 46;
 inline constexpr int kCaptionButtonCount = 3;
-inline constexpr char kCaptionVisualChannel[] = "app/windows_caption_visuals";
+inline constexpr char kCaptionVisualChannel[] = "app/windows_caption_visuals";\ninline constexpr char kBackdropChannel[] = "app/windows_backdrop";
 
 enum DwmWindowCornerPreference {
   kDwmWindowCornerPreferenceDoNotRound = 1,
