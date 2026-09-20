@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:initialized_blank_flutter/src/theme/app_pixel_grid.dart';
+import 'package:initialized_blank_flutter/src/theme/app_surface_theme.dart';
 import 'package:initialized_blank_flutter/src/theme/app_theme.dart';
 import 'package:initialized_blank_flutter/src/theme/app_typography.dart';
 
@@ -39,7 +40,25 @@ void main() {
       seedColor: const Color(0xFF6750A4),
       brightness: Brightness.light,
     );
+    expect(theme.colorScheme.surface.a, 1);
     expect(theme.inputDecorationTheme.fillColor?.a, 1);
     expect(theme.cardTheme.surfaceTintColor, Colors.transparent);
+    expect(theme.dividerTheme.thickness, 0);
+  });
+
+  test('backdrop mode keeps ColorScheme opaque and structural roots transparent', () {
+    final theme = AppTheme.create(
+      seedColor: const Color(0xFF6750A4),
+      brightness: Brightness.dark,
+      surfaceMode: AppSurfaceMode.backdrop,
+    );
+    final surfaces = theme.extension<AppSurfaceTheme>()!;
+
+    expect(theme.colorScheme.surface.a, 1);
+    expect(theme.scaffoldBackgroundColor, Colors.transparent);
+    expect(theme.canvasColor, Colors.transparent);
+    expect(theme.appBarTheme.backgroundColor, Colors.transparent);
+    expect(surfaces.surface.a, closeTo(.42, .001));
+    expect(surfaces.containerHighest.a, closeTo(.82, .001));
   });
 }
