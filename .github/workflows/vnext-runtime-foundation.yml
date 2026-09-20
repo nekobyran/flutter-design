@@ -6,19 +6,28 @@ on:
       - vnext/runtime-foundation
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.47.4'
+
 jobs:
-  flutter:
-    runs-on: windows-latest
+  quality:
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - name: Flutter version
         run: flutter --version
       - name: Resolve workspace
         run: flutter pub get
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed .
       - name: Analyze UI package
         run: flutter analyze packages/flutter_design_ui
       - name: Test UI package
@@ -29,3 +38,42 @@ jobs:
         run: flutter test packages/flutter_design_workspace/test
       - name: Analyze root app
         run: flutter analyze
+      - name: Test root app
+        run: flutter test --no-pub --concurrency=1
+      - name: Resolve blank template
+        working-directory: skill-package/flutter-app-design/templates/initialized_blank_flutter
+        run: flutter pub get
+      - name: Analyze blank template
+        working-directory: skill-package/flutter-app-design/templates/initialized_blank_flutter
+        run: flutter analyze
+      - name: Test blank template
+        working-directory: skill-package/flutter-app-design/templates/initialized_blank_flutter
+        run: flutter test --no-pub
+      - name: Verify Kotlin design skill
+        shell: pwsh
+        run: ./artifacts/kotlin-app-design/scripts/verify_skill.ps1
+
+  windows-release:
+    needs: quality
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Flutter version
+        run: flutter --version
+      - name: Resolve workspace
+        run: flutter pub get
+      - name: Windows shell contract
+        run: flutter test test/window_chrome_test.dart --no-pub
+      - name: Build Windows release
+        run: flutter build windows --release
+      - name: Resolve blank template
+        working-directory: skill-package/flutter-app-design/templates/initialized_blank_flutter
+        run: flutter pub get
+      - name: Build blank template Windows release
+        working-directory: skill-package/flutter-app-design/templates/initialized_blank_flutter
+        run: flutter build windows --release
