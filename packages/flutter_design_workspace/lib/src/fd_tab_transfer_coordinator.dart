@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -5,35 +7,55 @@ import 'fd_tab_controller.dart';
 import 'fd_tab_tear_off.dart';
 import 'fd_workspace_tab.dart';
 
+typedef FdDetachedTabClosedCallback = void Function(FdWorkspaceTab tab);
+
 @immutable
 class FdDetachedTabRecord {
   const FdDetachedTabRecord({
     required this.tab,
-    required this.windowId,
-    required this.backend,
+    required this.handle,
+    required this.host,
     required this.source,
     required this.sourceIndex,
   });
 
   final FdWorkspaceTab tab;
-  final int windowId;
-  final FdTabTearOffBackend backend;
+  final FdDetachedWindowHandle handle;
+  final FdDetachedTabHost host;
   final FdTabController source;
   final int sourceIndex;
+
+  int get windowId => handle.id;
 }
 
-/// Coordinates tab ownership changes as a transaction.
+/// Coordinates exclusive tab ownership between workspace views.
 ///
-/// The source tab is removed only after the detached FlutterView has been
-/// created successfully. A failed window creation therefore leaves the source
-/// workspace unchanged. Reattaching restores the same durable [FdTabSession]
-/// after closing the detached OS window.
+/// Tear-off uses a pending detached host first. The durable session is attached
+/// to the new view only after the exact source tab object has been removed.
+/// Reattach reserves the destination id, detaches the session from the
+/// secondary subtree, then waits for actual native window destruction before
+/// restoring the tab.
 class FdTabTransferCoordinator extends ChangeNotifier {
+  FdTabTransferCoordinator({
+    this.onDetachedTabClosed,
+    this.closeTimeout = const Duration(seconds: 10),
+  });
+
+  final FdDetachedTabClosedCallback? onDetachedTabClosed;
+  final Duration closeTimeout;
+
   final Map<String, FdDetachedTabRecord> _detached =
       <String, FdDetachedTabRecord>{};
+  final Map<int, FdDetachedWindowHandle> _pendingWindows =
+      <int, FdDetachedWindowHandle>{};
+  final Set<String> _inFlightTabs = <String>{};
+  final Set<String> _reattachingTabs = <String>{};
 
   List<FdDetachedTabRecord> get detached =>
       List<FdDetachedTabRecord>.unmodifiable(_detached.values);
+
+  List<int> get pendingWindowIds =>
+      List<int>.unmodifiable(_pendingWindows.keys);
 
   FdDetachedTabRecord? recordFor(String tabId) => _detached[tabId];
 
@@ -45,37 +67,61 @@ class FdTabTransferCoordinator extends ChangeNotifier {
     required FdTabTearOffBackend backend,
     required FdDetachedTabWindowBuilder windowBuilder,
   }) async {
-    if (_detached.containsKey(tabId)) return _detached[tabId];
+    final existing = _detached[tabId];
+    if (existing != null) return existing;
+    if (!_inFlightTabs.add(tabId)) return null;
 
-    final sourceIndex = source.tabs.indexWhere((tab) => tab.id == tabId);
-    if (sourceIndex < 0) return null;
-    final tab = source.tabs[sourceIndex];
+    FdDetachedWindowHandle? handle;
+    try {
+      final initialIndex = source.tabs.indexWhere((tab) => tab.id == tabId);
+      if (initialIndex < 0) return null;
+      final tab = source.tabs[initialIndex];
+      final host = FdDetachedTabHost();
 
-    final windowId = await backend.openDetachedTab(
-      parentContext: parentContext,
-      tab: tab,
-      globalPosition: globalPosition,
-      windowBuilder: windowBuilder,
-    );
-    if (windowId == null) return null;
+      handle = await backend.openDetachedTab(
+        parentContext: parentContext,
+        tab: tab,
+        host: host,
+        globalPosition: globalPosition,
+        windowBuilder: windowBuilder,
+      );
+      if (handle == null) return null;
 
-    final removed = source.remove(tabId);
-    if (removed == null) {
-      await backend.closeDetachedTab(windowId);
+      final committedIndex = source.indexOfExact(tab);
+      if (committedIndex < 0) {
+        await _rollbackPendingWindow(handle);
+        return null;
+      }
+
+      final removed = source.removeExact(tab);
+      if (removed == null) {
+        await _rollbackPendingWindow(handle);
+        return null;
+      }
+
+      final record = FdDetachedTabRecord(
+        tab: removed,
+        handle: handle,
+        host: host,
+        source: source,
+        sourceIndex: committedIndex,
+      );
+      _detached[tabId] = record;
+      host.attach(removed);
+      removed.session.didMoveHost();
+      unawaited(
+        handle.closed.then((_) => _handleNativeClosed(tabId, handle!)),
+      );
+      notifyListeners();
+      return record;
+    } catch (_) {
+      if (handle != null) {
+        await _rollbackPendingWindow(handle);
+      }
       return null;
+    } finally {
+      _inFlightTabs.remove(tabId);
     }
-
-    final record = FdDetachedTabRecord(
-      tab: removed,
-      windowId: windowId,
-      backend: backend,
-      source: source,
-      sourceIndex: sourceIndex,
-    );
-    _detached[tabId] = record;
-    removed.session.didMoveHost();
-    notifyListeners();
-    return record;
   }
 
   Future<bool> reattach(
@@ -87,33 +133,127 @@ class FdTabTransferCoordinator extends ChangeNotifier {
     final record = _detached[tabId];
     if (record == null) return false;
 
+    final destination = target ?? record.source;
+    if (!destination.reserveId(record.tab.id)) return false;
+
+    _reattachingTabs.add(tabId);
+    record.host.detach();
+    var reservationConsumed = false;
     try {
-      await record.backend.closeDetachedTab(record.windowId);
+      final closeRequested = await record.handle.requestClose();
+      if (!closeRequested) {
+        record.host.attach(record.tab);
+        return false;
+      }
+
+      await record.handle.closed.timeout(closeTimeout);
+
+      final restored = destination.restore(
+        record.tab,
+        index: index ?? record.sourceIndex,
+        select: select,
+        consumeReservation: true,
+      );
+      reservationConsumed = restored;
+      if (!restored) {
+        throw StateError('Reserved destination rejected detached tab restore.');
+      }
+
+      _detached.remove(tabId);
+      record.tab.session.didMoveHost();
+      notifyListeners();
+      return true;
+    } catch (_) {
+      if (!record.host.isAttached && _detached.containsKey(tabId)) {
+        record.host.attach(record.tab);
+      }
+      return false;
+    } finally {
+      _reattachingTabs.remove(tabId);
+      if (!reservationConsumed) {
+        destination.releaseIdReservation(record.tab.id);
+      }
+    }
+  }
+
+  Future<void> _rollbackPendingWindow(
+    FdDetachedWindowHandle handle,
+  ) async {
+    _pendingWindows[handle.id] = handle;
+    notifyListeners();
+    try {
+      final requested = await handle.requestClose();
+      if (!requested) return;
+      await handle.closed.timeout(closeTimeout);
+      _pendingWindows.remove(handle.id);
+      notifyListeners();
+    } catch (_) {
+      // Keep the handle so callers can retry cleanup instead of losing
+      // ownership of a native orphan window.
+    }
+  }
+
+  Future<bool> retryClosePendingWindow(int windowId) async {
+    final handle = _pendingWindows[windowId];
+    if (handle == null) return false;
+    try {
+      final requested = await handle.requestClose();
+      if (!requested) return false;
+      await handle.closed.timeout(closeTimeout);
+      _pendingWindows.remove(windowId);
+      notifyListeners();
+      return true;
     } catch (_) {
       return false;
     }
+  }
 
+  void _handleNativeClosed(
+    String tabId,
+    FdDetachedWindowHandle handle,
+  ) {
+    if (_reattachingTabs.contains(tabId)) return;
+    final record = _detached[tabId];
+    if (record == null || !identical(record.handle, handle)) return;
+    record.host.detach();
     _detached.remove(tabId);
-    final destination = target ?? record.source;
-    destination.restore(
-      record.tab,
-      index: index ?? record.sourceIndex,
-      select: select,
-    );
-    record.tab.session.didMoveHost();
+    onDetachedTabClosed?.call(record.tab);
+    notifyListeners();
+  }
+
+  /// Releases a detached tab after a product-specific close flow.
+  ///
+  /// Prefer [onDetachedTabClosed] for user-driven native close ownership.
+  bool release(String tabId, {bool disposeSession = false}) {
+    final record = _detached.remove(tabId);
+    if (record == null) return false;
+    record.host.detach();
+    if (disposeSession) record.tab.session.dispose();
     notifyListeners();
     return true;
   }
 
-  /// Releases a detached tab after its window has already been permanently
-  /// closed by the user or platform.
+  /// Requests closure for every detached and pending native window.
   ///
-  /// Set [disposeSession] only if the product owns the session lifecycle here.
-  bool release(String tabId, {bool disposeSession = false}) {
-    final record = _detached.remove(tabId);
-    if (record == null) return false;
-    if (disposeSession) record.tab.session.dispose();
-    notifyListeners();
-    return true;
+  /// Returns false when at least one window refuses or fails to close.
+  Future<bool> closeAllDetached() async {
+    var allClosed = true;
+    final handles = <FdDetachedWindowHandle>[
+      for (final record in _detached.values) record.handle,
+      ..._pendingWindows.values,
+    ];
+    for (final handle in handles.toSet()) {
+      try {
+        final requested = await handle.requestClose();
+        if (!requested) {
+          allClosed = false;
+          continue;
+        }
+        await handle.closed.timeout(closeTimeout);
+      } catch (_) {
+        allClosed = false;
+      }
+    }
+    return allClosed;
   }
 }
