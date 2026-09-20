@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/fd_surface_theme.dart';
+
 typedef AppActionMenuButtonBuilder =
     Widget Function(BuildContext context, VoidCallback? showMenu);
 
@@ -278,8 +280,9 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
     AppActionMenuMetrics metrics,
   ) {
     final colors = Theme.of(context).colorScheme;
+    final surfaces = FdSurfaceTheme.of(context);
     return MenuStyle(
-      backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerHigh),
+      backgroundColor: WidgetStatePropertyAll(surfaces.containerHigh),
       surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
       shadowColor: WidgetStatePropertyAll(
         colors.shadow.withValues(alpha: 0.28),
