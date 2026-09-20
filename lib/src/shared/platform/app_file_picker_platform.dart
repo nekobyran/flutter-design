@@ -1,33 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
-
-@immutable
-class AppFileEntry {
-  const AppFileEntry({
-    required this.path,
-    required this.name,
-    required this.isDirectory,
-    this.size,
-    this.modified,
-  });
-
-  final String path;
-  final String name;
-  final bool isDirectory;
-  final int? size;
-  final DateTime? modified;
-}
-
-abstract interface class AppFileBrowserPlatform {
-  Future<String> initialDirectory();
-
-  Future<List<String>> rootDirectories();
-
-  Future<List<AppFileEntry>> listDirectory(String path);
-
-  String? parentDirectory(String path);
-}
+import 'package:flutter_design_ui/flutter_design_ui.dart'
+    show AppFileBrowserPlatform, AppFileEntry;
 
 final class IoAppFileBrowserPlatform implements AppFileBrowserPlatform {
   const IoAppFileBrowserPlatform();
