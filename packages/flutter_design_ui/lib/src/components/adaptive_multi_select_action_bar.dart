@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'adaptive_action_menu.dart';
+import '../theme/fd_surface_theme.dart';
 
 @immutable
 final class AppMultiSelectAction {
@@ -140,9 +141,10 @@ class _DesktopPinnedMultiSelectBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final surfaces = FdSurfaceTheme.of(context);
     final barColor =
         Theme.of(context).navigationBarTheme.backgroundColor ??
-        colors.surfaceContainer;
+        surfaces.container;
     return Material(
       color: barColor,
       shape: Border(top: BorderSide(color: colors.outlineVariant, width: 0)),
@@ -304,7 +306,7 @@ class _AppAdaptiveMultiSelectActionBarState
     final colors = Theme.of(context).colorScheme;
     final barColor =
         Theme.of(context).navigationBarTheme.backgroundColor ??
-        colors.surfaceContainer;
+        surfaces.container;
     return Material(
       color: barColor,
       shape: const RoundedRectangleBorder(),
