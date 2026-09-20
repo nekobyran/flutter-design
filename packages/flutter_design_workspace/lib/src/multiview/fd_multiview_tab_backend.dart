@@ -54,6 +54,7 @@ class FdDesktopTabBackend implements FdTabTearOffBackend {
         size: initialSize,
         minimumSize: minimumSize,
         alignment: Alignment.topCenter,
+        backgroundColor: const Color(0x00000000),
         titleBarStyle:
             frameless ? TitleBarStyle.hidden : TitleBarStyle.normal,
       ),
