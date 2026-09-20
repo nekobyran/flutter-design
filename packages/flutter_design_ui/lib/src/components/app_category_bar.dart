@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/fd_surface_theme.dart';
+
 class AppCategoryBar extends StatefulWidget {
   const AppCategoryBar({
     super.key,
@@ -74,11 +76,12 @@ class _AppCategoryBarState extends State<AppCategoryBar>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final surfaces = FdSurfaceTheme.of(context);
     final style = theme.textTheme.labelLarge?.copyWith(
       fontWeight: FontWeight.w500,
     );
     return Material(
-      color: colors.surface,
+      color: surfaces.surface,
       child: SizedBox(
         height: 52,
         child: TabBar(
