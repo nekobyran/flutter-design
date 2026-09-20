@@ -286,7 +286,10 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
       ),
       elevation: const WidgetStatePropertyAll(8),
       side: WidgetStatePropertyAll(
-        BorderSide(color: colors.outlineVariant.withValues(alpha: 0.22)),
+        BorderSide(
+          color: colors.outlineVariant.withValues(alpha: 0.22),
+          width: 0,
+        ),
       ),
       padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(vertical: metrics.verticalPadding),
@@ -315,7 +318,7 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
             padding: EdgeInsets.symmetric(vertical: metrics.verticalPadding),
             child: Divider(
               height: 1,
-              thickness: 1,
+              thickness: 0,
               color: Theme.of(
                 context,
               ).colorScheme.outlineVariant.withValues(alpha: 0.45),
