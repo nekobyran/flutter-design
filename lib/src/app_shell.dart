@@ -105,7 +105,7 @@ class _AppShellState extends State<AppShell> {
 
     return Scaffold(
       body: ColoredBox(
-        color: Theme.of(context).colorScheme.surface,
+        color: FdSurfaceTheme.of(context).root,
         child: Row(
           children: [
             if (desktop)
