@@ -98,6 +98,20 @@ class FdTabTransferCoordinator extends ChangeNotifier {
         await _rollbackPendingWindow(handle);
         return null;
       }
+      if (!source.reserveId(tabId)) {
+        final restored = source.restore(
+          removed,
+          index: committedIndex,
+          select: true,
+        );
+        await _rollbackPendingWindow(handle);
+        if (!restored) {
+          throw StateError(
+            'Detached source id reservation failed and tab could not be restored.',
+          );
+        }
+        return null;
+      }
 
       final record = FdDetachedTabRecord(
         tab: removed,
@@ -134,7 +148,15 @@ class FdTabTransferCoordinator extends ChangeNotifier {
     if (record == null) return false;
 
     final destination = target ?? record.source;
-    if (!destination.reserveId(record.tab.id)) return false;
+    final returningToSource = identical(destination, record.source);
+    if (returningToSource) {
+      if (!destination.isIdReserved(record.tab.id) &&
+          !destination.reserveId(record.tab.id)) {
+        return false;
+      }
+    } else if (!destination.reserveId(record.tab.id)) {
+      return false;
+    }
 
     _reattachingTabs.add(tabId);
     record.host.detach();
@@ -160,6 +182,9 @@ class FdTabTransferCoordinator extends ChangeNotifier {
       }
 
       _detached.remove(tabId);
+      if (!returningToSource) {
+        record.source.releaseIdReservation(record.tab.id);
+      }
       record.tab.session.didMoveHost();
       notifyListeners();
       return true;
@@ -170,7 +195,7 @@ class FdTabTransferCoordinator extends ChangeNotifier {
       return false;
     } finally {
       _reattachingTabs.remove(tabId);
-      if (!reservationConsumed) {
+      if (!reservationConsumed && !returningToSource) {
         destination.releaseIdReservation(record.tab.id);
       }
     }
@@ -217,6 +242,25 @@ class FdTabTransferCoordinator extends ChangeNotifier {
     if (record == null || !identical(record.handle, handle)) return;
     record.host.detach();
     _detached.remove(tabId);
+
+    if (!record.tab.canClose) {
+      final source = record.source;
+      final reserved =
+          source.isIdReserved(record.tab.id) || source.reserveId(record.tab.id);
+      if (reserved &&
+          source.restore(
+            record.tab,
+            index: record.sourceIndex,
+            select: true,
+            consumeReservation: true,
+          )) {
+        record.tab.session.didMoveHost();
+        notifyListeners();
+        return;
+      }
+    }
+
+    record.source.releaseIdReservation(record.tab.id);
     onDetachedTabClosed?.call(record.tab);
     notifyListeners();
   }
@@ -228,6 +272,7 @@ class FdTabTransferCoordinator extends ChangeNotifier {
     final record = _detached.remove(tabId);
     if (record == null) return false;
     record.host.detach();
+    record.source.releaseIdReservation(record.tab.id);
     if (disposeSession) record.tab.session.dispose();
     notifyListeners();
     return true;
