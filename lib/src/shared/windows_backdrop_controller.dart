@@ -45,12 +45,16 @@ final class WindowsBackdropController extends ChangeNotifier {
   Future<void> _serial = Future<void>.value();
   bool? _pendingValue;
   Future<bool>? _pendingResult;
+  final Map<int, bool> _viewEffective = <int, bool>{};
 
   WindowsBackdropState get state => _state;
   bool get requested => _state.requested;
   bool get effective => _state.effective;
   bool get supported => _state.supported;
   String get reason => _state.reason;
+
+  bool effectiveForView(int? viewId) =>
+      viewId == null ? _state.effective : (_viewEffective[viewId] ?? false);
 
   bool get _isWindows =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
@@ -90,6 +94,7 @@ final class WindowsBackdropController extends ChangeNotifier {
           <String, Object?>{'enabled': enabled},
         );
         _update(value);
+        await _reapplyKnownViews();
         completer.complete(enabled ? _state.effective : !_state.effective);
       } on Object {
         completer.complete(false);
@@ -111,7 +116,10 @@ final class WindowsBackdropController extends ChangeNotifier {
         <String, Object?>{'viewId': viewId},
       );
       if (value is Map<Object?, Object?>) {
-        return WindowsBackdropState.fromMap(value).effective;
+        final effective = WindowsBackdropState.fromMap(value).effective;
+        _viewEffective[viewId] = effective;
+        notifyListeners();
+        return effective;
       }
     } on Object {
       // Secondary-window Acrylic is best effort; its Flutter surface remains
@@ -121,7 +129,29 @@ final class WindowsBackdropController extends ChangeNotifier {
   }
 
   Future<void> _handleNativeCall(MethodCall call) async {
-    if (call.method == 'stateChanged') _update(call.arguments);
+    if (call.method != 'stateChanged') return;
+    _update(call.arguments);
+    await _reapplyKnownViews();
+  }
+
+  Future<void> _reapplyKnownViews() async {
+    if (_viewEffective.isEmpty) return;
+    final viewIds = _viewEffective.keys.toList(growable: false);
+    for (final viewId in viewIds) {
+      try {
+        final value = await _channel.invokeMethod<Object?>(
+          'applyToView',
+          <String, Object?>{'viewId': viewId},
+        );
+        if (value is Map<Object?, Object?>) {
+          _viewEffective[viewId] =
+              WindowsBackdropState.fromMap(value).effective;
+        }
+      } on Object {
+        _viewEffective[viewId] = false;
+      }
+    }
+    notifyListeners();
   }
 
   void _update(Object? value) {
