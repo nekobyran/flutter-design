@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/fd_surface_theme.dart';
+
 class AppAdaptiveMasterDetailLayout extends StatelessWidget {
   const AppAdaptiveMasterDetailLayout({
     super.key,
@@ -40,6 +42,7 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final surfaces = FdSurfaceTheme.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final resolvedMasterWidth =
@@ -51,7 +54,7 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
             children: [
               Material(
                 key: masterKey,
-                color: masterColor ?? colors.surfaceContainerLow,
+                color: masterColor ?? surfaces.containerLow,
 
                 child: SizedBox(width: resolvedMasterWidth, child: master),
               ),
@@ -59,7 +62,7 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
               Expanded(
                 key: detailKey,
                 child: Material(
-                  color: detailColor ?? colors.surface,
+                  color: detailColor ?? surfaces.surface,
 
                   borderRadius: BorderRadius.circular(detailRadius),
                   clipBehavior: Clip.antiAlias,
