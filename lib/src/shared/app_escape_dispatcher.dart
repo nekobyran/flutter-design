@@ -18,12 +18,19 @@ class AppEscapeDispatcher {
     required this.closeTopTransientLayer,
     this.onRootEscape,
     this.editableTextConsumesEscape = true,
+    this.scopeContext,
   });
 
   final GlobalKey<NavigatorState> navigatorKey;
   final AppEscapeHandler closeTopTransientLayer;
   final VoidCallback? onRootEscape;
   final bool editableTextConsumesEscape;
+
+  /// Optional subtree that owns this dispatcher in a multi-view isolate.
+  ///
+  /// When provided, focus in another Flutter view does not consume Escape for
+  /// this shell.
+  final BuildContext? scopeContext;
 
   void dispatch() {
     if (closeTopTransientLayer()) return;
@@ -43,6 +50,23 @@ class AppEscapeDispatcher {
 
   bool _editableTextHasPrimaryFocus() {
     final focusContext = FocusManager.instance.primaryFocus?.context;
-    return focusContext?.findAncestorWidgetOfExactType<EditableText>() != null;
+    if (focusContext == null) return false;
+    final scope = scopeContext;
+    if (scope != null && !_isWithinScope(focusContext, scope)) return false;
+    return focusContext.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  bool _isWithinScope(BuildContext context, BuildContext scope) {
+    if (identical(context, scope)) return true;
+    if (context is! Element || scope is! Element) return false;
+    var found = false;
+    context.visitAncestorElements((ancestor) {
+      if (identical(ancestor, scope)) {
+        found = true;
+        return false;
+      }
+      return true;
+    });
+    return found;
   }
 }
