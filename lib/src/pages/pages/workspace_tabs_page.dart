@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_design_ui/flutter_design_ui.dart';
 import 'package:flutter_design_workspace/flutter_design_workspace.dart';
 
+import '../../shared/window_chrome.dart';
 import '../../shared/windows_backdrop_controller.dart';
 
 class WorkspaceTabsPage extends StatefulWidget {
@@ -16,7 +17,8 @@ class WorkspaceTabsPage extends StatefulWidget {
 class _WorkspaceTabsPageState extends State<WorkspaceTabsPage> {
   late final FdTabController _tabs;
   late final FdTabTransferCoordinator _transfers;
-  final FdDesktopTabBackend _backend = const FdDesktopTabBackend();
+  final FdDesktopTabBackend _backend =
+      const FdDesktopTabBackend(wrapFramelessCaption: false);
   int _nextTab = 4;
   bool _allowPop = false;
   bool _closingPage = false;
@@ -232,6 +234,18 @@ class _DetachedWorkspaceHostState extends State<_DetachedWorkspaceHost> {
   void initState() {
     super.initState();
     _backdrop.addListener(_handleBackdropChanged);
+    widget.host.addListener(_handleHostChanged);
+  }
+
+  void _handleHostChanged() {
+    final viewId = _viewId;
+    if (viewId == null) return;
+    unawaited(
+      _backdrop.applyToView(
+        viewId,
+        closable: widget.host.tab?.canClose ?? true,
+      ),
+    );
   }
 
   @override
@@ -242,7 +256,12 @@ class _DetachedWorkspaceHostState extends State<_DetachedWorkspaceHost> {
     final previous = _viewId;
     _viewId = viewId;
     if (previous != null) _backdrop.forgetView(previous);
-    unawaited(_backdrop.applyToView(viewId));
+    unawaited(
+      _backdrop.applyToView(
+        viewId,
+        closable: widget.host.tab?.canClose ?? true,
+      ),
+    );
   }
 
   void _handleBackdropChanged() {
@@ -252,6 +271,7 @@ class _DetachedWorkspaceHostState extends State<_DetachedWorkspaceHost> {
   @override
   void dispose() {
     _backdrop.removeListener(_handleBackdropChanged);
+    widget.host.removeListener(_handleHostChanged);
     final viewId = _viewId;
     if (viewId != null) _backdrop.forgetView(viewId);
     super.dispose();
@@ -286,15 +306,18 @@ class _DetachedWorkspaceHostState extends State<_DetachedWorkspaceHost> {
           animation: widget.host,
           builder: (context, _) {
             final tab = widget.host.tab;
-            if (tab == null) {
-              return ColoredBox(
-                color: FdSurfaceTheme.of(context).root,
-                child: const Center(child: CircularProgressIndicator()),
-              );
-            }
-            return ColoredBox(
-              color: FdSurfaceTheme.of(context).root,
-              child: tab.builder(context, tab.session),
+            return WindowChrome(
+              title: tab?.title ?? 'Flutter Design',
+              titleIcon: Icons.tab_rounded,
+              child: tab == null
+                  ? ColoredBox(
+                      color: FdSurfaceTheme.of(context).root,
+                      child: const Center(child: CircularProgressIndicator()),
+                    )
+                  : ColoredBox(
+                      color: FdSurfaceTheme.of(context).root,
+                      child: tab.builder(context, tab.session),
+                    ),
             );
           },
         ),
