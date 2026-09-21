@@ -59,6 +59,8 @@ jobs:
         run: dart run tool/flutter_design_action.dart analyzeTemplate
       - name: Test blank template
         run: dart run tool/flutter_design_action.dart testTemplate
+      - name: Verify blank template archive parity
+        run: dart run tool/flutter_design_action.dart verifyTemplateArchive
       - name: Verify Kotlin design skill
         run: dart run tool/flutter_design_action.dart verifyKotlinSkill
 
