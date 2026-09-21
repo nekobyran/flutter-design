@@ -14,6 +14,8 @@ enum FlutterDesignAction {
   resolveTemplate,
   analyzeTemplate,
   testTemplate,
+  syncTemplateArchive,
+  verifyTemplateArchive,
   verifyKotlinSkill,
   buildWindowsRelease,
   buildBlankWindowsRelease,
@@ -163,6 +165,19 @@ final class FlutterDesignDomain {
           'flutter',
           'test',
           '--no-pub',
+        ]),
+      FlutterDesignAction.syncTemplateArchive => _root(<String>[
+          'pwsh',
+          '-NoProfile',
+          '-File',
+          'command/Sync-FlutterDesignTemplate.ps1',
+          '-Sync',
+        ]),
+      FlutterDesignAction.verifyTemplateArchive => _root(<String>[
+          'pwsh',
+          '-NoProfile',
+          '-File',
+          'command/Sync-FlutterDesignTemplate.ps1',
         ]),
       FlutterDesignAction.verifyKotlinSkill => _root(<String>[
           'pwsh',
