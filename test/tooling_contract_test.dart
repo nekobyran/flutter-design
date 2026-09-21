@@ -23,6 +23,8 @@ void main() {
       'resolveTemplate',
       'analyzeTemplate',
       'testTemplate',
+      'syncTemplateArchive',
+      'verifyTemplateArchive',
       'verifyKotlinSkill',
       'buildWindowsRelease',
       'buildBlankWindowsRelease',
@@ -35,5 +37,6 @@ void main() {
     expect(mcp, contains('run_flutter_design_action'));
     expect(domain, contains("'artifacts': artifacts"));
     expect(workflow, contains('tool/flutter_design_action.dart'));
+    expect(workflow, contains('verifyTemplateArchive'));
   });
 }
