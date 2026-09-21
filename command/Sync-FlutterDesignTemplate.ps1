@@ -13,7 +13,7 @@ $archivePath = "$templateRoot.zip"
 $prefix = ($templateRelative -replace '\\', '/') + '/'
 
 $tracked = @(
-    & git -C $ProjectRoot ls-files -- "$prefix*"
+    & git -C $ProjectRoot ls-files -- $templateRelative
 )
 if ($LASTEXITCODE -ne 0) {
     throw "git ls-files failed with exit code $LASTEXITCODE"
