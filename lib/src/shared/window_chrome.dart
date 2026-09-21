@@ -211,6 +211,7 @@ class _WindowsTitleBar extends StatelessWidget {
     required this.hoveredButton,
     required this.pressedButton,
     required this.maximized,
+    required this.closable,
   });
 
   final String title;
@@ -218,6 +219,7 @@ class _WindowsTitleBar extends StatelessWidget {
   final int hoveredButton;
   final int pressedButton;
   final bool maximized;
+  final bool closable;
 
   @override
   Widget build(BuildContext context) {
@@ -263,6 +265,7 @@ class _WindowsTitleBar extends StatelessWidget {
                   hoveredButton: hoveredButton,
                   pressedButton: pressedButton,
                   maximized: maximized,
+                  closable: closable,
                 ),
               ),
             ],
