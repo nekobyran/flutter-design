@@ -230,6 +230,12 @@ void main() {
     final generatedPlugins = File(
       'windows/flutter/generated_plugins.cmake',
     ).readAsStringSync();
+    final runnerCmake = File(
+      'windows/runner/CMakeLists.txt',
+    ).readAsStringSync();
+    final secondaryChrome = File(
+      'windows/runner/secondary_window_chrome.cpp',
+    ).readAsStringSync();
 
     for (final token in [
       'MultiViewDesktopInitializeShellIntegration',
@@ -252,6 +258,43 @@ void main() {
       'viewId',
     ]) {
       expect(host, contains(token), reason: 'missing multi-view host contract $token');
+    }
+
+    for (final token in [
+      'secondary_window_chrome.cpp',
+      'comctl32.lib',
+    ]) {
+      expect(
+        runnerCmake,
+        contains(token),
+        reason: 'secondary native chrome is not linked: $token',
+      );
+    }
+
+    for (final token in [
+      'SetWindowSubclass',
+      'HitTestWindowFrame',
+      'WM_DPICHANGED',
+      'WM_THEMECHANGED',
+      'WM_DWMCOMPOSITIONCHANGED',
+    ]) {
+      expect(
+        secondaryChrome,
+        contains(token),
+        reason: 'missing secondary chrome contract $token',
+      );
+    }
+
+    for (final token in [
+      'EnsureSecondaryWindowChrome',
+      'viewStateChanged',
+      'closable',
+    ]) {
+      expect(
+        host,
+        contains(token),
+        reason: 'secondary chrome is not wired into host: $token',
+      );
     }
 
     for (final token in [
