@@ -10,15 +10,19 @@ class SecondaryWindowChrome {
  public:
   using VisualCallback =
       std::function<void(int64_t view_id, int hovered_button,
-                         int pressed_button, bool maximized)>;
+                         int pressed_button, bool maximized, bool closable)>;
+  using LifecycleCallback =
+      std::function<void(int64_t view_id, HWND window)>;
 
   SecondaryWindowChrome(int64_t view_id, HWND window, HWND flutter_child,
-                        VisualCallback visual_callback);
+                        VisualCallback visual_callback,
+                        LifecycleCallback lifecycle_callback);
   ~SecondaryWindowChrome();
 
   bool Attach();
   void Detach();
   void SetClosable(bool closable);
+  bool attached() const { return attached_; }
 
  private:
   static LRESULT CALLBACK TopLevelSubclassProc(
@@ -39,6 +43,7 @@ class SecondaryWindowChrome {
   HWND window_;
   HWND flutter_child_;
   VisualCallback visual_callback_;
+  LifecycleCallback lifecycle_callback_;
   bool attached_ = false;
   bool closable_ = true;
   int hovered_button_ = 0;
