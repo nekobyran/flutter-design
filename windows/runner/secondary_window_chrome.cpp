@@ -101,11 +101,12 @@ void ShowSystemMenu(HWND hwnd, LPARAM lparam) {
 
 SecondaryWindowChrome::SecondaryWindowChrome(
     int64_t view_id, HWND window, HWND flutter_child,
-    VisualCallback visual_callback)
+    VisualCallback visual_callback, LifecycleCallback lifecycle_callback)
     : view_id_(view_id),
       window_(window),
       flutter_child_(flutter_child),
-      visual_callback_(std::move(visual_callback)) {}
+      visual_callback_(std::move(visual_callback)),
+      lifecycle_callback_(std::move(lifecycle_callback)) {}
 
 SecondaryWindowChrome::~SecondaryWindowChrome() {
   Detach();
@@ -209,6 +210,15 @@ LRESULT SecondaryWindowChrome::HandleTopLevelMessage(
       break;
     case WM_SIZE:
       UpdateVisualState(hovered_button_, pressed_button_, true);
+      if (lifecycle_callback_) lifecycle_callback_(view_id_, hwnd);
+      break;
+    case WM_DPICHANGED:
+    case WM_ACTIVATE:
+    case WM_THEMECHANGED:
+    case WM_SETTINGCHANGE:
+    case WM_DWMCOLORIZATIONCOLORCHANGED:
+    case WM_DWMCOMPOSITIONCHANGED:
+      if (lifecycle_callback_) lifecycle_callback_(view_id_, hwnd);
       break;
   }
 
@@ -242,6 +252,7 @@ void SecondaryWindowChrome::UpdateVisualState(
   hovered_button_ = hovered_button;
   pressed_button_ = pressed_button;
   if (visual_callback_) {
-    visual_callback_(view_id_, hovered_button_, pressed_button_, maximized);
+    visual_callback_(
+        view_id_, hovered_button_, pressed_button_, maximized, closable_);
   }
 }
