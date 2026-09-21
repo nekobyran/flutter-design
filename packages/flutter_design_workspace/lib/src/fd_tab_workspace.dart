@@ -13,6 +13,8 @@ class FdTabWorkspace extends StatelessWidget {
     required this.transferCoordinator,
     required this.tearOffBackend,
     required this.detachedWindowBuilder,
+    this.onCloseRequested,
+    this.onClosed,
     this.emptyBuilder,
     this.tabStripHeight = 40,
   });
@@ -21,6 +23,8 @@ class FdTabWorkspace extends StatelessWidget {
   final FdTabTransferCoordinator transferCoordinator;
   final FdTabTearOffBackend tearOffBackend;
   final FdDetachedTabWindowBuilder detachedWindowBuilder;
+  final FdTabCloseRequestedCallback? onCloseRequested;
+  final FdTabClosedCallback? onClosed;
   final WidgetBuilder? emptyBuilder;
   final double tabStripHeight;
 
@@ -55,6 +59,8 @@ class FdTabWorkspace extends StatelessWidget {
                 tab,
                 position,
               ),
+              onCloseRequested: onCloseRequested,
+              onClosed: onClosed,
             ),
             Expanded(
               child: selected == null

@@ -10,17 +10,27 @@ typedef FdTabTearOffCallback = Future<void> Function(
   Offset globalPosition,
 );
 
+typedef FdTabCloseRequestedCallback = Future<bool> Function(
+  FdWorkspaceTab tab,
+);
+
+typedef FdTabClosedCallback = void Function(FdWorkspaceTab tab);
+
 class FdDraggableTabStrip extends StatefulWidget {
   const FdDraggableTabStrip({
     super.key,
     required this.controller,
     this.onTearOff,
+    this.onCloseRequested,
+    this.onClosed,
     this.height = 40,
     this.tearOffMargin = 12,
   });
 
   final FdTabController controller;
   final FdTabTearOffCallback? onTearOff;
+  final FdTabCloseRequestedCallback? onCloseRequested;
+  final FdTabClosedCallback? onClosed;
   final double height;
   final double tearOffMargin;
 
@@ -56,6 +66,38 @@ class _FdDraggableTabStripState extends State<FdDraggableTabStrip> {
     );
   }
 
+  void _reportCloseError(Object error, StackTrace stack) {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'flutter_design_workspace',
+        context: ErrorDescription('while closing a workspace tab'),
+      ),
+    );
+  }
+
+  void _requestClose(FdWorkspaceTab tab) {
+    final callback = widget.onCloseRequested;
+    if (callback == null) {
+      final removed = widget.controller.removeExact(tab);
+      if (removed != null) widget.onClosed?.call(removed);
+      return;
+    }
+
+    unawaited(
+      (() async {
+        try {
+          if (!await callback(tab) || !mounted) return;
+          final removed = widget.controller.removeExact(tab);
+          if (removed != null) widget.onClosed?.call(removed);
+        } catch (error, stack) {
+          _reportCloseError(error, stack);
+        }
+      })(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -83,9 +125,7 @@ class _FdDraggableTabStripState extends State<FdDraggableTabStrip> {
                 tab: tab,
                 selected: selected,
                 onSelected: () => widget.controller.select(tab.id),
-                onClose: tab.canClose
-                    ? () => widget.controller.remove(tab.id)
-                    : null,
+                onClose: tab.canClose ? () => _requestClose(tab) : null,
               );
               return Draggable<String>(
                 data: tab.id,

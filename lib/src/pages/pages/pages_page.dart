@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_design_ui/flutter_design_ui.dart';
 
 import '../settings/settings_page.dart';
+import 'workspace_tabs_page.dart';
 
 class PagesPage extends StatelessWidget {
   const PagesPage({
@@ -25,6 +27,8 @@ class PagesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final workspaceAvailable =
+        !kIsWeb && Theme.of(context).platform == TargetPlatform.windows;
     return Column(
       children: [
         const AppPageHeader(title: '标准页面', subtitle: '标准页面骨架与真实导航行为'),
@@ -74,6 +78,20 @@ class PagesPage extends StatelessWidget {
                   ),
                 ),
               ),
+              if (workspaceAvailable) ...[
+                const SizedBox(height: 12),
+                _PageTemplateTile(
+                  key: const ValueKey('workspace-tabs-page-entry'),
+                  icon: Icons.tab_rounded,
+                  title: '标签页 / 多窗口工作区',
+                  subtitle: '拖拽重排、拖出独立窗口、保留会话并可重新附加',
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const WorkspaceTabsPage(),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
