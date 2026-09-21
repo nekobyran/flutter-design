@@ -306,6 +306,7 @@ class FdTabTransferCoordinator extends ChangeNotifier {
   /// Returns false when at least one window refuses or fails to close.
   Future<bool> closeAllDetached() async {
     var allClosed = true;
+    var pendingChanged = false;
     final handles = <FdDetachedWindowHandle>[
       for (final record in _detached.values) record.handle,
       ..._pendingWindows.values,
@@ -318,10 +319,14 @@ class FdTabTransferCoordinator extends ChangeNotifier {
           continue;
         }
         await handle.closed.timeout(closeTimeout);
+        if (_pendingWindows.remove(handle.id) != null) {
+          pendingChanged = true;
+        }
       } catch (_) {
         allClosed = false;
       }
     }
+    if (pendingChanged) notifyListeners();
     return allClosed;
   }
 }
