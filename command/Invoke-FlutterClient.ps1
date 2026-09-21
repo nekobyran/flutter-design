@@ -194,20 +194,8 @@ try {
         'VerifyKotlinSkill' { Invoke-DomainAction 'verifyKotlinSkill' }
 
 
-        'BuildAndroidRelease' { Invoke-Flutter @('build', 'apk', '--release') }
-        'BuildAndroidReleaseSlim' {
-            $splitDebugInfo = Join-Path $projectRoot 'verification\android-symbols'
-            New-Item -ItemType Directory -Force -Path $splitDebugInfo | Out-Null
-            Invoke-Flutter @(
-                'build',
-                'apk',
-                '--release',
-                '--split-per-abi',
-                '--obfuscate',
-                "--split-debug-info=$splitDebugInfo",
-                '--tree-shake-icons'
-            )
-        }
+        'BuildAndroidRelease' { Invoke-DomainAction 'buildAndroidRelease' }
+        'BuildAndroidReleaseSlim' { Invoke-DomainAction 'buildAndroidReleaseSlim' }
         'BuildWebDebug' { Invoke-Flutter @('build', 'web', '--debug') }
                 'BuildWindowsDebug' {
             Initialize-PortableWindowsToolchain
