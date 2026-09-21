@@ -9,6 +9,9 @@ enum FlutterDesignAction {
   testUi,
   analyzeWorkspace,
   testWorkspace,
+  resolveConsumerSmoke,
+  analyzeConsumerSmoke,
+  testConsumerSmoke,
   analyzeRoot,
   testRoot,
   resolveTemplate,
@@ -65,6 +68,11 @@ final class FlutterDesignDomain {
   String get templateRoot => _join(
         projectRoot,
         'skill-package/flutter-app-design/templates/initialized_blank_flutter',
+      );
+
+  String get consumerSmokeRoot => _join(
+        projectRoot,
+        'tool/package_consumer_smoke',
       );
 
   Future<FlutterDesignActionResult> run(FlutterDesignAction action) async {
@@ -151,6 +159,20 @@ final class FlutterDesignDomain {
           'test',
           'packages/flutter_design_workspace/test',
         ]),
+      FlutterDesignAction.resolveConsumerSmoke => _consumer(<String>[
+          'flutter',
+          'pub',
+          'get',
+        ]),
+      FlutterDesignAction.analyzeConsumerSmoke => _consumer(<String>[
+          'flutter',
+          'analyze',
+        ]),
+      FlutterDesignAction.testConsumerSmoke => _consumer(<String>[
+          'flutter',
+          'test',
+          '--no-pub',
+        ]),
       FlutterDesignAction.analyzeRoot => _root(<String>[
           'flutter',
           'analyze',
@@ -228,6 +250,9 @@ final class FlutterDesignDomain {
 
   _ActionSpec _template(List<String> command) =>
       _ActionSpec(command, templateRoot);
+
+  _ActionSpec _consumer(List<String> command) =>
+      _ActionSpec(command, consumerSmokeRoot);
 
   _ActionSpec _windowsOnly(
     FlutterDesignAction action,

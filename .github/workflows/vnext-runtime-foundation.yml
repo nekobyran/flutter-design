@@ -51,6 +51,12 @@ jobs:
         run: dart run tool/flutter_design_action.dart analyzeWorkspace
       - name: Test workspace package
         run: dart run tool/flutter_design_action.dart testWorkspace
+      - name: Resolve public consumer smoke
+        run: dart run tool/flutter_design_action.dart resolveConsumerSmoke
+      - name: Analyze public consumer smoke
+        run: dart run tool/flutter_design_action.dart analyzeConsumerSmoke
+      - name: Test public consumer smoke
+        run: dart run tool/flutter_design_action.dart testConsumerSmoke
       - name: Analyze root app
         run: dart run tool/flutter_design_action.dart analyzeRoot
       - name: Test root app

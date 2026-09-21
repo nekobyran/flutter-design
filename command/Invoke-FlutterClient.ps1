@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-            [ValidateSet('Analyze', 'Test', 'ResolveWorkspace', 'FormatCheck', 'AnalyzeUi', 'TestUi', 'AnalyzeWorkspace', 'TestWorkspace', 'AnalyzeRoot', 'TestRoot', 'ResolveTemplate', 'AnalyzeTemplate', 'TestTemplate', 'SyncTemplateArchive', 'VerifyTemplateArchive', 'VerifyKotlinSkill', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWindowsRelease', 'BuildBlankWindowsRelease', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
+            [ValidateSet('Analyze', 'Test', 'ResolveWorkspace', 'FormatCheck', 'AnalyzeUi', 'TestUi', 'AnalyzeWorkspace', 'TestWorkspace', 'ResolveConsumerSmoke', 'AnalyzeConsumerSmoke', 'TestConsumerSmoke', 'AnalyzeRoot', 'TestRoot', 'ResolveTemplate', 'AnalyzeTemplate', 'TestTemplate', 'SyncTemplateArchive', 'VerifyTemplateArchive', 'VerifyKotlinSkill', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWindowsRelease', 'BuildBlankWindowsRelease', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
     [string]$Action
 )
 
@@ -184,6 +184,9 @@ try {
         'TestUi' { Invoke-DomainAction 'testUi' }
         'AnalyzeWorkspace' { Invoke-DomainAction 'analyzeWorkspace' }
         'TestWorkspace' { Invoke-DomainAction 'testWorkspace' }
+        'ResolveConsumerSmoke' { Invoke-DomainAction 'resolveConsumerSmoke' }
+        'AnalyzeConsumerSmoke' { Invoke-DomainAction 'analyzeConsumerSmoke' }
+        'TestConsumerSmoke' { Invoke-DomainAction 'testConsumerSmoke' }
         'AnalyzeRoot' { Invoke-DomainAction 'analyzeRoot' }
         'TestRoot' { Invoke-DomainAction 'testRoot' }
         'ResolveTemplate' { Invoke-DomainAction 'resolveTemplate' }

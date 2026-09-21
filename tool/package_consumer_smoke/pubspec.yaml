@@ -1,0 +1,23 @@
+name: flutter_design_consumer_smoke
+description: Independent public API smoke consumer for FlutterDesign packages.
+publish_to: none
+version: 0.0.0
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_design_ui:
+    path: ../../packages/flutter_design_ui
+  flutter_design_workspace:
+    path: ../../packages/flutter_design_workspace
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

@@ -16,6 +16,9 @@
 - Physics vocabulary: Spring, Damping, Bounce/Overshoot, Momentum, Velocity, Perceptual duration, Interruptible animation. Continuous attention effects such as Marquee/Loop/Yoyo/Orbit/Pulse/Float/Idle are off by default for productivity UI and always obey reduced motion.
 - Visual handoff vocabulary: Blur, Clip, Mask, before/after slider, line drawing, text morph, Skeleton/Shimmer, Number ticker. Numeric animation uses tabular/monospaced digits where width changes would otherwise jitter layout.
 
+## External audit reference
+- For a second-pass animation review, consult `external/emilkowalski-animation-reference/SKILL.md` after FlutterDesign's own motion rules. The external reference is advisory, pinned, licensed, and must not override local tokens, accessibility, platform, or release contracts.
+
 ## Validation
 - New route, spring, drag, or complex crossfade gets a `2–5×` slow-motion/test-timeline feel-check for abrupt start/end, origin, opacity/transform synchronization, blank gaps, and double exposure.
 - Critical animations assert at least 1–2 intermediate frames, not just the final state. Verify relevant opacity/offset/scale/rect relationships; pop/reverse gets its own test instead of assuming `reverse()` is correct.

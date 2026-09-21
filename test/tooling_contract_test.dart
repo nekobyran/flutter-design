@@ -20,6 +20,9 @@ void main() {
       'testUi',
       'analyzeWorkspace',
       'testWorkspace',
+      'resolveConsumerSmoke',
+      'analyzeConsumerSmoke',
+      'testConsumerSmoke',
       'analyzeRoot',
       'testRoot',
       'resolveTemplate',
@@ -48,6 +51,10 @@ void main() {
     expect(
       parseFlutterDesignAction('buildAndroidRelease'),
       FlutterDesignAction.buildAndroidRelease,
+    );
+    expect(
+      parseFlutterDesignAction('testConsumerSmoke'),
+      FlutterDesignAction.testConsumerSmoke,
     );
     expect(
       parseFlutterDesignAction('verifyTemplateArchive'),
