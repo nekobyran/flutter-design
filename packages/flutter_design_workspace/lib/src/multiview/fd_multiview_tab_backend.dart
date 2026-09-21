@@ -91,7 +91,6 @@ class FdDesktopTabBackend implements FdTabTearOffBackend {
       final detached = MultiViewDesktop.fromId(publicId);
       try {
         await detached.setPreventClose(true);
-        await detached.setClosable(false);
       } catch (_) {
         await handle.requestClose();
         rethrow;
@@ -136,13 +135,11 @@ final class _FdMultiviewWindowHandle implements FdDetachedWindowHandle {
     if (!userClosable) {
       try {
         await window.setPreventClose(false);
-        await window.setClosable(true);
         await window.closeWindow();
         return true;
       } catch (_) {
         try {
           await window.setPreventClose(true);
-          await window.setClosable(false);
         } catch (_) {
           // Preserve the original close failure. Native guard restoration is
           // best-effort because the window may already be tearing down.
