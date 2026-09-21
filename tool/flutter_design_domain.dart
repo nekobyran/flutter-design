@@ -27,6 +27,7 @@ final class FlutterDesignActionResult {
     required this.exitCode,
     required this.stdout,
     required this.stderr,
+    required this.artifacts,
   });
 
   final FlutterDesignAction action;
@@ -35,6 +36,7 @@ final class FlutterDesignActionResult {
   final int exitCode;
   final String stdout;
   final String stderr;
+  final List<String> artifacts;
 
   bool get passed => exitCode == 0;
 
@@ -46,6 +48,7 @@ final class FlutterDesignActionResult {
         'exitCode': exitCode,
         'stdout': stdout,
         'stderr': stderr,
+        'artifacts': artifacts,
       };
 }
 
@@ -79,7 +82,28 @@ final class FlutterDesignDomain {
       exitCode: result.exitCode,
       stdout: result.stdout as String,
       stderr: result.stderr as String,
+      artifacts: _artifactsFor(action, spec.workingDirectory),
     );
+  }
+
+  List<String> _artifactsFor(
+    FlutterDesignAction action,
+    String workingDirectory,
+  ) {
+    final candidates = switch (action) {
+      FlutterDesignAction.buildWindowsRelease => <String>[
+          _join(workingDirectory, 'build/windows/x64/runner/Release'),
+        ],
+      FlutterDesignAction.buildBlankWindowsRelease => <String>[
+          _join(workingDirectory, 'build/windows/x64/runner/Release'),
+        ],
+      _ => const <String>[],
+    };
+    return <String>[
+      for (final path in candidates)
+        if (FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound)
+          path,
+    ];
   }
 
   _ActionSpec _spec(FlutterDesignAction action) {
