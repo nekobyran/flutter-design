@@ -16,6 +16,16 @@ class _Session extends FdTabSession {
   }
 }
 
+class _ThrowingSession extends _Session {
+  _ThrowingSession({required super.id});
+
+  @override
+  void didMoveHost() {
+    super.didMoveHost();
+    throw StateError('host move notification failed');
+  }
+}
+
 class _Handle implements FdDetachedWindowHandle {
   _Handle(this.id, {this.allowClose = true, this.autoClose = true});
 
@@ -174,6 +184,81 @@ void main() {
     expect(handle.closeRequests, 1);
     expect(coordinator.detached, isEmpty);
   });
+
+  testWidgets(
+    'source id is reserved before removal listeners observe transfer',
+    (tester) async {
+      final context = await _pumpContext(tester);
+      final session = _Session(id: 'a');
+      final replacementSession = _Session(id: 'a');
+      final source = FdTabController(tabs: [_tab('a', session)]);
+      final handle = _Handle(42);
+      final backend = _Backend((_) async => handle);
+      final coordinator = FdTabTransferCoordinator();
+      var replacementBlocked = false;
+
+      source.addListener(() {
+        if (source.containsId('a')) return;
+        try {
+          source.add(_tab('a', replacementSession));
+        } on ArgumentError {
+          replacementBlocked = true;
+        }
+      });
+
+      final record = await coordinator.detach(
+        parentContext: context,
+        source: source,
+        tabId: 'a',
+        globalPosition: Offset.zero,
+        backend: backend,
+        windowBuilder: (_, host) => const SizedBox.shrink(),
+      );
+
+      expect(record, isNotNull);
+      expect(replacementBlocked, isTrue);
+      expect(source.tabs, isEmpty);
+      expect(source.isIdReserved('a'), isTrue);
+      expect(record?.tab.session, same(session));
+      expect(coordinator.release('a', disposeSession: true), isTrue);
+    },
+  );
+
+  testWidgets(
+    'host move notification failure never rolls back committed ownership',
+    (tester) async {
+      final context = await _pumpContext(tester);
+      final session = _ThrowingSession(id: 'a');
+      final source = FdTabController(tabs: [_tab('a', session)]);
+      final handle = _Handle(42);
+      final backend = _Backend((_) async => handle);
+      final coordinator = FdTabTransferCoordinator();
+      final previousOnError = FlutterError.onError;
+      final reported = <Object>[];
+      FlutterError.onError = (details) => reported.add(details.exception);
+      addTearDown(() => FlutterError.onError = previousOnError);
+
+      final record = await coordinator.detach(
+        parentContext: context,
+        source: source,
+        tabId: 'a',
+        globalPosition: Offset.zero,
+        backend: backend,
+        windowBuilder: (_, host) => const SizedBox.shrink(),
+      );
+
+      expect(record, isNotNull);
+      expect(source.tabs, isEmpty);
+      expect(coordinator.recordFor('a'), same(record));
+      expect(reported.single, isA<StateError>());
+
+      reported.clear();
+      expect(await coordinator.reattach('a'), isTrue);
+      expect(source.tabs.single.session, same(session));
+      expect(coordinator.detached, isEmpty);
+      expect(reported.single, isA<StateError>());
+    },
+  );
 
   testWidgets('reattach waits for actual native closure', (tester) async {
     final context = await _pumpContext(tester);
