@@ -56,6 +56,10 @@ final class WindowsBackdropController extends ChangeNotifier {
   bool effectiveForView(int? viewId) =>
       viewId == null ? _state.effective : (_viewEffective[viewId] ?? false);
 
+  void forgetView(int viewId) {
+    if (_viewEffective.remove(viewId) != null) notifyListeners();
+  }
+
   bool get _isWindows =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
 

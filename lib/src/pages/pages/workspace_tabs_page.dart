@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_design_ui/flutter_design_ui.dart';
 import 'package:flutter_design_workspace/flutter_design_workspace.dart';
 
+import '../../shared/windows_backdrop_controller.dart';
+
 class WorkspaceTabsPage extends StatefulWidget {
   const WorkspaceTabsPage({super.key});
 
@@ -199,28 +201,90 @@ class _WorkspaceTabsPageState extends State<WorkspaceTabsPage> {
   }
 }
 
-class _DetachedWorkspaceHost extends StatelessWidget {
+class _DetachedWorkspaceHost extends StatefulWidget {
   const _DetachedWorkspaceHost({required this.host});
 
   final FdDetachedTabHost host;
 
   @override
+  State<_DetachedWorkspaceHost> createState() => _DetachedWorkspaceHostState();
+}
+
+class _DetachedWorkspaceHostState extends State<_DetachedWorkspaceHost> {
+  final WindowsBackdropController _backdrop = WindowsBackdropController.instance;
+  int? _viewId;
+
+  @override
+  void initState() {
+    super.initState();
+    _backdrop.addListener(_handleBackdropChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final viewId = FdWorkspaceViewScope.maybeViewIdOf(context);
+    if (viewId == null || viewId == _viewId) return;
+    final previous = _viewId;
+    _viewId = viewId;
+    if (previous != null) _backdrop.forgetView(previous);
+    unawaited(_backdrop.applyToView(viewId));
+  }
+
+  void _handleBackdropChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _backdrop.removeListener(_handleBackdropChanged);
+    final viewId = _viewId;
+    if (viewId != null) _backdrop.forgetView(viewId);
+    super.dispose();
+  }
+
+  ThemeData _themeForView(BuildContext context) {
+    final base = Theme.of(context);
+    final effective = _backdrop.effectiveForView(_viewId);
+    final mode = effective ? FdSurfaceMode.backdrop : FdSurfaceMode.opaque;
+    final surfaces = FdSurfaceTheme.fromScheme(base.colorScheme, mode);
+    return base.copyWith(
+      canvasColor: effective ? Colors.transparent : base.colorScheme.surface,
+      scaffoldBackgroundColor:
+          effective ? Colors.transparent : base.colorScheme.surface,
+      appBarTheme: base.appBarTheme.copyWith(
+        backgroundColor: effective ? Colors.transparent : base.colorScheme.surface,
+      ),
+      extensions: <ThemeExtension<dynamic>>[
+        for (final extension in base.extensions.values)
+          if (extension is! FdSurfaceTheme) extension,
+        surfaces,
+      ],
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: host,
-      builder: (context, _) {
-        final tab = host.tab;
-        if (tab == null) {
-          return ColoredBox(
-            color: FdSurfaceTheme.of(context).root,
-            child: const Center(child: CircularProgressIndicator()),
-          );
-        }
-        return ColoredBox(
-          color: FdSurfaceTheme.of(context).root,
-          child: tab.builder(context, tab.session),
-        );
-      },
+    return Theme(
+      data: _themeForView(context),
+      child: Builder(
+        builder: (context) => AnimatedBuilder(
+          animation: widget.host,
+          builder: (context, _) {
+            final tab = widget.host.tab;
+            if (tab == null) {
+              return ColoredBox(
+                color: FdSurfaceTheme.of(context).root,
+                child: const Center(child: CircularProgressIndicator()),
+              );
+            }
+            return ColoredBox(
+              color: FdSurfaceTheme.of(context).root,
+              child: tab.builder(context, tab.session),
+            );
+          },
+        ),
+      ),
     );
   }
 }
