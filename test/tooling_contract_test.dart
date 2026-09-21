@@ -26,6 +26,8 @@ void main() {
       'syncTemplateArchive',
       'verifyTemplateArchive',
       'verifyKotlinSkill',
+      'buildAndroidRelease',
+      'buildAndroidReleaseSlim',
       'buildWindowsRelease',
       'buildBlankWindowsRelease',
     ]) {
