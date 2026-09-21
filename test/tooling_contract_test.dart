@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../tool/flutter_design_domain.dart';
+
 void main() {
   test('CLI MCP and CI share the FlutterDesign domain runner', () {
     final domain = File('tool/flutter_design_domain.dart').readAsStringSync();
@@ -41,4 +43,33 @@ void main() {
     expect(workflow, contains('tool/flutter_design_action.dart'));
     expect(workflow, contains('verifyTemplateArchive'));
   });
+
+  test('domain action result exposes stable machine-readable metadata', () {
+    expect(
+      parseFlutterDesignAction('buildAndroidRelease'),
+      FlutterDesignAction.buildAndroidRelease,
+    );
+    expect(
+      parseFlutterDesignAction('verifyTemplateArchive'),
+      FlutterDesignAction.verifyTemplateArchive,
+    );
+
+    const result = FlutterDesignActionResult(
+      action: FlutterDesignAction.buildWindowsRelease,
+      command: <String>['flutter', 'build', 'windows', '--release'],
+      workingDirectory: 'project',
+      exitCode: 0,
+      stdout: 'ok',
+      stderr: '',
+      artifacts: <String>['build/windows/x64/runner/Release'],
+    );
+    final json = result.toJson();
+    expect(json['status'], 'PASS');
+    expect(json['exitCode'], 0);
+    expect(
+      json['artifacts'],
+      <String>['build/windows/x64/runner/Release'],
+    );
+  });
+
 }
