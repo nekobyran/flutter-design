@@ -39,6 +39,8 @@ jobs:
         run: flutter --version
       - name: Resolve workspace
         run: dart run tool/flutter_design_action.dart resolveWorkspace
+      - name: Verify committed workspace resolution
+        run: git diff --exit-code -- pubspec.lock windows/flutter/generated_plugin_registrant.cc windows/flutter/generated_plugins.cmake
       - name: Format check
         run: dart run tool/flutter_design_action.dart formatCheck
       - name: Analyze UI package
@@ -78,6 +80,8 @@ jobs:
         run: flutter --version
       - name: Resolve workspace
         run: dart run tool/flutter_design_action.dart resolveWorkspace
+      - name: Verify committed workspace resolution
+        run: git diff --exit-code -- pubspec.lock windows/flutter/generated_plugin_registrant.cc windows/flutter/generated_plugins.cmake
       - name: Windows shell contract
         run: flutter test test/window_chrome_test.dart --no-pub
       - name: Build Windows release
