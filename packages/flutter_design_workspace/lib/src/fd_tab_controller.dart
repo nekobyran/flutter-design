@@ -105,6 +105,17 @@ class FdTabController extends ChangeNotifier {
     return _removeAt(index);
   }
 
+  /// Removes [tab] and reserves its id before listeners observe the removal.
+  ///
+  /// This closes the synchronous reentrancy gap between ownership removal and
+  /// id reservation during a cross-view transfer.
+  FdWorkspaceTab? removeExactAndReserve(FdWorkspaceTab tab) {
+    final index = indexOfExact(tab);
+    if (index < 0 || _reservedIds.contains(tab.id)) return null;
+    _reservedIds.add(tab.id);
+    return _removeAt(index);
+  }
+
   FdWorkspaceTab _removeAt(int index) {
     final removed = _tabs.removeAt(index);
     if (_selectedId == removed.id) {
