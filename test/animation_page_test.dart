@@ -113,6 +113,51 @@ void main() {
     expect(expandedSize.height, greaterThan(70));
   });
 
+  testWidgets('animation page is stable at 2x DPI and 1.3x text scale', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(2400, 1800);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.3)),
+          child: child!,
+        ),
+        home: const Scaffold(body: AnimationPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final islandSurface = find.byKey(
+      const ValueKey('app-dynamic-island-surface'),
+    );
+    expect(islandSurface, findsOneWidget);
+    expect(tester.getSize(islandSurface), const Size(120, 27));
+    expect(tester.takeException(), isNull);
+
+    final dialogTrigger = find.byKey(
+      const ValueKey('animation-material-dialog-trigger'),
+    );
+    await tester.scrollUntilVisible(
+      dialogTrigger,
+      320,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(dialogTrigger);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'Kotlin Design keeps the same dialog enter transition mounted first',
     () {
