@@ -405,4 +405,41 @@ void main() {
   );
 
 
+  testWidgets(
+    'closeAllDetached clears successfully closed pending windows',
+    (tester) async {
+      final context = await _pumpContext(tester);
+      final originalSession = _Session(id: 'a');
+      final replacementSession = _Session(id: 'a');
+      final original = _tab('a', originalSession);
+      final source = FdTabController(tabs: [original]);
+      final handle = _Handle(42, allowClose: false);
+      final gate = Completer<FdDetachedWindowHandle?>();
+      final backend = _Backend((_) => gate.future);
+      final coordinator = FdTabTransferCoordinator();
+
+      final detachFuture = coordinator.detach(
+        parentContext: context,
+        source: source,
+        tabId: 'a',
+        globalPosition: Offset.zero,
+        backend: backend,
+        windowBuilder: (_, host) => const SizedBox.shrink(),
+      );
+
+      expect(source.removeExact(original), same(original));
+      source.add(_tab('a', replacementSession));
+      gate.complete(handle);
+
+      expect(await detachFuture, isNull);
+      expect(coordinator.pendingWindowIds, [42]);
+
+      handle.allowClose = true;
+      expect(await coordinator.closeAllDetached(), isTrue);
+      expect(coordinator.pendingWindowIds, isEmpty);
+      expect(source.tabs.single.session, same(replacementSession));
+    },
+  );
+
+
 }
