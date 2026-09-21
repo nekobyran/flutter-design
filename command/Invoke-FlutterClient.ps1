@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-            [ValidateSet('Analyze', 'Test', 'ResolveWorkspace', 'FormatCheck', 'AnalyzeUi', 'TestUi', 'AnalyzeWorkspace', 'TestWorkspace', 'AnalyzeRoot', 'TestRoot', 'ResolveTemplate', 'AnalyzeTemplate', 'TestTemplate', 'VerifyKotlinSkill', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWindowsRelease', 'BuildBlankWindowsRelease', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
+            [ValidateSet('Analyze', 'Test', 'ResolveWorkspace', 'FormatCheck', 'AnalyzeUi', 'TestUi', 'AnalyzeWorkspace', 'TestWorkspace', 'AnalyzeRoot', 'TestRoot', 'ResolveTemplate', 'AnalyzeTemplate', 'TestTemplate', 'SyncTemplateArchive', 'VerifyTemplateArchive', 'VerifyKotlinSkill', 'BuildAndroidRelease', 'BuildAndroidReleaseSlim', 'BuildWindowsDebug', 'BuildWindowsRelease', 'BuildBlankWindowsRelease', 'BuildWebDebug', 'BuildAllDebug', 'RunWindowsDebug')]
     [string]$Action
 )
 
@@ -189,6 +189,8 @@ try {
         'ResolveTemplate' { Invoke-DomainAction 'resolveTemplate' }
         'AnalyzeTemplate' { Invoke-DomainAction 'analyzeTemplate' }
         'TestTemplate' { Invoke-DomainAction 'testTemplate' }
+        'SyncTemplateArchive' { Invoke-DomainAction 'syncTemplateArchive' }
+        'VerifyTemplateArchive' { Invoke-DomainAction 'verifyTemplateArchive' }
         'VerifyKotlinSkill' { Invoke-DomainAction 'verifyKotlinSkill' }
 
 
