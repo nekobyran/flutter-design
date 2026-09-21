@@ -37,7 +37,8 @@ void main() {
       platform: TargetPlatform.windows,
     );
     expect(theme.useMaterial3, isTrue);
-    expect(const AppFileFilter(label: 'Images', extensions: ['png']).accepts('a.PNG'), isTrue);
+    const filter = AppFileFilter(label: 'Images', extensions: ['png']);
+    expect(filter.accepts('a.PNG'), isTrue);
 
     final session = FdBasicTabSession(id: 'tab-a');
     addTearDown(session.dispose);

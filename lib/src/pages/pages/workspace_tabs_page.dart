@@ -18,6 +18,8 @@ class _WorkspaceTabsPageState extends State<WorkspaceTabsPage> {
   late final FdTabTransferCoordinator _transfers;
   final FdDesktopTabBackend _backend = const FdDesktopTabBackend();
   int _nextTab = 4;
+  bool _allowPop = false;
+  bool _closingPage = false;
 
   @override
   void initState() {
@@ -108,10 +110,19 @@ class _WorkspaceTabsPageState extends State<WorkspaceTabsPage> {
     return true;
   }
 
-  Future<void> _back() async {
-    if (await _prepareToLeave() && mounted) {
-      Navigator.of(context).pop();
+  Future<void> _requestPop() async {
+    if (_closingPage) return;
+    _closingPage = true;
+    final ready = await _prepareToLeave();
+    if (!mounted) return;
+    if (!ready) {
+      _closingPage = false;
+      return;
     }
+    setState(() => _allowPop = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).maybePop();
+    });
   }
 
   @override
@@ -126,8 +137,11 @@ class _WorkspaceTabsPageState extends State<WorkspaceTabsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: _prepareToLeave,
+    return PopScope<void>(
+      canPop: _allowPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_requestPop());
+      },
       child: Scaffold(
         body: SafeArea(
           bottom: false,
@@ -137,7 +151,7 @@ class _WorkspaceTabsPageState extends State<WorkspaceTabsPage> {
                 title: '标签页 / 多窗口工作区',
                 subtitle: '标签状态属于 durable session；FlutterView 只承载当前视图。',
                 leading: IconButton(
-                  onPressed: _back,
+                  onPressed: _requestPop,
                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
