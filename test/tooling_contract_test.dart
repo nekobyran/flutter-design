@@ -33,6 +33,7 @@ void main() {
     expect(cli, contains('tool/flutter_design_action.dart'));
     expect(cli, contains('BuildBlankWindowsRelease'));
     expect(mcp, contains('run_flutter_design_action'));
+    expect(domain, contains("'artifacts': artifacts"));
     expect(workflow, contains('tool/flutter_design_action.dart'));
   });
 }
