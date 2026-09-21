@@ -59,6 +59,23 @@ class FdTabTransferCoordinator extends ChangeNotifier {
 
   FdDetachedTabRecord? recordFor(String tabId) => _detached[tabId];
 
+  void _notifyHostMoved(FdWorkspaceTab tab) {
+    try {
+      tab.session.didMoveHost();
+    } on Object catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'flutter_design_workspace',
+          context: ErrorDescription(
+            'while notifying a tab session that its workspace host moved',
+          ),
+        ),
+      );
+    }
+  }
+
   Future<FdDetachedTabRecord?> detach({
     required BuildContext parentContext,
     required FdTabController source,
@@ -93,23 +110,9 @@ class FdTabTransferCoordinator extends ChangeNotifier {
         return null;
       }
 
-      final removed = source.removeExact(tab);
+      final removed = source.removeExactAndReserve(tab);
       if (removed == null) {
         await _rollbackPendingWindow(handle);
-        return null;
-      }
-      if (!source.reserveId(tabId)) {
-        final restored = source.restore(
-          removed,
-          index: committedIndex,
-          select: true,
-        );
-        await _rollbackPendingWindow(handle);
-        if (!restored) {
-          throw StateError(
-            'Detached source id reservation failed and tab could not be restored.',
-          );
-        }
         return null;
       }
 
@@ -120,9 +123,21 @@ class FdTabTransferCoordinator extends ChangeNotifier {
         source: source,
         sourceIndex: committedIndex,
       );
-      _detached[tabId] = record;
-      host.attach(removed);
-      removed.session.didMoveHost();
+      try {
+        _detached[tabId] = record;
+        host.attach(removed);
+      } on Object {
+        _detached.remove(tabId);
+        source.restore(
+          removed,
+          index: committedIndex,
+          select: true,
+          consumeReservation: true,
+        );
+        await _rollbackPendingWindow(handle);
+        return null;
+      }
+      _notifyHostMoved(removed);
       unawaited(
         handle.closed.then((_) => _handleNativeClosed(tabId, handle!)),
       );
@@ -187,7 +202,7 @@ class FdTabTransferCoordinator extends ChangeNotifier {
       if (!returningToSource) {
         record.source.releaseIdReservation(record.tab.id);
       }
-      record.tab.session.didMoveHost();
+      _notifyHostMoved(record.tab);
       notifyListeners();
       return true;
     } catch (_) {
@@ -204,7 +219,7 @@ class FdTabTransferCoordinator extends ChangeNotifier {
         );
         _detached.remove(tabId);
         if (restoredToSource) {
-          record.tab.session.didMoveHost();
+          _notifyHostMoved(record.tab);
         } else {
           record.source.releaseIdReservation(record.tab.id);
           onDetachedTabClosed?.call(record.tab);
@@ -277,7 +292,7 @@ class FdTabTransferCoordinator extends ChangeNotifier {
             select: true,
             consumeReservation: true,
           )) {
-        record.tab.session.didMoveHost();
+        _notifyHostMoved(record.tab);
         notifyListeners();
         return;
       }
