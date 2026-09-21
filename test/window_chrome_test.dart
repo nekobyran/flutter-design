@@ -219,4 +219,66 @@ void main() {
     expect(host, contains('windows_shell::kCaptionVisualChannel'));
     expect(host, contains('IsZoomed(GetHandle())'));
   });
+
+  test('Windows host owns multi-view and Acrylic release contracts', () {
+    final mainHost = File('windows/runner/main.cpp').readAsStringSync();
+    final host = File('windows/runner/flutter_window.cpp').readAsStringSync();
+    final native = File('windows/runner/win32_window.cpp').readAsStringSync();
+    final backdrop = File(
+      'windows/runner/windows_backdrop_controller.cpp',
+    ).readAsStringSync();
+    final generatedPlugins = File(
+      'windows/flutter/generated_plugins.cmake',
+    ).readAsStringSync();
+
+    for (final token in [
+      'MultiViewDesktopInitializeShellIntegration',
+      'MultiViewDesktopTryForwardTaskbarMenuActivation',
+      'SetQuitOnClose(false)',
+    ]) {
+      expect(mainHost, contains(token), reason: 'missing main host contract $token');
+    }
+
+    for (final token in [
+      'MultiViewDesktopPrepareEngine',
+      'MultiViewDesktopCreateMainView',
+      'MultiViewDesktopGetMainViewId',
+      'MultiViewDesktopGetFlutterHwnd',
+      'MultiViewDesktopGetEngineRef',
+      'MultiViewDesktopHandleWindowProc',
+      'FlutterDesktopEngineGetMessenger',
+      'windows_shell::kBackdropChannel',
+      'applyToView',
+      'viewId',
+    ]) {
+      expect(host, contains(token), reason: 'missing multi-view host contract $token');
+    }
+
+    for (final token in [
+      'DWMWA_SYSTEMBACKDROP_TYPE',
+      'kDwmSystemBackdropTransientWindow',
+      'DwmIsCompositionEnabled',
+      'SPI_GETHIGHCONTRAST',
+      'SM_REMOTESESSION',
+    ]) {
+      expect(backdrop, contains(token), reason: 'missing Acrylic contract $token');
+    }
+
+    for (final token in [
+      'WM_THEMECHANGED',
+      'WM_SETTINGCHANGE',
+      'WM_DWMCOMPOSITIONCHANGED',
+      'WM_DPICHANGED',
+    ]) {
+      expect(native, contains(token), reason: 'missing backdrop lifecycle $token');
+    }
+
+    // flutter pub get must regenerate the Windows plugin list before release.
+    expect(
+      generatedPlugins,
+      contains('multiview_desktop'),
+      reason: 'workspace resolution did not register multiview_desktop',
+    );
+  });
+
 }
