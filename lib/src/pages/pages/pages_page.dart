@@ -7,11 +7,15 @@ class PagesPage extends StatelessWidget {
   const PagesPage({
     super.key,
     required this.themeMode,
+    this.showNavigationTitle = true,
     required this.onThemeModeChanged,
+    this.onShowNavigationTitleChanged,
   });
 
   final ThemeMode themeMode;
+  final bool showNavigationTitle;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ValueChanged<bool>? onShowNavigationTitleChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +36,10 @@ class PagesPage extends StatelessWidget {
                   MaterialPageRoute<void>(
                     builder: (_) => SettingsPage(
                       themeMode: themeMode,
+                      showNavigationTitle: showNavigationTitle,
                       onThemeModeChanged: onThemeModeChanged,
+                      onShowNavigationTitleChanged:
+                          onShowNavigationTitleChanged,
                     ),
                   ),
                 ),

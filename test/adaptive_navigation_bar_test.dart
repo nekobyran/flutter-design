@@ -18,6 +18,8 @@ void main() {
   ) async {
     final controller = AppAdaptiveNavigationController();
     addTearDown(controller.dispose);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
     Future<void> pumpAt(Size size) async {
       tester.view.physicalSize = size;
@@ -39,17 +41,36 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
     await pumpAt(const Size(480, 900));
-    expect(
-      find.byKey(const ValueKey('app-adaptive-navigation-bottom-bar')),
-      findsOneWidget,
+    final bottomFinder = find.byKey(
+      const ValueKey('app-adaptive-navigation-bottom-bar'),
     );
+    expect(bottomFinder, findsOneWidget);
     expect(
       find.byKey(const ValueKey('app-adaptive-navigation-sidebar')),
       findsNothing,
+    );
+    final bottom = tester.widget<Material>(bottomFinder);
+    final portraitHierarchy = Theme.of(
+      tester.element(bottomFinder),
+    ).extension<AppSurfaceHierarchy>()!;
+    expect(bottom.color, Colors.transparent);
+    final bottomTint = tester.widget<ColoredBox>(
+      find.byKey(const ValueKey('app-navigation-bottom-acrylic-tint')),
+    );
+    expect(bottomTint.color, portraitHierarchy.navigationSurface);
+    expect(bottomTint.color.a, closeTo(.72, .001));
+    expect(
+      find.byKey(const ValueKey('app-navigation-bottom-acrylic-filter')),
+      findsOneWidget,
+    );
+
+    final portraitSelected = tester.widget<DecoratedBox>(
+      find.byKey(const ValueKey('app-navigation-selection-surface')),
+    );
+    expect(
+      (portraitSelected.decoration as BoxDecoration).color,
+      portraitHierarchy.navigationSelectionSurface,
     );
 
     controller.select(2);
@@ -74,7 +95,7 @@ void main() {
   });
 
   testWidgets(
-    'landscape sidebar has header capsule navigation and tonal layer',
+    'landscape sidebar has header capsule navigation and shared tonal token',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 720);
       tester.view.devicePixelRatio = 1;
@@ -127,8 +148,30 @@ void main() {
       final sidebar = tester.widget<Material>(sidebarFinder);
       final hierarchy = Theme.of(
         tester.element(sidebarFinder),
-      ).extension<AppSurfaceHierarchy>();
-      expect(sidebar.color, hierarchy?.navigationSurface);
+      ).extension<AppSurfaceHierarchy>()!;
+      expect(sidebar.color, Colors.transparent);
+      final sidebarTint = tester.widget<ColoredBox>(
+        find.byKey(const ValueKey('app-navigation-acrylic-tint')),
+      );
+      expect(sidebarTint.color, hierarchy.navigationSurface);
+      expect(sidebarTint.color.a, closeTo(.72, .001));
+      expect(
+        find.byKey(const ValueKey('app-navigation-acrylic-filter')),
+        findsOneWidget,
+      );
+
+      final quickSurface = tester.widget<Material>(
+        find.byKey(const ValueKey('app-navigation-quick-action-surface')),
+      );
+      expect(quickSurface.color, hierarchy.navigationSelectionSurface);
+      final selectedSurface = tester.widget<DecoratedBox>(
+        find.byKey(const ValueKey('app-navigation-selection-surface')),
+      );
+      expect(
+        (selectedSurface.decoration as BoxDecoration).color,
+        hierarchy.navigationSelectionSurface,
+      );
+
       final shape = sidebar.shape! as RoundedRectangleBorder;
       final radius = shape.borderRadius.resolve(TextDirection.ltr);
       expect(radius.topLeft, Radius.zero);
@@ -149,7 +192,49 @@ void main() {
     },
   );
 
-  testWidgets('highlight indicator moves with the shared emphasized curve', (
+  testWidgets('sidebar title can be hidden and app icon remains centered', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.create(
+          seedColor: const Color(0xFF6750A4),
+          brightness: Brightness.dark,
+          transparentWindow: true,
+        ),
+        home: AppAdaptiveNavigationBar(
+          controller: controller,
+          destinations: _destinations,
+          appTitle: 'Luma UI Lab',
+          appIcon: Icons.auto_awesome_rounded,
+          showTitle: false,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('app-navigation-sidebar-title')),
+      findsNothing,
+    );
+    final header = find.byKey(const ValueKey('app-navigation-sidebar-header'));
+    final icon = find.byKey(const ValueKey('app-navigation-sidebar-app-icon'));
+    expect(
+      tester.getCenter(icon).dx,
+      closeTo(tester.getCenter(header).dx, .01),
+    );
+  });
+
+  testWidgets('highlight indicator uses paint-only emphasized motion', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 720);
@@ -172,15 +257,26 @@ void main() {
     await tester.pumpAndSettle();
 
     final indicator = find.byKey(const ValueKey('app-navigation-indicator'));
-    final initialTop = tester.getTopLeft(indicator).dy;
-    final animated = tester.widget<AnimatedPositioned>(indicator);
+    final indicatorTransform = find.byKey(
+      const ValueKey('app-navigation-indicator-transform'),
+    );
+    final initialTop = tester
+        .widget<Transform>(indicatorTransform)
+        .transform
+        .getTranslation()
+        .y;
+    final animated = tester.widget<TweenAnimationBuilder<Offset>>(indicator);
     expect(animated.duration, AppMotionTokens.navigationIndicator.duration);
     expect(animated.curve, AppMotionTokens.navigationIndicator.curve);
 
     controller.select(2);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
-    final midTop = tester.getTopLeft(indicator).dy;
+    final midTop = tester
+        .widget<Transform>(indicatorTransform)
+        .transform
+        .getTranslation()
+        .y;
     expect(midTop, greaterThan(initialTop));
     expect(
       midTop,
@@ -189,7 +285,7 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(
-      tester.getTopLeft(indicator).dy,
+      tester.widget<Transform>(indicatorTransform).transform.getTranslation().y,
       closeTo(
         initialTop + 2 * AppAdaptiveNavigationBar.navigationItemHeight,
         .01,
@@ -198,7 +294,9 @@ void main() {
 
     controller.select(0);
     await tester.pump();
-    final reverseAnimated = tester.widget<AnimatedPositioned>(indicator);
+    final reverseAnimated = tester.widget<TweenAnimationBuilder<Offset>>(
+      indicator,
+    );
     expect(
       reverseAnimated.duration,
       AppMotionTokens.navigationIndicator.reverseDuration,
@@ -208,7 +306,10 @@ void main() {
       AppMotionTokens.navigationIndicator.reverseCurve,
     );
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(indicator).dy, closeTo(initialTop, .01));
+    expect(
+      tester.widget<Transform>(indicatorTransform).transform.getTranslation().y,
+      closeTo(initialTop, .01),
+    );
   });
 
   testWidgets('reduced motion settles indicator immediately and keeps focus', (
@@ -244,16 +345,23 @@ void main() {
     expect(focusNode.hasFocus, isTrue);
 
     final indicator = find.byKey(const ValueKey('app-navigation-indicator'));
-    final initialTop = tester.getTopLeft(indicator).dy;
+    final indicatorTransform = find.byKey(
+      const ValueKey('app-navigation-indicator-transform'),
+    );
+    final initialTop = tester
+        .widget<Transform>(indicatorTransform)
+        .transform
+        .getTranslation()
+        .y;
     controller.select(1);
     await tester.pump();
 
     expect(
-      tester.widget<AnimatedPositioned>(indicator).duration,
+      tester.widget<TweenAnimationBuilder<Offset>>(indicator).duration,
       Duration.zero,
     );
     expect(
-      tester.getTopLeft(indicator).dy,
+      tester.widget<Transform>(indicatorTransform).transform.getTranslation().y,
       closeTo(initialTop + AppAdaptiveNavigationBar.navigationItemHeight, .01),
     );
     expect(focusNode.hasFocus, isTrue);

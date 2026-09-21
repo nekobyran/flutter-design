@@ -27,6 +27,7 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
   ThemeMode _themeMode = ThemeMode.system;
 
   Color _seedColor = const Color(0xFF6750A4);
+  bool _showNavigationTitle = true;
   bool _windowsBackdropEnabled = false;
 
   @override
@@ -96,8 +97,11 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
         controller: _shellController,
         themeMode: _themeMode,
         seedColor: _seedColor,
+        showNavigationTitle: _showNavigationTitle,
         onThemeModeChanged: (value) => setState(() => _themeMode = value),
         onSeedColorChanged: (value) => setState(() => _seedColor = value),
+        onShowNavigationTitleChanged: (value) =>
+            setState(() => _showNavigationTitle = value),
       ),
     );
   }

@@ -339,4 +339,40 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('appearance setting toggles the software title state', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var showTitle = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => SettingsPage(
+            themeMode: ThemeMode.system,
+            showNavigationTitle: showTitle,
+            onThemeModeChanged: (_) {},
+            onShowNavigationTitleChanged: (value) {
+              setState(() => showTitle = value);
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final toggle = find.byKey(const ValueKey('settings-show-navigation-title'));
+    expect(toggle, findsOneWidget);
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+
+    expect(showTitle, isFalse);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+  });
 }

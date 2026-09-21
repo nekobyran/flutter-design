@@ -7,12 +7,16 @@ class AppSurfaceHierarchy extends ThemeExtension<AppSurfaceHierarchy> {
   const AppSurfaceHierarchy({
     required this.navigationSurface,
     required this.navigationOutline,
+    required this.navigationSelectionSurface,
+    required this.navigationSelectionForeground,
     required this.overlaySurface,
     required this.overlaySurfaceHigh,
   });
 
   final Color navigationSurface;
   final Color navigationOutline;
+  final Color navigationSelectionSurface;
+  final Color navigationSelectionForeground;
   final Color overlaySurface;
   final Color overlaySurfaceHigh;
 
@@ -20,11 +24,17 @@ class AppSurfaceHierarchy extends ThemeExtension<AppSurfaceHierarchy> {
   AppSurfaceHierarchy copyWith({
     Color? navigationSurface,
     Color? navigationOutline,
+    Color? navigationSelectionSurface,
+    Color? navigationSelectionForeground,
     Color? overlaySurface,
     Color? overlaySurfaceHigh,
   }) => AppSurfaceHierarchy(
     navigationSurface: navigationSurface ?? this.navigationSurface,
     navigationOutline: navigationOutline ?? this.navigationOutline,
+    navigationSelectionSurface:
+        navigationSelectionSurface ?? this.navigationSelectionSurface,
+    navigationSelectionForeground:
+        navigationSelectionForeground ?? this.navigationSelectionForeground,
     overlaySurface: overlaySurface ?? this.overlaySurface,
     overlaySurfaceHigh: overlaySurfaceHigh ?? this.overlaySurfaceHigh,
   );
@@ -43,7 +53,18 @@ class AppSurfaceHierarchy extends ThemeExtension<AppSurfaceHierarchy> {
         other.navigationOutline,
         t,
       )!,
+      navigationSelectionSurface: Color.lerp(
+        navigationSelectionSurface,
+        other.navigationSelectionSurface,
+        t,
+      )!,
+      navigationSelectionForeground: Color.lerp(
+        navigationSelectionForeground,
+        other.navigationSelectionForeground,
+        t,
+      )!,
       overlaySurface: Color.lerp(overlaySurface, other.overlaySurface, t)!,
+
       overlaySurfaceHigh: Color.lerp(
         overlaySurfaceHigh,
         other.overlaySurfaceHigh,
@@ -109,11 +130,20 @@ abstract final class AppTheme {
           )
         : opaqueScheme;
     final surfaceHierarchy = AppSurfaceHierarchy(
-      navigationSurface: opaqueScheme.surfaceContainerLow,
-      navigationOutline: opaqueScheme.outlineVariant,
+      navigationSurface: transparentWindow
+          ? opaqueScheme.surfaceContainerLow.withValues(alpha: .72)
+          : opaqueScheme.surfaceContainerLow,
+      navigationOutline: transparentWindow
+          ? opaqueScheme.outlineVariant.withValues(alpha: .72)
+          : opaqueScheme.outlineVariant,
+      navigationSelectionSurface: transparentWindow
+          ? opaqueScheme.secondaryContainer.withValues(alpha: .86)
+          : opaqueScheme.secondaryContainer,
+      navigationSelectionForeground: opaqueScheme.onSecondaryContainer,
       overlaySurface: opaqueScheme.surfaceContainerHigh,
       overlaySurfaceHigh: opaqueScheme.surfaceContainerHighest,
     );
+
     final overlayShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
     );
@@ -132,14 +162,25 @@ abstract final class AppTheme {
             : scheme.surface,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surfaceContainer,
+        backgroundColor: surfaceHierarchy.navigationSurface,
+        indicatorColor: surfaceHierarchy.navigationSelectionSurface,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          return IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? surfaceHierarchy.navigationSelectionForeground
+                : scheme.onSurfaceVariant,
+          );
+        }),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: surfaceHierarchy.navigationSurface,
-        indicatorColor: scheme.secondaryContainer,
-        selectedIconTheme: IconThemeData(color: scheme.primary),
+        indicatorColor: surfaceHierarchy.navigationSelectionSurface,
+        selectedIconTheme: IconThemeData(
+          color: surfaceHierarchy.navigationSelectionForeground,
+        ),
         unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant),
       ),
+
       dialogTheme: DialogThemeData(
         backgroundColor: surfaceHierarchy.overlaySurface,
         surfaceTintColor: Colors.transparent,

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../../motion/app_motion.dart';
@@ -43,6 +45,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
     this.appTitle = 'Luma UI Lab',
     this.appIcon = Icons.auto_awesome_rounded,
     this.quickActions = const <AppNavigationQuickAction>[],
+    this.showTitle = true,
     this.surfaceColor,
     this.outlineColor,
   }) : assert(
@@ -56,6 +59,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   static const sidebarRadius = 12.0;
   static const navigationItemHeight = 48.0;
   static const bottomBarHeight = 72.0;
+  static const navigationBlurSigma = 18.0;
 
   final List<AppDestination> destinations;
   final Widget child;
@@ -65,6 +69,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   final String appTitle;
   final IconData appIcon;
   final List<AppNavigationQuickAction> quickActions;
+  final bool showTitle;
   final Color? surfaceColor;
   final Color? outlineColor;
 
@@ -89,10 +94,13 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
     final surface =
         surfaceColor ??
         hierarchy?.navigationSurface ??
-        scheme.surfaceContainerLow.withValues(alpha: 1);
-
+        scheme.surfaceContainerLow;
     final outline =
         outlineColor ?? hierarchy?.navigationOutline ?? scheme.outlineVariant;
+    final selectionSurface =
+        hierarchy?.navigationSelectionSurface ?? scheme.secondaryContainer;
+    final selectionForeground =
+        hierarchy?.navigationSelectionForeground ?? scheme.onSecondaryContainer;
 
     final body = Row(
       children: [
@@ -103,12 +111,15 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
             onSelected: _select,
             title: appTitle,
             appIcon: appIcon,
+            showTitle: showTitle,
             quickActions: quickActions,
             width: media.size.width >= sidebarWideBreakpoint
                 ? sidebarExpandedWidth
                 : sidebarCompactWidth,
             surface: surface,
             outline: outline,
+            selectionSurface: selectionSurface,
+            selectionForeground: selectionForeground,
           ),
         Expanded(child: child),
       ],
@@ -125,6 +136,8 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
               onSelected: _select,
               surface: surface,
               outline: outline,
+              selectionSurface: selectionSurface,
+              selectionForeground: selectionForeground,
             ),
     );
   }
@@ -142,10 +155,13 @@ class _NavigationSidebar extends StatelessWidget {
     required this.onSelected,
     required this.title,
     required this.appIcon,
+    required this.showTitle,
     required this.quickActions,
     required this.width,
     required this.surface,
     required this.outline,
+    required this.selectionSurface,
+    required this.selectionForeground,
   });
 
   final List<AppDestination> destinations;
@@ -153,52 +169,86 @@ class _NavigationSidebar extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final String title;
   final IconData appIcon;
+  final bool showTitle;
   final List<AppNavigationQuickAction> quickActions;
   final double width;
   final Color surface;
   final Color outline;
+  final Color selectionSurface;
+  final Color selectionForeground;
 
   @override
   Widget build(BuildContext context) {
     return Material(
       key: const ValueKey('app-adaptive-navigation-sidebar'),
-      color: surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: outline.withValues(alpha: .55)),
-        borderRadius: const BorderRadius.only(
+      color: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(
           topRight: Radius.circular(AppAdaptiveNavigationBar.sidebarRadius),
           bottomRight: Radius.circular(AppAdaptiveNavigationBar.sidebarRadius),
         ),
       ),
       clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        width: width,
-        height: double.infinity,
-        child: SafeArea(
-          right: false,
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _SidebarHeader(title: title, appIcon: appIcon),
-                if (quickActions.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  for (final action in quickActions) ...[
-                    _QuickActionCapsule(action: action),
-                    const SizedBox(height: 8),
-                  ],
-                ],
-                const SizedBox(height: 8),
-                Expanded(
-                  child: _SidebarDestinations(
-                    destinations: destinations,
-                    selectedIndex: selectedIndex,
-                    onSelected: onSelected,
+      child: BackdropFilter(
+        key: const ValueKey('app-navigation-acrylic-filter'),
+        filter: ImageFilter.blur(
+          sigmaX: surface.a < .999
+              ? AppAdaptiveNavigationBar.navigationBlurSigma
+              : 0,
+          sigmaY: surface.a < .999
+              ? AppAdaptiveNavigationBar.navigationBlurSigma
+              : 0,
+        ),
+        child: ColoredBox(
+          key: const ValueKey('app-navigation-acrylic-tint'),
+          color: surface,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                right: BorderSide(color: outline.withValues(alpha: .55)),
+              ),
+            ),
+            child: SizedBox(
+              width: width,
+              height: double.infinity,
+              child: SafeArea(
+                right: false,
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _SidebarHeader(
+                        title: title,
+                        appIcon: appIcon,
+                        showTitle: showTitle,
+                      ),
+                      if (quickActions.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        for (final action in quickActions) ...[
+                          _QuickActionCapsule(
+                            action: action,
+                            selectionSurface: selectionSurface,
+                            selectionForeground: selectionForeground,
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                      ],
+                      const SizedBox(height: 8),
+                      Expanded(
+                        child: _SidebarDestinations(
+                          destinations: destinations,
+                          selectedIndex: selectedIndex,
+                          onSelected: onSelected,
+                          selectionSurface: selectionSurface,
+                          selectionForeground: selectionForeground,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -208,52 +258,75 @@ class _NavigationSidebar extends StatelessWidget {
 }
 
 class _SidebarHeader extends StatelessWidget {
-  const _SidebarHeader({required this.title, required this.appIcon});
+  const _SidebarHeader({
+    required this.title,
+    required this.appIcon,
+    required this.showTitle,
+  });
 
   final String title;
   final IconData appIcon;
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final icon = Icon(
+      appIcon,
+      key: const ValueKey('app-navigation-sidebar-app-icon'),
+      size: 28,
+      color: scheme.primary,
+    );
     return Semantics(
       header: true,
       label: title,
-      child: Row(
+      child: SizedBox(
         key: const ValueKey('app-navigation-sidebar-header'),
-        children: [
-          Icon(appIcon, size: 28, color: scheme.primary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: scheme.onSurface,
-              ),
-            ),
-          ),
-        ],
+        height: 40,
+        child: showTitle
+            ? Row(
+                children: [
+                  icon,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      title,
+                      key: const ValueKey('app-navigation-sidebar-title'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : Center(child: icon),
       ),
     );
   }
 }
 
 class _QuickActionCapsule extends StatelessWidget {
-  const _QuickActionCapsule({required this.action});
+  const _QuickActionCapsule({
+    required this.action,
+    required this.selectionSurface,
+    required this.selectionForeground,
+  });
 
   final AppNavigationQuickAction action;
+  final Color selectionSurface;
+  final Color selectionForeground;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
       label: action.label,
       child: Material(
-        color: scheme.secondaryContainer,
+        key: const ValueKey('app-navigation-quick-action-surface'),
+        color: selectionSurface,
         borderRadius: BorderRadius.circular(999),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -265,7 +338,7 @@ class _QuickActionCapsule extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(action.icon, size: 20, color: scheme.onSecondaryContainer),
+                Icon(action.icon, size: 20, color: selectionForeground),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -273,7 +346,7 @@ class _QuickActionCapsule extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: scheme.onSecondaryContainer,
+                      color: selectionForeground,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -292,36 +365,42 @@ class _SidebarDestinations extends StatelessWidget {
     required this.destinations,
     required this.selectedIndex,
     required this.onSelected,
+    required this.selectionSurface,
+    required this.selectionForeground,
   });
 
   final List<AppDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final Color selectionSurface;
+  final Color selectionForeground;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Stack(
       key: const ValueKey('app-navigation-sidebar-destinations'),
       children: [
         _AnimatedNavigationIndicator(
           selectedIndex: selectedIndex,
+          offset: Offset(
+            0,
+            selectedIndex * AppAdaptiveNavigationBar.navigationItemHeight,
+          ),
           left: 0,
           right: 0,
-          top: selectedIndex * AppAdaptiveNavigationBar.navigationItemHeight,
+          top: 0,
           height: AppAdaptiveNavigationBar.navigationItemHeight,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: DecoratedBox(
+              key: const ValueKey('app-navigation-selection-surface'),
               decoration: BoxDecoration(
-                color: scheme.secondaryContainer,
+                color: selectionSurface,
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
           ),
         ),
-
         Column(
           children: [
             for (var index = 0; index < destinations.length; index++)
@@ -329,6 +408,7 @@ class _SidebarDestinations extends StatelessWidget {
                 destination: destinations[index],
                 selected: index == selectedIndex,
                 horizontal: true,
+                selectedForeground: selectionForeground,
                 onPressed: () => onSelected(index),
               ),
           ],
@@ -345,6 +425,8 @@ class _BottomNavigationBar extends StatelessWidget {
     required this.onSelected,
     required this.surface,
     required this.outline,
+    required this.selectionSurface,
+    required this.selectionForeground,
   });
 
   final List<AppDestination> destinations;
@@ -352,53 +434,85 @@ class _BottomNavigationBar extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final Color surface;
   final Color outline;
+  final Color selectionSurface;
+  final Color selectionForeground;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Material(
       key: const ValueKey('app-adaptive-navigation-bottom-bar'),
-      color: surface,
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: AppAdaptiveNavigationBar.bottomBarHeight,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final itemWidth = constraints.maxWidth / destinations.length;
-              return Stack(
-                children: [
-                  _AnimatedNavigationIndicator(
-                    selectedIndex: selectedIndex,
-                    left: selectedIndex * itemWidth + 8,
-                    top: 8,
-                    width: itemWidth - 16,
-                    height: 40,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: scheme.secondaryContainer,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                  ),
-
-                  Row(
-                    children: [
-                      for (var index = 0; index < destinations.length; index++)
-                        Expanded(
-                          child: _NavigationButton(
-                            destination: destinations[index],
-                            selected: index == selectedIndex,
-                            horizontal: false,
-                            onPressed: () => onSelected(index),
+      color: Colors.transparent,
+      clipBehavior: Clip.hardEdge,
+      child: BackdropFilter(
+        key: const ValueKey('app-navigation-bottom-acrylic-filter'),
+        filter: ImageFilter.blur(
+          sigmaX: surface.a < .999
+              ? AppAdaptiveNavigationBar.navigationBlurSigma
+              : 0,
+          sigmaY: surface.a < .999
+              ? AppAdaptiveNavigationBar.navigationBlurSigma
+              : 0,
+        ),
+        child: ColoredBox(
+          key: const ValueKey('app-navigation-bottom-acrylic-tint'),
+          color: surface,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: outline.withValues(alpha: .55)),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: AppAdaptiveNavigationBar.bottomBarHeight,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final itemWidth =
+                        constraints.maxWidth / destinations.length;
+                    return Stack(
+                      children: [
+                        _AnimatedNavigationIndicator(
+                          selectedIndex: selectedIndex,
+                          offset: Offset(selectedIndex * itemWidth, 0),
+                          left: 8,
+                          top: 8,
+                          width: itemWidth - 16,
+                          height: 40,
+                          child: DecoratedBox(
+                            key: const ValueKey(
+                              'app-navigation-selection-surface',
+                            ),
+                            decoration: BoxDecoration(
+                              color: selectionSurface,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
                           ),
                         ),
-                    ],
-                  ),
-                ],
-              );
-            },
+                        Row(
+                          children: [
+                            for (
+                              var index = 0;
+                              index < destinations.length;
+                              index++
+                            )
+                              Expanded(
+                                child: _NavigationButton(
+                                  destination: destinations[index],
+                                  selected: index == selectedIndex,
+                                  horizontal: false,
+                                  selectedForeground: selectionForeground,
+                                  onPressed: () => onSelected(index),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -406,24 +520,26 @@ class _BottomNavigationBar extends StatelessWidget {
   }
 }
 
+/// Paint-only indicator translation keeps page layout out of the navigation
+/// animation frame loop.
 class _AnimatedNavigationIndicator extends StatefulWidget {
   const _AnimatedNavigationIndicator({
     required this.selectedIndex,
+    required this.offset,
     required this.child,
     this.left,
     this.top,
     this.right,
-
     this.width,
     this.height,
   });
 
   final int selectedIndex;
+  final Offset offset;
   final Widget child;
   final double? left;
   final double? top;
   final double? right;
-
   final double? width;
   final double? height;
 
@@ -446,17 +562,28 @@ class _AnimatedNavigationIndicatorState
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final spec = AppMotionTokens.navigationIndicator;
-    return AnimatedPositioned(
-      key: const ValueKey('app-navigation-indicator'),
-      duration: spec.durationFor(reverse: _reverse, reduceMotion: reduceMotion),
-      curve: spec.curveFor(reverse: _reverse),
+    return Positioned(
       left: widget.left,
       top: widget.top,
       right: widget.right,
-
       width: widget.width,
       height: widget.height,
-      child: widget.child,
+      child: TweenAnimationBuilder<Offset>(
+        key: const ValueKey('app-navigation-indicator'),
+        tween: Tween<Offset>(end: widget.offset),
+        duration: spec.durationFor(
+          reverse: _reverse,
+          reduceMotion: reduceMotion,
+        ),
+        curve: spec.curveFor(reverse: _reverse),
+        builder: (context, offset, child) => Transform.translate(
+          key: const ValueKey('app-navigation-indicator-transform'),
+          offset: offset,
+          child: child,
+        ),
+
+        child: RepaintBoundary(child: widget.child),
+      ),
     );
   }
 }
@@ -466,12 +593,14 @@ class _NavigationButton extends StatelessWidget {
     required this.destination,
     required this.selected,
     required this.horizontal,
+    required this.selectedForeground,
     required this.onPressed,
   });
 
   final AppDestination destination;
   final bool selected;
   final bool horizontal;
+  final Color selectedForeground;
   final VoidCallback onPressed;
 
   @override
@@ -482,9 +611,7 @@ class _NavigationButton extends StatelessWidget {
       reverse: !selected,
       reduceMotion: reduceMotion,
     );
-    final color = selected
-        ? scheme.onSecondaryContainer
-        : scheme.onSurfaceVariant;
+    final color = selected ? selectedForeground : scheme.onSurfaceVariant;
     final icon = selected ? destination.selectedIcon : destination.icon;
 
     return Semantics(

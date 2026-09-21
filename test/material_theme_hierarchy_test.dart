@@ -43,7 +43,8 @@ void main() {
     expect(scheme.surfaceContainerHigh.a, closeTo(.72, .001));
     expect(scheme.surfaceContainerHighest.a, closeTo(.82, .001));
     final surfaces = theme.extension<AppSurfaceHierarchy>()!;
-    expect(surfaces.navigationSurface.a, 1);
+    expect(surfaces.navigationSurface.a, closeTo(.72, .001));
+
     expect(surfaces.overlaySurface.a, 1);
     expect(surfaces.overlaySurfaceHigh.a, 1);
     expect(theme.dialogTheme.backgroundColor?.a, 1);

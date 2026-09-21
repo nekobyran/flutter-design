@@ -10,11 +10,15 @@ class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
     required this.themeMode,
+    this.showNavigationTitle = true,
     required this.onThemeModeChanged,
+    this.onShowNavigationTitleChanged,
   });
 
   final ThemeMode themeMode;
+  final bool showNavigationTitle;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ValueChanged<bool>? onShowNavigationTitleChanged;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -308,10 +312,17 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ],
           ),
-          const _SettingsGroup(
+          _SettingsGroup(
             title: '显示',
             children: [
-              ListTile(
+              SwitchListTile(
+                key: const ValueKey('settings-show-navigation-title'),
+                value: widget.showNavigationTitle,
+                onChanged: widget.onShowNavigationTitleChanged,
+                title: const Text('显示软件标题'),
+                subtitle: const Text('关闭后侧栏顶部仅保留居中的软件图标'),
+              ),
+              const ListTile(
                 title: Text('界面密度'),
                 subtitle: Text('标准'),
                 trailing: Icon(Icons.chevron_right_rounded),

@@ -74,8 +74,16 @@ void main() {
       final hierarchy = Theme.of(
         tester.element(sidebarFinder),
       ).extension<AppSurfaceHierarchy>()!;
-      expect(sidebar.color, hierarchy.navigationSurface);
-      expect(sidebar.color?.a, 1);
+      expect(sidebar.color, Colors.transparent);
+      final tint = tester.widget<ColoredBox>(
+        find.byKey(const ValueKey('app-navigation-acrylic-tint')),
+      );
+      expect(tint.color, hierarchy.navigationSurface);
+      expect(tint.color.a, closeTo(.72, .001));
+      expect(
+        find.byKey(const ValueKey('app-navigation-acrylic-filter')),
+        findsOneWidget,
+      );
     },
   );
 }

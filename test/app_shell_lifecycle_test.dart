@@ -29,10 +29,9 @@ void main() {
         }
 
         for (var index = 0; index < 4; index++) {
-          expect(
-            find.byKey(ValueKey('app-top-level-page-$index')),
-            findsOneWidget,
-          );
+          final page = find.byKey(ValueKey('app-top-level-page-$index'));
+          expect(page, findsOneWidget);
+          expect(tester.widget<Offstage>(page).offstage, index != 0);
         }
 
         expect(tester.binding.transientCallbackCount, 0);

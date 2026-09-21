@@ -5,7 +5,7 @@ import 'pages/catalog/control_catalog_page.dart';
 import 'pages/pages/pages_page.dart';
 import 'pages/rules/rules_page.dart';
 import 'shared/widgets/adaptive_navigation_bar.dart';
-import 'shared/widgets/app_content_page_switcher.dart';
+
 import 'theme/app_theme.dart';
 
 class AppShellController {
@@ -20,15 +20,19 @@ class AppShell extends StatefulWidget {
     required this.controller,
     required this.themeMode,
     required this.seedColor,
+    required this.showNavigationTitle,
     required this.onThemeModeChanged,
     required this.onSeedColorChanged,
+    required this.onShowNavigationTitleChanged,
   });
 
   final AppShellController controller;
   final ThemeMode themeMode;
   final Color seedColor;
+  final bool showNavigationTitle;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<Color> onSeedColorChanged;
+  final ValueChanged<bool> onShowNavigationTitleChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -77,8 +81,11 @@ class _AppShellState extends State<AppShell> {
       const ControlCatalogPage(),
       PagesPage(
         themeMode: widget.themeMode,
+        showNavigationTitle: widget.showNavigationTitle,
         onThemeModeChanged: widget.onThemeModeChanged,
+        onShowNavigationTitleChanged: widget.onShowNavigationTitleChanged,
       ),
+
       const AnimationPage(),
       const RulesPage(),
     ];
@@ -92,12 +99,15 @@ class _AppShellState extends State<AppShell> {
           child: _PersistentTopLevelPages(index: index, pages: pages),
         );
         return AppAdaptiveNavigationBar(
-          controller: _navigationController,
+          selectedIndex: index,
+          onDestinationSelected: _navigationController.select,
           destinations: _destinations,
-
           appTitle: 'Luma UI Lab',
+
           appIcon: Icons.auto_awesome_rounded,
+          showTitle: widget.showNavigationTitle,
           surfaceColor: surfaces?.navigationSurface,
+
           outlineColor: surfaces?.navigationOutline,
           quickActions: [
             AppNavigationQuickAction(
@@ -121,26 +131,18 @@ class _PersistentTopLevelPages extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Stack(
       fit: StackFit.expand,
       children: [
         for (var pageIndex = 0; pageIndex < pages.length; pageIndex++)
-          IgnorePointer(
-            ignoring: pageIndex != index,
-            child: ExcludeSemantics(
-              excluding: pageIndex != index,
-              child: TickerMode(
-                enabled: pageIndex == index,
-                child: AnimatedOpacity(
-                  key: ValueKey('app-top-level-page-$pageIndex'),
-                  opacity: pageIndex == index ? 1 : 0,
-                  duration: reduceMotion
-                      ? Duration.zero
-                      : appContentPageTransitionDuration,
-                  curve: Curves.easeOut,
-                  child: pages[pageIndex],
-                ),
+          Offstage(
+            key: ValueKey('app-top-level-page-$pageIndex'),
+            offstage: pageIndex != index,
+            child: TickerMode(
+              enabled: pageIndex == index,
+              child: ExcludeSemantics(
+                excluding: pageIndex != index,
+                child: pages[pageIndex],
               ),
             ),
           ),
