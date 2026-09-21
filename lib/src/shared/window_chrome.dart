@@ -16,6 +16,7 @@ typedef _CaptionVisualListener = void Function(
   int hovered,
   int pressed,
   bool maximized,
+  bool closable,
 );
 
 final class _CaptionVisualRegistration {
@@ -62,8 +63,14 @@ final class _WindowsCaptionVisualDispatcher {
     final hovered = arguments['hovered'];
     final pressed = arguments['pressed'];
     final maximized = arguments['maximized'];
+    final closable = arguments['closable'];
     final rawViewId = arguments['viewId'];
-    if (hovered is! int || pressed is! int || maximized is! bool) return;
+    if (hovered is! int ||
+        pressed is! int ||
+        maximized is! bool ||
+        (closable != null && closable is! bool)) {
+      return;
+    }
 
     _CaptionVisualRegistration? registration;
     if (rawViewId is int) {
@@ -72,7 +79,12 @@ final class _WindowsCaptionVisualDispatcher {
       // Compatibility for old/native test payloads that predate view routing.
       registration = _listeners.values.single;
     }
-    registration?.listener(hovered, pressed, maximized);
+    registration?.listener(
+      hovered,
+      pressed,
+      maximized,
+      closable is bool ? closable : true,
+    );
   }
 }
 
@@ -96,6 +108,7 @@ class _WindowChromeState extends State<WindowChrome> {
   int _hoveredButton = 0;
   int _pressedButton = 0;
   bool _maximized = false;
+  bool _closable = true;
   int? _viewId;
 
   bool get _isWindows =>
@@ -135,12 +148,14 @@ class _WindowChromeState extends State<WindowChrome> {
     int hovered,
     int pressed,
     bool maximized,
+    bool closable,
   ) {
     if (!mounted) return;
     setState(() {
       _hoveredButton = hovered;
       _pressedButton = pressed;
       _maximized = maximized;
+      _closable = closable;
     });
   }
 
@@ -180,6 +195,7 @@ class _WindowChromeState extends State<WindowChrome> {
               hoveredButton: _hoveredButton,
               pressedButton: _pressedButton,
               maximized: _maximized,
+              closable: _closable,
             ),
           ),
         ],
@@ -262,11 +278,13 @@ class _CaptionButtonVisuals extends StatelessWidget {
     required this.hoveredButton,
     required this.pressedButton,
     required this.maximized,
+    required this.closable,
   });
 
   final int hoveredButton;
   final int pressedButton;
   final bool maximized;
+  final bool closable;
 
   @override
   Widget build(BuildContext context) {
@@ -295,6 +313,7 @@ class _CaptionButtonVisuals extends StatelessWidget {
           hoveredButton: hoveredButton,
           pressedButton: pressedButton,
           danger: true,
+          enabled: closable,
         ),
       ],
     );
@@ -309,6 +328,7 @@ class _CaptionButtonVisual extends StatelessWidget {
     required this.hoveredButton,
     required this.pressedButton,
     this.danger = false,
+    this.enabled = true,
   });
 
   final int buttonId;
@@ -317,6 +337,7 @@ class _CaptionButtonVisual extends StatelessWidget {
   final int hoveredButton;
   final int pressedButton;
   final bool danger;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -332,13 +353,16 @@ class _CaptionButtonVisual extends StatelessWidget {
               ? const Color(0xFFE81123)
               : scheme.onSurface.withValues(alpha: .08)
         : Colors.transparent;
-    final foreground = danger && (hovered || pressed)
+    final foreground = !enabled
+        ? scheme.onSurfaceVariant.withValues(alpha: .38)
+        : danger && (hovered || pressed)
         ? Colors.white
         : scheme.onSurfaceVariant;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Semantics(
       button: true,
+      enabled: enabled,
       label: semanticLabel,
       child: AnimatedContainer(
         key: ValueKey('windows-caption-button-$buttonId'),
