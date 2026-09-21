@@ -17,6 +17,8 @@ enum FlutterDesignAction {
   syncTemplateArchive,
   verifyTemplateArchive,
   verifyKotlinSkill,
+  buildAndroidRelease,
+  buildAndroidReleaseSlim,
   buildWindowsRelease,
   buildBlankWindowsRelease,
 }
@@ -93,6 +95,13 @@ final class FlutterDesignDomain {
     String workingDirectory,
   ) {
     final candidates = switch (action) {
+      FlutterDesignAction.buildAndroidRelease => <String>[
+          _join(workingDirectory, 'build/app/outputs/flutter-apk'),
+        ],
+      FlutterDesignAction.buildAndroidReleaseSlim => <String>[
+          _join(workingDirectory, 'build/app/outputs/flutter-apk'),
+          _join(workingDirectory, 'verification/android-symbols'),
+        ],
       FlutterDesignAction.buildWindowsRelease => <String>[
           _join(workingDirectory, 'build/windows/x64/runner/Release'),
         ],
@@ -184,6 +193,22 @@ final class FlutterDesignDomain {
           '-NoProfile',
           '-File',
           'artifacts/kotlin-app-design/scripts/verify_skill.ps1',
+        ]),
+      FlutterDesignAction.buildAndroidRelease => _root(<String>[
+          'flutter',
+          'build',
+          'apk',
+          '--release',
+        ]),
+      FlutterDesignAction.buildAndroidReleaseSlim => _root(<String>[
+          'flutter',
+          'build',
+          'apk',
+          '--release',
+          '--split-per-abi',
+          '--obfuscate',
+          '--split-debug-info=${_join(projectRoot, 'verification/android-symbols')}',
+          '--tree-shake-icons',
         ]),
       FlutterDesignAction.buildWindowsRelease => _windowsOnly(
           action,
