@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_design_ui/flutter_design_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/pages/animation/animation_page.dart';
-import 'package:flutter_design/src/shared/widgets/app_material_dialog.dart';
 
 void main() {
   testWidgets('animation page exposes all shared motion scenes', (tester) async {

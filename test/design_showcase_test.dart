@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:flutter_design/src/shared/widgets/adaptive_master_detail_layout.dart';
+
 import 'support/showcase/showcase_section.dart';
-import 'package:flutter_design/src/theme/app_page_transitions.dart';
 import 'package:flutter_design/src/theme/app_ui_tokens.dart';
 
 void main() {
