@@ -1,8 +1,10 @@
 import 'dart:math' as math;
+import 'dart:ui' show Offset, Size;
 
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart' show TickerFuture, TickerProvider;
 
 @immutable
 class AppMotionSpec {
