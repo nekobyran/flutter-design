@@ -71,6 +71,12 @@ jobs:
         run: dart run tool/flutter_design_action.dart verifyTemplateArchive
       - name: Verify Kotlin design skill
         run: dart run tool/flutter_design_action.dart verifyKotlinSkill
+      - name: Upload blank template archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: initialized-blank-flutter-${{ github.sha }}
+          path: skill-package/flutter-app-design/templates/initialized_blank_flutter.zip
+          if-no-files-found: error
 
   android-release:
     needs: quality
@@ -92,6 +98,14 @@ jobs:
         run: flutter test test/android_release_signing_test.dart --no-pub
       - name: Build Android split release
         run: dart run tool/flutter_design_action.dart buildAndroidReleaseSlim
+      - name: Upload Android release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-release-${{ github.sha }}
+          path: |
+            build/app/outputs/flutter-apk/*-release.apk
+            verification/android-symbols/**
+          if-no-files-found: error
 
   windows-release:
     needs: quality
@@ -117,3 +131,11 @@ jobs:
         run: dart run tool/flutter_design_action.dart resolveTemplate
       - name: Build blank template Windows release
         run: dart run tool/flutter_design_action.dart buildBlankWindowsRelease
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-release-${{ github.sha }}
+          path: |
+            build/windows/x64/runner/Release/**
+            skill-package/flutter-app-design/templates/initialized_blank_flutter/build/windows/x64/runner/Release/**
+          if-no-files-found: error
