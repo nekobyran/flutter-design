@@ -80,7 +80,10 @@ class FdDesktopTabBackend implements FdTabTearOffBackend {
     );
 
     final lifecycle = FdMultiviewLifecycleRegistry.instance;
-    lifecycle.markOpened(publicId);
+    // The app-wide WindowObserver is registered before any secondary window
+    // opens. Do not mark the view open again here: a user can close a newly
+    // created window before openWindow() returns, and a late markOpened would
+    // resurrect an already-closed lifecycle and leave handle.closed pending.
     final handle = _FdMultiviewWindowHandle(
       publicId,
       lifecycle,
