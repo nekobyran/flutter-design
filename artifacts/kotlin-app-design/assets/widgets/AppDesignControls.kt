@@ -121,10 +121,18 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.navigationBarsPadding
 
 
 
 const val APP_ADAPTIVE_BREAKPOINT_DP = 840
+const val APP_NAV_SIDEBAR_COMPACT_WIDTH_DP = 232
+const val APP_NAV_SIDEBAR_EXPANDED_WIDTH_DP = 264
+const val APP_NAV_SIDEBAR_RADIUS_DP = 12
+const val APP_NAV_ITEM_HEIGHT_DP = 48
+const val APP_NAV_BOTTOM_HEIGHT_DP = 72
+
 const val APP_MASTER_DETAIL_LARGE_BREAKPOINT_DP = 1200
 const val APP_MASTER_DETAIL_EXPANDED_WIDTH_DP = 360
 const val APP_MASTER_DETAIL_LARGE_WIDTH_DP = 412
@@ -141,76 +149,232 @@ fun AppAdaptiveNavigationBar(
     selectedIndex: Int,
     onDestinationSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    appTitle: String = "Luma UI Lab",
+    appIcon: ImageVector? = null,
+    quickActionLabel: String? = null,
+    quickActionIcon: ImageVector = Icons.Outlined.Search,
+    onQuickAction: (() -> Unit)? = null,
     child: @Composable () -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val expanded = maxWidth >= APP_ADAPTIVE_BREAKPOINT_DP.dp
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            bottomBar = {
-                if (!expanded) {
-                    NavigationBar {
-                        destinations.forEachIndexed { index, destination ->
-                            NavigationBarItem(
-                                selected = index == selectedIndex,
-                                onClick = { onDestinationSelected(index) },
-                                icon = {
-                                    Icon(
-                                        if (index == selectedIndex) destination.selectedIcon else destination.icon,
-                                        contentDescription = destination.label,
-                                    )
-                                },
-                                label = { Text(destination.label) },
+                val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val reduced = flutterDesignReducedMotion()
+        val previousIndex = remember { intArrayOf(selectedIndex) }
+        val indicatorReverse = selectedIndex < previousIndex[0]
+        previousIndex[0] = selectedIndex
+        val indicatorMillis = if (reduced) {
+            0
+        } else if (indicatorReverse) {
+            FlutterDesignMotion.NavigationIndicatorReverseMillis
+        } else {
+            FlutterDesignMotion.NavigationIndicatorMillis
+        }
+        val indicatorEasing = if (indicatorReverse) {
+            FlutterDesignMotion.NavigationIndicatorReverseEasing
+        } else {
+            FlutterDesignMotion.NavigationIndicatorEasing
+        }
+
+
+        if (landscape) {
+            val sidebarWidth = if (maxWidth >= APP_MASTER_DETAIL_LARGE_BREAKPOINT_DP.dp) APP_NAV_SIDEBAR_EXPANDED_WIDTH_DP.dp else APP_NAV_SIDEBAR_COMPACT_WIDTH_DP.dp
+            Row(Modifier.fillMaxSize()) {
+                Surface(
+                    modifier = Modifier.width(sidebarWidth).fillMaxHeight(),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(topEnd = APP_NAV_SIDEBAR_RADIUS_DP.dp, bottomEnd = APP_NAV_SIDEBAR_RADIUS_DP.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                    ),
+                ) {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .safeDrawingPadding()
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                appIcon ?: destinations.firstOrNull()?.selectedIcon ?: quickActionIcon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                appTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
                             )
                         }
-                    }
-                }
-            },
-        ) { innerPadding ->
-            Row(
-                Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .background(MaterialTheme.colorScheme.surface),
-            ) {
-                if (expanded) {
-                                        NavigationRail(
-                        header = {
-                            Box(modifier = Modifier.padding(bottom = 16.dp)) {
-                                FilledTonalButton(
-                                    onClick = { if (destinations.size > 1) onDestinationSelected(1) },
-                                    modifier = Modifier.size(56.dp),
-                                    shape = RoundedCornerShape(16.dp),
-                                    contentPadding = PaddingValues(0.dp),
-                                ) {
-                                                                        Icon(
-                                        Icons.Outlined.Search,
-                                        contentDescription = "搜索组件",
-                                        modifier = Modifier.size(28.dp),
-                                    )
 
+                        if (quickActionLabel != null && onQuickAction != null) {
+                            Spacer(Modifier.height(12.dp))
+                            FilledTonalButton(
+                                onClick = onQuickAction,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(999.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+                            ) {
+                                Icon(quickActionIcon, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(quickActionLabel, maxLines = 1, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+
+                        Spacer(Modifier.height(8.dp))
+                        Box(Modifier.fillMaxWidth().weight(1f)) {
+                            val indicatorOffset by animateDpAsState(
+                                targetValue = (APP_NAV_ITEM_HEIGHT_DP * selectedIndex).dp,
+                                animationSpec = tween(
+                                    durationMillis = indicatorMillis,
+                                                                        easing = indicatorEasing,
+
+                                ),
+                                label = "app-navigation-indicator-y",
+                            )
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(APP_NAV_ITEM_HEIGHT_DP.dp)
+                                    .offset(y = indicatorOffset)
+                                    .padding(vertical = 3.dp)
+                                    .background(
+                                        MaterialTheme.colorScheme.secondaryContainer,
+                                        RoundedCornerShape(14.dp),
+                                    ),
+                            )
+                            Column {
+                                destinations.forEachIndexed { index, destination ->
+                                    val selected = index == selectedIndex
+                                    Row(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .height(APP_NAV_ITEM_HEIGHT_DP.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .semantics {
+                                                contentDescription = destination.label
+                                                stateDescription = if (selected) "selected" else "not selected"
+                                            }
+                                            .clickable { onDestinationSelected(index) }
+                                            .padding(horizontal = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(
+                                            if (selected) destination.selectedIcon else destination.icon,
+                                            contentDescription = null,
+                                            tint = if (selected) {
+                                                MaterialTheme.colorScheme.onSecondaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                        Spacer(Modifier.width(12.dp))
+                                        Text(
+                                            destination.label,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onSecondaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            maxLines = 1,
+                                        )
+                                    }
                                 }
                             }
-                        },
-                    ) {
-                        Spacer(Modifier.weight(1f))
-                        destinations.forEachIndexed { index, destination ->
-                            NavigationRailItem(
-                                selected = index == selectedIndex,
-                                onClick = { onDestinationSelected(index) },
-                                icon = {
-                                    Icon(
-                                        if (index == selectedIndex) destination.selectedIcon else destination.icon,
-                                        contentDescription = destination.label,
-                                    )
-                                },
-                                label = { Text(destination.label) },
-                            )
                         }
-                        Spacer(Modifier.weight(1f))
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) { child() }
+            }
+        } else {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                bottomBar = {
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        BoxWithConstraints(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(APP_NAV_BOTTOM_HEIGHT_DP.dp)
+                                .navigationBarsPadding(),
+                        ) {
+                            val itemWidth = maxWidth / destinations.size.toFloat()
+                            val indicatorOffset by animateDpAsState(
+                                targetValue = itemWidth * selectedIndex.toFloat(),
+                                animationSpec = tween(
+                                    durationMillis = indicatorMillis,
+                                                                        easing = indicatorEasing,
+
+                                ),
+                                label = "app-navigation-indicator-x",
+                            )
+                            Box(
+                                Modifier
+                                    .offset(x = indicatorOffset + 8.dp, y = 8.dp)
+                                    .width(itemWidth - 16.dp)
+                                    .height(40.dp)
+                                    .background(
+                                        MaterialTheme.colorScheme.secondaryContainer,
+                                        RoundedCornerShape(20.dp),
+                                    ),
+                            )
+                            Row(Modifier.fillMaxWidth()) {
+                                destinations.forEachIndexed { index, destination ->
+                                    val selected = index == selectedIndex
+                                    Column(
+                                        Modifier
+                                            .weight(1f)
+                                            .height(56.dp)
+                                            .semantics {
+                                                contentDescription = destination.label
+                                                stateDescription = if (selected) "selected" else "not selected"
+                                            }
+                                            .clickable { onDestinationSelected(index) },
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center,
+                                    ) {
+                                        Icon(
+                                            if (selected) destination.selectedIcon else destination.icon,
+                                            contentDescription = null,
+                                            tint = if (selected) {
+                                                MaterialTheme.colorScheme.onSecondaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                        Spacer(Modifier.height(3.dp))
+                                        Text(
+                                            destination.label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onSecondaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+            ) { innerPadding ->
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                ) { child() }
             }
         }
     }

@@ -27,7 +27,29 @@ object FlutterDesignMotion {
     const val SidebarMaxWidthDp = 428f
         const val SidebarMasterDetailMillis = 180
 
+        const val NavigationIndicatorMillis = 280
+    const val NavigationIndicatorReverseMillis = 240
+        const val NavigationContentMillis = 180
     const val ContentPageSwitcherMillis = 220
+
+    const val ConnectedModalEnterMillis = 320
+    const val ConnectedModalExitMillis = 220
+    const val DockLauncherEnterMillis = 260
+    const val DockLauncherExitMillis = 180
+    const val WorkspaceMorphEnterMillis = 360
+    const val WorkspaceMorphExitMillis = 300
+    const val StaggeredContentEnterMillis = 300
+    const val StaggeredContentExitMillis = 180
+    const val WallpaperCrossfadeMillis = 420
+    const val DetachableTransitionEnterMillis = 340
+    const val DetachableTransitionExitMillis = 280
+    const val MotionMaxFrameDeltaMillis = 34
+    const val MotionFixedStepMicros = 8333
+    const val MotionCriticalSpringMass = 1f
+    const val MotionCriticalSpringStiffness = 420f
+    const val MotionCriticalSpringDamping = 40.987804f
+
+
     const val CategoryBarMillis = 220
     const val MultiSelectVisibilityMillis = 160
     const val MultiSelectActionScrollMillis = 220
@@ -51,7 +73,11 @@ object FlutterDesignMotion {
     const val SplitSpringStiffness = 420f
     const val SplitSpringDamping = 30f
 
+            val NavigationIndicatorEasing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    val NavigationIndicatorReverseEasing: Easing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+
     val EaseOutCubic: Easing = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f)
+
     val EaseInCubic: Easing = CubicBezierEasing(0.55f, 0.055f, 0.675f, 0.19f)
     val EaseOutSine: Easing = CubicBezierEasing(0.39f, 0.575f, 0.565f, 1f)
         val EaseInOutCubic: Easing = CubicBezierEasing(0.645f, 0.045f, 0.355f, 1f)
