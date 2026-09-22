@@ -1,43 +1,53 @@
-# Luma UI Lab
+# FlutterDesign / Luma UI Lab
 
-面向 Windows 与 Android 的 Flutter Material 3 UI 展示模板。项目使用同一套页面、状态和回调，在桌面显示 `NavigationRail`，在紧凑屏显示 `NavigationBar`；标准主从与侧边栏主从都复用同一份状态与详情模型，并在紧凑屏按各自语义切换到独立页面或详情主页面。
+FlutterDesign 是面向 Windows 与 Android 的 Material 3 设计系统、交互控件库和运行时展示应用。当前 vNext 使用两个 workspace package 作为 canonical owner：
 
-## 顶层页面
+- `package:flutter_design_ui/flutter_design_ui.dart`：Material 主题、opaque/backdrop surface、Windows 字体/DPI primitive、22 个应用自有控件、独立页转场、共享 motion system。
+- `package:flutter_design_workspace/flutter_design_workspace.dart`：durable tab session、reorder、两阶段 detach/reattach、multi-view lifecycle 与 desktop backend。
 
-- **控件**：应用自有控件目录与可交互测试页，包含动作菜单、文件选择、“更多方式打开”、标准/侧边栏主从、无缝卡片、灵动岛消息、Toast，以及视频、图片、文本和音乐控件。
+Root `lib/src/shared/widgets/*` 仅保留兼容 export；新代码不得依赖重复实现。
 
-- **页面**：标准页面模板集合，包含设置页、列表页与详情页。标准设置页在宽屏使用贴边双 pane 主从布局，在紧凑屏使用真实独立详情路由。
-- **动画**：集中展示独立页面转场、同路由内容切换、自有 Material 弹窗、侧边栏展开/收起、无缝容器变换、灵动岛窗口变形，以及底部、右上和顶部三类 Toast 动画。
+## 当前设计能力
 
-- **规则**：直接展示当前 Flutter Design 规范 Markdown，便于对照控件、页面、动效与平台规则。
+- **Material / Acrylic**：`ColorScheme` 始终保持 neutral/opaque；`FdSurfaceTheme` 单独表达 opaque 与 Windows backdrop 层级。Windows native bridge处理系统 backdrop、high contrast / remote session / composition fallback，并按 viewId 同步 secondary windows。
+- **导航**：`AppAdaptiveNavigationBar` 使用一个 controller/state model。竖屏为 bottom bar；横屏为 232dp sidebar，>=1200dp 为 264dp；横屏 header 使用应用图标 + 粗体标题，可选快捷操作使用图标+标题胶囊，导航项使用图标+标题，一个移动指示器负责选中态并支持 reverse/reduced-motion。
+- **多窗口标签页**：source session 先 reservation，再创建 pending secondary shell；窗口 ready 后才 commit ownership。reattach 等待真实 OS close completion，并保留 duplicate-ID、veto、manual close、orphan recovery 与 `canClose` 语义。
+- **Motion**：`AppMotionSpec`、`AppMotionController`、`MorphProgress`、fixed-step integrator 与 8 类 reusable scene 统一管理 motion；MaterialDialog、DynamicIsland、Sidebar、Toast、SeamlessCard、CategoryBar、MultiSelect 等统一尊重 reduced motion。
+- **DPI / Typography**：Flutter hairline 使用 physical pixel / `thickness: 0` 语义，native caption 使用 round-to-nearest scaling；Windows 字体以 Segoe UI 为主，只把 `Microsoft YaHei` 作为中文 glyph fallback。
+- **Flutter/Kotlin parity**：共享控件的尺寸、状态、Material role、导航与 motion token 同步；Windows/MVD/Acrylic/native DPI 规则只属于 Flutter/Windows，不要求 Kotlin 实现。
 
-## 设计特性
+## Public consumer smoke
 
-- Material 3 与语义化 `ColorScheme`，支持亮色、暗色与跟随系统主题。
-- 840dp 自适应导航断点；桌面 `NavigationRail` 与移动 `NavigationBar` 共享 destination 模型，搜索动作使用 56dp 点击面与 28dp 居中图标。
-- 标准主从默认使用贴边双 pane：无额外 gap、无详情圆角、无 `Divider`/`VerticalDivider`，主从标题统一通过共享 pane header 对齐；紧凑屏详情使用真实 `AppIndependentPageRoute`。
-- 侧边栏主从保留旧版展开/收起语义：展开约 192ms、收起约 160ms，侧栏移动约 0.5W、内容移动约 1.0W；紧凑屏保持详情为主页面并以应用自有左侧上下文覆盖层提供导航。
-- 独立页面转场：进入约 260ms、返回约 300ms；同路由内容切换基线约 220ms，并统一响应系统 `disableAnimations`。
-- 无缝容器变换从实际来源几何连续过渡到目标 Material surface，进入约 280ms、返回约 240ms；目标既可为带模糊/遮罩的模态详情，也可为不阻塞页面交互的另一张卡片。来源与目标内容各自保持固定排版尺寸，文字只做平滑渐隐/渐显与轻微位移，不随容器拉伸或反复重排。
-- `AppDynamicIslandMessage` 使用 120×27 → 330×82 的灵动岛窗口变形、WinIsland 对齐的宽/高/圆角 spring，以及 220ms 内容进入 / 280ms 内容退出；文字固定按最终消息尺寸排版。Windows 通过 topmost/no-activate layered tool window 显示在其他应用上方，Android 通过用户授权后的 `TYPE_APPLICATION_OVERLAY` 显示应用外消息。
-- Toast 支持底部堆叠、右上卡片和顶部展开三种族系；包含进入/退出动画、底部寿命进度、点击展开详情，以及底部 Toast 右滑移除与详情打开期间暂停寿命等交互。
+独立 consumer 位于 `tool/package_consumer_smoke`，只通过 public barrel 导入：
 
-- Windows 32dp 透明自绘顶栏 overlay：窗口样式移除 `WS_CAPTION`，页面/侧栏/主从背景从 y=0 延伸到窗口顶部，同时保留原生缩放、拖动、Snap、系统菜单与标题按钮命中区。
-- Android 使用 edge-to-edge 与高刷新率请求逻辑；Release 采用固定项目签名、代码/资源收缩、混淆和按 ABI 拆分构建。
-- “更多方式打开”由应用自绘候选列表负责展示；Android 使用显式 Activity 启动并处理 FileProvider/cache 路径，Windows 使用原生 Shell/COM 桥接，不依赖系统 chooser 作为 UI。
-- 触控、键鼠、Tooltip、Semantics 与 reduced-motion 基础支持完整保留。
-
-## 运行与验证
-
-```powershell
-pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action Analyze
-pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action Test
-pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action BuildAllDebug
-pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action BuildWindowsRelease
-pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action BuildAndroidReleaseSlim
-pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action RunWindowsDebug
+```dart
+import 'package:flutter_design_ui/flutter_design_ui.dart';
+import 'package:flutter_design_workspace/flutter_design_workspace.dart';
 ```
 
-也可以直接使用 `command/flutter-client-*.cmd` 包装脚本。Windows 主机上 Flutter `flutter_tester.exe` 在大型聚合测试进程中可能出现宿主级不稳定，因此项目的 `Test` 动作会按测试文件隔离执行，避免把引擎进程问题误判为 Dart 测试失败。
+CI 会分别执行 resolve / analyze / test，防止 public export、constructor contract 或 package ownership 回退。
 
-当前发布版本为 **v1.1.22**。
+## CLI / MCP
+
+FlutterDesign 只有一套 domain action 实现：`tool/flutter_design_domain.dart`。
+
+```powershell
+dart run tool/flutter_design_action.dart resolveWorkspace
+dart run tool/flutter_design_action.dart formatCheck
+dart run tool/flutter_design_action.dart testRoot
+dart run tool/flutter_design_action.dart buildWindowsRelease
+dart run tool/flutter_design_action.dart buildAndroidReleaseSlim
+```
+
+`tool/flutter_design_mcp.dart` 通过 stdio JSON-RPC 暴露同一 domain action；PowerShell CLI 只是兼容 adapter，不再复制构建/测试语义。
+
+## Release gate
+
+GitHub workflow 分为：
+
+1. `runner-probe / ubuntu-latest`
+2. `quality / ubuntu-latest`：workspace resolve、format、UI/workspace/root analyze+test、public consumer smoke、blank template、Kotlin verifier、template ZIP parity
+3. `android-release / ubuntu-latest`：Android release signing contract + split/obfuscated Release APK
+4. `windows-release / windows-latest`：Windows native contract + root/template Windows Release
+
+当前 vNext **尚未发布**。Release/tag/receipt 只能从同一最终提交在上述 gate 全部实际 PASS 后生成；源码 SOURCE PASS 不替代执行证据。

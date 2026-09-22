@@ -16,6 +16,9 @@
 - Physics vocabulary: Spring, Damping, Bounce/Overshoot, Momentum, Velocity, Perceptual duration, Interruptible animation. Continuous attention effects such as Marquee/Loop/Yoyo/Orbit/Pulse/Float/Idle are off by default for productivity UI and always obey reduced motion.
 - Visual handoff vocabulary: Blur, Clip, Mask, before/after slider, line drawing, text morph, Skeleton/Shimmer, Number ticker. Numeric animation uses tabular/monospaced digits where width changes would otherwise jitter layout.
 
+## Shared implementation reference
+- Reusable Flutter motion tokens/controller/fixed-step primitives live in `../assets/motion/app_motion.dart`. Extend that shared system instead of introducing parallel per-component curves or spring owners.
+
 ## External audit reference
 - For a second-pass animation review, consult `external/emilkowalski-animation-reference/SKILL.md` after FlutterDesign's own motion rules. The external reference is advisory, pinned, licensed, and must not override local tokens, accessibility, platform, or release contracts.
 
