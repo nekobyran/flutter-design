@@ -117,7 +117,7 @@ class MorphProgress {
   final double value;
   final double velocity;
 
-  double get clamped => value.clamp(0.0, 1.0);
+  double get clamped => value.clamp(0.0, 1.0).toDouble();
 
   double lerp(double begin, double end) => begin + (end - begin) * clamped;
 
@@ -155,10 +155,10 @@ class AppMotionController extends ChangeNotifier {
     bool reduceMotion = false,
   }) : _controller = AnimationController(
          vsync: vsync,
-         value: initialValue.clamp(0.0, 1.0),
+         value: initialValue.clamp(0.0, 1.0).toDouble(),
        ) {
     _reduceMotion = reduceMotion;
-    _target = initialValue.clamp(0.0, 1.0);
+    _target = initialValue.clamp(0.0, 1.0).toDouble();
     _controller.addListener(notifyListeners);
   }
 
@@ -191,7 +191,7 @@ class AppMotionController extends ChangeNotifier {
     bool spring = false,
     double retainedVelocity = .35,
   }) async {
-    final resolvedTarget = target.clamp(0.0, 1.0);
+    final resolvedTarget = target.clamp(0.0, 1.0).toDouble();
     _target = resolvedTarget;
     if (_reduceMotion) {
       _controller.stop(canceled: false);
@@ -202,7 +202,7 @@ class AppMotionController extends ChangeNotifier {
     final reversing = resolvedTarget < value;
     if (spring) {
       final startVelocity =
-          _controller.velocity.clamp(-6.0, 6.0) * retainedVelocity;
+          _controller.velocity.clamp(-6.0, 6.0).toDouble() * retainedVelocity;
       _activeTicker = _controller.animateWith(
         SpringSimulation(
           AppMotionTokens.criticalSpring,
@@ -232,7 +232,7 @@ class AppMotionController extends ChangeNotifier {
 
   void jumpTo(double target) {
     _controller.stop(canceled: false);
-    _target = target.clamp(0.0, 1.0);
+    _target = target.clamp(0.0, 1.0).toDouble();
     _controller.value = _target;
   }
 
