@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'windows_backdrop_preference_store.dart';
+
 @immutable
 class WindowsBackdropState {
   const WindowsBackdropState({
@@ -33,10 +35,12 @@ class WindowsBackdropState {
 /// Flutter surfaces use [effective], never merely [requested], so native
 /// high-contrast/RDP/composition fallback always remains opaque.
 final class WindowsBackdropController extends ChangeNotifier {
-  WindowsBackdropController._();
+  WindowsBackdropController._(this._preferenceStore);
 
   static final WindowsBackdropController instance =
-      WindowsBackdropController._();
+      WindowsBackdropController._(FileWindowsBackdropPreferenceStore());
+
+  final WindowsBackdropPreferenceStore _preferenceStore;
 
   static const MethodChannel _channel = MethodChannel('app/windows_backdrop');
 
@@ -77,6 +81,10 @@ final class WindowsBackdropController extends ChangeNotifier {
     try {
       final value = await _channel.invokeMethod<Object?>('getState');
       _update(value);
+      final saved = await _readSavedPreference();
+      if (saved != null && saved != _state.requested) {
+        await setEnabled(saved);
+      }
     } on MissingPluginException {
       _state = const WindowsBackdropState(reason: 'native_bridge_unavailable');
       notifyListeners();
@@ -101,6 +109,9 @@ final class WindowsBackdropController extends ChangeNotifier {
           <String, Object?>{'enabled': enabled},
         );
         _update(value);
+        if (_state.requested == enabled) {
+          await _writeSavedPreference(enabled);
+        }
         await _reapplyKnownViews();
         completer.complete(enabled ? _state.effective : !_state.effective);
       } on Object {
@@ -134,6 +145,22 @@ final class WindowsBackdropController extends ChangeNotifier {
       notifyListeners();
     }
     return false;
+  }
+
+  Future<bool?> _readSavedPreference() async {
+    try {
+      return await _preferenceStore.readEnabled();
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> _writeSavedPreference(bool enabled) async {
+    try {
+      await _preferenceStore.writeEnabled(enabled);
+    } on Object {
+      // Preference persistence must never break the native fallback path.
+    }
   }
 
   Future<void> _handleNativeCall(MethodCall call) async {
