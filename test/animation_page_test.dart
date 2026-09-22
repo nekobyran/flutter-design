@@ -1,11 +1,41 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_design_ui/flutter_design_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/pages/animation/animation_page.dart';
 import 'package:flutter_design/src/shared/widgets/app_material_dialog.dart';
 
 void main() {
+  testWidgets('animation page exposes all shared motion scenes', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: AnimationPage())),
+    );
+    await tester.pumpAndSettle();
+
+    final heading = find.text('统一 Motion 场景目录');
+    await tester.scrollUntilVisible(
+      heading,
+      420,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+
+    expect(heading, findsOneWidget);
+    for (final scene in AppMotionScene.values) {
+      expect(
+        find.byKey(ValueKey('motion-scene-${scene.name}')),
+        findsOneWidget,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('animation page keeps the owned Material dialog motion demo', (
     tester,
   ) async {

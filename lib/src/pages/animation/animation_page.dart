@@ -234,6 +234,19 @@ class _AnimationPageState extends State<AnimationPage> {
                 ),
 
                 _MotionSection(
+                  title: '统一 Motion 场景目录',
+                  description:
+                      '八类场景共享 MotionSpec / AppMotionController / MorphProgress；空间层与 effects 层分离，可中断 retarget，减少动态效果时直接 settle。',
+                  child: Column(
+                    children: [
+                      for (final definition in AppMotionScenes.definitions) ...[
+                        AppMotionSceneDemo(scene: definition.scene),
+                        const SizedBox(height: 10),
+                      ],
+                    ],
+                  ),
+                ),
+                _MotionSection(
                   title: '侧边栏展开 / 收起',
                   description:
                       '沿用旧版 192ms 打开 / 160ms 关闭；侧边栏移动 0.5W，正文移动 1.0W，顶部标题保持稳定。',

@@ -43,34 +43,19 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  int _index = 0;
+  late final AppAdaptiveNavigationController _navigationController;
 
-  static const _destinations = <NavigationDestination>[
-    NavigationDestination(
-      icon: Icon(Icons.widgets_outlined),
-      selectedIcon: Icon(Icons.widgets_rounded),
-      label: '控件',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.web_asset_outlined),
-      selectedIcon: Icon(Icons.web_asset_rounded),
-      label: '页面',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.animation_outlined),
-      selectedIcon: Icon(Icons.animation_rounded),
-      label: '动画',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.rule_folder_outlined),
-      selectedIcon: Icon(Icons.rule_folder_rounded),
-      label: '规则',
-    ),
+  static const _destinations = <AppDestination>[
+    AppDestination('控件', Icons.widgets_outlined, Icons.widgets_rounded),
+    AppDestination('页面', Icons.web_asset_outlined, Icons.web_asset_rounded),
+    AppDestination('动画', Icons.animation_outlined, Icons.animation_rounded),
+    AppDestination('规则', Icons.rule_folder_outlined, Icons.rule_folder_rounded),
   ];
 
   @override
   void initState() {
     super.initState();
+    _navigationController = AppAdaptiveNavigationController();
     widget.controller._handleEscape = _handleEscape;
   }
 
@@ -86,19 +71,17 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     widget.controller._handleEscape = null;
+    _navigationController.dispose();
     super.dispose();
   }
 
-  void _handleEscape() {
-    if (_index != 0) setState(() => _index = 0);
-  }
+  void _handleEscape() => _navigationController.select(0);
 
   @override
   Widget build(BuildContext context) {
-    final desktop = MediaQuery.sizeOf(context).width >= 840;
-    final page = switch (_index) {
-      0 => const ControlCatalogPage(),
-      1 => PagesPage(
+    final pages = <Widget>[
+      const ControlCatalogPage(),
+      PagesPage(
         themeMode: widget.themeMode,
         onThemeModeChanged: widget.onThemeModeChanged,
         backdropRequested: widget.backdropRequested,
@@ -107,56 +90,58 @@ class _AppShellState extends State<AppShell> {
         backdropReason: widget.backdropReason,
         onBackdropChanged: widget.onBackdropChanged,
       ),
-      2 => const AnimationPage(),
-      _ => const RulesPage(),
-    };
+      const AnimationPage(),
+      const RulesPage(),
+    ];
 
-    final content = SafeArea(
-      bottom: false,
-      child: AppContentPageSwitcher(
-        child: KeyedSubtree(key: ValueKey(_index), child: page),
-      ),
-    );
-
-    return Scaffold(
-      body: ColoredBox(
-        color: FdSurfaceTheme.of(context).root,
-        child: Row(
-          children: [
-            if (desktop)
-              SafeArea(
-                right: false,
-                child: NavigationRail(
-                  selectedIndex: _index,
-                  onDestinationSelected: (value) =>
-                      setState(() => _index = value),
-                  groupAlignment: 0,
-                  labelType: NavigationRailLabelType.all,
-                  destinations: [
-                    for (final destination in _destinations)
-                      NavigationRailDestination(
-                        icon: destination.icon,
-                        selectedIcon: destination.selectedIcon,
-                        label: Text(destination.label),
-                      ),
-                  ],
-                ),
-              ),
-            Expanded(child: content),
-          ],
+    return AppAdaptiveNavigationBar(
+      controller: _navigationController,
+      destinations: _destinations,
+      appTitle: 'Luma UI Lab',
+      appIcon: Icons.auto_awesome_mosaic_rounded,
+      quickActions: <AppNavigationQuickAction>[
+        AppNavigationQuickAction(
+          label: '搜索控件',
+          icon: Icons.search_rounded,
+          onPressed: () => _navigationController.select(0),
+        ),
+      ],
+      child: SafeArea(
+        bottom: false,
+        child: ValueListenableBuilder<int>(
+          valueListenable: _navigationController,
+          builder: (context, index, _) =>
+              _PersistentTopLevelPages(index: index, pages: pages),
         ),
       ),
-      bottomNavigationBar: desktop
-          ? null
-          : SafeArea(
-              top: false,
-              child: NavigationBar(
-                selectedIndex: _index,
-                onDestinationSelected: (value) =>
-                    setState(() => _index = value),
-                destinations: _destinations,
+    );
+  }
+}
+
+class _PersistentTopLevelPages extends StatelessWidget {
+  const _PersistentTopLevelPages({required this.index, required this.pages});
+
+  final int index;
+  final List<Widget> pages;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (var pageIndex = 0; pageIndex < pages.length; pageIndex++)
+          Offstage(
+            key: ValueKey('app-top-level-page-$pageIndex'),
+            offstage: pageIndex != index,
+            child: TickerMode(
+              enabled: pageIndex == index,
+              child: ExcludeSemantics(
+                excluding: pageIndex != index,
+                child: pages[pageIndex],
               ),
             ),
+          ),
+      ],
     );
   }
 }
