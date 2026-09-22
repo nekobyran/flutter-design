@@ -72,6 +72,27 @@ jobs:
       - name: Verify Kotlin design skill
         run: dart run tool/flutter_design_action.dart verifyKotlinSkill
 
+  android-release:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Flutter version
+        run: flutter --version
+      - name: Resolve workspace
+        run: dart run tool/flutter_design_action.dart resolveWorkspace
+      - name: Verify committed workspace resolution
+        run: git diff --exit-code -- pubspec.lock windows/flutter/generated_plugin_registrant.cc windows/flutter/generated_plugins.cmake
+      - name: Android release signing contract
+        run: flutter test test/android_release_signing_test.dart --no-pub
+      - name: Build Android split release
+        run: dart run tool/flutter_design_action.dart buildAndroidReleaseSlim
+
   windows-release:
     needs: quality
     runs-on: windows-latest
