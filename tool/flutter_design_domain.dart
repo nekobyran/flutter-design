@@ -76,25 +76,159 @@ final class FlutterDesignDomain {
       );
 
   Future<FlutterDesignActionResult> run(FlutterDesignAction action) async {
-    final spec = _spec(action);
-    final executable = spec.command.first;
-    final args = spec.command.sublist(1);
-    final result = await Process.run(
-      executable,
-      args,
-      workingDirectory: spec.workingDirectory,
-      runInShell: Platform.isWindows,
-      stdoutEncoding: utf8,
-      stderrEncoding: utf8,
-    );
+    if (action == FlutterDesignAction.testRoot) {
+      return _runRootTestsWithRecovery();
+    }
+    return _runSpec(action, _spec(action));
+  }
+
+  Future<FlutterDesignActionResult> _runSpec(
+    FlutterDesignAction action,
+    _ActionSpec spec, {
+    Duration? timeout,
+  }) async {
+    final result = await _runProcess(spec, timeout: timeout);
     return FlutterDesignActionResult(
       action: action,
       command: spec.command,
       workingDirectory: spec.workingDirectory,
       exitCode: result.exitCode,
-      stdout: result.stdout as String,
-      stderr: result.stderr as String,
+      stdout: result.stdout,
+      stderr: result.stderr,
       artifacts: _artifactsFor(action, spec.workingDirectory),
+    );
+  }
+
+  Future<FlutterDesignActionResult> _runRootTestsWithRecovery() async {
+    const budget = Duration(minutes: 20);
+    final deadline = DateTime.now().add(budget);
+    final aggregateSpec = _spec(FlutterDesignAction.testRoot);
+    final aggregate = await _runProcess(
+      aggregateSpec,
+      timeout: _remaining(deadline),
+    );
+    if (aggregate.exitCode == 0 || !_isFlutterTestHostFailure(aggregate)) {
+      return FlutterDesignActionResult(
+        action: FlutterDesignAction.testRoot,
+        command: aggregateSpec.command,
+        workingDirectory: aggregateSpec.workingDirectory,
+        exitCode: aggregate.exitCode,
+        stdout: aggregate.stdout,
+        stderr: aggregate.stderr,
+        artifacts: const <String>[],
+      );
+    }
+
+    final combined = '${aggregate.stdout}\n${aggregate.stderr}';
+    final paths = _failedRootTestPaths(combined);
+    final recoveryPaths = paths.isEmpty ? _topLevelRootTests() : paths;
+    final limitedPaths = recoveryPaths.take(64).toList(growable: false);
+    final out = StringBuffer()
+      ..writeln(
+        'Aggregate Flutter test host failed; retrying '
+        '${limitedPaths.length} affected test file(s) in isolation.',
+      )
+      ..write(aggregate.stdout);
+    final err = StringBuffer()..write(aggregate.stderr);
+    var exitCode = aggregate.exitCode;
+
+    for (final relative in limitedPaths) {
+      out
+        ..writeln()
+        ..writeln('TestFile: $relative');
+      final isolated = await _runProcess(
+        _root(<String>[
+          'flutter',
+          'test',
+          '--no-pub',
+          '--concurrency=1',
+          relative,
+        ]),
+        timeout: _remaining(deadline),
+      );
+      out.write(isolated.stdout);
+      err.write(isolated.stderr);
+      exitCode = isolated.exitCode;
+      if (exitCode != 0) break;
+    }
+
+    return FlutterDesignActionResult(
+      action: FlutterDesignAction.testRoot,
+      command: aggregateSpec.command,
+      workingDirectory: aggregateSpec.workingDirectory,
+      exitCode: exitCode,
+      stdout: out.toString(),
+      stderr: err.toString(),
+      artifacts: const <String>[],
+    );
+  }
+
+  bool _isFlutterTestHostFailure(_CapturedProcess result) {
+    final output = '${result.stdout}\n${result.stderr}';
+    return result.exitCode == 79 ||
+        output.contains('did not complete') ||
+        output.contains('Connection closed before test suite loaded');
+  }
+
+  List<String> _failedRootTestPaths(String output) {
+    final paths = <String>[];
+    final seen = <String>{};
+    final pattern = RegExp(r'(test[\\/][^:\r\n"]+?\.dart)', caseSensitive: false);
+    for (final match in pattern.allMatches(output)) {
+      final relative = match.group(1)!.replaceAll('\\', '/');
+      if (!seen.add(relative)) continue;
+      if (File(_join(projectRoot, relative)).existsSync()) paths.add(relative);
+    }
+    return paths;
+  }
+
+  List<String> _topLevelRootTests() {
+    final directory = Directory(_join(projectRoot, 'test'));
+    if (!directory.existsSync()) return const <String>[];
+    final paths = directory
+        .listSync()
+        .whereType<File>()
+        .where((file) => file.path.endsWith('.dart'))
+        .map((file) => 'test/${file.uri.pathSegments.last}')
+        .toList(growable: false)
+      ..sort();
+    return paths;
+  }
+
+  Duration _remaining(DateTime deadline) {
+    final remaining = deadline.difference(DateTime.now());
+    if (remaining <= Duration.zero) {
+      throw TimeoutException('FlutterDesign action timeout budget exhausted.');
+    }
+    return remaining;
+  }
+
+  Future<_CapturedProcess> _runProcess(
+    _ActionSpec spec, {
+    Duration? timeout,
+  }) async {
+    final process = await Process.start(
+      spec.command.first,
+      spec.command.sublist(1),
+      workingDirectory: spec.workingDirectory,
+      runInShell: Platform.isWindows,
+    );
+    final stdoutFuture = process.stdout.transform(utf8.decoder).join();
+    final stderrFuture = process.stderr.transform(utf8.decoder).join();
+    int exitCode;
+    try {
+      exitCode = timeout == null
+          ? await process.exitCode
+          : await process.exitCode.timeout(timeout);
+    } on TimeoutException {
+      process.kill();
+      await process.exitCode;
+      rethrow;
+    }
+    return _CapturedProcess(
+      exitCode: exitCode,
+      stdout: await stdoutFuture,
+      stderr: await stderrFuture,
     );
   }
 
@@ -276,6 +410,18 @@ final class FlutterDesignDomain {
       root.endsWith(Platform.pathSeparator)
           ? '$root$child'
           : '$root${Platform.pathSeparator}$child';
+}
+
+final class _CapturedProcess {
+  const _CapturedProcess({
+    required this.exitCode,
+    required this.stdout,
+    required this.stderr,
+  });
+
+  final int exitCode;
+  final String stdout;
+  final String stderr;
 }
 
 final class _ActionSpec {

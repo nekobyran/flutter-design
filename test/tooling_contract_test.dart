@@ -42,7 +42,7 @@ void main() {
     expect(cli, contains('tool/flutter_design_action.dart'));
     expect(cli, contains('BuildBlankWindowsRelease'));
     expect(mcp, contains('run_flutter_design_action'));
-    expect(domain, contains("'artifacts': artifacts"));
+    expect(domain, contains("'artifacts': artifacts"));\n    expect(domain, contains('Aggregate Flutter test host failed; retrying'));\n    expect(domain, contains('Connection closed before test suite loaded'));
     expect(workflow, contains('tool/flutter_design_action.dart'));
     expect(workflow, contains('verifyTemplateArchive'));
     expect(workflow, contains('android-release'));
