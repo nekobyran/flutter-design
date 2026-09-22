@@ -45,6 +45,8 @@ void main() {
     expect(domain, contains("'artifacts': artifacts"));
     expect(workflow, contains('tool/flutter_design_action.dart'));
     expect(workflow, contains('verifyTemplateArchive'));
+    expect(workflow, contains('android-release'));
+    expect(workflow, contains('buildAndroidReleaseSlim'));
   });
 
   test('domain action result exposes stable machine-readable metadata', () {
