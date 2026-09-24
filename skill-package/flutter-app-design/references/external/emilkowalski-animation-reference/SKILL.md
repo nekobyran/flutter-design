@@ -22,7 +22,7 @@ Use this reference after FlutterDesign's own motion partitions and tokens. It is
 2. Identify spatial properties separately from effects. Prefer transform/offset/scale/clip for spatial continuity and opacity/blur/shadow/color for effects.
 3. Reuse a FlutterDesign `AppMotionSpec` before introducing a new duration, curve, or spring.
 4. Interactive enter motion should respond immediately and settle smoothly. Use an ease-out/emphasized curve or an interruptible spring; avoid ease-in as the primary response.
-5. Make reverse/retarget behavior explicit. A user action may interrupt before settle, so preserve current progress and a bounded amount of velocity rather than restarting from an endpoint.
+5. Make reverse/retarget behavior explicit. Preserve the current visible progress instead of restarting from an endpoint. FlutterDesign navigation/sidebar retargets clear carried velocity and use bounded cubic motion so they cannot overshoot; retain velocity only for an explicitly gesture-driven physics interaction whose contract requires momentum.
 6. For connected surfaces, animate from the trigger or source geometry rather than from an unrelated center point.
 7. Keep text layout, image decode, data loading, and expensive blur work out of per-frame rebuilds. Delay secondary content when it prevents frame pressure or visual double exposure.
 8. Reduced motion removes travel/scale/continuous effects while preserving state change, focus, semantics, and completion.
@@ -40,7 +40,7 @@ Use this reference after FlutterDesign's own motion partitions and tokens. It is
 - Evidence: assert intermediate frames and reverse behavior, then inspect release/profile frame timing.
 
 ## Vocabulary
-Use precise terms in specs and reviews: enter/exit, crossfade, morph, shared-element, connected modal, stagger, retarget, interruptible spring, velocity handoff, clip/mask, focus handoff, spatial continuity, effects layer, settle, and reduced motion.
+Use precise terms in specs and reviews: enter/exit, crossfade, morph, shared-element, connected modal, stagger, retarget, bounded cubic, interruptible spring, optional gesture velocity handoff, clip/mask, focus handoff, spatial continuity, effects layer, settle, and reduced motion.
 
 ## Update procedure
 1. Review upstream history and license first.

@@ -35,21 +35,20 @@ class Win32Window {
   RECT GetClientArea();
 
  protected:
-  virtual LRESULT MessageHandler(HWND window, UINT const message,
+    virtual LRESULT MessageHandler(HWND window, UINT const message,
                                  WPARAM const wparam,
                                  LPARAM const lparam) noexcept;
   virtual bool OnCreate();
+
   virtual void OnDestroy();
-      virtual void OnCaptionButtonVisualState(int hovered_button,
+  virtual void OnCaptionButtonVisualState(int hovered_button,
                                           int pressed_button);
   virtual void OnSystemBackdropActiveChanged(bool active);
   bool IsSystemBackdropSupported() const;
-
   bool SetSystemBackdropEnabled(bool enabled);
   bool IsSystemBackdropActive() const;
 
- private:
-
+  private:
   friend class WindowClassRegistrar;
 
   static LRESULT CALLBACK WndProc(HWND const window, UINT const message,
@@ -63,21 +62,30 @@ class Win32Window {
                               LPARAM const lparam) noexcept;
 
   static Win32Window* GetThisFromHandle(HWND const window) noexcept;
-  static void UpdateTheme(HWND const window);
+    static void UpdateTheme(HWND const window);
 
-    void DetachChildContent();
+  void DetachChildContent();
+
   void NotifyDestroyedOnce();
   bool ReapplySystemBackdrop();
-  void UpdateFrameExtension();
+  void UpdateFrameExtension(bool force = false);
   void SetCaptionButtonVisualState(int hovered_button, int pressed_button,
                                    bool force = false);
 
   bool quit_on_close_ = false;
   bool system_backdrop_requested_ = false;
   bool system_backdrop_active_ = false;
+  bool system_backdrop_configured_ = false;
+    bool frame_extension_configured_ = false;
+  bool frame_extension_full_window_ = false;
+  bool window_maximized_ = false;
 
-  bool destroy_notified_ = true;
+  bool window_maximized_state_configured_ = false;
+
+    bool destroy_notified_ = true;
+
   int caption_hovered_button_ = 0;
+
   int caption_pressed_button_ = 0;
   HWND window_handle_ = nullptr;
   HWND child_content_ = nullptr;

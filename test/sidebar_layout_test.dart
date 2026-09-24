@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_design/src/motion/app_motion.dart';
 import 'package:flutter_design/src/shared/widgets/app_sidebar_layout.dart';
 
 void main() {
@@ -8,6 +9,27 @@ void main() {
     expect(AppSidebarLayout.resolveSidebarWidth(1000), 280);
     expect(AppSidebarLayout.resolveSidebarWidth(1528), closeTo(427.84, 0.01));
     expect(AppSidebarLayout.resolveSidebarWidth(2000), 428);
+  });
+
+  test('sidebar motion token is bounded and shares navigation timing', () {
+    expect(AppMotionTokens.navigationSidebar.duration, appSidebarOpenDuration);
+    expect(
+      AppMotionTokens.navigationSidebar.reverseDuration,
+      appSidebarCloseDuration,
+    );
+
+    for (final curve in <Curve>[
+      AppMotionTokens.navigationSidebar.curve,
+      AppMotionTokens.navigationSidebar.reverseCurve!,
+    ]) {
+      var previous = 0.0;
+      for (var step = 0; step <= 100; step += 1) {
+        final value = curve.transform(step / 100);
+        expect(value, inInclusiveRange(0.0, 1.0));
+        expect(value + 1e-9, greaterThanOrEqualTo(previous));
+        previous = value;
+      }
+    }
   });
 
   testWidgets(
@@ -120,6 +142,63 @@ void main() {
         tester.getTopLeft(find.byKey(const ValueKey('content-child'))).dx,
         closeTo(0, 0.01),
       );
+    },
+  );
+
+  testWidgets(
+    'sidebar can reverse mid-flight without crossing either endpoint',
+    (tester) async {
+      var expanded = false;
+      late StateSetter setHostState;
+      await tester.binding.setSurfaceSize(const Size(800, 500));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StatefulBuilder(
+            builder: (context, setState) {
+              setHostState = setState;
+              return AppSidebarLayout(
+                expanded: expanded,
+                sidebarWidth: 240,
+                header: const SizedBox.shrink(),
+                sidebar: const SizedBox.expand(),
+                child: const SizedBox.expand(
+                  key: ValueKey('bounded-sidebar-content'),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+
+      double x() => tester
+          .widget<Transform>(
+            find.byKey(const ValueKey('app-sidebar-content-motion-layer')),
+          )
+          .transform
+          .getTranslation()
+          .x;
+
+      expect(x(), 0);
+      setHostState(() => expanded = true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      final outward = x();
+      expect(outward, inExclusiveRange(0, 240));
+
+      setHostState(() => expanded = false);
+      await tester.pump();
+      var previous = x();
+      for (var frame = 0; frame < 30; frame += 1) {
+        await tester.pump(const Duration(milliseconds: 8));
+        final current = x();
+        expect(current, inInclusiveRange(0.0, previous + .001));
+        previous = current;
+      }
+      await tester.pumpAndSettle();
+      expect(x(), closeTo(0, .01));
     },
   );
 }

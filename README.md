@@ -44,7 +44,7 @@ pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action RunWindowsDebug
 
 CLI 与 MCP 共用 `command/FlutterDesign.Automation.psm1` 中的 action、参数、结果、错误和退出码。公开 JSON Schema 位于 `command/flutter-design-contract.json`，MCP stdio 入口为 `command/flutter-design-mcp.cmd`，契约回归入口为 `command/flutter-design-contract-test.cmd`。完整注册与调用说明见 `docs/automation-contract.md`。
 
-当前发布基线为 **v1.2.1 / 1.2.1+26**；正式 GitHub Release 只从通过最终门禁的同一提交生成。
+当前发布基线为 **v1.2.2 / 1.2.2+27**；正式 GitHub Release 只从通过最终门禁的同一提交生成。
 
 ## 作为组件 package 使用
 

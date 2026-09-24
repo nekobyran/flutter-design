@@ -8,7 +8,7 @@ import 'package:flutter_design/src/motion/app_motion_scene.dart';
 
 void main() {
   test(
-    'MorphProgress drives the shared property family and retarget velocity',
+    'MorphProgress drives the shared property family and clears retarget velocity',
     () {
       const progress = MorphProgress(value: .5, velocity: 2);
       expect(progress.lerp(0, 100), 50);
@@ -28,7 +28,7 @@ void main() {
 
       final reversed = progress.retarget(0);
       expect(reversed.value, .5);
-      expect(reversed.velocity, lessThan(0));
+      expect(reversed.velocity, 0);
     },
   );
 
@@ -43,6 +43,45 @@ void main() {
       expect(channels.effects.lerpBlur(0, 10), closeTo(4, .0001));
     },
   );
+
+  test('navigation travel uses one bounded decelerating curve', () {
+    expect(
+      AppMotionTokens.navigationIndicator.curve,
+      AppMotionTokens.navigationMoveCurve,
+    );
+    expect(
+      AppMotionTokens.navigationIndicator.reverseCurve,
+      AppMotionTokens.navigationMoveCurve,
+    );
+    expect(
+      AppMotionTokens.navigationSidebar.curve,
+      AppMotionTokens.navigationMoveCurve,
+    );
+    expect(
+      AppMotionTokens.navigationSidebar.reverseCurve,
+      AppMotionTokens.navigationMoveCurve,
+    );
+
+    final curve = AppMotionTokens.navigationMoveCurve;
+    final samples = <double>[
+      curve.transform(.25),
+      curve.transform(.50),
+      curve.transform(.75),
+      curve.transform(1),
+    ];
+    final deltas = <double>[
+      samples[0],
+      samples[1] - samples[0],
+      samples[2] - samples[1],
+      samples[3] - samples[2],
+    ];
+    expect(deltas[0], greaterThan(deltas[1]));
+    expect(deltas[1], greaterThan(deltas[2]));
+    expect(deltas[2], greaterThan(deltas[3]));
+    for (final value in samples) {
+      expect(value, inInclusiveRange(0.0, 1.0));
+    }
+  });
 
   test('fixed step motion clamps long frames and subdivides at 120Hz', () {
     const spec = AppMotionSpec(
@@ -62,7 +101,24 @@ void main() {
     expect(result.consumed, const Duration(milliseconds: 34));
     expect(result.steps, 5);
     expect(result.value, greaterThan(0));
-    expect(result.value, lessThan(1));
+    expect(result.value, lessThanOrEqualTo(1));
+
+    var boundedValue = .98;
+    var boundedVelocity = 12.0;
+    for (var frame = 0; frame < 8; frame += 1) {
+      final bounded = AppMotionStepper.advance(
+        spec: spec,
+        value: boundedValue,
+        velocity: boundedVelocity,
+        target: 1,
+        elapsed: const Duration(milliseconds: 34),
+      );
+      expect(bounded.value, inInclusiveRange(boundedValue, 1.0));
+      boundedValue = bounded.value;
+      boundedVelocity = bounded.velocity;
+    }
+    expect(boundedValue, 1);
+    expect(boundedVelocity, 0);
   });
 
   testWidgets(

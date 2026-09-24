@@ -82,7 +82,7 @@ void main() {
       expect(tint.color.a, closeTo(.72, .001));
       expect(
         find.byKey(const ValueKey('app-navigation-acrylic-filter')),
-        findsOneWidget,
+        findsNothing,
       );
     },
   );

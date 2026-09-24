@@ -388,4 +388,68 @@ void main() {
     expect(host, contains('SetSystemBackdropEnabled'));
     expect(adapter, contains("MethodChannel('app/windows_backdrop')"));
   });
+
+  test('hot window messages do not renegotiate DWM backdrop state', () {
+    final native = File('windows/runner/win32_window.cpp').readAsStringSync();
+
+    String between(String start, String end) {
+      final startIndex = native.indexOf(start);
+      final endIndex = native.indexOf(end, startIndex + start.length);
+      expect(startIndex, greaterThanOrEqualTo(0), reason: 'missing $start');
+      expect(endIndex, greaterThan(startIndex), reason: 'missing $end');
+      return native.substring(startIndex, endIndex);
+    }
+
+    final dpiBlock = between('case WM_DPICHANGED:', 'case WM_SIZE:');
+    expect(dpiBlock, isNot(contains('UpdateFrameExtension();')));
+    expect(dpiBlock, isNot(contains('ReapplySystemBackdrop();')));
+
+    final sizeBlock = between('case WM_SIZE:', 'case WM_ACTIVATE:');
+    expect(sizeBlock, isNot(contains('ReapplySystemBackdrop();')));
+    expect(sizeBlock, contains('window_maximized_state_configured_'));
+
+    final activateBlock = between('case WM_ACTIVATE:', 'case WM_THEMECHANGED:');
+    expect(activateBlock, isNot(contains('ReapplySystemBackdrop();')));
+    expect(activateBlock, contains('LOWORD(wparam) != WA_INACTIVE'));
+
+    final themeBlock = between(
+      'case WM_THEMECHANGED:',
+      'case WM_SETTINGCHANGE:',
+    );
+    expect(themeBlock, contains('UpdateTheme(hwnd);'));
+    expect(themeBlock, isNot(contains('ReapplySystemBackdrop();')));
+
+    final colorizationBlock = between(
+      'case WM_DWMCOLORIZATIONCOLORCHANGED:',
+      'case WM_DWMCOMPOSITIONCHANGED:',
+    );
+
+    expect(colorizationBlock, contains('UpdateTheme(hwnd);'));
+    expect(colorizationBlock, isNot(contains('ReapplySystemBackdrop();')));
+
+    final compositionBlock = between(
+      'case WM_DWMCOMPOSITIONCHANGED:',
+      'return DefWindowProc',
+    );
+    expect(compositionBlock, contains('system_backdrop_configured_ = false;'));
+    expect(compositionBlock, contains('frame_extension_configured_ = false;'));
+    expect(compositionBlock, contains('ReapplySystemBackdrop();'));
+
+    expect(native, contains('frame_extension_configured_'));
+    expect(native, contains('frame_extension_full_window_'));
+    expect(native, isNot(contains('frame_extension_dpi_')));
+    expect(native, contains('MARGINS{0, 0, 0, 0}'));
+    expect(native, contains('window_class.style = 0;'));
+    expect(native, isNot(contains('CS_HREDRAW | CS_VREDRAW')));
+    expect(native, contains('SWP_NOZORDER | SWP_NOACTIVATE'));
+
+    expect(
+      native,
+      isNot(
+        contains(
+          'if (!system_backdrop_active_) {\n        UpdateFrameExtension();',
+        ),
+      ),
+    );
+  });
 }

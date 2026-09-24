@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:math' as math;
+
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
@@ -62,7 +65,7 @@ void main() {
     expect(bottomTint.color.a, closeTo(.72, .001));
     expect(
       find.byKey(const ValueKey('app-navigation-bottom-acrylic-filter')),
-      findsOneWidget,
+      findsNothing,
     );
 
     final portraitSelected = tester.widget<DecoratedBox>(
@@ -157,7 +160,7 @@ void main() {
       expect(sidebarTint.color.a, closeTo(.72, .001));
       expect(
         find.byKey(const ValueKey('app-navigation-acrylic-filter')),
-        findsOneWidget,
+        findsNothing,
       );
 
       final quickSurface = tester.widget<Material>(
@@ -310,6 +313,92 @@ void main() {
       tester.widget<Transform>(indicatorTransform).transform.getTranslation().y,
       closeTo(initialTop, .01),
     );
+  });
+
+  testWidgets(
+    'retargeted highlight stays between current and target without overshoot',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = AppAdaptiveNavigationController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AppAdaptiveNavigationBar(
+            controller: controller,
+            destinations: _destinations,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final transformFinder = find.byKey(
+        const ValueKey('app-navigation-indicator-transform'),
+      );
+      double y() => tester
+          .widget<Transform>(transformFinder)
+          .transform
+          .getTranslation()
+          .y;
+
+      final origin = y();
+      controller.select(2);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 96));
+      final outward = y();
+      expect(outward, greaterThan(origin));
+      expect(
+        outward,
+        lessThan(origin + 2 * AppAdaptiveNavigationBar.navigationItemHeight),
+      );
+
+      controller.select(1);
+      await tester.pump();
+      final target = origin + AppAdaptiveNavigationBar.navigationItemHeight;
+      var previous = y();
+      for (var frame = 0; frame < 30; frame += 1) {
+        await tester.pump(const Duration(milliseconds: 8));
+        final current = y();
+        expect(
+          current,
+          inInclusiveRange(
+            math.min(previous, target),
+            math.max(previous, target),
+          ),
+        );
+        previous = current;
+      }
+      await tester.pumpAndSettle();
+      expect(y(), closeTo(target, .01));
+    },
+  );
+
+  test('Kotlin Design keeps the shared adaptive navigation contract', () {
+    final source = File(
+      '../kotlin-design-template/project/kotlin-design-showcase/app/src/main/java/'
+      'cc/nkbr/kotlindesign/showcase/ui/widgets/AppDesignControls.kt',
+    ).readAsStringSync();
+
+    for (final token in <String>[
+      'Configuration.ORIENTATION_LANDSCAPE',
+      'appTitle: String = "Luma UI Lab"',
+      'quickActionLabel: String? = null',
+      'RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp)',
+      'CubicBezierEasing(0.33f, 1f, 0.68f, 1f)',
+      'offset(y = indicatorOffset)',
+      'contentDescription = destination.label',
+    ]) {
+      expect(
+        source,
+        contains(token),
+        reason: 'missing Kotlin parity token $token',
+      );
+    }
   });
 
   testWidgets('reduced motion settles indicator immediately and keeps focus', (

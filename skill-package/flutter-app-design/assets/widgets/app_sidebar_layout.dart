@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-const appSidebarOpenDuration = Duration(milliseconds: 192);
-const appSidebarCloseDuration = Duration(milliseconds: 160);
+import '../motion/app_motion.dart';
+
+const appSidebarOpenDuration = AppMotionTokens.navigationSidebarOpenDuration;
+const appSidebarCloseDuration = AppMotionTokens.navigationSidebarCloseDuration;
 const appSidebarParallaxFactor = 0.5;
 const appSidebarViewportFraction = 0.28;
 const appSidebarMinWidth = 248.0;
@@ -47,22 +51,15 @@ class AppSidebarLayout extends StatefulWidget {
 
 class _AppSidebarLayoutState extends State<AppSidebarLayout>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final CurvedAnimation _progress;
+  late final AppMotionController _motion;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _motion = AppMotionController(
       vsync: this,
-      duration: appSidebarOpenDuration,
-      reverseDuration: appSidebarCloseDuration,
-      value: widget.expanded ? 1 : 0,
-    );
-    _progress = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
+      spec: AppMotionTokens.navigationSidebar,
+      initialValue: widget.expanded ? 1 : 0,
     );
   }
 
@@ -76,27 +73,19 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.value = widget.expanded ? 1 : 0;
+    _motion.reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_motion.reduceMotion) {
+      _motion.jumpTo(widget.expanded ? 1 : 0);
     }
   }
 
   void _syncExpandedState() {
-    if ((MediaQuery.maybeOf(context)?.disableAnimations ?? false)) {
-      _controller.value = widget.expanded ? 1 : 0;
-      return;
-    }
-    if (widget.expanded) {
-      _controller.forward();
-    } else {
-      _controller.reverse();
-    }
+    unawaited(_motion.animateTo(widget.expanded ? 1 : 0));
   }
 
   @override
   void dispose() {
-    _progress.dispose();
-    _controller.dispose();
+    _motion.dispose();
     super.dispose();
   }
 
@@ -122,9 +111,9 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
                   AppSidebarLayout.resolveSidebarWidth(constraints.maxWidth);
               return ClipRect(
                 child: AnimatedBuilder(
-                  animation: _progress,
+                  animation: _motion,
                   builder: (context, _) {
-                    final progress = _progress.value;
+                    final progress = _motion.value.clamp(0.0, 1.0);
                     final sidebarOffset =
                         -width * appSidebarParallaxFactor * (1 - progress);
                     final contentOffset = width * progress;

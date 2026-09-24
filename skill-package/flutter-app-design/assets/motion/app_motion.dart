@@ -38,16 +38,33 @@ class AppMotionSpec {
 }
 
 abstract final class AppMotionTokens {
+  /// Bounded ease-out used by navigation travel. It starts immediately,
+  /// decelerates toward the target, and never overshoots.
+  static const navigationMoveCurve = Cubic(0.33, 1, 0.68, 1);
+
   static const navigationIndicator = AppMotionSpec(
     duration: Duration(milliseconds: 280),
     reverseDuration: Duration(milliseconds: 240),
-    curve: Cubic(0.2, 0, 0, 1),
-    reverseCurve: Cubic(0.3, 0, 0.8, 0.15),
+    curve: navigationMoveCurve,
+    reverseCurve: navigationMoveCurve,
   );
 
   static const navigationContent = AppMotionSpec(
     duration: Duration(milliseconds: 180),
     curve: Cubic(0.2, 0, 0, 1),
+  );
+
+  /// Bounded, interruptible sidebar motion. This is intentionally a cubic
+  /// transition rather than a spring: selection changes do not carry release
+  /// velocity and must never cross the target before settling back.
+  static const navigationSidebarOpenDuration = Duration(milliseconds: 192);
+  static const navigationSidebarCloseDuration = Duration(milliseconds: 160);
+
+  static const navigationSidebar = AppMotionSpec(
+    duration: navigationSidebarOpenDuration,
+    reverseDuration: navigationSidebarCloseDuration,
+    curve: navigationMoveCurve,
+    reverseCurve: navigationMoveCurve,
   );
 
   static const connectedModal = AppMotionSpec(
@@ -134,12 +151,8 @@ class MorphProgress {
   double lerpScale(double begin, double end) => lerp(begin, end);
   double lerpClickExtent(double begin, double end) => lerp(begin, end);
 
-  MorphProgress retarget(double target, {double retainedVelocity = .35}) {
-    final direction = target >= clamped ? 1.0 : -1.0;
-    return MorphProgress(
-      value: clamped,
-      velocity: velocity.abs() * retainedVelocity * direction,
-    );
+  MorphProgress retarget(double target) {
+    return MorphProgress(value: clamped, velocity: 0);
   }
 }
 
@@ -184,11 +197,7 @@ class AppMotionController extends ChangeNotifier {
     }
   }
 
-  Future<void> animateTo(
-    double target, {
-    bool spring = false,
-    double retainedVelocity = .35,
-  }) async {
+  Future<void> animateTo(double target) async {
     final resolvedTarget = target.clamp(0.0, 1.0);
     _target = resolvedTarget;
     if (_reduceMotion) {
@@ -198,24 +207,11 @@ class AppMotionController extends ChangeNotifier {
     }
 
     final reversing = resolvedTarget < value;
-    if (spring) {
-      final startVelocity =
-          _controller.velocity.clamp(-6.0, 6.0) * retainedVelocity;
-      _activeTicker = _controller.animateWith(
-        SpringSimulation(
-          AppMotionTokens.criticalSpring,
-          value,
-          resolvedTarget,
-          startVelocity,
-        ),
-      );
-    } else {
-      _activeTicker = _controller.animateTo(
-        resolvedTarget,
-        duration: spec.durationFor(reverse: reversing, reduceMotion: false),
-        curve: spec.curveFor(reverse: reversing),
-      );
-    }
+    _activeTicker = _controller.animateTo(
+      resolvedTarget,
+      duration: spec.durationFor(reverse: reversing, reduceMotion: false),
+      curve: spec.curveFor(reverse: reversing),
+    );
 
     try {
       await _activeTicker!.orCancel;
@@ -224,9 +220,9 @@ class AppMotionController extends ChangeNotifier {
     }
   }
 
-  Future<void> retarget(double target) {
-    return animateTo(target, spring: true);
-  }
+  /// Retarget a visible transition from its current value with the same
+  /// bounded cubic spec. No prior velocity is retained across the endpoint.
+  Future<void> retarget(double target) => animateTo(target);
 
   void jumpTo(double target) {
     _controller.stop(canceled: false);
@@ -307,7 +303,16 @@ abstract final class AppMotionStepper {
           stiffness * (target - currentValue) -
           criticalDamping * currentVelocity;
       currentVelocity += acceleration * dt;
-      currentValue += currentVelocity * dt;
+      final nextValue = currentValue + currentVelocity * dt;
+      final crossedTarget =
+          (target - currentValue) == 0 ||
+          (target - currentValue).sign != (target - nextValue).sign;
+      if (crossedTarget) {
+        currentValue = target;
+        currentVelocity = 0;
+      } else {
+        currentValue = nextValue;
+      }
       remainingMicros -= stepMicros;
       steps += 1;
     }

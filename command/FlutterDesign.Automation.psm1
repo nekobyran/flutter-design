@@ -147,7 +147,88 @@ function Invoke-BoundedProcess {
             [pscustomobject]@{ processExitCode = $process.ExitCode; stdout = ConvertTo-SafeText $stdoutTask.GetAwaiter().GetResult(); stderr = ConvertTo-SafeText $stderrTask.GetAwaiter().GetResult() }
 }
 
+function Invoke-PortableWindowsNinjaBuild {
+    param(
+        [object]$Context,
+        [object]$Toolchain,
+        [ValidateSet('Debug', 'Release')][string]$BuildMode,
+        [datetime]$Deadline
+    )
+
+    $cmake = Join-Path $Toolchain.visualStudio 'Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\CMake\\bin\\cmake.exe'
+    $ninja = Join-Path $Toolchain.visualStudio 'Common7\\IDE\\CommonExtensions\\Microsoft\\CMake\\Ninja\\ninja.exe'
+    Assert-Leaf $cmake 'Portable CMake'
+    Assert-Leaf $ninja 'Portable Ninja'
+
+    $buildDir = Join-Path $Context.ProjectRoot ("build\\windows\\ninja-x64-{0}" -f $BuildMode.ToLowerInvariant())
+    New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
+
+    $configure = Invoke-BoundedProcess -FilePath $cmake -ArgumentList @(
+        '-S', (Join-Path $Context.ProjectRoot 'windows'),
+        '-B', $buildDir,
+        '-G', 'Ninja',
+        "-DCMAKE_BUILD_TYPE=$BuildMode",
+        '-DFLUTTER_TARGET_PLATFORM=windows-x64',
+        "-DCMAKE_MAKE_PROGRAM=$ninja"
+    ) -WorkingDirectory $Context.ProjectRoot -TimeoutSeconds (Get-RemainingTimeoutSeconds -Deadline $Deadline)
+    if ($configure.processExitCode -ne 0) {
+        return [pscustomobject]@{
+            processExitCode = $configure.processExitCode
+            stdout = @('Portable Ninja configure failed.', $configure.stdout) -join [Environment]::NewLine
+            stderr = $configure.stderr
+            executable = $null
+            backend = 'ninja'
+        }
+    }
+
+    $build = Invoke-BoundedProcess -FilePath $cmake -ArgumentList @(
+        '--build', $buildDir, '--target', 'install'
+    ) -WorkingDirectory $Context.ProjectRoot -TimeoutSeconds (Get-RemainingTimeoutSeconds -Deadline $Deadline)
+    if ($build.processExitCode -ne 0) {
+        return [pscustomobject]@{
+            processExitCode = $build.processExitCode
+            stdout = @(
+                'Portable Ninja configure succeeded.'
+                $configure.stdout
+                'Portable Ninja build failed.'
+                $build.stdout
+            ) -join [Environment]::NewLine
+            stderr = @($configure.stderr, $build.stderr) -join [Environment]::NewLine
+            executable = $null
+            backend = 'ninja'
+        }
+    }
+
+    $sourceBundle = Join-Path $buildDir 'runner'
+    $executable = Join-Path $sourceBundle 'flutter_design.exe'
+    Assert-Leaf $executable 'Portable Ninja Windows executable'
+
+    $canonicalBundle = Join-Path $Context.ProjectRoot ("build\\windows\\x64\\runner\\$BuildMode")
+    if (Test-Path -LiteralPath $canonicalBundle) {
+        Remove-Item -LiteralPath $canonicalBundle -Recurse -Force
+    }
+    New-Item -ItemType Directory -Force -Path $canonicalBundle | Out-Null
+    Copy-Item -Path (Join-Path $sourceBundle '*') -Destination $canonicalBundle -Recurse -Force
+    $canonicalExecutable = Join-Path $canonicalBundle 'flutter_design.exe'
+    Assert-Leaf $canonicalExecutable 'Canonical Windows executable'
+
+    [pscustomobject]@{
+        processExitCode = 0
+        stdout = @(
+            'Portable Ninja fallback selected because the Visual Studio generator is unavailable.'
+            $configure.stdout
+            $build.stdout
+            'WINDOWS_BUILD_BACKEND=ninja'
+            "WINDOWS_BUILD_EXECUTABLE=$canonicalExecutable"
+        ) -join [Environment]::NewLine
+        stderr = @($configure.stderr, $build.stderr) -join [Environment]::NewLine
+        executable = $canonicalExecutable
+        backend = 'ninja'
+    }
+}
+
 function Get-FailedFlutterTestPaths {
+
     param([string]$Output, [string]$ProjectRoot)
     if ([string]::IsNullOrWhiteSpace($Output)) { return @() }
     $paths = [System.Collections.Generic.List[string]]::new()
@@ -274,8 +355,24 @@ function Invoke-FlutterDesignAction {
         if ($Action -in @('BuildWindowsDebug', 'BuildWindowsRelease', 'BuildAllDebug', 'RunWindowsDebug')) { $data.toolchain = Initialize-PortableWindowsToolchain -Context $context } else { $localAppData = Join-Path $context.SdkRoot 'build-cache\flutter-design\local-app-data'; New-Item -ItemType Directory -Force -Path $localAppData | Out-Null; $env:LOCALAPPDATA = $localAppData }
         if ($Action -eq 'BuildAndroidReleaseSlim') { New-Item -ItemType Directory -Force -Path (Join-Path $context.ProjectRoot 'verification\android-symbols') | Out-Null }
         $remainingTimeout = Get-RemainingTimeoutSeconds -Deadline $deadline
-        $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList $programArguments -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $remainingTimeout
+                $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList $programArguments -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $remainingTimeout
+        if ($Action -in @('BuildWindowsDebug', 'BuildWindowsRelease', 'BuildAllDebug', 'RunWindowsDebug') -and $processResult.processExitCode -ne 0) {
+            $windowsFailureText = @($processResult.stdout, $processResult.stderr) -join [Environment]::NewLine
+            if ($windowsFailureText -match 'could not find any instance of Visual Studio|Unable to find suitable Visual Studio toolchain') {
+                $primaryStdout = $processResult.stdout
+                $primaryStderr = $processResult.stderr
+                $buildMode = if ($Action -eq 'BuildWindowsRelease') { 'Release' } else { 'Debug' }
+                $processResult = Invoke-PortableWindowsNinjaBuild -Context $context -Toolchain $data.toolchain -BuildMode $buildMode -Deadline $deadline
+                $processResult.stdout = @(
+                    'Primary Flutter Visual Studio generator path was unavailable; using the project portable Ninja backend.'
+                    $primaryStdout
+                    $processResult.stdout
+                ) -join [Environment]::NewLine
+                $processResult.stderr = @($primaryStderr, $processResult.stderr) -join [Environment]::NewLine
+            }
+        }
         $testHostFailure = $processResult.stdout -match 'did not complete|Connection closed before test suite loaded'
+
         if ($Action -eq 'Test' -and -not $Arguments.ContainsKey('testPath') -and $processResult.processExitCode -ne 0 -and ($processResult.processExitCode -eq 79 -or $testHostFailure)) {
             $stdoutParts = [System.Collections.Generic.List[string]]::new()
             $stderrParts = [System.Collections.Generic.List[string]]::new()
@@ -290,10 +387,21 @@ function Invoke-FlutterDesignAction {
             foreach ($relative in $failedTestPaths) {
                 $stdoutParts.Add("TestFile: $relative")
                 $remainingTimeout = Get-RemainingTimeoutSeconds -Deadline $deadline
-                $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList @('test', '--no-pub', '--concurrency=1', $relative) -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $remainingTimeout
+                                $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList @('test', '--no-pub', '--concurrency=1', $relative) -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $remainingTimeout
+                $isolatedHostFailure = $processResult.processExitCode -ne 0 -and (
+                    $processResult.processExitCode -eq 79 -or
+                    $processResult.stdout -match 'did not complete|Connection closed before test suite loaded'
+                )
+                if ($isolatedHostFailure) {
+                    $stdoutParts.Add("Isolated test host failed for $relative; retrying once with a fresh runner.")
+                    Start-Sleep -Milliseconds 250
+                    $remainingTimeout = Get-RemainingTimeoutSeconds -Deadline $deadline
+                    $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList @('test', '--no-pub', '--concurrency=1', $relative) -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $remainingTimeout
+                }
                 if ($processResult.stdout) { $stdoutParts.Add($processResult.stdout) }
                 if ($processResult.stderr) { $stderrParts.Add($processResult.stderr) }
                 if ($processResult.processExitCode -ne 0) { break }
+
             }
             $processResult.stdout = $stdoutParts -join [Environment]::NewLine
             $processResult.stderr = $stderrParts -join [Environment]::NewLine

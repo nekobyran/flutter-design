@@ -1,4 +1,11 @@
+## 1.2.2+27
+
+- Removed the legacy title-bar DWM glass fallback and stopped hot activate/resize/DPI messages from reapplying the system backdrop, eliminating the observed Windows Acrylic flash path.
+- Made sidebar and navigation indicator retargeting use bounded interruptible cubic motion with no retained spring velocity or endpoint overshoot.
+- Kept the shared Flutter/Kotlin adaptive navigation, opaque Acrylic overlays, Material hierarchy, DPI/font fallback, detachable sessions, motion package, and animation skill reference on the same release baseline.
+
 ## 1.2.1+26
+
 
 - Added the public `AppTabbedWorkspaceController` contract that coordinates tab order and selection with stable detachable-session identities across host-owned windows.
 - Kept declared Flutter Design rule assets in the package archive while excluding duplicate component/template sources.

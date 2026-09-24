@@ -146,19 +146,15 @@ bool IsBackdropEnvironmentAvailable() {
 }
 
 void ExtendFrameIntoClientArea(HWND hwnd, bool full_window) {
-  const double scale_factor = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;
-  MARGINS margins = full_window
-                        ? MARGINS{-1, -1, -1, -1}
-                        : MARGINS{0, 0,
-                                  Scale(windows_shell::kTitleBarLogicalHeight,
-                                        scale_factor),
-                                  0};
+  // System backdrop requires the DWM frame across the full client area.
+  // The opaque/high-contrast fallback is entirely Flutter-painted, so do not
+  // keep a legacy glass/title-bar margin alive underneath it.
+  MARGINS margins =
+      full_window ? MARGINS{-1, -1, -1, -1} : MARGINS{0, 0, 0, 0};
   DwmExtendFrameIntoClientArea(hwnd, &margins);
-
-  SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
-               SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOMOVE | SWP_NOSIZE |
-                   SWP_FRAMECHANGED);
 }
+
+
 
 void ShowSystemMenu(HWND hwnd, LPARAM lparam) {
   HMENU menu = GetSystemMenu(hwnd, FALSE);
@@ -197,7 +193,11 @@ class WindowClassRegistrar {
       WNDCLASS window_class{};
       window_class.hCursor = LoadCursor(nullptr, IDC_ARROW);
       window_class.lpszClassName = kWindowClassName;
-      window_class.style = CS_HREDRAW | CS_VREDRAW;
+            // Flutter owns the client raster. CS_HREDRAW/CS_VREDRAW force a full
+      // invalidation during every resize step and can expose a transient
+      // fallback frame behind the child surface.
+      window_class.style = 0;
+
       window_class.hInstance = GetModuleHandle(nullptr);
       window_class.hIcon =
           LoadIcon(window_class.hInstance, MAKEINTRESOURCE(IDI_APP_ICON));
@@ -232,16 +232,25 @@ Win32Window::~Win32Window() {
 bool Win32Window::Create(const std::wstring& title, const Point& origin,
                          const Size& size) {
   Destroy();
-  destroy_notified_ = false;
 
-  const POINT target_point = {static_cast<LONG>(origin.x),
+  destroy_notified_ = false;
+  system_backdrop_active_ = false;
+  system_backdrop_configured_ = false;
+    frame_extension_configured_ = false;
+  frame_extension_full_window_ = false;
+  window_maximized_state_configured_ = false;
+
+
+    const POINT target_point = {static_cast<LONG>(origin.x),
                               static_cast<LONG>(origin.y)};
+
   HMONITOR monitor = MonitorFromPoint(target_point, MONITOR_DEFAULTTONEAREST);
-  const double scale_factor = FlutterDesktopGetDpiForMonitor(monitor) / 96.0;
+    const double scale_factor = FlutterDesktopGetDpiForMonitor(monitor) / 96.0;
   HWND window = CreateWindow(
       WindowClassRegistrar::GetInstance()->GetWindowClass(), title.c_str(),
-                  kCustomFrameWindowStyle, Scale(origin.x, scale_factor),
+      kCustomFrameWindowStyle, Scale(origin.x, scale_factor),
       Scale(origin.y, scale_factor), Scale(size.width, scale_factor),
+
       Scale(size.height, scale_factor), nullptr, nullptr,
       GetModuleHandle(nullptr), this);
   if (!window) {
@@ -249,8 +258,11 @@ bool Win32Window::Create(const std::wstring& title, const Point& origin,
     return false;
   }
 
-    UpdateTheme(window);
+        UpdateTheme(window);
   UpdateFrameExtension();
+
+
+
 
   if (!OnCreate()) {
     Destroy();
@@ -308,9 +320,10 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
   switch (message) {
     case WM_NCCALCSIZE:
       return 0;
-    case WM_NCPAINT:
+        case WM_NCPAINT:
     case WM_NCUAHDRAWCAPTION:
-            case WM_NCUAHDRAWFRAME:
+    case WM_NCUAHDRAWFRAME:
+
       return 0;
   }
 
@@ -373,50 +386,86 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
       }
       return 0;
     }
-    case WM_DESTROY:
+        case WM_DESTROY:
       DetachChildContent();
       window_handle_ = nullptr;
       NotifyDestroyedOnce();
       if (quit_on_close_) PostQuitMessage(0);
       return 0;
     case WM_DPICHANGED: {
+
       auto rect = reinterpret_cast<RECT*>(lparam);
       SetWindowPos(hwnd, nullptr, rect->left, rect->top,
                    rect->right - rect->left, rect->bottom - rect->top,
                    SWP_NOZORDER | SWP_NOACTIVATE);
-            ReapplySystemBackdrop();
+            // Both full-window Acrylic (-1 margins) and the opaque fallback
+      // (zero margins) are DPI invariant. Do not touch DWM during DPI resize.
       return 0;
 
     }
-        case WM_SIZE: {
+
+    case WM_SIZE: {
       const RECT rect = GetClientArea();
       if (child_content_) {
-        MoveWindow(child_content_, rect.left, rect.top, rect.right - rect.left,
-                   rect.bottom - rect.top, TRUE);
+                SetWindowPos(
+            child_content_, nullptr, rect.left, rect.top,
+            rect.right - rect.left, rect.bottom - rect.top,
+            SWP_NOZORDER | SWP_NOACTIVATE);
+
       }
-      windows_shell::UpdateRoundedCornerPreference(hwnd);
-      SetCaptionButtonVisualState(caption_hovered_button_,
-                                  caption_pressed_button_, true);
-      ReapplySystemBackdrop();
+      const bool maximized = IsZoomed(hwnd) != FALSE;
+      if (!window_maximized_state_configured_ ||
+          maximized != window_maximized_) {
+        window_maximized_ = maximized;
+        window_maximized_state_configured_ = true;
+        windows_shell::UpdateRoundedCornerPreference(hwnd);
+        SetCaptionButtonVisualState(caption_hovered_button_,
+                                    caption_pressed_button_, true);
+      }
       return 0;
     }
     case WM_ACTIVATE:
-      ReapplySystemBackdrop();
-      if (child_content_) SetFocus(child_content_);
+      // Activation can fire repeatedly while Windows moves focus between the
+      // parent HWND and Flutter child. Do not touch DWM here: doing so causes
+      // a transient fallback frame and visible flashing on some machines.
+      if (LOWORD(wparam) != WA_INACTIVE && child_content_) {
+        SetFocus(child_content_);
+      }
       return 0;
-    case WM_THEMECHANGED:
+            case WM_THEMECHANGED:
+      // Theme paints can arrive while DWM is already presenting the current
+      // backdrop. Refresh caption colors only; do not renegotiate the backdrop
+      // or frame extension unless composition/high-contrast actually changes.
+      UpdateTheme(hwnd);
+      return 0;
+
     case WM_SETTINGCHANGE:
+
+      if (wparam == SPI_SETHIGHCONTRAST) {
+        UpdateTheme(hwnd);
+        ReapplySystemBackdrop();
+        return 0;
+      }
+      if (lparam != 0 &&
+          wcscmp(reinterpret_cast<LPCWSTR>(lparam), L"ImmersiveColorSet") == 0) {
+        // Color-scheme changes repaint caption visuals but do not require a
+        // backdrop renegotiation or DWM frame reset.
+        UpdateTheme(hwnd);
+        return 0;
+      }
+      break;
     case WM_DWMCOLORIZATIONCOLORCHANGED:
       UpdateTheme(hwnd);
+      return 0;
+        case WM_DWMCOMPOSITIONCHANGED:
+      // Composition availability genuinely changed, so this is one of the
+      // few messages that is allowed to renegotiate Acrylic/backdrop state.
+      system_backdrop_configured_ = false;
+      frame_extension_configured_ = false;
       ReapplySystemBackdrop();
       return 0;
-    case WM_DWMCOMPOSITIONCHANGED:
-      ReapplySystemBackdrop();
-      return 0;
-
-
-
   }
+
 
   return DefWindowProc(hwnd, message, wparam, lparam);
 }
@@ -462,8 +511,10 @@ void Win32Window::SetChildContent(HWND content) {
       SetWindowLongPtr(content, GWLP_WNDPROC,
                        reinterpret_cast<LONG_PTR>(Win32Window::ChildWndProc)));
   const RECT frame = GetClientArea();
-  MoveWindow(content, frame.left, frame.top, frame.right - frame.left,
-             frame.bottom - frame.top, TRUE);
+    SetWindowPos(
+      content, nullptr, frame.left, frame.top, frame.right - frame.left,
+      frame.bottom - frame.top, SWP_NOZORDER | SWP_NOACTIVATE);
+
   SetFocus(child_content_);
 }
 
@@ -493,29 +544,50 @@ bool Win32Window::ReapplySystemBackdrop() {
 
   const bool should_enable =
       system_backdrop_requested_ && IsBackdropEnvironmentAvailable();
+  // WM_ACTIVATE/WM_SIZE can arrive in bursts while a Windows window is being
+  // focused, resized, or snapped. Re-applying DWM frame extension for every
+  // one of those messages causes a visible non-client repaint/flicker on
+  // older Windows themes and during Flutter surface composition. Only touch
+  // DWM when the requested active state actually changes (or on first setup).
+  if (system_backdrop_configured_ &&
+      system_backdrop_active_ == should_enable) {
+    return system_backdrop_requested_ ? system_backdrop_active_ : true;
+  }
+
   const int backdrop_type = should_enable ? 3 : 1;
   const HRESULT result =
       DwmSetWindowAttribute(window_handle_, DWMWA_SYSTEMBACKDROP_TYPE,
                             &backdrop_type, sizeof(backdrop_type));
-    const bool previous_active = system_backdrop_active_;
+  const bool previous_active = system_backdrop_active_;
   system_backdrop_active_ = should_enable && SUCCEEDED(result);
+  system_backdrop_configured_ = true;
   UpdateFrameExtension();
   if (system_backdrop_active_ != previous_active) {
     OnSystemBackdropActiveChanged(system_backdrop_active_);
   }
-  return system_backdrop_requested_ ? system_backdrop_active_ : true;
-
+    return system_backdrop_requested_ ? system_backdrop_active_ : true;
 }
 
-void Win32Window::UpdateFrameExtension() {
+
+void Win32Window::UpdateFrameExtension(bool force) {
   if (!window_handle_) return;
-  ExtendFrameIntoClientArea(window_handle_, system_backdrop_active_);
+
+    const bool full_window = system_backdrop_active_;
+  if (!force && frame_extension_configured_ &&
+      frame_extension_full_window_ == full_window) {
+    return;
+  }
+
+  ExtendFrameIntoClientArea(window_handle_, full_window);
+  frame_extension_configured_ = true;
+  frame_extension_full_window_ = full_window;
+
 }
 
 void Win32Window::SetQuitOnClose(bool quit_on_close) {
-
   quit_on_close_ = quit_on_close;
 }
+
 
 bool Win32Window::OnCreate() { return true; }
 

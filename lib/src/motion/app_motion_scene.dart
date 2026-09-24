@@ -57,7 +57,8 @@ abstract final class AppMotionScenes {
     AppMotionSceneDefinition(
       scene: AppMotionScene.dockLauncher,
       title: 'Dock / launcher',
-      description: '出现、聚焦、悬停和启动应用复用 critically-damped spring。',
+      description: '出现、聚焦、悬停和启动应用复用可中断且有界的 emphasized curve。',
+
       icon: Icons.apps_rounded,
       spec: AppMotionTokens.dockLauncher,
       enterOffset: Offset(0, 14),
