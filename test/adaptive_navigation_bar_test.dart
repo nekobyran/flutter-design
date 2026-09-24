@@ -98,6 +98,216 @@ void main() {
   });
 
   testWidgets(
+    'desktop portrait and narrow layouts stay icon-only, then restore full sidebar state',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = AppAdaptiveNavigationController();
+      final focusNode = FocusNode();
+      final textController = TextEditingController(text: 'retained page input');
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      addTearDown(textController.dispose);
+
+      Future<void> pumpAt(Size size) async {
+        tester.view.physicalSize = size;
+        await tester.pump();
+        await tester.pumpAndSettle();
+      }
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            platform: TargetPlatform.windows,
+            useMaterial3: true,
+          ),
+          home: AppAdaptiveNavigationBar(
+            controller: controller,
+            destinations: _destinations,
+            appTitle: 'Desktop app',
+            appIcon: Icons.auto_awesome_rounded,
+            quickActions: [
+              AppNavigationQuickAction(
+                label: 'Find tools',
+                icon: Icons.search_rounded,
+                onPressed: () {},
+              ),
+            ],
+            child: TextField(
+              key: const ValueKey('persistent-page-field'),
+              controller: textController,
+              focusNode: focusNode,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final sidebar = find.byKey(
+        const ValueKey('app-adaptive-navigation-sidebar'),
+      );
+      final bottomBar = find.byKey(
+        const ValueKey('app-adaptive-navigation-bottom-bar'),
+      );
+      expect(sidebar, findsOneWidget);
+      expect(bottomBar, findsNothing);
+      expect(
+        tester.getSize(sidebar).width,
+        AppAdaptiveNavigationBar.sidebarIconOnlyWidth,
+      );
+      expect(find.text('Desktop app'), findsNothing);
+      expect(find.text('Find tools'), findsNothing);
+      expect(find.text('控件'), findsNothing);
+      expect(find.byIcon(Icons.auto_awesome_rounded), findsOneWidget);
+
+      final header = find.byKey(
+        const ValueKey('app-navigation-sidebar-header'),
+      );
+      final appIcon = find.byKey(
+        const ValueKey('app-navigation-sidebar-app-icon'),
+      );
+      expect(
+        tester.getCenter(header).dx,
+        closeTo(tester.getCenter(appIcon).dx, .01),
+      );
+
+      final indicatorTransform = find.byKey(
+        const ValueKey('app-navigation-indicator-transform'),
+      );
+      double indicatorOffset() => tester
+          .widget<Transform>(indicatorTransform)
+          .transform
+          .getTranslation()
+          .y;
+
+      controller.select(1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      final offsetBeforeResize = indicatorOffset();
+      expect(offsetBeforeResize, inExclusiveRange(0.0, 48.0));
+
+      tester.view.physicalSize = const Size(900, 700);
+      await tester.pump();
+      expect(
+        indicatorOffset(),
+        inInclusiveRange(offsetBeforeResize - .001, 48.0),
+      );
+      await tester.pumpAndSettle();
+      focusNode.requestFocus();
+      await tester.pump();
+      expect(focusNode.hasFocus, isTrue);
+
+      await pumpAt(const Size(900, 700));
+      expect(sidebar, findsOneWidget);
+      expect(bottomBar, findsNothing);
+      expect(
+        tester.getSize(sidebar).width,
+        AppAdaptiveNavigationBar.sidebarIconOnlyWidth,
+      );
+      expect(find.text('Desktop app'), findsNothing);
+      expect(controller.value, 1);
+      expect(focusNode.hasFocus, isTrue);
+      expect(textController.text, 'retained page input');
+
+      await pumpAt(const Size(1400, 900));
+      expect(sidebar, findsOneWidget);
+      expect(bottomBar, findsNothing);
+      expect(
+        tester.getSize(sidebar).width,
+        AppAdaptiveNavigationBar.sidebarExpandedWidth,
+      );
+      expect(find.text('Desktop app'), findsOneWidget);
+      expect(find.text('Find tools'), findsOneWidget);
+      expect(find.text('页面'), findsOneWidget);
+      expect(controller.value, 1);
+      expect(focusNode.hasFocus, isTrue);
+      expect(textController.text, 'retained page input');
+      expect(
+        tester
+            .getSemantics(
+              find.byKey(const ValueKey('app-navigation-destination-页面')),
+            )
+            .flagsCollection
+            .isSelected,
+        Tristate.isTrue,
+      );
+    },
+  );
+
+  testWidgets(
+    'mobile landscape keeps the full legacy sidebar and portrait keeps the bottom bar',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 500);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = AppAdaptiveNavigationController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            platform: TargetPlatform.android,
+            useMaterial3: true,
+          ),
+          home: AppAdaptiveNavigationBar(
+            controller: controller,
+            destinations: _destinations,
+            appTitle: 'Mobile app',
+            quickActions: [
+              AppNavigationQuickAction(
+                label: 'Find tools',
+                icon: Icons.search_rounded,
+                onPressed: () {},
+              ),
+            ],
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final sidebar = find.byKey(
+        const ValueKey('app-adaptive-navigation-sidebar'),
+      );
+      final bottomBar = find.byKey(
+        const ValueKey('app-adaptive-navigation-bottom-bar'),
+      );
+      expect(sidebar, findsOneWidget);
+      expect(bottomBar, findsNothing);
+      expect(
+        tester.getSize(sidebar).width,
+        AppAdaptiveNavigationBar.sidebarCompactWidth,
+      );
+      expect(find.text('Mobile app'), findsOneWidget);
+      expect(find.text('Find tools'), findsOneWidget);
+      expect(find.text('控件'), findsOneWidget);
+
+      controller.select(2);
+      tester.view.physicalSize = const Size(480, 900);
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(sidebar, findsNothing);
+      expect(bottomBar, findsOneWidget);
+      expect(controller.value, 2);
+      expect(
+        tester
+            .getSemantics(
+              find.byKey(const ValueKey('app-navigation-destination-动画')),
+            )
+            .flagsCollection
+            .isSelected,
+        Tristate.isTrue,
+      );
+    },
+  );
+
+  testWidgets(
     'landscape sidebar has header capsule navigation and shared tonal token',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 720);

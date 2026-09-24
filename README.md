@@ -1,6 +1,6 @@
 # Luma UI Lab
 
-面向 Windows 与 Android 的 Flutter Material 3 UI 展示模板。项目使用同一套页面、状态和回调，并通过 package 级 `AppAdaptiveNavigationBar` 在竖屏显示底栏、横屏显示侧栏；选中状态、语义、曲线高亮、页面状态与路由保持一致。标准主从与侧边栏主从同样复用一份状态与详情模型。
+面向 Windows 与 Android 的 Flutter Material 3 UI 展示模板。项目使用同一套页面、状态和回调，并通过 package 级 `AppAdaptiveNavigationBar` 实现移动端竖屏底栏、移动端横屏旧式侧栏、桌面端常驻侧栏。桌面竖屏或宽度不足 1200dp 时侧栏收缩为 72dp 图标态；桌面宽屏横屏恢复完整侧栏。选中状态、语义、曲线高亮、页面状态与路由保持一致。标准主从与侧边栏主从同样复用一份状态与详情模型。
 
 ## 顶层页面
 
@@ -14,7 +14,7 @@
 ## 设计特性
 
 - Material 3 与语义化 `ColorScheme`，支持亮色、暗色与跟随系统主题。
-- 自适应导航只维护一个 package 控件与 `AppAdaptiveNavigationController`：竖屏为底栏，横屏为独立 Material sidebar；横屏 header 使用应用图标 + 粗体标题，可选快捷动作为胶囊式图标+标题按钮，导航项为图标+标题；280ms emphasized curve 高亮指示器支持反向、reduced-motion 与状态保持。
+- 自适应导航只维护一个 package 控件与 `AppAdaptiveNavigationController`：移动端竖屏为底栏，移动端横屏为完整 Material sidebar；Windows/macOS/Linux 始终为侧栏。桌面竖屏或宽度小于 1200dp 时侧栏收缩到 72dp，仅显示应用图标、快捷动作图标和目的地图标；恢复宽横屏后显示应用名、快捷胶囊和目的地标题。280ms emphasized curve 高亮指示器支持反向、reduced-motion 与状态保持。
 - 标准主从默认使用贴边双 pane：无额外 gap、无详情圆角、无 `Divider`/`VerticalDivider`，主从标题统一通过共享 pane header 对齐；紧凑屏详情使用真实 `AppIndependentPageRoute`。
 - 侧边栏主从保留旧版展开/收起语义：展开约 192ms、收起约 160ms，侧栏移动约 0.5W、内容移动约 1.0W；紧凑屏保持详情为主页面并以应用自有左侧上下文覆盖层提供导航。
 - 独立页面转场：进入约 260ms、返回约 300ms；同路由内容切换基线约 220ms，并统一响应系统 `disableAnimations`。
