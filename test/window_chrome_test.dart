@@ -308,6 +308,27 @@ void main() {
       );
     }
 
+    for (final token in [
+      'SetNextFrameCallback',
+      'kShowWindowFallbackTimer',
+      'SetTimer(GetHandle()',
+      'flutter_controller_->ForceRedraw();',
+      'Show();',
+      'case WM_TIMER:',
+
+      'KillTimer(hwnd, kShowWindowFallbackTimer)',
+    ]) {
+      expect(
+        host,
+        contains(token),
+        reason: 'missing host startup token $token',
+      );
+    }
+    expect(templateNative, contains('case WM_NCACTIVATE:'));
+    final templateHost = File(
+      'skill-package/flutter-app-design/templates/initialized_blank_flutter/windows/runner/flutter_window.cpp',
+    ).readAsStringSync();
+    expect(templateHost, contains('kShowWindowFallbackTimer'));
     expect(host, contains('windows_shell::kCaptionVisualChannel'));
     expect(host, contains('IsZoomed(GetHandle())'));
   });

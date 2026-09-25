@@ -15,8 +15,14 @@
 #define WM_NCUAHDRAWFRAME 0x00AF
 #endif
 
+namespace {
+constexpr UINT_PTR kShowWindowFallbackTimer = 0x4F57;
+constexpr UINT kShowWindowFallbackDelayMs = 350;
+}
+
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
+
 
 FlutterWindow::~FlutterWindow() { Destroy(); }
 
@@ -81,10 +87,18 @@ bool FlutterWindow::OnCreate() {
 
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  flutter_controller_->engine()->SetNextFrameCallback([this]() { Show(); });
+    flutter_controller_->engine()->SetNextFrameCallback([this]() {
+    KillTimer(GetHandle(), kShowWindowFallbackTimer);
+    Show();
+  });
+    SetTimer(GetHandle(), kShowWindowFallbackTimer, kShowWindowFallbackDelayMs,
+           nullptr);
   flutter_controller_->ForceRedraw();
+  Show();
   return true;
 }
+
+
 
 void FlutterWindow::OnDestroy() {
   backdrop_channel_ = nullptr;
@@ -122,8 +136,16 @@ void FlutterWindow::OnSystemBackdropActiveChanged(bool active) {
 LRESULT FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                                       WPARAM const wparam,
                                       LPARAM const lparam) noexcept {
-  switch (message) {
+    switch (message) {
+    case WM_TIMER:
+      if (wparam == kShowWindowFallbackTimer) {
+        KillTimer(hwnd, kShowWindowFallbackTimer);
+        Show();
+        return 0;
+      }
+      break;
     case WM_NCCALCSIZE:
+
     case WM_NCACTIVATE:
     case WM_NCPAINT:
     case WM_NCUAHDRAWCAPTION:
