@@ -38,19 +38,37 @@ Material theme, and independent-page transition contracts.
 
 ## Lifecycle contract
 
-A detached session is keyed by an immutable `AppSessionIdentity`. Removing its
-source clears the source payload but does not remove or replace the session. A
-reattach updates the source binding on the same session instance. Closing a
-detached window transitions the session to `closed` and removes it from the
-registry.
+A detachable workspace session is keyed by an immutable `AppSessionIdentity`.
+Tab, session, source, and detached-host identities are unique within one
+controller. Restored state rejects duplicate ids and a non-existent selected id
+instead of silently rewriting ownership.
 
 `AppTabbedWorkspaceController` is the package-to-mainline boundary for tabs and
-multi-window hosts. It owns tab order and selection while the existing registry
-owns session identity. `detachTab` removes the source tab, marks the source
-unavailable, and returns the same session for the host to place in a native
-window. `reattachWindow` binds that session to a new source tab without changing
-its identity. The main application remains responsible for creating, focusing,
-and closing native windows.
+multi-window hosts. `detachTabToWindow` uses a two-phase ownership transaction:
+it reserves the tab/session/target, asks the consumer-provided
+`AppWorkspaceWindowHost` to open a pending host while the source still owns the
+tab, removes the source only after the pending target is valid, then attaches the
+pending host. Host-open failures leave the source untouched. Host-attach failures
+restore the original tab order, selection, session source, and attachment before
+rolling back the pending host. A rollback cleanup error is reported separately
+without replacing the primary failure or sacrificing source restoration.
+
+The window host is an abstract port; package state never stores a `Widget`,
+`BuildContext`, or a concrete window-plugin handle as transferable business
+state. Pending and committed target ids cannot be reused. Window size is passed
+in logical pixels and is clamped to `AppWorkspaceWindowConstraints`; the Windows
+default/minimum contract is 1301x855dp / 720x560dp.
+
+Normal tab and detached-window closes are asynchronous ownership operations.
+Dirty tabs are vetoed unless the configured close guard explicitly allows them,
+and a detached native host may independently veto its close. Vetoes and host
+errors preserve ownership. A successful logical close disposes the source at
+most once. Controller `dispose` is the final forced-cleanup boundary: pending
+hosts are rolled back, committed hosts are destroyed without waiting for a user
+veto, and every still-owned source is disposed once. `reattachWindow` preserves
+the stable session identity and dirty state while closing the detached host
+before the deterministic local attach. Reorder uses final-index semantics and
+rejects negative or end-exclusive indices without mutation.
 
 ## Verification
 

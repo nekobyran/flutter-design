@@ -3,6 +3,44 @@ import 'package:flutter/material.dart';
 import 'app_page_transitions.dart';
 
 @immutable
+class AppMaterialSurfaceTokens
+    extends ThemeExtension<AppMaterialSurfaceTokens> {
+  const AppMaterialSurfaceTokens({
+    required this.acrylicOverlay,
+    required this.micaSurface,
+    required this.elevatedSurface,
+  });
+
+  final Color acrylicOverlay;
+  final Color micaSurface;
+  final Color elevatedSurface;
+
+  @override
+  AppMaterialSurfaceTokens copyWith({
+    Color? acrylicOverlay,
+    Color? micaSurface,
+    Color? elevatedSurface,
+  }) => AppMaterialSurfaceTokens(
+    acrylicOverlay: acrylicOverlay ?? this.acrylicOverlay,
+    micaSurface: micaSurface ?? this.micaSurface,
+    elevatedSurface: elevatedSurface ?? this.elevatedSurface,
+  );
+
+  @override
+  AppMaterialSurfaceTokens lerp(
+    covariant AppMaterialSurfaceTokens? other,
+    double t,
+  ) {
+    if (other == null) return this;
+    return AppMaterialSurfaceTokens(
+      acrylicOverlay: Color.lerp(acrylicOverlay, other.acrylicOverlay, t)!,
+      micaSurface: Color.lerp(micaSurface, other.micaSurface, t)!,
+      elevatedSurface: Color.lerp(elevatedSurface, other.elevatedSurface, t)!,
+    );
+  }
+}
+
+@immutable
 class AppSurfaceHierarchy extends ThemeExtension<AppSurfaceHierarchy> {
   const AppSurfaceHierarchy({
     required this.navigationSurface,
@@ -111,9 +149,20 @@ abstract final class AppTheme {
       seedColor: seedColor,
       brightness: brightness,
     );
+    final materialSurfaceTokens = AppMaterialSurfaceTokens(
+      acrylicOverlay: transparentWindow
+          ? opaqueScheme.surfaceContainerLow.withValues(alpha: .58)
+          : opaqueScheme.surfaceContainerLow,
+      micaSurface: transparentWindow
+          ? opaqueScheme.surface.withValues(alpha: .42)
+          : opaqueScheme.surface,
+      elevatedSurface: transparentWindow
+          ? opaqueScheme.surfaceContainerHigh.withValues(alpha: .72)
+          : opaqueScheme.surfaceContainerHigh,
+    );
     final scheme = transparentWindow
         ? opaqueScheme.copyWith(
-            surface: opaqueScheme.surface.withValues(alpha: .42),
+            surface: materialSurfaceTokens.micaSurface,
             surfaceContainerLowest: opaqueScheme.surfaceContainerLowest
                 .withValues(alpha: .42),
             surfaceContainerLow: opaqueScheme.surfaceContainerLow.withValues(
@@ -122,9 +171,7 @@ abstract final class AppTheme {
             surfaceContainer: opaqueScheme.surfaceContainer.withValues(
               alpha: .62,
             ),
-            surfaceContainerHigh: opaqueScheme.surfaceContainerHigh.withValues(
-              alpha: .72,
-            ),
+            surfaceContainerHigh: materialSurfaceTokens.elevatedSurface,
             surfaceContainerHighest: opaqueScheme.surfaceContainerHighest
                 .withValues(alpha: .82),
           )
@@ -132,7 +179,7 @@ abstract final class AppTheme {
     final surfaceHierarchy = AppSurfaceHierarchy(
       navigationSurface: transparentWindow
           ? opaqueScheme.surfaceContainerLow.withValues(alpha: .72)
-          : opaqueScheme.surfaceContainerLow,
+          : materialSurfaceTokens.acrylicOverlay,
       navigationOutline: transparentWindow
           ? opaqueScheme.outlineVariant.withValues(alpha: .72)
           : opaqueScheme.outlineVariant,
@@ -221,7 +268,10 @@ abstract final class AppTheme {
         thickness: 1,
       ),
 
-      extensions: <ThemeExtension<dynamic>>[surfaceHierarchy],
+      extensions: <ThemeExtension<dynamic>>[
+        surfaceHierarchy,
+        materialSurfaceTokens,
+      ],
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: AppIndependentPageTransitionsBuilder(),

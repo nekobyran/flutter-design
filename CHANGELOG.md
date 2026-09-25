@@ -1,5 +1,6 @@
 ## 1.2.2+27
 
+- Reworked detachable tabs/windows into a two-phase ownership transaction with target reservation, pending-host open, source removal, attach/rollback, close veto, unsaved-data/dispose guarantees, deterministic duplicate-id/reorder handling, async drag failure results, and shared 720x560dp minimum-window enforcement.
 - Removed the legacy title-bar DWM glass fallback and stopped hot activate/resize/DPI messages from reapplying the system backdrop, eliminating the observed Windows Acrylic flash path.
 - Made sidebar and navigation indicator retargeting use bounded interruptible cubic motion with no retained spring velocity or endpoint overshoot.
 - Kept the shared Flutter/Kotlin adaptive navigation, opaque Acrylic overlays, Material hierarchy, DPI/font fallback, detachable sessions, motion package, and animation skill reference on the same release baseline.

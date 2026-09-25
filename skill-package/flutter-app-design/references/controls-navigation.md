@@ -7,7 +7,7 @@
 
 - **导航栏：**`AppAdaptiveNavigationBar`。移动竖屏使用底栏，移动横屏保留完整旧式侧栏；Windows/macOS/Linux 始终使用侧栏，不随桌面方向切换到底栏。桌面竖屏或窗口宽度小于 1200dp 时侧栏使用 72dp 图标态，应用名称缩为应用图标，目的地和快捷动作保留 Tooltip/Semantics 名称；横屏且宽度达到 1200dp 后恢复完整侧栏。各呈现复用相同 destinations、选中索引、回调和稳定 `Scaffold/Row/Expanded` 内容槽父路径；禁止断点变化时卸载页面或重建路由状态，否则会丢失页面 State、主从 explicit selection、表单、滚动与焦点。侧栏与内容区之间禁止额外 `VerticalDivider`、边框或其他纵向分割线，依靠 surface 与留白表达层级。主导航 destinations 必须在可用高度内垂直居中（`groupAlignment: 0`）；搜索按钮属于顶置全局操作，保持在 Rail 顶部 leading 区（`leadingAtTop: true`），使用 56×56dp 居中点击面与约 28dp 搜索图标，不得因为 destinations 居中而把搜索按钮一起移到中部。
 
-- **侧边栏上下文型主从：**`AppSidebarMasterDetailLayout` 负责完整第二种主从几何与紧凑态上下文侧栏，页面语义遵循 `pages-layout.md`：左侧持续列表/目录/工作区上下文，右侧主要详细内容；宽屏左右 pane 背景都从窗口顶部延伸到底部，左侧 pane 必须允许显式展开/收起，展开约 192ms、收起约 160ms，并保持 sidebar 0.5W / 主要内容 1.0W 的既有视差关系；紧凑宽度下右侧详情仍是当前主页面，左侧上下文只通过应用自己的 sidebar/drawer/pane 入口呼出。`AppSidebarLayout` 仍是相同视差关系的低层运动 primitive：稳定 header + sidebar motion layer + page-content motion layer；其宽度按可用宽度的 28% 解析并限制在 248–428dp，禁止用其运动结构替代 `AppSidebarMasterDetailLayout` 的主从语义，也禁止把 pane header 放到一个跨全宽公共标题层。
+- **侧边栏上下文型主从：**`AppSidebarMasterDetailLayout` 负责完整第二种主从几何与紧凑态上下文侧栏，页面语义遵循 `pages-layout.md`：左侧持续列表/目录/工作区上下文，右侧主要详细内容；宽屏左右 pane 背景都从窗口顶部延伸到底部，左侧 pane 必须允许显式展开/收起，展开约 192ms、收起约 160ms，并保持 sidebar 0.5W / 主要内容 1.0W 的既有视差关系；紧凑宽度下右侧详情仍是当前主页面，左侧上下文只通过应用自己的 sidebar/drawer/pane 入口呼出。`AppSidebarLayout` 仍是相同视差关系的低层运动 primitive：稳定 header + sidebar motion layer + page-content motion layer；其宽度按可用宽度的 28% 解析并限制在 248–428dp，sidebar surface 与内容 surface 之间同样禁止 1dp 边线、渐变边缘或其他伪分割线，只用层级色与留白表达边界；禁止用其运动结构替代 `AppSidebarMasterDetailLayout` 的主从语义，也禁止把 pane header 放到一个跨全宽公共标题层。
 
 
 - **横屏设置主导航：**`AppAdaptiveMasterDetailLayout`。

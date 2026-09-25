@@ -156,7 +156,7 @@ class ShowcaseUsageStandard {
       layout:
           '左侧栏约占视口 28% 且 248–428dp 有界；正文移动完整 sidebar 宽 W；sidebar 自身只移动 0.5W，禁止用 width 动画挤压正文。',
       motion:
-          'open 约 192ms、close 约 160ms，0.5×/1.0× 视差；sidebar surface 使用自绘右边缘/渐变，不随内容 repaint；减少动态时直接到终态。',
+          'open 约 192ms、close 约 160ms，0.5×/1.0× 视差；sidebar surface 只绘制层级底色，不添加右边线/渐变伪分割；减少动态时直接到终态。',
       adaptive: '宽度按 viewport 有界自适应；触摸与鼠标使用同一 toggle 语义。',
     ),
     '一级分类栏': ShowcaseUsageStandard(

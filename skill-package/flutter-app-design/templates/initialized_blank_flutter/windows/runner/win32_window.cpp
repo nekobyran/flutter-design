@@ -262,11 +262,17 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
                                     WPARAM const wparam,
                                     LPARAM const lparam) noexcept {
   switch (message) {
-    case WM_NCCALCSIZE:
+            case WM_NCCALCSIZE:
       return 0;
+    case WM_NCACTIVATE:
+      // Suppress Windows' default non-client activation repaint. Without this,
+      // DWM/DefWindowProc can briefly draw the legacy resize frame before the
+      // Flutter client surface presents, which looks like a Windows 98 border
+      // flash during startup, focus changes, or Snap transitions.
+      return TRUE;
     case WM_NCPAINT:
     case WM_NCUAHDRAWCAPTION:
-            case WM_NCUAHDRAWFRAME:
+    case WM_NCUAHDRAWFRAME:
       return 0;
   }
 

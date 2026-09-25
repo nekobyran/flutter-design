@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../motion/app_motion.dart';
+import '../theme/app_theme.dart';
 
 class AppDestination {
   const AppDestination(this.label, this.icon, this.selectedIcon);
@@ -52,6 +53,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
 
   static const sidebarCompactWidth = 232.0;
   static const sidebarExpandedWidth = 264.0;
+  static const sidebarIconOnlyWidth = 72.0;
   static const sidebarWideBreakpoint = 1200.0;
   static const sidebarRadius = 12.0;
   static const navigationItemHeight = 48.0;
@@ -83,12 +85,32 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
 
   Widget _buildForIndex(BuildContext context, int index) {
     final media = MediaQuery.of(context);
-    final sidebar = media.orientation == Orientation.landscape;
-    final scheme = Theme.of(context).colorScheme;
-    final surface = surfaceColor ?? scheme.surfaceContainerLow;
-    final outline = outlineColor ?? scheme.outlineVariant;
-    final selectionSurface = scheme.secondaryContainer;
-    final selectionForeground = scheme.onSecondaryContainer;
+    final theme = Theme.of(context);
+    final isDesktop = switch (theme.platform) {
+      TargetPlatform.windows ||
+      TargetPlatform.linux ||
+      TargetPlatform.macOS => true,
+      _ => false,
+    };
+    final sidebar = isDesktop || media.orientation == Orientation.landscape;
+    final iconOnlySidebar =
+        isDesktop &&
+        (media.orientation == Orientation.portrait ||
+            media.size.width < sidebarWideBreakpoint);
+    final scheme = theme.colorScheme;
+    final hierarchy = theme.extension<AppSurfaceHierarchy>();
+    final materialSurfaces = theme.extension<AppMaterialSurfaceTokens>();
+    final surface =
+        surfaceColor ??
+        hierarchy?.navigationSurface ??
+        materialSurfaces?.acrylicOverlay ??
+        scheme.surfaceContainerLow;
+    final outline =
+        outlineColor ?? hierarchy?.navigationOutline ?? scheme.outlineVariant;
+    final selectionSurface =
+        hierarchy?.navigationSelectionSurface ?? scheme.secondaryContainer;
+    final selectionForeground =
+        hierarchy?.navigationSelectionForeground ?? scheme.onSecondaryContainer;
 
     final body = Row(
       children: [
@@ -99,13 +121,15 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
             onSelected: _select,
             title: appTitle,
             appIcon: appIcon,
-            showTitle: showTitle,
+            showTitle: showTitle && !iconOnlySidebar,
             quickActions: quickActions,
-            width: media.size.width >= sidebarWideBreakpoint
+            compact: iconOnlySidebar,
+            width: iconOnlySidebar
+                ? sidebarIconOnlyWidth
+                : media.size.width >= sidebarWideBreakpoint
                 ? sidebarExpandedWidth
                 : sidebarCompactWidth,
             surface: surface,
-            outline: outline,
             selectionSurface: selectionSurface,
             selectionForeground: selectionForeground,
           ),
@@ -145,9 +169,9 @@ class _NavigationSidebar extends StatelessWidget {
     required this.appIcon,
     required this.showTitle,
     required this.quickActions,
+    required this.compact,
     required this.width,
     required this.surface,
-    required this.outline,
     required this.selectionSurface,
     required this.selectionForeground,
   });
@@ -159,9 +183,9 @@ class _NavigationSidebar extends StatelessWidget {
   final IconData appIcon;
   final bool showTitle;
   final List<AppNavigationQuickAction> quickActions;
+  final bool compact;
   final double width;
   final Color surface;
-  final Color outline;
   final Color selectionSurface;
   final Color selectionForeground;
 
@@ -180,51 +204,46 @@ class _NavigationSidebar extends StatelessWidget {
       child: ColoredBox(
         key: const ValueKey('app-navigation-acrylic-tint'),
         color: surface,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              right: BorderSide(color: outline.withValues(alpha: .55)),
-            ),
-          ),
-          child: SizedBox(
-            width: width,
-            height: double.infinity,
-            child: SafeArea(
-              right: false,
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _SidebarHeader(
-                      title: title,
-                      appIcon: appIcon,
-                      showTitle: showTitle,
-                    ),
-                    if (quickActions.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      for (final action in quickActions) ...[
-                        _QuickActionCapsule(
-                          action: action,
-                          selectionSurface: selectionSurface,
-                          selectionForeground: selectionForeground,
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                    ],
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: _SidebarDestinations(
-                        destinations: destinations,
-                        selectedIndex: selectedIndex,
-                        onSelected: onSelected,
+        child: SizedBox(
+          width: width,
+          height: double.infinity,
+          child: SafeArea(
+            right: false,
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SidebarHeader(
+                    title: title,
+                    appIcon: appIcon,
+                    showTitle: showTitle,
+                  ),
+                  if (quickActions.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    for (final action in quickActions) ...[
+                      _QuickActionCapsule(
+                        action: action,
                         selectionSurface: selectionSurface,
                         selectionForeground: selectionForeground,
+                        compact: compact,
                       ),
-                    ),
+                      const SizedBox(height: 8),
+                    ],
                   ],
-                ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: _SidebarDestinations(
+                      destinations: destinations,
+                      selectedIndex: selectedIndex,
+                      onSelected: onSelected,
+                      selectionSurface: selectionSurface,
+                      selectionForeground: selectionForeground,
+                      iconOnly: compact,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -290,11 +309,13 @@ class _QuickActionCapsule extends StatelessWidget {
     required this.action,
     required this.selectionSurface,
     required this.selectionForeground,
+    required this.compact,
   });
 
   final AppNavigationQuickAction action;
   final Color selectionSurface;
   final Color selectionForeground;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -309,26 +330,40 @@ class _QuickActionCapsule extends StatelessWidget {
         child: InkWell(
           key: const ValueKey('app-navigation-search'),
           onTap: action.onPressed,
-          borderRadius: BorderRadius.circular(999),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(action.icon, size: 20, color: selectionForeground),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    action.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: selectionForeground,
-                      fontWeight: FontWeight.w600,
+          borderRadius: BorderRadius.circular(compact ? 14 : 999),
+          child: Tooltip(
+            message: compact ? action.label : '',
+            child: Padding(
+              padding: compact
+                  ? const EdgeInsets.all(12)
+                  : const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              child: compact
+                  ? Center(
+                      child: Icon(
+                        action.icon,
+                        size: 20,
+                        color: selectionForeground,
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(action.icon, size: 20, color: selectionForeground),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            action.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  color: selectionForeground,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-              ],
             ),
           ),
         ),
@@ -344,6 +379,7 @@ class _SidebarDestinations extends StatelessWidget {
     required this.onSelected,
     required this.selectionSurface,
     required this.selectionForeground,
+    required this.iconOnly,
   });
 
   final List<AppDestination> destinations;
@@ -351,6 +387,7 @@ class _SidebarDestinations extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final Color selectionSurface;
   final Color selectionForeground;
+  final bool iconOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -385,6 +422,7 @@ class _SidebarDestinations extends StatelessWidget {
                 destination: destinations[index],
                 selected: index == selectedIndex,
                 horizontal: true,
+                iconOnly: iconOnly,
                 selectedForeground: selectionForeground,
                 onPressed: () => onSelected(index),
               ),
@@ -467,6 +505,7 @@ class _BottomNavigationBar extends StatelessWidget {
                                 destination: destinations[index],
                                 selected: index == selectedIndex,
                                 horizontal: false,
+                                iconOnly: false,
                                 selectedForeground: selectionForeground,
                                 onPressed: () => onSelected(index),
                               ),
@@ -558,6 +597,7 @@ class _NavigationButton extends StatelessWidget {
     required this.destination,
     required this.selected,
     required this.horizontal,
+    required this.iconOnly,
     required this.selectedForeground,
     required this.onPressed,
   });
@@ -565,6 +605,7 @@ class _NavigationButton extends StatelessWidget {
   final AppDestination destination;
   final bool selected;
   final bool horizontal;
+  final bool iconOnly;
   final Color selectedForeground;
   final VoidCallback onPressed;
 
@@ -578,6 +619,12 @@ class _NavigationButton extends StatelessWidget {
     );
     final color = selected ? selectedForeground : scheme.onSurfaceVariant;
     final icon = selected ? destination.selectedIcon : destination.icon;
+    final animatedIcon = TweenAnimationBuilder<Color?>(
+      tween: ColorTween(end: color),
+      duration: duration,
+      curve: AppMotionTokens.navigationContent.curve,
+      builder: (context, value, _) => Icon(icon, size: 22, color: value),
+    );
 
     return Semantics(
       selected: selected,
@@ -590,19 +637,18 @@ class _NavigationButton extends StatelessWidget {
           onTap: onPressed,
           borderRadius: BorderRadius.circular(14),
           child: Padding(
-            padding: horizontal
+            padding: horizontal && !iconOnly
                 ? const EdgeInsets.symmetric(horizontal: 14)
                 : const EdgeInsets.symmetric(horizontal: 4),
-            child: horizontal
+            child: iconOnly
+                ? Tooltip(
+                    message: destination.label,
+                    child: Center(child: animatedIcon),
+                  )
+                : horizontal
                 ? Row(
                     children: [
-                      TweenAnimationBuilder<Color?>(
-                        tween: ColorTween(end: color),
-                        duration: duration,
-                        curve: AppMotionTokens.navigationContent.curve,
-                        builder: (context, value, _) =>
-                            Icon(icon, size: 22, color: value),
-                      ),
+                      animatedIcon,
                       const SizedBox(width: 12),
                       Expanded(
                         child: AnimatedDefaultTextStyle(
@@ -627,13 +673,7 @@ class _NavigationButton extends StatelessWidget {
                 : Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      TweenAnimationBuilder<Color?>(
-                        tween: ColorTween(end: color),
-                        duration: duration,
-                        curve: AppMotionTokens.navigationContent.curve,
-                        builder: (context, value, _) =>
-                            Icon(icon, size: 22, color: value),
-                      ),
+                      animatedIcon,
                       const SizedBox(height: 3),
                       AnimatedDefaultTextStyle(
                         duration: duration,

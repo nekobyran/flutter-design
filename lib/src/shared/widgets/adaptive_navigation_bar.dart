@@ -99,9 +99,11 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
             media.size.width < sidebarWideBreakpoint);
     final scheme = theme.colorScheme;
     final hierarchy = theme.extension<AppSurfaceHierarchy>();
+    final materialSurfaces = theme.extension<AppMaterialSurfaceTokens>();
     final surface =
         surfaceColor ??
         hierarchy?.navigationSurface ??
+        materialSurfaces?.acrylicOverlay ??
         scheme.surfaceContainerLow;
     final outline =
         outlineColor ?? hierarchy?.navigationOutline ?? scheme.outlineVariant;
@@ -128,7 +130,6 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
                 ? sidebarExpandedWidth
                 : sidebarCompactWidth,
             surface: surface,
-            outline: outline,
             selectionSurface: selectionSurface,
             selectionForeground: selectionForeground,
           ),
@@ -171,7 +172,6 @@ class _NavigationSidebar extends StatelessWidget {
     required this.compact,
     required this.width,
     required this.surface,
-    required this.outline,
     required this.selectionSurface,
     required this.selectionForeground,
   });
@@ -186,7 +186,6 @@ class _NavigationSidebar extends StatelessWidget {
   final bool compact;
   final double width;
   final Color surface;
-  final Color outline;
   final Color selectionSurface;
   final Color selectionForeground;
 
@@ -205,53 +204,46 @@ class _NavigationSidebar extends StatelessWidget {
       child: ColoredBox(
         key: const ValueKey('app-navigation-acrylic-tint'),
         color: surface,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              right: BorderSide(color: outline.withValues(alpha: .55)),
-            ),
-          ),
-          child: SizedBox(
-            width: width,
-            height: double.infinity,
-            child: SafeArea(
-              right: false,
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _SidebarHeader(
-                      title: title,
-                      appIcon: appIcon,
-                      showTitle: showTitle,
-                    ),
-                    if (quickActions.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      for (final action in quickActions) ...[
-                        _QuickActionCapsule(
-                          action: action,
-                          selectionSurface: selectionSurface,
-                          selectionForeground: selectionForeground,
-                          compact: compact,
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                    ],
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: _SidebarDestinations(
-                        destinations: destinations,
-                        selectedIndex: selectedIndex,
-                        onSelected: onSelected,
+        child: SizedBox(
+          width: width,
+          height: double.infinity,
+          child: SafeArea(
+            right: false,
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SidebarHeader(
+                    title: title,
+                    appIcon: appIcon,
+                    showTitle: showTitle,
+                  ),
+                  if (quickActions.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    for (final action in quickActions) ...[
+                      _QuickActionCapsule(
+                        action: action,
                         selectionSurface: selectionSurface,
                         selectionForeground: selectionForeground,
-                        iconOnly: compact,
+                        compact: compact,
                       ),
-                    ),
+                      const SizedBox(height: 8),
+                    ],
                   ],
-                ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: _SidebarDestinations(
+                      destinations: destinations,
+                      selectedIndex: selectedIndex,
+                      onSelected: onSelected,
+                      selectionSurface: selectionSurface,
+                      selectionForeground: selectionForeground,
+                      iconOnly: compact,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

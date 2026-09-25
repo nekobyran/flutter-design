@@ -598,10 +598,14 @@ void main() {
       'Configuration.ORIENTATION_LANDSCAPE',
       'appTitle: String = "Luma UI Lab"',
       'quickActionLabel: String? = null',
-      'RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp)',
-      'CubicBezierEasing(0.33f, 1f, 0.68f, 1f)',
+      'APP_NAV_SIDEBAR_RADIUS_DP.dp',
+      'FlutterDesignMotion.NavigationIndicatorMillis',
+      'FlutterDesignMotion.NavigationIndicatorReverseMillis',
+      'safeDrawingPadding()',
+      'navigationBarsPadding()',
       'offset(y = indicatorOffset)',
       'contentDescription = destination.label',
+      'stateDescription = if (selected)',
     ]) {
       expect(
         source,
@@ -609,6 +613,37 @@ void main() {
         reason: 'missing Kotlin parity token $token',
       );
     }
+
+    final navigationSource = source.substring(
+      source.indexOf('fun AppAdaptiveNavigationBar('),
+      source.indexOf('fun AppAdaptiveMasterDetailLayout('),
+    );
+    expect(navigationSource, isNot(contains('border = BorderStroke(')));
+  });
+
+  test('Flutter skill asset keeps the desktop sidebar contract', () {
+    final source = File(
+      'skill-package/flutter-app-design/assets/widgets/'
+      'adaptive_navigation_bar.dart',
+    ).readAsStringSync();
+
+    for (final token in <String>[
+      'sidebarIconOnlyWidth = 72.0',
+      'TargetPlatform.windows',
+      'TargetPlatform.linux',
+      'TargetPlatform.macOS',
+      'final sidebar = isDesktop || media.orientation == Orientation.landscape',
+      'compact: iconOnlySidebar',
+      'iconOnly: compact',
+      'Tooltip(',
+    ]) {
+      expect(
+        source,
+        contains(token),
+        reason: 'missing Flutter skill asset parity token $token',
+      );
+    }
+    expect(source, isNot(contains('right: BorderSide(')));
   });
 
   testWidgets('reduced motion settles indicator immediately and keeps focus', (

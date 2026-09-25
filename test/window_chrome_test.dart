@@ -276,6 +276,7 @@ void main() {
         'HTCLOSE',
         'HTCAPTION',
         'WM_NCCALCSIZE',
+        'WM_NCACTIVATE',
         'WM_NCPAINT',
         'WM_NCUAHDRAWCAPTION',
         'WM_NCUAHDRAWFRAME',
@@ -442,6 +443,8 @@ void main() {
     expect(native, contains('window_class.style = 0;'));
     expect(native, isNot(contains('CS_HREDRAW | CS_VREDRAW')));
     expect(native, contains('SWP_NOZORDER | SWP_NOACTIVATE'));
+    expect(native, contains('case WM_NCACTIVATE:'));
+    expect(native, contains('return TRUE;'));
 
     expect(
       native,

@@ -87,6 +87,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
@@ -146,6 +148,14 @@ data class AppDestination(
     val selectedIcon: ImageVector = icon,
 )
 
+object AppMaterialSurfaceTokens {
+    fun acrylicOverlay(color: Color): Color = color.copy(alpha = 0.58f)
+
+    fun micaSurface(color: Color): Color = color.copy(alpha = 0.82f)
+
+    fun elevatedSurface(color: Color): Color = color
+}
+
 @Composable
 fun AppAdaptiveNavigationBar(
     destinations: List<AppDestination>,
@@ -184,12 +194,8 @@ fun AppAdaptiveNavigationBar(
             Row(Modifier.fillMaxSize()) {
                 Surface(
                     modifier = Modifier.width(sidebarWidth).fillMaxHeight(),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow),
                     shape = RoundedCornerShape(topEnd = APP_NAV_SIDEBAR_RADIUS_DP.dp, bottomEnd = APP_NAV_SIDEBAR_RADIUS_DP.dp),
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                    ),
                 ) {
                     Column(
                         Modifier
@@ -302,7 +308,7 @@ fun AppAdaptiveNavigationBar(
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 bottomBar = {
-                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow)) {
                         BoxWithConstraints(
                             Modifier
                                 .fillMaxWidth()
@@ -392,8 +398,8 @@ fun AppAdaptiveMasterDetailLayout(
     gap: Dp = 0.dp,
     detailRadius: Dp = 0.dp,
     outerPadding: PaddingValues = PaddingValues(0.dp),
-    masterColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    detailColor: Color = MaterialTheme.colorScheme.surface,
+    masterColor: color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow),
+    detailColor: Color = AppMaterialSurfaceTokens.micaSurface(MaterialTheme.colorScheme.surface),
 
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -477,7 +483,7 @@ fun AppSidebarMasterDetailLayout(
                                 Modifier
                             },
                         ),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow),
                 ) { sidebar() }
                 Surface(
                     modifier = Modifier
@@ -522,7 +528,7 @@ fun AppSidebarMasterDetailLayout(
                         .graphicsLayer {
                             translationX = -widthPx * (1f - sidebarProgress)
                         },
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow),
                     shadowElevation = if (compactSidebarOpen) 8.dp else 0.dp,
                 ) { sidebar() }
             }
@@ -541,7 +547,7 @@ fun AppSidebarLayout(
     headerHeight: Dp = 64.dp,
     sidebarWidth: Dp? = null,
     contentColor: Color = MaterialTheme.colorScheme.surface,
-    sidebarColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    sidebarColor: color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow),
 ) {
     val reduced = flutterDesignReducedMotion()
     val controller = remember { Animatable(if (expanded) 1f else 0f) }
@@ -574,7 +580,7 @@ fun AppSidebarLayout(
         FlutterDesignMotion.EaseInCubic.transform(controller.value)
     }
     val density = LocalDensity.current
-    val edgeColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f)
+    
     Column(modifier.fillMaxSize()) {
         Surface(
             modifier = Modifier.fillMaxWidth().height(headerHeight),
@@ -610,25 +616,6 @@ fun AppSidebarLayout(
                 ) {
                     Canvas(Modifier.fillMaxSize()) {
                         drawRect(sidebarColor)
-                        val one = 1.dp.toPx()
-                        drawRect(
-                            color = edgeColor,
-                            topLeft = Offset(size.width - one, 0f),
-                            size = Size(one, size.height),
-                        )
-                        val fadeWidth = 18.dp.toPx()
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    edgeColor.copy(alpha = edgeColor.alpha * 0.35f),
-                                ),
-                                startX = size.width - fadeWidth,
-                                endX = size.width,
-                            ),
-                            topLeft = Offset(size.width - fadeWidth, 0f),
-                            size = Size(fadeWidth, size.height),
-                        )
                     }
                     Box(Modifier.fillMaxSize()) { sidebar() }
                 }

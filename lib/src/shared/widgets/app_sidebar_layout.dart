@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../motion/app_motion.dart';
+import '../../theme/app_theme.dart';
 
 const appSidebarOpenDuration = AppMotionTokens.navigationSidebarOpenDuration;
 const appSidebarCloseDuration = AppMotionTokens.navigationSidebarCloseDuration;
@@ -91,17 +92,22 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final materialSurfaces = theme.extension<AppMaterialSurfaceTokens>();
+    final contentSurface =
+        widget.contentColor ?? materialSurfaces?.micaSurface ?? scheme.surface;
+    final sidebarSurface =
+        widget.sidebarColor ??
+        materialSurfaces?.acrylicOverlay ??
+        scheme.surfaceContainerLow;
     return Column(
       children: [
         SizedBox(
           key: const ValueKey('app-sidebar-stable-header'),
           height: widget.headerHeight,
           width: double.infinity,
-          child: ColoredBox(
-            color: widget.contentColor ?? scheme.surface,
-            child: widget.header,
-          ),
+          child: ColoredBox(color: contentSurface, child: widget.header),
         ),
         Expanded(
           child: LayoutBuilder(
@@ -132,12 +138,7 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
                             child: IgnorePointer(
                               ignoring: progress < 0.98,
                               child: AppSidebarSurface(
-                                color:
-                                    widget.sidebarColor ??
-                                    scheme.surfaceContainerLow,
-                                edgeColor: scheme.outlineVariant.withValues(
-                                  alpha: 0.40,
-                                ),
+                                color: sidebarSurface,
                                 child: widget.sidebar,
                               ),
                             ),
@@ -150,7 +151,7 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
                             ),
                             offset: Offset(contentOffset, 0),
                             child: ColoredBox(
-                              color: widget.contentColor ?? scheme.surface,
+                              color: contentSurface,
                               child: widget.child,
                             ),
                           ),
@@ -172,12 +173,10 @@ class AppSidebarSurface extends StatelessWidget {
   const AppSidebarSurface({
     super.key,
     required this.color,
-    required this.edgeColor,
     required this.child,
   });
 
   final Color color;
-  final Color edgeColor;
   final Widget child;
 
   @override
@@ -185,7 +184,7 @@ class AppSidebarSurface extends StatelessWidget {
     return RepaintBoundary(
       child: CustomPaint(
         key: const ValueKey('app-left-sidebar-custom-paint'),
-        painter: AppSidebarSurfacePainter(color: color, edgeColor: edgeColor),
+        painter: AppSidebarSurfacePainter(color: color),
         child: Material(type: MaterialType.transparency, child: child),
       ),
     );
@@ -193,39 +192,17 @@ class AppSidebarSurface extends StatelessWidget {
 }
 
 class AppSidebarSurfacePainter extends CustomPainter {
-  const AppSidebarSurfacePainter({
-    required this.color,
-    required this.edgeColor,
-  });
+  const AppSidebarSurfacePainter({required this.color});
 
   final Color color;
-  final Color edgeColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = color);
-
-    final edgeRect = Rect.fromLTWH(size.width - 1, 0, 1, size.height);
-    canvas.drawRect(edgeRect, Paint()..color = edgeColor);
-
-    final fadeRect = Rect.fromLTWH(size.width - 18, 0, 18, size.height);
-    canvas.drawRect(
-      fadeRect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            Colors.transparent,
-            edgeColor.withValues(alpha: edgeColor.a * 0.35),
-          ],
-        ).createShader(fadeRect),
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..color = color);
   }
 
   @override
   bool shouldRepaint(covariant AppSidebarSurfacePainter oldDelegate) {
-    return color != oldDelegate.color || edgeColor != oldDelegate.edgeColor;
+    return color != oldDelegate.color;
   }
 }

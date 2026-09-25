@@ -71,7 +71,13 @@ final class AppDetachableSession<T> extends ChangeNotifier {
 
   void closeDetachedWindow() {
     if (_attachment != AppSessionAttachment.detached) return;
+    close();
+  }
+
+  void close() {
+    if (_attachment == AppSessionAttachment.closed) return;
     _attachment = AppSessionAttachment.closed;
+    _source = null;
     notifyListeners();
   }
 }
@@ -139,6 +145,14 @@ final class AppDetachableSessionRegistry<T> extends ChangeNotifier {
     }
     session.closeDetachedWindow();
     _sessions.remove(identity);
+    notifyListeners();
+    return true;
+  }
+
+  bool close(AppSessionIdentity identity) {
+    final session = _sessions.remove(identity);
+    if (session == null) return false;
+    session.close();
     notifyListeners();
     return true;
   }

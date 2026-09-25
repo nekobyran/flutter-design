@@ -69,11 +69,13 @@ function Get-AutomationContext {
 function Initialize-PortableWindowsToolchain {
     param([object]$Context)
     $sdkRoot = $Context.SdkRoot
-    $vsRoot = Join-Path $sdkRoot 'visual-studio-build-tools-complete'
+            $vsRoot = Join-Path $sdkRoot 'visual-studio-build-tools-vs2022'
+
     $windowsSdkRoot = Join-Path $sdkRoot 'windows-sdk'
     $portableProgramFilesX86 = Join-Path $sdkRoot 'program-files-x86'
     $vswhere = Join-Path $portableProgramFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
-    $msbuild = Join-Path $vsRoot 'MSBuild\Current\Bin\MSBuild.exe'
+                $msbuild = Join-Path $vsRoot 'MSBuild\Current\Bin\MSBuild.exe'
+
     if ([string]::IsNullOrWhiteSpace($env:SystemDrive)) { $env:SystemDrive = 'C:' }
     if ([string]::IsNullOrWhiteSpace($env:ProgramData)) { $env:ProgramData = 'C:\ProgramData' }
     if ([string]::IsNullOrWhiteSpace($env:ALLUSERSPROFILE)) { $env:ALLUSERSPROFILE = $env:ProgramData }
@@ -119,7 +121,7 @@ function Initialize-PortableWindowsToolchain {
         $env:TMP = $cache.Temp
 
     $env:LOCALAPPDATA = $cache.LocalAppData
-    $preferredPath = @($msvcBin, $windowsSdkBin, (Join-Path $vsRoot 'MSBuild\Current\Bin'), (Join-Path $vsRoot 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin'), (Join-Path $vsRoot 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja'), (Join-Path $sdkRoot 'flutter\bin'))
+        $preferredPath = @($msvcBin, $windowsSdkBin, (Split-Path -Parent $msbuild), (Join-Path $vsRoot 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin'), (Join-Path $vsRoot 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja'), (Join-Path $sdkRoot 'flutter\bin'))
     $env:PATH = (@($preferredPath) + @($env:PATH -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique) -join ';'
     [pscustomobject]@{ visualStudio = $vsRoot; windowsSdk = $windowsSdkRoot; windowsSdkVersion = $windowsSdk.Name; msvc = $msvc.FullName; cacheRoot = $cacheRoot }
 }
