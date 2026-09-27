@@ -1,0 +1,471 @@
+import 'package:flutter/material.dart';
+
+import 'adaptive_master_detail_layout.dart';
+import 'app_master_detail_pane_header.dart';
+import 'app_page_header.dart';
+
+/// Presentation mode for [AppAdaptiveConversationSidebar].
+enum AppConversationSidebarVariant { chat, project }
+
+@immutable
+class AppConversationSidebarItem {
+  const AppConversationSidebarItem({
+    required this.id,
+    required this.title,
+    this.subtitle,
+    this.icon,
+    this.enabled = true,
+  });
+
+  final String id;
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final bool enabled;
+}
+
+@immutable
+class AppConversationSidebarGroup {
+  const AppConversationSidebarGroup({
+    required this.id,
+    required this.title,
+    required this.items,
+    this.subtitle,
+    this.icon,
+    this.initiallyExpanded = false,
+  });
+
+  final String id;
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final List<AppConversationSidebarItem> items;
+  final bool initiallyExpanded;
+}
+
+/// Adaptive master-detail sidebar for chat and project workspaces.
+///
+/// * [AppConversationSidebarVariant.chat] shows one conversation per row:
+///   circular icon on the left, title and detail text on the right.
+/// * [AppConversationSidebarVariant.project] shows expandable project groups;
+///   group and child icons are optional.
+/// * Wide/landscape layouts render as a master-detail page.
+/// * Narrow/portrait layouts render a list and push a standalone detail route.
+class AppAdaptiveConversationSidebar extends StatefulWidget {
+  const AppAdaptiveConversationSidebar.chat({
+    super.key,
+    required this.items,
+    required this.selectedId,
+    required this.onSelected,
+    required this.detailBuilder,
+    this.title = '聊天',
+    this.subtitle,
+    this.topActions = const [],
+    this.emptyDetail,
+    this.masterWidth,
+    this.breakpoint = 840,
+  }) : variant = AppConversationSidebarVariant.chat,
+       groups = const [];
+
+  const AppAdaptiveConversationSidebar.project({
+    super.key,
+    required this.groups,
+    required this.selectedId,
+    required this.onSelected,
+    required this.detailBuilder,
+    this.title = '工程',
+    this.subtitle,
+    this.topActions = const [],
+    this.emptyDetail,
+    this.masterWidth,
+    this.breakpoint = 840,
+  }) : variant = AppConversationSidebarVariant.project,
+       items = const [];
+
+  final AppConversationSidebarVariant variant;
+  final List<AppConversationSidebarItem> items;
+  final List<AppConversationSidebarGroup> groups;
+  final String? selectedId;
+  final ValueChanged<String> onSelected;
+  final Widget Function(BuildContext context, AppConversationSidebarItem item)
+  detailBuilder;
+  final String title;
+  final String? subtitle;
+  final List<Widget> topActions;
+  final Widget? emptyDetail;
+  final double? masterWidth;
+  final double breakpoint;
+
+  @override
+  State<AppAdaptiveConversationSidebar> createState() =>
+      _AppAdaptiveConversationSidebarState();
+}
+
+class _AppAdaptiveConversationSidebarState
+    extends State<AppAdaptiveConversationSidebar>
+    with TickerProviderStateMixin {
+  late final Set<String> _expandedGroups = {
+    for (final group in widget.groups)
+      if (group.initiallyExpanded) group.id,
+  };
+
+  List<AppConversationSidebarItem> get _flatItems =>
+      widget.variant == AppConversationSidebarVariant.chat
+      ? widget.items
+      : [for (final group in widget.groups) ...group.items];
+
+  AppConversationSidebarItem? get _selectedItem {
+    for (final item in _flatItems) {
+      if (item.id == widget.selectedId) return item;
+    }
+    return _flatItems.isEmpty ? null : _flatItems.first;
+  }
+
+  void _select(
+    BuildContext context,
+    AppConversationSidebarItem item,
+    bool wide,
+  ) {
+    if (!item.enabled) return;
+    widget.onSelected(item.id);
+    if (!wide) {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (routeContext) => Scaffold(
+            backgroundColor: Theme.of(routeContext).colorScheme.surface,
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppPageHeader(title: item.title, subtitle: item.subtitle),
+                Expanded(child: widget.detailBuilder(routeContext, item)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = _selectedItem;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= widget.breakpoint;
+        final master = _ConversationMasterPane(
+          title: widget.title,
+          subtitle: widget.subtitle,
+          topActions: widget.topActions,
+          variant: widget.variant,
+          items: widget.items,
+          groups: widget.groups,
+          expandedGroups: _expandedGroups,
+          selectedId: widget.selectedId,
+          onToggleGroup: (groupId) => setState(() {
+            if (!_expandedGroups.add(groupId)) _expandedGroups.remove(groupId);
+          }),
+          onSelected: (item) => _select(context, item, wide),
+        );
+
+        if (!wide) return master;
+
+        return AppAdaptiveMasterDetailLayout(
+          masterWidth: widget.masterWidth,
+          detailRadius: 24,
+          masterColor: Theme.of(context).colorScheme.surface,
+          detailColor: Theme.of(context).colorScheme.surfaceContainerLow,
+          master: master,
+          detail: selected == null
+              ? widget.emptyDetail ?? const _EmptyConversationDetail()
+              : widget.detailBuilder(context, selected),
+        );
+      },
+    );
+  }
+}
+
+class _ConversationMasterPane extends StatelessWidget {
+  const _ConversationMasterPane({
+    required this.title,
+    required this.subtitle,
+    required this.topActions,
+    required this.variant,
+    required this.items,
+    required this.groups,
+    required this.expandedGroups,
+    required this.selectedId,
+    required this.onToggleGroup,
+    required this.onSelected,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> topActions;
+  final AppConversationSidebarVariant variant;
+  final List<AppConversationSidebarItem> items;
+  final List<AppConversationSidebarGroup> groups;
+  final Set<String> expandedGroups;
+  final String? selectedId;
+  final ValueChanged<String> onToggleGroup;
+  final ValueChanged<AppConversationSidebarItem> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppMasterDetailPaneHeader(
+            title: title,
+            subtitle: subtitle,
+            actions: topActions,
+          ),
+          Expanded(
+            child: ListView(
+              key: const ValueKey('app-conversation-sidebar-list'),
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
+              children: variant == AppConversationSidebarVariant.chat
+                  ? [
+                      for (final item in items)
+                        _ConversationItemTile(
+                          key: ValueKey('app-conversation-item-${item.id}'),
+                          item: item,
+                          selected: selectedId == item.id,
+                          onSelected: () => onSelected(item),
+                        ),
+                    ]
+                  : [
+                      for (final group in groups)
+                        _ConversationProjectGroupTile(
+                          group: group,
+                          expanded: expandedGroups.contains(group.id),
+                          selectedId: selectedId,
+                          onToggle: () => onToggleGroup(group.id),
+                          onSelected: onSelected,
+                        ),
+                    ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConversationProjectGroupTile extends StatelessWidget {
+  const _ConversationProjectGroupTile({
+    required this.group,
+    required this.expanded,
+    required this.selectedId,
+    required this.onToggle,
+    required this.onSelected,
+  });
+
+  final AppConversationSidebarGroup group;
+  final bool expanded;
+  final String? selectedId;
+  final VoidCallback onToggle;
+  final ValueChanged<AppConversationSidebarItem> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Column(
+      key: ValueKey('app-conversation-group-${group.id}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onToggle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                children: [
+                  if (group.icon != null) ...[
+                    Icon(group.icon, size: 20, color: scheme.primary),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          group.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (group.subtitle != null)
+                          Text(
+                            group.subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: expanded ? .25 : 0,
+                    duration: reduce
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    child: const Icon(Icons.chevron_right_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        ClipRect(
+          child: AnimatedSize(
+            duration: reduce
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: expanded
+                ? Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Column(
+                      children: [
+                        for (final item in group.items)
+                          _ConversationItemTile(
+                            key: ValueKey('app-conversation-item-${item.id}'),
+                            item: item,
+                            selected: selectedId == item.id,
+                            dense: true,
+                            onSelected: () => onSelected(item),
+                          ),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ConversationItemTile extends StatelessWidget {
+  const _ConversationItemTile({
+    super.key,
+    required this.item,
+    required this.selected,
+    required this.onSelected,
+    this.dense = false,
+  });
+
+  final AppConversationSidebarItem item;
+  final bool selected;
+  final VoidCallback onSelected;
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final foreground = selected
+        ? scheme.onSecondaryContainer
+        : scheme.onSurface;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Semantics(
+        selected: selected,
+        button: true,
+        label: item.title,
+        child: Material(
+          color: selected ? scheme.secondaryContainer : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: item.enabled ? onSelected : null,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: dense ? 10 : 12,
+                vertical: dense ? 8 : 10,
+              ),
+              child: Row(
+                children: [
+                  if (item.icon != null || !dense) ...[
+                    CircleAvatar(
+                      radius: dense ? 16 : 20,
+                      backgroundColor: selected
+                          ? scheme.onSecondaryContainer.withValues(alpha: .12)
+                          : scheme.surfaceContainerHighest,
+                      child: Icon(
+                        item.icon ?? Icons.chat_bubble_rounded,
+                        size: dense ? 17 : 20,
+                        color: selected ? foreground : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: foreground,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
+                        ),
+                        if (item.subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            item.subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: selected
+                                  ? foreground.withValues(alpha: .78)
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyConversationDetail extends StatelessWidget {
+  const _EmptyConversationDetail();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Text(
+        '选择一个项目',
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(color: scheme.onSurfaceVariant),
+      ),
+    );
+  }
+}

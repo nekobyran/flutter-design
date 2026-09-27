@@ -10,6 +10,7 @@ import '../../shared/widgets/adaptive_action_menu.dart';
 import '../../shared/widgets/adaptive_master_detail_layout.dart';
 import '../../shared/widgets/adaptive_multi_select_action_bar.dart';
 import '../../shared/widgets/adaptive_navigation_bar.dart';
+import '../../shared/widgets/app_adaptive_conversation_sidebar.dart';
 import '../../shared/widgets/app_category_bar.dart';
 import '../../shared/widgets/app_content_page_switcher.dart';
 import '../../shared/widgets/app_custom_painted_control.dart';
@@ -17,6 +18,7 @@ import '../../shared/widgets/app_dynamic_island_message.dart';
 import '../../shared/widgets/app_file_picker.dart';
 import '../../shared/widgets/app_material_dialog.dart';
 import '../../shared/widgets/app_image_viewer_editor.dart';
+import '../../shared/widgets/app_liquid_glass_bottom_bar.dart';
 import '../../shared/widgets/app_master_detail_pane_header.dart';
 import '../../shared/widgets/app_music_player.dart';
 import '../../shared/widgets/app_open_with.dart';
@@ -56,6 +58,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
   String _radioChoice = 'A';
   int _index = 0;
   int _category = 0;
+  String _conversationSidebarSelectedId = 'design';
   int _standardPreviewIndex = 0;
   int? _standardExplicitIndex;
   final GlobalKey _standardDetailPaneCaptureKey = GlobalKey();
@@ -544,6 +547,11 @@ class _ControlTestPageState extends State<ControlTestPage> {
               ),
             ),
           ),
+        );
+      case ControlDemoKind.adaptiveConversationSidebar:
+        return KeyedSubtree(
+          key: pageKey,
+          child: _buildDemo(context, definition.kind),
         );
       case ControlDemoKind.sidebarLayout:
         return ColoredBox(
@@ -1262,6 +1270,80 @@ class _ControlTestPageState extends State<ControlTestPage> {
           const SizedBox(height: 24),
           Text('当前分类：${['控件', '布局', '动效', '平台'][_category]}'),
         ],
+      ),
+      ControlDemoKind.adaptiveConversationSidebar =>
+        AppAdaptiveConversationSidebar.project(
+          title: '工作区',
+          subtitle: 'chat / project 两种形态共用一个组件',
+          selectedId: _conversationSidebarSelectedId,
+          onSelected: (value) =>
+              setState(() => _conversationSidebarSelectedId = value),
+          topActions: [
+            IconButton.filledTonal(
+              tooltip: '新增',
+              onPressed: () {},
+              icon: const Icon(Icons.add_rounded),
+            ),
+          ],
+          groups: const [
+            AppConversationSidebarGroup(
+              id: 'chat',
+              title: '聊天界面',
+              subtitle: '每个项目就是一个聊天界面',
+              icon: Icons.forum_rounded,
+              initiallyExpanded: true,
+              items: [
+                AppConversationSidebarItem(
+                  id: 'design',
+                  title: '设计同步',
+                  subtitle: 'Flutter / Kotlin 组件一致性',
+                  icon: Icons.auto_awesome_rounded,
+                ),
+                AppConversationSidebarItem(
+                  id: 'release',
+                  title: '发布检查',
+                  subtitle: '构建、签名、GitHub Release',
+                  icon: Icons.rocket_launch_rounded,
+                ),
+              ],
+            ),
+            AppConversationSidebarGroup(
+              id: 'project',
+              title: '工程项目',
+              subtitle: '项目组与项目图标均可为空',
+              items: [
+                AppConversationSidebarItem(
+                  id: 'template',
+                  title: '标准模板',
+                  subtitle: '自动更新 manifest',
+                ),
+                AppConversationSidebarItem(
+                  id: 'runtime',
+                  title: '运行时',
+                  subtitle: 'DPI / Acrylic / title bar',
+                ),
+              ],
+            ),
+          ],
+          detailBuilder: (context, item) => Center(
+            child: AppPageHeader(
+              title: item.title,
+              subtitle: item.subtitle ?? '详情页面自动遵循顶栏安全区和返回按钮规范',
+            ),
+          ),
+        ),
+      ControlDemoKind.liquidGlassBottomBar => AppLiquidGlassBottomBar(
+        destinations: const [
+          AppDestination('首页', Icons.home_outlined, Icons.home_rounded),
+          AppDestination(
+            '搜索',
+            Icons.search_rounded,
+            Icons.saved_search_rounded,
+          ),
+          AppDestination('设置', Icons.settings_outlined, Icons.settings_rounded),
+        ],
+        selectedIndex: _index.clamp(0, 2).toInt(),
+        onDestinationSelected: (value) => setState(() => _index = value),
       ),
       ControlDemoKind.adaptiveNavigation => SizedBox(
         height: 420,

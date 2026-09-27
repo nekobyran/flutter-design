@@ -75,6 +75,28 @@ class AppImageViewerEditor extends StatelessWidget {
     );
   }
 
+  void _openFullscreen(BuildContext context) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => Scaffold(
+          backgroundColor: Colors.black,
+          body: SafeArea(
+            child: Center(
+              child: AppImageViewerEditor(
+                state: state,
+                image: image,
+                onChanged: onChanged,
+                onApply: onApply,
+                onReset: onReset,
+                title: title,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -86,8 +108,7 @@ class AppImageViewerEditor extends StatelessWidget {
       label: '$title，支持裁剪、旋转、缩放和调色',
       child: Material(
         clipBehavior: Clip.antiAlias,
-        color: colors.surfaceContainerLow,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        color: Colors.transparent,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -122,6 +143,143 @@ class AppImageViewerEditor extends StatelessWidget {
                       ),
                     ),
                     icon: const Icon(Icons.rotate_right_rounded),
+                  ),
+                  IconButton(
+                    key: const ValueKey('app-image-adjustment-panel-button'),
+                    tooltip: '图像调整',
+                    onPressed: () => showGeneralDialog<void>(
+                      context: context,
+                      barrierDismissible: true,
+                      barrierLabel: '图像调整',
+                      barrierColor: Colors.black.withValues(alpha: .22),
+                      transitionDuration: const Duration(milliseconds: 220),
+                      pageBuilder: (context, _, _) => Align(
+                        alignment: Alignment.centerRight,
+                        child: Material(
+                          key: const ValueKey(
+                            'app-image-adjustment-side-panel',
+                          ),
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: const BorderRadius.horizontal(
+                            left: Radius.circular(24),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: SafeArea(
+                            child: SizedBox(
+                              width: 320,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  16,
+                                  20,
+                                  24,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            '图像调整',
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.titleMedium,
+                                          ),
+                                        ),
+                                        IconButton(
+                                          onPressed: () =>
+                                              Navigator.of(context).pop(),
+                                          icon: const Icon(Icons.close_rounded),
+                                        ),
+                                      ],
+                                    ),
+                                    _ImageEditSlider(
+                                      label: '裁剪',
+                                      value: state.cropInset,
+                                      min: 0,
+                                      max: 0.35,
+                                      display:
+                                          '${(state.cropInset * 100).round()}%',
+                                      onChanged: (value) => onChanged(
+                                        state.copyWith(cropInset: value),
+                                      ),
+                                    ),
+                                    _ImageEditSlider(
+                                      label: '缩放',
+                                      value: state.zoom,
+                                      min: 1,
+                                      max: 4,
+                                      display:
+                                          '${state.zoom.toStringAsFixed(1)}×',
+                                      onChanged: (value) => onChanged(
+                                        state.copyWith(zoom: value),
+                                      ),
+                                    ),
+                                    _ImageEditSlider(
+                                      label: '亮度',
+                                      value: state.brightness,
+                                      min: -1,
+                                      max: 1,
+                                      display:
+                                          '${(state.brightness * 100).round()}%',
+                                      onChanged: (value) => onChanged(
+                                        state.copyWith(brightness: value),
+                                      ),
+                                    ),
+                                    _ImageEditSlider(
+                                      label: '对比度',
+                                      value: state.contrast,
+                                      min: 0,
+                                      max: 2,
+                                      display:
+                                          '${(state.contrast * 100).round()}%',
+                                      onChanged: (value) => onChanged(
+                                        state.copyWith(contrast: value),
+                                      ),
+                                    ),
+                                    _ImageEditSlider(
+                                      label: '饱和度',
+                                      value: state.saturation,
+                                      min: 0,
+                                      max: 2,
+                                      display:
+                                          '${(state.saturation * 100).round()}%',
+                                      onChanged: (value) => onChanged(
+                                        state.copyWith(saturation: value),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      transitionBuilder: (context, animation, _, child) =>
+                          SlideTransition(
+                            position:
+                                Tween<Offset>(
+                                  begin: const Offset(1, 0),
+                                  end: Offset.zero,
+                                ).animate(
+                                  CurvedAnimation(
+                                    parent: animation,
+                                    curve: Curves.easeOutCubic,
+                                  ),
+                                ),
+                            child: child,
+                          ),
+                    ),
+                    icon: const Icon(Icons.tune_rounded),
+                  ),
+                  IconButton(
+                    key: const ValueKey('app-image-fullscreen'),
+                    tooltip: '全屏',
+                    onPressed: () => _openFullscreen(context),
+                    icon: const Icon(Icons.fullscreen_rounded),
                   ),
                   IconButton(
                     key: const ValueKey('app-image-reset'),

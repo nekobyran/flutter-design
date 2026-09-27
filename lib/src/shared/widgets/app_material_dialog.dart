@@ -72,6 +72,27 @@ class AppMaterialDialogRoute<T> extends DialogRoute<T> {
         key: const ValueKey('app-material-dialog-scale'),
         scale: scale,
         alignment: Alignment.center,
+        child: _AppMaterialDialogDesktopShell(child: child),
+      ),
+    );
+  }
+}
+
+class _AppMaterialDialogDesktopShell extends StatelessWidget {
+  const _AppMaterialDialogDesktopShell({required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final platform = Theme.of(context).platform;
+    final desktop =
+        platform == TargetPlatform.windows ||
+        platform == TargetPlatform.macOS ||
+        platform == TargetPlatform.linux;
+    if (!desktop) return child;
+    return Center(
+      child: ConstrainedBox(
+        key: const ValueKey('app-material-dialog-desktop-shell'),
+        constraints: const BoxConstraints(minWidth: 360, maxWidth: 640),
         child: child,
       ),
     );

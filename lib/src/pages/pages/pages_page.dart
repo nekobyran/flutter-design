@@ -58,11 +58,11 @@ class PagesPage extends StatelessWidget {
               const SizedBox(height: 12),
               _PageTemplateTile(
                 icon: Icons.article_outlined,
-                title: '标准详情页面',
+                title: '标准空页面',
                 subtitle: '真实独立页面；使用全局独立页面 shared-axis / fade-through 转场',
                 onTap: () => Navigator.of(context).push<void>(
                   MaterialPageRoute<void>(
-                    builder: (_) => const _StandardDetailPage(),
+                    builder: (_) => const _StandardEmptyPage(),
                   ),
                 ),
               ),
@@ -166,8 +166,8 @@ class _StandardListPage extends StatelessWidget {
   }
 }
 
-class _StandardDetailPage extends StatelessWidget {
-  const _StandardDetailPage();
+class _StandardEmptyPage extends StatelessWidget {
+  const _StandardEmptyPage();
 
   @override
   Widget build(BuildContext context) {
@@ -177,8 +177,8 @@ class _StandardDetailPage extends StatelessWidget {
         child: Column(
           children: [
             AppPageHeader(
-              title: '标准详情页面',
-              subtitle: '页面拥有独立 Back/Pop 语义',
+              title: '标准空页面',
+              subtitle: '自带 AppPageHeader 的空内容页面',
               leading: IconButton(
                 onPressed: () => Navigator.of(context).pop(),
                 tooltip: '返回',

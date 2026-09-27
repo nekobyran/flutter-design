@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -1618,6 +1620,109 @@ fun AppPinnedMultiSelectLayout(
                 onToggleSelectAll = onToggleSelectAll,
                 actions = actions,
             )
+        }
+    }
+}
+
+
+
+data class AppConversationSidebarItem(
+    val id: String,
+    val title: String,
+    val subtitle: String? = null,
+    val icon: ImageVector? = null,
+    val enabled: Boolean = true,
+)
+
+data class AppConversationSidebarGroup(
+    val id: String,
+    val title: String,
+    val subtitle: String? = null,
+    val icon: ImageVector? = null,
+    val items: List<AppConversationSidebarItem>,
+    val initiallyExpanded: Boolean = false,
+)
+
+@Composable
+fun AppAdaptiveConversationSidebar(
+    items: List<AppConversationSidebarItem>,
+    selectedId: String?,
+    onSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String = "Chats",
+    headerActions: @Composable RowScope.() -> Unit = {},
+    detail: @Composable (AppConversationSidebarItem?) -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val wide = maxWidth >= APP_ADAPTIVE_BREAKPOINT_DP.dp
+        val selected = items.firstOrNull { it.id == selectedId } ?: items.firstOrNull()
+        if (wide) {
+            Row(Modifier.fillMaxSize()) {
+                Surface(
+                    modifier = Modifier.width(APP_MASTER_DETAIL_EXPANDED_WIDTH_DP.dp).fillMaxHeight(),
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    Column(Modifier.safeDrawingPadding().padding(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                            headerActions()
+                        }
+                        items.forEach { item ->
+                            AppConversationSidebarRow(
+                                item = item,
+                                selected = item.id == selected?.id,
+                                onClick = { if (item.enabled) onSelected(item.id) },
+                            )
+                        }
+                    }
+                }
+                Surface(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
+                ) { detail(selected) }
+            }
+        } else {
+            Column(Modifier.safeDrawingPadding().padding(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    headerActions()
+                }
+                items.forEach { item ->
+                    AppConversationSidebarRow(
+                        item = item,
+                        selected = item.id == selected?.id,
+                        onClick = { if (item.enabled) onSelected(item.id) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AppConversationSidebarRow(
+    item: AppConversationSidebarItem,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(vertical = 2.dp).clickable(onClick = onClick),
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (item.icon != null) {
+                Icon(item.icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                if (item.subtitle != null) {
+                    Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }

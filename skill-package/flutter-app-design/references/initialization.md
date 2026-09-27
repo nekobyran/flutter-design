@@ -1,7 +1,7 @@
 # Initialization
 
 > Rule class: **initialization-only** unless a rule explicitly says **conditional/migration**.  
-> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@5`.
+> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@7`.
 
 
 ## Mandatory first-project rule
@@ -25,7 +25,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
   "skillMarker": "flutter-app-design@init-1",
   "state": "complete",
   "platforms": ["windows", "android"],
-  "template": {"id": "initialized-blank-flutter", "version": 5},
+  "template": {"id": "initialized-blank-flutter", "version": 7},
 
   "completedChecks": [],
   "projectIdentityMaterialized": true,
@@ -63,6 +63,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
 
 ### 5. Template materialization
 - Preferred reusable baseline: `templates/initialized_blank_flutter/` or `templates/initialized_blank_flutter.zip`.
+- Standard-template files listed in `standard_template_manifest.json` are auto-update owned. Projects created from this template should keep business code outside those files or intentionally fork them and remove them from the local auto-update manifest.
 - The baseline must contain only non-secret initialized shell/theme/escape/window/platform scaffolding, maintained standard reusable controls, an empty page, and template metadata. Standard controls may include their required public Flutter plugins and native bridge source, but must stay business-agnostic and unused by the blank home page. It must not contain showcase/business pages, build caches, `.dart_tool`, Gradle caches, keystores, passwords, release properties, or a valid completed project receipt.
 
 - The baseline includes `.flutter-app-design-template.json`; use its structural checklist as evidence, but still execute this entire Initialization file and create the real project receipt only after project-unique steps pass.

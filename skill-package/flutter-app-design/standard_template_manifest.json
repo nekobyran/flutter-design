@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "template": {
+    "id": "initialized-blank-flutter",
+    "version": 7
+  },
+  "source": {
+    "repository": "https://github.com/nekobyran/flutter-design",
+    "releaseTag": "v1.2.3",
+    "updateAsset": "flutter-app-design-standard-template-v1.2.3.zip"
+  },
+  "policy": {
+    "copyOnlyListedFiles": true,
+    "neverCopy": [
+      ".flutter-app-design-init.json",
+      "android/app/signing/**",
+      "**/*.jks",
+      "**/*.keystore",
+      "**/release.properties",
+      ".dart_tool/**",
+      "build/**"
+    ],
+    "requiresReceipt": true
+  },
+  "files": [
+    {
+      "source": "assets/theme/app_theme.dart",
+      "target": "lib/src/theme/app_theme.dart",
+      "kind": "theme"
+    },
+    {
+      "source": "assets/widgets/adaptive_navigation_bar.dart",
+      "target": "lib/src/shared/widgets/adaptive_navigation_bar.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/widgets/adaptive_master_detail_layout.dart",
+      "target": "lib/src/shared/widgets/adaptive_master_detail_layout.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/widgets/app_material_dialog.dart",
+      "target": "lib/src/shared/widgets/app_material_dialog.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/widgets/app_file_picker.dart",
+      "target": "lib/src/shared/widgets/app_file_picker.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/widgets/app_open_with.dart",
+      "target": "lib/src/shared/widgets/app_open_with.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/widgets/app_video_player.dart",
+      "target": "lib/src/shared/widgets/app_video_player.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/widgets/app_image_viewer_editor.dart",
+      "target": "lib/src/shared/widgets/app_image_viewer_editor.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/widgets/app_text_editor.dart",
+      "target": "lib/src/shared/widgets/app_text_editor.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/widgets/app_liquid_glass_bottom_bar.dart",
+      "target": "lib/src/shared/widgets/app_liquid_glass_bottom_bar.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "component_index.json",
+      "target": "skill-package/flutter-app-design/component_index.json",
+      "kind": "skill-index"
+    },
+    {
+      "source": "references/basic-troubleshooting.md",
+      "target": "skill-package/flutter-app-design/references/basic-troubleshooting.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "assets/widgets/app_page_header.dart",
+      "target": "lib/src/shared/widgets/app_page_header.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/widgets/app_master_detail_pane_header.dart",
+      "target": "lib/src/shared/widgets/app_master_detail_pane_header.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/widgets/app_adaptive_conversation_sidebar.dart",
+      "target": "lib/src/shared/widgets/app_adaptive_conversation_sidebar.dart",
+      "kind": "widget"
+    }
+  ]
+}

@@ -147,26 +147,53 @@ class _AppTextEditorState extends State<AppTextEditor> {
             Divider(height: 1, color: colors.outlineVariant),
             SizedBox(
               height: 420,
-              child: TextField(
-                key: const ValueKey('app-text-editor-field'),
-                controller: _controller,
-                readOnly: widget.readOnly,
-                expands: true,
-                minLines: null,
-                maxLines: null,
-                keyboardType: TextInputType.multiline,
-                textInputAction: TextInputAction.newline,
-                onChanged: _recordUserChange,
-                textAlignVertical: TextAlignVertical.top,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontFamily: 'monospace',
-                  height: 1.5,
-                ),
-                decoration: const InputDecoration(
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.all(18),
-                  hintText: '输入文本…',
-                ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    key: const ValueKey('app-text-editor-line-numbers'),
+                    width: 52,
+                    color: colors.surfaceContainer,
+                    padding: const EdgeInsets.only(top: 18, right: 10),
+                    alignment: Alignment.topRight,
+                    child: Text(
+                      List.generate(
+                        lineCount,
+                        (index) => '${index + 1}',
+                      ).join('\n'),
+                      textAlign: TextAlign.right,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontFamily: 'monospace',
+                        height: 1.5,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  VerticalDivider(width: 1, color: colors.outlineVariant),
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('app-text-editor-field'),
+                      controller: _controller,
+                      readOnly: widget.readOnly,
+                      expands: true,
+                      minLines: null,
+                      maxLines: null,
+                      keyboardType: TextInputType.multiline,
+                      textInputAction: TextInputAction.newline,
+                      onChanged: _recordUserChange,
+                      textAlignVertical: TextAlignVertical.top,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontFamily: 'monospace',
+                        height: 1.5,
+                      ),
+                      decoration: const InputDecoration(
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.all(18),
+                        hintText: '输入文本…',
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             Divider(height: 1, color: colors.outlineVariant),

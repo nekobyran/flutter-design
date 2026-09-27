@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../platform/app_file_picker_platform.dart';
+import 'app_material_dialog.dart';
 
 @immutable
 class AppFileFilter {
@@ -31,8 +32,8 @@ Future<AppFileEntry?> showAppFilePickerDialog(
   String cancelLabel = '取消',
   String selectLabel = '选择',
 }) {
-  return showDialog<AppFileEntry>(
-    context: context,
+  return showAppMaterialDialog<AppFileEntry>(
+    context,
     barrierDismissible: false,
     builder: (context) => _AppFilePickerDialog(
       browser: browser,

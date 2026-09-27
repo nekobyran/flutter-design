@@ -26,6 +26,9 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   static const double _masterDetailBreakpoint = 920;
+  static double _rememberedSettingsMasterWidth = 360;
+
+  double _settingsMasterWidth = _rememberedSettingsMasterWidth;
 
   final GlobalKey _detailPaneCaptureKey = GlobalKey();
   final ValueNotifier<Rect?> _detailPaneRect = ValueNotifier<Rect?>(null);
@@ -209,9 +212,18 @@ class _SettingsPageState extends State<SettingsPage> {
     return AppAdaptiveMasterDetailLayout(
       outerPadding: EdgeInsets.zero,
       gap: 0,
-      detailRadius: 0,
-      masterColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      detailColor: Theme.of(context).colorScheme.surface,
+      detailRadius: 24,
+      masterWidth: _settingsMasterWidth,
+      masterMinWidth: 304,
+      masterMaxWidth: 500,
+      onMasterWidthChanged: (value) =>
+          setState(() => _settingsMasterWidth = value),
+      onMasterResizeEnd: () => setState(() {
+        _settingsMasterWidth = _settingsMasterWidth.clamp(304.0, 500.0);
+        _rememberedSettingsMasterWidth = _settingsMasterWidth;
+      }),
+      masterColor: Theme.of(context).colorScheme.surface,
+      detailColor: Theme.of(context).colorScheme.surfaceContainerLow,
       masterKey: const ValueKey('settings-wide-master'),
       detailKey: const ValueKey('settings-wide-detail'),
       master: SafeArea(
@@ -220,9 +232,16 @@ class _SettingsPageState extends State<SettingsPage> {
         bottom: false,
         child: Column(
           children: [
-            const AppMasterDetailPaneHeader(
-              key: ValueKey('settings-master-header'),
+            AppMasterDetailPaneHeader(
+              key: const ValueKey('settings-master-header'),
               title: '设置',
+              leading: Navigator.of(context).canPop()
+                  ? IconButton(
+                      tooltip: '返回',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    )
+                  : null,
             ),
             Expanded(
               child: _SettingsMaster(
@@ -266,7 +285,17 @@ class _SettingsPageState extends State<SettingsPage> {
       bottom: false,
       child: Column(
         children: [
-          const AppPageHeader(title: '设置', subtitle: '个性化模板体验'),
+          AppPageHeader(
+            title: '设置',
+            subtitle: '个性化模板体验',
+            leading: Navigator.of(context).canPop()
+                ? IconButton(
+                    tooltip: '返回',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                  )
+                : null,
+          ),
           Expanded(
             child: _SettingsMaster(
               selected: -1,

@@ -2,34 +2,49 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 5
+    "version": 7
   },
   "skillMarker": "flutter-app-design@init-1",
-  "platforms": ["windows", "android"],
+  "platforms": [
+    "windows",
+    "android"
+  ],
   "baselineProvided": [
-    "material3-theme",
-    "shared-escape-dispatcher",
-    "windows-custom-shell",
-    "windows-native-caption-disabled",
-    "windows-titlebar-overlay-underlay",
-    "windows-dpi-minimum-size",
-    "windows-native-caption-hit-testing",
-    "windows-dwm-corners",
-    "windows-default-1301x855",
     "android-edge-to-edge",
     "android-high-refresh-request",
-    "android-release-signing-fail-closed",
     "android-release-certificate-direct-continuity",
-    "thin-dart-platform-adapters",
+    "android-release-signing-fail-closed",
+    "material3-theme",
+    "shared-escape-dispatcher",
+    "standard-adaptive-conversation-sidebar",
+    "standard-auto-page-back-button",
+    "standard-basic-troubleshooting-docs",
     "standard-file-picker",
-    "standard-open-with-handler-discovery",
-    "standard-video-player",
     "standard-image-viewer-editor",
+    "standard-liquid-glass-bottom-bar",
+    "standard-music-player",
+    "standard-open-with-handler-discovery",
+    "standard-programmatic-top-safe-area",
+    "standard-template-auto-update-manifest",
     "standard-text-editor",
-    "standard-music-player"
+    "standard-video-player",
+    "thin-dart-platform-adapters",
+    "windows-custom-shell",
+    "windows-default-1301x855",
+    "windows-dpi-minimum-size",
+    "windows-dwm-corners",
+    "windows-material-dpi-text-troubleshooting",
+    "windows-native-caption-disabled",
+    "windows-native-caption-hit-testing",
+    "windows-titlebar-overlay-underlay"
   ],
   "projectIdentityMaterialized": false,
   "androidReleaseSigningMaterialized": false,
   "containsSecrets": false,
-  "validProjectReceipt": false
+  "validProjectReceipt": false,
+  "standardTemplateAutoUpdate": {
+    "enabled": true,
+    "manifest": "standard_template_manifest.json",
+    "sourceReleaseTag": "v1.2.3"
+  }
 }

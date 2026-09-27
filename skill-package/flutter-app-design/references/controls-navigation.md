@@ -1,3 +1,7 @@
+
+- **自适应聊天/工程侧栏：** 使用 `AppAdaptiveConversationSidebar`，不要拆成多个相似组件。`chat` 形态一项即一个聊天界面，左圆形图标、右标题与副文本；`project` 形态允许项目组和项目都没有图标，项目组用内置展开/收起动画展示内部项目。横屏/宽屏必须由组件自身呈现主从页面，竖屏由组件自身 push 独立详情页并通过标准页面头自动返回。
+- **程序性页面安全区：** 页面标题、返回按钮和 action 必须通过 `AppPageHeader` 或 `AppMasterDetailPaneHeader` 渲染；组件会自动把可读/可点内容放到系统/桌面顶栏安全区以下。标题栏/状态栏 underlay 区域只能绘制背景，不要求模型或业务页面自觉留白。
+- **组件索引优先：** 生成或选型前先读取 `component_index.json`；被自有组件替换的 Material 弹窗、旧底栏、文件选择器入口不要作为并列推荐。
 # Controls and Navigation
 
 > Rule class: **ongoing**. Structural first-run provisioning belongs to initialization.md.

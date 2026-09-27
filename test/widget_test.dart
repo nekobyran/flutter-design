@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/app.dart';
 
-Finder navigationDestination(String label) =>
-    find.byKey(ValueKey('app-navigation-destination-$label'));
+Finder navigationDestination(String label) => find.byWidgetPredicate(
+  (widget) =>
+      widget.key == ValueKey('app-navigation-destination-$label') ||
+      widget is NavigationDestination && widget.label == label,
+);
 
 void main() {
   testWidgets(

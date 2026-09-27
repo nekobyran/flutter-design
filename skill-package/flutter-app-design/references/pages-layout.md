@@ -1,3 +1,6 @@
+
+- **自动返回按钮：** 标准页面头默认启用 `automaticallyImplyLeading`；当当前 Navigator 可返回时自动显示返回按钮。主页和一级页无需手写空 leading，非主页/非一级页也禁止各自复制返回按钮逻辑。
+- **顶栏安全区程序化：** 所有标准页面、主从 pane、聊天详情页必须使用 `AppPageHeader` / `AppMasterDetailPaneHeader`；这些组件内部消费 `SafeArea(top: true)`，保证顶栏上边距内只出现背景，不出现按钮或文字。
 # Pages and Layout
 
 > Rule class: **ongoing**.

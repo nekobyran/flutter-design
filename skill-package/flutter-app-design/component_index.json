@@ -1,0 +1,75 @@
+{
+  "version": "1.2.3",
+  "selection_policy": {
+    "prefer": "app_owned_when_listed",
+    "hide_replaced_material_controls": [
+      "AlertDialog",
+      "DialogRoute",
+      "BottomNavigationBar",
+      "file_picker plugin dialogs"
+    ],
+    "allow_material_controls": [
+      "NavigationBar",
+      "NavigationRail",
+      "ListTile",
+      "Card",
+      "MenuAnchor",
+      "Slider",
+      "SegmentedButton",
+      "TextField",
+      "SearchBar"
+    ]
+  },
+  "app_owned_components": [
+    {
+      "name": "AppAdaptiveNavigationBar",
+      "asset": "assets/widgets/adaptive_navigation_bar.dart",
+      "notes": "mobile portrait uses Material NavigationBar internally"
+    },
+    {
+      "name": "AppLiquidGlassBottomBar",
+      "asset": "assets/widgets/app_liquid_glass_bottom_bar.dart"
+    },
+    {
+      "name": "showAppMaterialDialog",
+      "asset": "assets/widgets/app_material_dialog.dart",
+      "replaces": [
+        "showDialog for owned modal flows"
+      ]
+    },
+    {
+      "name": "AppFilePickerButton",
+      "asset": "assets/widgets/app_file_picker.dart"
+    },
+    {
+      "name": "AppMoreWaysToOpenButton",
+      "asset": "assets/widgets/app_open_with.dart"
+    },
+    {
+      "name": "AppAdaptiveMasterDetailLayout",
+      "asset": "assets/widgets/adaptive_master_detail_layout.dart"
+    },
+    {
+      "name": "AppVideoPlayer",
+      "asset": "assets/widgets/app_video_player.dart"
+    },
+    {
+      "name": "AppImageViewerEditor",
+      "asset": "assets/widgets/app_image_viewer_editor.dart"
+    },
+    {
+      "name": "AppTextEditor",
+      "asset": "assets/widgets/app_text_editor.dart"
+    },
+    {
+      "name": "AppAdaptiveConversationSidebar",
+      "asset": "assets/widgets/app_adaptive_conversation_sidebar.dart",
+      "category": "navigation",
+      "notes": "One adaptive component for chat and project sidebar variants; portrait pushes an independent detail page, landscape renders master-detail."
+    }
+  ],
+  "standardTemplateAutoUpdate": {
+    "manifest": "standard_template_manifest.json",
+    "releaseTag": "v1.2.3"
+  }
+}

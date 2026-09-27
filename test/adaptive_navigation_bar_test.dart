@@ -53,27 +53,20 @@ void main() {
       find.byKey(const ValueKey('app-adaptive-navigation-sidebar')),
       findsNothing,
     );
-    final bottom = tester.widget<Material>(bottomFinder);
+    final bottom = tester.widget<NavigationBar>(bottomFinder);
     final portraitHierarchy = Theme.of(
       tester.element(bottomFinder),
     ).extension<AppSurfaceHierarchy>()!;
-    expect(bottom.color, Colors.transparent);
-    final bottomTint = tester.widget<ColoredBox>(
-      find.byKey(const ValueKey('app-navigation-bottom-acrylic-tint')),
+    expect(bottom.backgroundColor, portraitHierarchy.navigationSurface);
+    expect(bottom.indicatorColor, portraitHierarchy.navigationSelectionSurface);
+    expect(bottom.surfaceTintColor, Colors.transparent);
+    expect(
+      bottom.destinations.whereType<NavigationDestination>().length,
+      _destinations.length,
     );
-    expect(bottomTint.color, portraitHierarchy.navigationSurface);
-    expect(bottomTint.color.a, closeTo(.72, .001));
     expect(
       find.byKey(const ValueKey('app-navigation-bottom-acrylic-filter')),
       findsNothing,
-    );
-
-    final portraitSelected = tester.widget<DecoratedBox>(
-      find.byKey(const ValueKey('app-navigation-selection-surface')),
-    );
-    expect(
-      (portraitSelected.decoration as BoxDecoration).color,
-      portraitHierarchy.navigationSelectionSurface,
     );
 
     controller.select(2);
@@ -295,15 +288,7 @@ void main() {
       expect(sidebar, findsNothing);
       expect(bottomBar, findsOneWidget);
       expect(controller.value, 2);
-      expect(
-        tester
-            .getSemantics(
-              find.byKey(const ValueKey('app-navigation-destination-动画')),
-            )
-            .flagsCollection
-            .isSelected,
-        Tristate.isTrue,
-      );
+      expect(tester.widget<NavigationBar>(bottomBar).selectedIndex, 2);
     },
   );
 

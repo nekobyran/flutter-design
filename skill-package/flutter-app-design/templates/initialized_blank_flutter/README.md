@@ -43,3 +43,13 @@ flutter run -d <android-device>
 
 `flutter run` is for interactive Android development only. Do not run `flutter build apk --debug`, `flutter build appbundle --debug`, Gradle `assembleDebug`/`bundleDebug`, or equivalent Debug package-generation tasks. A release build before signing materialization is expected to fail closed; after Initialization materializes the project Release key, Android package verification uses Release only.
 
+
+
+## Standard template auto-update
+
+This template is marked as `initialized-blank-flutter@7`. Standard reusable files listed in `standard_template_manifest.json` can be refreshed by the FlutterDesign skill updater without touching project identity, signing files, receipts, business pages, build caches, or `.dart_tool`. Keep business code out of listed standard files or intentionally fork them before removing them from the local manifest.
+
+
+## Standard adaptive conversation sidebar
+
+`AppAdaptiveConversationSidebar` is part of the updateable standard template set. It owns chat/project variants, wide master-detail presentation, portrait detail navigation, automatic page back buttons, and top-safe-area placement.

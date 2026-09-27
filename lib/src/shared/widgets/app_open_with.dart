@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../platform/app_open_with_platform.dart';
+import 'app_material_dialog.dart';
 
 Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
   BuildContext context, {
@@ -9,8 +10,8 @@ Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
   String emptyLabel = '没有找到可打开此文件的应用',
   String cancelLabel = '取消',
 }) {
-  return showDialog<AppOpenWithEntry>(
-    context: context,
+  return showAppMaterialDialog<AppOpenWithEntry>(
+    context,
     barrierDismissible: false,
     builder: (context) {
       final size = MediaQuery.sizeOf(context);
@@ -44,7 +45,6 @@ Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
                   ),
                 ),
               ),
-              const Divider(height: 1),
               Expanded(
                 child: handlers.isEmpty
                     ? Center(
@@ -53,31 +53,60 @@ Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
                           child: Text(emptyLabel, textAlign: TextAlign.center),
                         ),
                       )
-                    : ListView.separated(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                    : GridView.builder(
+                        key: const ValueKey('app-open-with-handler-grid'),
+                        padding: const EdgeInsets.all(16),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 12,
+                              childAspectRatio: .92,
+                            ),
                         itemCount: handlers.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1),
                         itemBuilder: (context, index) {
                           final handler = handlers[index];
-                          return ListTile(
+                          return InkWell(
                             key: ValueKey(
                               'app-open-with-handler-${handler.id}',
                             ),
-                            minTileHeight: 68,
-                            leading: const CircleAvatar(
-                              child: Icon(Icons.open_in_new_rounded),
-                            ),
-                            title: Text(handler.label),
-                            subtitle: handler.detail == null
-                                ? null
-                                : Text(handler.detail!),
-                            trailing: const Icon(Icons.chevron_right_rounded),
+                            borderRadius: BorderRadius.circular(18),
                             onTap: () => Navigator.of(context).pop(handler),
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const CircleAvatar(
+                                    radius: 24,
+                                    child: Icon(Icons.open_in_new_rounded),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    handler.label,
+                                    maxLines: 2,
+                                    textAlign: TextAlign.center,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (handler.detail != null) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      handler.detail!,
+                                      maxLines: 1,
+                                      textAlign: TextAlign.center,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.labelSmall,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                           );
                         },
                       ),
               ),
-              const Divider(height: 1),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                 child: Align(
@@ -97,7 +126,7 @@ Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
       return Dialog(
         insetPadding: const EdgeInsets.all(24),
         clipBehavior: Clip.antiAlias,
-        child: SizedBox(width: 560, height: 560, child: content),
+        child: SizedBox(width: 640, height: 560, child: content),
       );
     },
   );

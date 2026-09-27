@@ -57,6 +57,7 @@ Rules are **initialization-only**, **ongoing**, or **conditional/migration**. Ea
 | Motion review, audit, vocabulary, validation | `references/motion-review.md` |
 | Android/mobile, edge-to-edge, delivery, high refresh | `references/mobile.md` |
 | Windows shell/title bar, native input, desktop interaction | `references/desktop.md` |
+| Basic problem solving: Acrylic/Mica, DPI, desktop text, Material hierarchy, top bar, standard-template propagation | `references/basic-troubleshooting.md` |
 
 Single-domain work loads only this root, the receipt, and one smallest partition. Cross-domain work loads only the smallest necessary set. Valid-current routine work never loads Initialization merely because setup provisioned an item.
 
@@ -86,7 +87,7 @@ Single-domain work loads only this root, the receipt, and one smallest partition
 ## Validation
 
 - **Structure**: valid frontmatter; required section order; exactly three five-property rules; English UTF-8 root; size <= 6144 bytes.
-- **Routes**: exactly 11 resolvable canonical destinations; no source/upstream attribution partition, deprecated route, old `motion.md`, or copied domain rules.
+- **Routes**: exactly 12 resolvable canonical destinations; no source/upstream attribution partition, deprecated route, old `motion.md`, or copied domain rules.
 - **Receipt**: cover current, missing/malformed/stale, platform addition, migration, Android conditional signing, failed Verification, and baseline reuse.
 - **Loading**: one domain = root + receipt + one smallest partition; cross-domain = smallest set; triggered Initialization is complete; routine never reloads it.
 - **Localization**: `references/SKILL.zh-CN.md` mirrors this final root, is non-canonical, and is not a route.
