@@ -360,7 +360,7 @@ function Invoke-FlutterDesignAction {
                 $processResult = Invoke-BoundedProcess -FilePath $context.Flutter -ArgumentList $programArguments -WorkingDirectory $context.ProjectRoot -TimeoutSeconds $remainingTimeout
         if ($Action -in @('BuildWindowsDebug', 'BuildWindowsRelease', 'BuildAllDebug', 'RunWindowsDebug') -and $processResult.processExitCode -ne 0) {
             $windowsFailureText = @($processResult.stdout, $processResult.stderr) -join [Environment]::NewLine
-            if ($windowsFailureText -match 'could not find any instance of Visual Studio|Unable to find suitable Visual Studio toolchain') {
+            if ($windowsFailureText -match 'could not find any instance of Visual Studio|Unable to find suitable Visual Studio toolchain|error MSB8036:') {
                 $primaryStdout = $processResult.stdout
                 $primaryStderr = $processResult.stderr
                 $buildMode = if ($Action -eq 'BuildWindowsRelease') { 'Release' } else { 'Debug' }

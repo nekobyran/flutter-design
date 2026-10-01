@@ -200,21 +200,23 @@ class _CaptionButtonVisuals extends StatelessWidget {
       children: [
         _CaptionButtonVisual(
           buttonId: 1,
-          glyph: '\uE921',
+          glyph: _CaptionGlyphKind.minimize,
           semanticLabel: 'Minimize',
           hoveredButton: hoveredButton,
           pressedButton: pressedButton,
         ),
         _CaptionButtonVisual(
           buttonId: 2,
-          glyph: maximized ? '\uE923' : '\uE922',
+          glyph: maximized
+              ? _CaptionGlyphKind.restore
+              : _CaptionGlyphKind.maximize,
           semanticLabel: maximized ? 'Restore' : 'Maximize',
           hoveredButton: hoveredButton,
           pressedButton: pressedButton,
         ),
         _CaptionButtonVisual(
           buttonId: 3,
-          glyph: '\uE8BB',
+          glyph: _CaptionGlyphKind.close,
           semanticLabel: 'Close',
           hoveredButton: hoveredButton,
           pressedButton: pressedButton,
@@ -236,7 +238,7 @@ class _CaptionButtonVisual extends StatelessWidget {
   });
 
   final int buttonId;
-  final String glyph;
+  final _CaptionGlyphKind glyph;
   final String semanticLabel;
   final int hoveredButton;
   final int pressedButton;
@@ -274,18 +276,55 @@ class _CaptionButtonVisual extends StatelessWidget {
         height: AppUiTokens.windowsTitleBarHeight,
         color: background,
         alignment: Alignment.center,
-        child: Text(
-          glyph,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: foreground,
-            fontFamily: 'Segoe Fluent Icons',
-            fontFamilyFallback: const ['Segoe MDL2 Assets'],
-            fontSize: 10,
-            height: 1,
-          ),
+        child: CustomPaint(
+          key: ValueKey('windows-caption-glyph-$buttonId'),
+          size: const Size.square(10),
+          painter: _CaptionGlyphPainter(glyph: glyph, color: foreground),
         ),
       ),
     );
   }
+}
+
+enum _CaptionGlyphKind { minimize, maximize, restore, close }
+
+class _CaptionGlyphPainter extends CustomPainter {
+  const _CaptionGlyphPainter({required this.glyph, required this.color});
+
+  final _CaptionGlyphKind glyph;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.butt
+      ..strokeJoin = StrokeJoin.miter
+      ..isAntiAlias = true;
+
+    switch (glyph) {
+      case _CaptionGlyphKind.minimize:
+        canvas.drawLine(const Offset(1, 5), const Offset(9, 5), paint);
+      case _CaptionGlyphKind.maximize:
+        canvas.drawRect(const Rect.fromLTWH(1, 1, 8, 8), paint);
+      case _CaptionGlyphKind.restore:
+        canvas.drawPath(
+          Path()
+            ..moveTo(3, 1)
+            ..lineTo(9, 1)
+            ..lineTo(9, 7),
+          paint,
+        );
+        canvas.drawRect(const Rect.fromLTWH(1, 3, 6, 6), paint);
+      case _CaptionGlyphKind.close:
+        canvas.drawLine(const Offset(1, 1), const Offset(9, 9), paint);
+        canvas.drawLine(const Offset(9, 1), const Offset(1, 9), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CaptionGlyphPainter oldDelegate) =>
+      oldDelegate.glyph != glyph || oldDelegate.color != color;
 }

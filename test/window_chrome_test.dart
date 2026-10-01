@@ -66,6 +66,14 @@ void main() {
             find.byKey(ValueKey('windows-caption-button-$id')),
             findsOneWidget,
           );
+          expect(
+            find.byKey(ValueKey('windows-caption-glyph-$id')),
+            findsOneWidget,
+          );
+          expect(
+            tester.getSize(find.byKey(ValueKey('windows-caption-glyph-$id'))),
+            const Size.square(10),
+          );
         }
       } finally {
         debugDefaultTargetPlatformOverride = null;
@@ -247,6 +255,9 @@ void main() {
     final templateChrome = File(
       'skill-package/flutter-app-design/templates/initialized_blank_flutter/lib/src/shared/window_chrome.dart',
     ).readAsStringSync();
+    final runtimeChrome = File(
+      'lib/src/shared/window_chrome.dart',
+    ).readAsStringSync();
     final host = File('windows/runner/flutter_window.cpp').readAsStringSync();
     final contract = File(
       'windows/runner/windows_shell_contract.h',
@@ -306,6 +317,12 @@ void main() {
         contains(token),
         reason: 'missing template overlay contract $token',
       );
+    }
+
+    for (final chromeSource in [runtimeChrome, templateChrome]) {
+      expect(chromeSource, contains('_CaptionGlyphPainter'));
+      expect(chromeSource, isNot(contains('Segoe Fluent Icons')));
+      expect(chromeSource, isNot(contains('Segoe MDL2 Assets')));
     }
 
     for (final token in [
