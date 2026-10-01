@@ -53,6 +53,30 @@ int CaptionButtonIdFromHit(WPARAM hit) {
   }
 }
 
+void PerformCaptionButtonCommand(HWND hwnd, int button) {
+  switch (button) {
+    case 1:
+      PostMessage(hwnd, WM_SYSCOMMAND, SC_MINIMIZE, 0);
+      break;
+    case 2:
+      PostMessage(hwnd, WM_SYSCOMMAND,
+                  IsZoomed(hwnd) ? SC_RESTORE : SC_MAXIMIZE, 0);
+      break;
+    case 3:
+      PostMessage(hwnd, WM_SYSCOMMAND, SC_CLOSE, 0);
+      break;
+  }
+}
+
+LRESULT HitTestWindowFrame(HWND hwnd, LPARAM lparam);
+
+int CaptionButtonIdFromClientPoint(HWND hwnd, LPARAM lparam) {
+  POINT point = {GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
+  ClientToScreen(hwnd, &point);
+  return CaptionButtonIdFromHit(
+      HitTestWindowFrame(hwnd, MAKELPARAM(point.x, point.y)));
+}
+
 LRESULT HitTestResizeBorder(HWND hwnd, LPARAM lparam) {
   if (!hwnd || IsZoomed(hwnd)) {
     return HTCLIENT;
@@ -343,20 +367,91 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
       TRACKMOUSEEVENT tracking{sizeof(TRACKMOUSEEVENT), TME_NONCLIENT | TME_LEAVE,
                                hwnd, HOVER_DEFAULT};
       TrackMouseEvent(&tracking);
-      SetCaptionButtonVisualState(caption_button, caption_pressed_button_);
+      if (GetCapture() == hwnd) {
+        // A caption button press owns the mouse capture, and Windows keeps
+        // replaying the hit-test value taken on button-down, so the live
+        // pointer has to be resolved through HitTestWindowFrame. The pressed
+        // state survives only while the pointer stays on that button.
+        const int hovered =
+            CaptionButtonIdFromHit(HitTestWindowFrame(hwnd, lparam));
+        const int pressed =
+            (hovered != 0 && hovered == caption_pressed_button_) ? hovered : 0;
+        SetCaptionButtonVisualState(hovered, pressed);
+        return 0;
+      }
+      if (caption_button != 0) {
+        SetCaptionButtonVisualState(caption_button, 0);
+        return 0;
+      }
       break;
     }
     case WM_NCLBUTTONDOWN:
       if (caption_button != 0) {
+        SetFocus(hwnd);
+        SetCapture(hwnd);
         SetCaptionButtonVisualState(caption_button, caption_button);
+        return 0;
       }
       break;
-    case WM_NCLBUTTONUP:
-      SetCaptionButtonVisualState(caption_button, 0);
+    case WM_NCLBUTTONDBLCLK:
+      if (caption_button != 0) {
+        SetCaptionButtonVisualState(caption_button, caption_button);
+        return 0;
+      }
       break;
-    case WM_NCMOUSELEAVE:
+    case WM_NCLBUTTONUP: {
+      if (caption_button == 0 && caption_pressed_button_ == 0) {
+        break;
+      }
+      // The command only fires when the pointer is released over the caption
+      // button that is currently pressed, like DefWindowProc does.
+      const int released =
+          CaptionButtonIdFromHit(HitTestWindowFrame(hwnd, lparam));
+      if (released != 0 && released == caption_pressed_button_) {
+        PerformCaptionButtonCommand(hwnd, released);
+      }
+      if (GetCapture() == hwnd) {
+        ReleaseCapture();
+      }
       SetCaptionButtonVisualState(0, 0);
-      break;
+      return 0;
+    }
+    case WM_MOUSEMOVE:
+      if (GetCapture() != hwnd || caption_pressed_button_ == 0) {
+        break;
+      }
+      {
+        const int hovered = CaptionButtonIdFromClientPoint(hwnd, lparam);
+        const int pressed =
+            (hovered != 0 && hovered == caption_pressed_button_) ? hovered : 0;
+        SetCaptionButtonVisualState(hovered, pressed);
+        return 0;
+      }
+    case WM_LBUTTONUP:
+      if (GetCapture() != hwnd || caption_pressed_button_ == 0) {
+        break;
+      }
+      {
+        const int pressed_button = caption_pressed_button_;
+        const int released = CaptionButtonIdFromClientPoint(hwnd, lparam);
+        if (released != 0 && released == pressed_button) {
+          PerformCaptionButtonCommand(hwnd, pressed_button);
+        }
+        ReleaseCapture();
+        SetCaptionButtonVisualState(0, 0);
+        return 0;
+      }
+    case WM_NCMOUSELEAVE:
+      if (caption_hovered_button_ == 0 && caption_pressed_button_ == 0) {
+        break;
+      }
+      SetCaptionButtonVisualState(0, 0);
+      return 0;
+    case WM_CAPTURECHANGED:
+      // A stolen capture (alt-tab, a modal loop, another window) must not
+      // leave a stale caption hover/press behind.
+      SetCaptionButtonVisualState(0, 0);
+      return 0;
     case WM_NCRBUTTONUP:
       if (wparam == HTCAPTION) {
         ShowSystemMenu(hwnd, lparam);
