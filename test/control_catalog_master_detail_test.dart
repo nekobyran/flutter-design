@@ -21,10 +21,7 @@ void main() {
     // are required to share.
     final navigatorKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: navigatorKey,
-        home: const SizedBox.shrink(),
-      ),
+      MaterialApp(navigatorKey: navigatorKey, home: const SizedBox.shrink()),
     );
     navigatorKey.currentState!.push(
       MaterialPageRoute<void>(

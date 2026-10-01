@@ -14,6 +14,8 @@
 ## 设计特性
 
 - Material 3 与语义化 `ColorScheme`，支持亮色、暗色与跟随系统主题。
+- Material 层级色与 Android/Kotlin M3 对齐：`DynamicColorBuilder` 提供的系统动态调色板由 `AppTheme.create` 原样采用，不重新派生 seed、不二次施加 alpha，因此 `surface` 及其 container 层级与系统主题一致，主题色只出现在选中、按钮与强调语义上。
+- 桌面材质（Mica/Acrylic 观感）只落在主底层背景、各导航栏与 32dp 标题栏：原生侧按 `accent 清除 → frame 全窗口延伸 → 抑制 caption 颜色 → DWMWA_SYSTEMBACKDROP_TYPE` 顺序请求，Flutter 侧在 Widget 树根部铺一层由桌面壁纸解码并模糊得到的材质层，配合 `micaSurface .42` / `acrylicOverlay .58` / `navigationSurface .72`；弹窗、菜单、卡片、按钮、输入框与推入页面保持不透明 `surface`，标题栏是同层透明覆盖，因此背景连续延伸到顶栏而不是多出一条层级色带。
 - 自适应导航只维护一个 package 控件与 `AppAdaptiveNavigationController`：移动端竖屏为底栏，移动端横屏为完整 Material sidebar；Windows/macOS/Linux 始终为侧栏。桌面竖屏或宽度小于 1200dp 时侧栏收缩到 72dp，仅显示应用图标、快捷动作图标和目的地图标；恢复宽横屏后显示应用名、快捷胶囊和目的地标题。280ms emphasized curve 高亮指示器支持反向、reduced-motion 与状态保持。
 - 标准主从默认使用贴边双 pane：无额外 gap、无详情圆角、无 `Divider`/`VerticalDivider`，主从标题统一通过共享 pane header 对齐；紧凑屏详情使用真实 `AppIndependentPageRoute`。
 - 侧边栏主从保留旧版展开/收起语义：展开约 192ms、收起约 160ms，侧栏移动约 0.5W、内容移动约 1.0W；紧凑屏保持详情为主页面并以应用自有左侧上下文覆盖层提供导航。
@@ -44,7 +46,7 @@ pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action RunWindowsDebug
 
 CLI 与 MCP 共用 `command/FlutterDesign.Automation.psm1` 中的 action、参数、结果、错误和退出码。公开 JSON Schema 位于 `command/flutter-design-contract.json`，MCP stdio 入口为 `command/flutter-design-mcp.cmd`，契约回归入口为 `command/flutter-design-contract-test.cmd`。完整注册与调用说明见 `docs/automation-contract.md`。
 
-当前发布基线为 **v1.2.2 / 1.2.2+27**；正式 GitHub Release 只从通过最终门禁的同一提交生成。
+当前发布基线为 **v1.2.3 / 1.2.3+28**；正式 GitHub Release 只从通过最终门禁的同一提交生成。
 
 ## 作为组件 package 使用
 

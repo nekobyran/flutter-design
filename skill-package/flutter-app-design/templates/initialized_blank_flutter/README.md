@@ -5,6 +5,7 @@ Reusable Flutter/Material 3 baseline for Windows and Android. It intentionally c
 ## What is already provisioned
 
 - Material 3 `ColorScheme` theme, opaque surfaces, shared page-transition baseline, and `debugShowCheckedModeBanner: false`.
+- Material hierarchy parity with Android/Kotlin: an injected OS dynamic palette is adopted verbatim (no seed re-derivation, no re-alpha), and the desktop material is confined to the root background, the navigation bars, and the transparent title-bar overlay (`windows_backdrop_material.dart` plus `micaSurface .42` / `acrylicOverlay .58` / `navigationSurface .72`) while dialogs, menus, cards, buttons, inputs, and pushed pages stay opaque.
 - Shared layered Escape dispatcher and reusable Windows app shell.
 - Windows custom title bar with `WS_CAPTION` removed, native non-client caption painting suppressed, native resize/caption hit testing and Snap/system-menu semantics preserved, DPI-aware 720x560dp minimum size, a transparent 32dp Flutter title-bar overlay, 46dp caption buttons, page/surface backgrounds painted from y=0 with a matching MediaQuery safe-area inset, DWM corner updates, and centered/clamped 1301x855dp default size.
 - Android edge-to-edge startup, SafeArea content baseline, high-refresh display-mode request, and release-only fail-closed signing configuration.

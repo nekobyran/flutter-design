@@ -1,3 +1,13 @@
+## 1.2.3+28
+
+- Adopted the injected OS dynamic palette verbatim in `AppTheme.create`: no seed re-derivation and no second alpha pass, so `surface` and its container tiers match the Android/Kotlin Material 3 hierarchy while seeded colors stay reserved for selection, buttons, and emphasis.
+- Painted the desktop material in Flutter because the Windows embedder composites the view opaquely and DWM Mica/Acrylic can never show through: the runner exposes the active wallpaper path, and the app decodes it once (320px wide), blurs, and covers the root under the shell's translucent surfaces.
+- Scoped the material to the root background, the navigation bars, and the 32dp title bar: `micaSurface .42`, `acrylicOverlay .58`, `navigationSurface .72`, a transparent scaffold, and a transparent title-bar overlay that lets the background run to y=0 without adding a second tonal band.
+- Kept every content surface opaque: dialogs, menus, cards, buttons, text fields, floating layers, and pushed pages use `surface`/`surfaceContainerHigh` and never share the material alpha.
+- Fixed the native backdrop order to clear the accent policy, extend the DWM frame to the whole window, suppress the caption colour, then request `DWMWA_SYSTEMBACKDROP_TYPE` Acrylic/Mica, falling back to the accent brush only when both are refused.
+- Marked the reusable template as `initialized-blank-flutter@8` and added `windows_backdrop_material.dart` to the auto-update manifest, the packaged template archive, and the skill references.
+- Forward-fixed two stale existing tests: the adaptive navigation golden is re-based on the current sidebar contract, and the master-detail catalog test now mounts the page through the real pushed route.
+
 ## 1.2.2+27
 
 - Reworked detachable tabs/windows into a two-phase ownership transaction with target reservation, pending-host open, source removal, attach/rollback, close veto, unsaved-data/dispose guarantees, deterministic duplicate-id/reorder handling, async drag failure results, and shared 720x560dp minimum-window enforcement.
