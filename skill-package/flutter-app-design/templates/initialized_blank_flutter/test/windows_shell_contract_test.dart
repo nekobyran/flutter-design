@@ -17,7 +17,6 @@ void main() {
         MaterialApp(
           home: WindowChrome(
             title: 'Template',
-            titleIcon: Icons.window_rounded,
             child: Builder(
               builder: (context) {
                 topPadding = MediaQuery.paddingOf(context).top;

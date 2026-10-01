@@ -16,7 +16,6 @@ class AppWindowsShell extends StatelessWidget {
     required this.child,
     required this.closeTopTransientLayer,
     this.onRootEscape,
-    this.titleIcon = Icons.apps_rounded,
     this.editableTextConsumesEscape = true,
   });
 
@@ -25,7 +24,6 @@ class AppWindowsShell extends StatelessWidget {
   final Widget child;
   final AppEscapeHandler closeTopTransientLayer;
   final VoidCallback? onRootEscape;
-  final IconData titleIcon;
   final bool editableTextConsumesEscape;
 
   @override
@@ -44,7 +42,7 @@ class AppWindowsShell extends StatelessWidget {
       },
       child: Focus(
         autofocus: true,
-        child: WindowChrome(title: title, titleIcon: titleIcon, child: child),
+        child: WindowChrome(title: title, child: child),
       ),
     );
   }

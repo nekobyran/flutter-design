@@ -1,3 +1,8 @@
+import 'package:dynamic_color/dynamic_color.dart';
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'shared/platform/app_windows_backdrop_platform.dart';
 import 'package:flutter/material.dart';
 
 import 'pages/home/home_page.dart';
@@ -16,29 +21,76 @@ class _AppState extends State<App> {
   static const _seedColor = Color(0xFF6750A4);
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
+  final MethodChannelAppWindowsBackdropPlatform _windowsBackdropPlatform =
+      MethodChannelAppWindowsBackdropPlatform();
+  StreamSubscription<bool>? _windowsBackdropSubscription;
+  bool _windowsBackdropEnabled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+      _windowsBackdropSubscription = _windowsBackdropPlatform.activeChanges
+          .distinct()
+          .listen((enabled) {
+            if (!mounted || enabled == _windowsBackdropEnabled) return;
+            setState(() => _windowsBackdropEnabled = enabled);
+          });
+    }
+    _initializeWindowsBackdrop();
+  }
+
+  @override
+  void dispose() {
+    unawaited(_windowsBackdropSubscription?.cancel());
+    unawaited(_windowsBackdropPlatform.dispose());
+    super.dispose();
+  }
+
+  Future<void> _initializeWindowsBackdrop() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) return;
+    try {
+      if (!await _windowsBackdropPlatform.isSupported()) return;
+      final enabled = await _windowsBackdropPlatform.setEnabled(true);
+      if (!mounted || !enabled) return;
+      setState(() => _windowsBackdropEnabled = true);
+    } on PlatformException {
+      // Opaque Material surfaces remain the deterministic fallback.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: _navigatorKey,
-      title: _title,
-      debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.system,
-      theme: AppTheme.create(
-        seedColor: _seedColor,
-        brightness: Brightness.light,
-      ),
-      darkTheme: AppTheme.create(
-        seedColor: _seedColor,
-        brightness: Brightness.dark,
-      ),
-      builder: (context, child) => AppWindowsShell(
+    return DynamicColorBuilder(
+      builder: (lightDynamic, darkDynamic) => MaterialApp(
         navigatorKey: _navigatorKey,
         title: _title,
-        titleIcon: Icons.apps_rounded,
-        closeTopTransientLayer: () => false,
-        child: child ?? const SizedBox.shrink(),
+        debugShowCheckedModeBanner: false,
+        themeMode: ThemeMode.system,
+        theme: AppTheme.create(
+          seedColor: _seedColor,
+          brightness: Brightness.light,
+          colorScheme: lightDynamic,
+          transparentWindow: _windowsBackdropEnabled,
+          windowsFontFallback:
+              !kIsWeb && defaultTargetPlatform == TargetPlatform.windows,
+        ),
+        darkTheme: AppTheme.create(
+          seedColor: _seedColor,
+          brightness: Brightness.dark,
+          colorScheme: darkDynamic,
+          transparentWindow: _windowsBackdropEnabled,
+          windowsFontFallback:
+              !kIsWeb && defaultTargetPlatform == TargetPlatform.windows,
+        ),
+        builder: (context, child) => AppWindowsShell(
+          navigatorKey: _navigatorKey,
+          title: _title,
+          closeTopTransientLayer: () => false,
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: const HomePage(),
       ),
-      home: const HomePage(),
     );
   }
 }

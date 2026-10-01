@@ -9,16 +9,10 @@ abstract final class WindowsChromeContract {
 }
 
 class WindowChrome extends StatefulWidget {
-  const WindowChrome({
-    super.key,
-    required this.child,
-    required this.title,
-    required this.titleIcon,
-  });
+  const WindowChrome({super.key, required this.child, required this.title});
 
   final Widget child;
   final String title;
-  final IconData titleIcon;
 
   @override
   State<WindowChrome> createState() => _WindowChromeState();
@@ -91,7 +85,10 @@ class _WindowChromeState extends State<WindowChrome> {
     );
 
     return ColoredBox(
-      color: Theme.of(context).scaffoldBackgroundColor,
+      // The root route's Scaffold owns the window background (mica surface), so
+      // this outer layer stays transparent and never becomes a fallback paint
+      // for color-less Material widgets.
+      color: Colors.transparent,
 
       child: Stack(
         fit: StackFit.expand,
@@ -101,7 +98,6 @@ class _WindowChromeState extends State<WindowChrome> {
             alignment: Alignment.topCenter,
             child: _WindowsTitleBar(
               title: widget.title,
-              titleIcon: widget.titleIcon,
               hoveredButton: _hoveredButton,
               pressedButton: _pressedButton,
               maximized: _maximized,
@@ -116,21 +112,18 @@ class _WindowChromeState extends State<WindowChrome> {
 class _WindowsTitleBar extends StatelessWidget {
   const _WindowsTitleBar({
     required this.title,
-    required this.titleIcon,
     required this.hoveredButton,
     required this.pressedButton,
     required this.maximized,
   });
 
   final String title;
-  final IconData titleIcon;
   final int hoveredButton;
   final int pressedButton;
   final bool maximized;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Semantics(
       container: true,
       label: '$title 窗口标题栏',
@@ -139,42 +132,13 @@ class _WindowsTitleBar extends StatelessWidget {
           key: const ValueKey('windows-custom-titlebar'),
           height: AppUiTokens.windowsTitleBarHeight,
           color: Colors.transparent,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(
-                  left: 12,
-                  right: AppUiTokens.windowsCaptionButtonsWidth + 12,
-                ),
-                child: Row(
-                  children: [
-                    Icon(titleIcon, size: 16, color: scheme.primary),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Align(
-                alignment: Alignment.topRight,
-                child: _CaptionButtonVisuals(
-                  hoveredButton: hoveredButton,
-                  pressedButton: pressedButton,
-                  maximized: maximized,
-                ),
-              ),
-            ],
+          child: Align(
+            alignment: Alignment.topRight,
+            child: _CaptionButtonVisuals(
+              hoveredButton: hoveredButton,
+              pressedButton: pressedButton,
+              maximized: maximized,
+            ),
           ),
         ),
       ),

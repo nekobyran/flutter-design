@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
@@ -65,43 +66,49 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: _navigatorKey,
-      title: 'Flutter Design 控件库',
-      debugShowCheckedModeBanner: false,
-      themeMode: _themeMode,
-      theme: AppTheme.create(
-        seedColor: _seedColor,
-        brightness: Brightness.light,
-        transparentWindow: _windowsBackdropEnabled,
-        windowsFontFallback:
-            !kIsWeb && defaultTargetPlatform == TargetPlatform.windows,
-      ),
-      darkTheme: AppTheme.create(
-        seedColor: _seedColor,
-        brightness: Brightness.dark,
-        transparentWindow: _windowsBackdropEnabled,
-        windowsFontFallback:
-            !kIsWeb && defaultTargetPlatform == TargetPlatform.windows,
-      ),
-
-      builder: (context, child) => AppWindowsShell(
+    // The OS dynamic color scheme replaces the seed palette verbatim wherever
+    // the platform exposes one; the seed stays the fallback on platforms
+    // without dynamic color, so the theme picker keeps working there.
+    return DynamicColorBuilder(
+      builder: (lightDynamic, darkDynamic) => MaterialApp(
         navigatorKey: _navigatorKey,
         title: 'Flutter Design 控件库',
-        titleIcon: Icons.auto_awesome_mosaic_rounded,
-        closeTopTransientLayer: AppMenuLayer.closeTop,
-        onRootEscape: _shellController.handleEscape,
-        child: child ?? const SizedBox.shrink(),
-      ),
-      home: AppShell(
-        controller: _shellController,
+        debugShowCheckedModeBanner: false,
         themeMode: _themeMode,
-        seedColor: _seedColor,
-        showNavigationTitle: _showNavigationTitle,
-        onThemeModeChanged: (value) => setState(() => _themeMode = value),
-        onSeedColorChanged: (value) => setState(() => _seedColor = value),
-        onShowNavigationTitleChanged: (value) =>
-            setState(() => _showNavigationTitle = value),
+        theme: AppTheme.create(
+          seedColor: _seedColor,
+          brightness: Brightness.light,
+          colorScheme: lightDynamic,
+          transparentWindow: _windowsBackdropEnabled,
+          windowsFontFallback:
+              !kIsWeb && defaultTargetPlatform == TargetPlatform.windows,
+        ),
+        darkTheme: AppTheme.create(
+          seedColor: _seedColor,
+          brightness: Brightness.dark,
+          colorScheme: darkDynamic,
+          transparentWindow: _windowsBackdropEnabled,
+          windowsFontFallback:
+              !kIsWeb && defaultTargetPlatform == TargetPlatform.windows,
+        ),
+
+        builder: (context, child) => AppWindowsShell(
+          navigatorKey: _navigatorKey,
+          title: 'Flutter Design 控件库',
+          closeTopTransientLayer: AppMenuLayer.closeTop,
+          onRootEscape: _shellController.handleEscape,
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: AppShell(
+          controller: _shellController,
+          themeMode: _themeMode,
+          seedColor: _seedColor,
+          showNavigationTitle: _showNavigationTitle,
+          onThemeModeChanged: (value) => setState(() => _themeMode = value),
+          onSeedColorChanged: (value) => setState(() => _seedColor = value),
+          onShowNavigationTitleChanged: (value) =>
+              setState(() => _showNavigationTitle = value),
+        ),
       ),
     );
   }

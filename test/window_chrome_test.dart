@@ -23,7 +23,6 @@ void main() {
           MaterialApp(
             home: WindowChrome(
               title: 'Reusable App',
-              titleIcon: Icons.window_rounded,
               child: Builder(
                 builder: (context) => ColoredBox(
                   key: const ValueKey('window-content'),
@@ -52,7 +51,17 @@ void main() {
           find.byKey(const ValueKey('windows-caption-visuals')),
         );
 
-        expect(find.text('Reusable App'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: titleBarFinder,
+            matching: find.text('Reusable App'),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: titleBarFinder, matching: find.byType(Icon)),
+          findsNothing,
+        );
         expect(titleRect.top, 0);
         expect(titleRect.height, AppUiTokens.windowsTitleBarHeight);
         expect(contentRect.top, 0);
@@ -81,9 +90,7 @@ void main() {
     },
   );
 
-  testWidgets('Acrylic keeps the Windows title bar transparent', (
-    tester,
-  ) async {
+  testWidgets('Acrylic title bar stays transparent', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     try {
       final theme = AppTheme.create(
@@ -94,11 +101,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: theme,
-          home: const WindowChrome(
-            title: 'Acrylic',
-            titleIcon: Icons.window_rounded,
-            child: SizedBox.expand(),
-          ),
+          home: const WindowChrome(title: 'Acrylic', child: SizedBox.expand()),
         ),
       );
       await tester.pump();
@@ -107,8 +110,11 @@ void main() {
         find.byKey(const ValueKey('windows-custom-titlebar')),
       );
       expect(titleBar.color, Colors.transparent);
-      expect(theme.scaffoldBackgroundColor, Colors.transparent);
-      expect(theme.appBarTheme.backgroundColor, Colors.transparent);
+      expect(theme.scaffoldBackgroundColor, theme.colorScheme.surface);
+      expect(
+        theme.appBarTheme.backgroundColor,
+        theme.extension<AppSurfaceHierarchy>()!.navigationSurface,
+      );
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
@@ -136,7 +142,10 @@ void main() {
         tester.element(find.byKey(const ValueKey('windows-custom-titlebar'))),
       );
 
-      expect(currentTheme().scaffoldBackgroundColor, Colors.transparent);
+      expect(
+        currentTheme().extension<AppMaterialSurfaceTokens>()!.micaSurface.a,
+        closeTo(.42, .001),
+      );
 
       final inactive = const StandardMethodCodec().encodeMethodCall(
         MethodCall('activeChanged', false),
@@ -148,7 +157,10 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 260));
-      expect(currentTheme().scaffoldBackgroundColor, isNot(Colors.transparent));
+      expect(
+        currentTheme().extension<AppMaterialSurfaceTokens>()!.micaSurface.a,
+        1,
+      );
 
       final active = const StandardMethodCodec().encodeMethodCall(
         MethodCall('activeChanged', true),
@@ -160,7 +172,10 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 260));
-      expect(currentTheme().scaffoldBackgroundColor, Colors.transparent);
+      expect(
+        currentTheme().extension<AppMaterialSurfaceTokens>()!.micaSurface.a,
+        closeTo(.42, .001),
+      );
     } finally {
       messenger.setMockMethodCallHandler(channel, null);
       debugDefaultTargetPlatformOverride = null;
@@ -174,11 +189,7 @@ void main() {
     try {
       await tester.pumpWidget(
         const MaterialApp(
-          home: WindowChrome(
-            title: 'Reusable App',
-            titleIcon: Icons.window_rounded,
-            child: Text('content'),
-          ),
+          home: WindowChrome(title: 'Reusable App', child: Text('content')),
         ),
       );
 
@@ -258,6 +269,9 @@ void main() {
     final runtimeChrome = File(
       'lib/src/shared/window_chrome.dart',
     ).readAsStringSync();
+    final assetChrome = File(
+      'skill-package/flutter-app-design/assets/shared/window_chrome.dart',
+    ).readAsStringSync();
     final host = File('windows/runner/flutter_window.cpp').readAsStringSync();
     final contract = File(
       'windows/runner/windows_shell_contract.h',
@@ -319,8 +333,12 @@ void main() {
       );
     }
 
-    for (final chromeSource in [runtimeChrome, templateChrome]) {
+    for (final chromeSource in [runtimeChrome, templateChrome, assetChrome]) {
       expect(chromeSource, contains('_CaptionGlyphPainter'));
+      expect(chromeSource, isNot(contains('titleIcon')));
+      expect(chromeSource, isNot(contains('Icon(')));
+      expect(chromeSource, isNot(contains('Text(')));
+      expect(chromeSource, isNot(contains('AppSurfaceHierarchy')));
       expect(chromeSource, isNot(contains('Segoe Fluent Icons')));
       expect(chromeSource, isNot(contains('Segoe MDL2 Assets')));
     }
@@ -364,7 +382,6 @@ void main() {
           const MaterialApp(
             home: WindowChrome(
               title: 'Flutter Design 控件库 · 中文字体回退与裁剪验证',
-              titleIcon: Icons.window_rounded,
               child: SizedBox.expand(),
             ),
           ),
