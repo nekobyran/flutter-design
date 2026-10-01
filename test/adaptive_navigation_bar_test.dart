@@ -57,8 +57,15 @@ void main() {
     final portraitHierarchy = Theme.of(
       tester.element(bottomFinder),
     ).extension<AppSurfaceHierarchy>()!;
+    final portraitScheme = Theme.of(tester.element(bottomFinder)).colorScheme;
+    final portraitSelection = Color.alphaBlend(
+      portraitHierarchy.navigationSelectionForeground.withValues(
+        alpha: portraitScheme.brightness == Brightness.dark ? .14 : .10,
+      ),
+      portraitHierarchy.navigationSelectionSurface,
+    );
     expect(bottom.backgroundColor, portraitHierarchy.navigationSurface);
-    expect(bottom.indicatorColor, portraitHierarchy.navigationSelectionSurface);
+    expect(bottom.indicatorColor, portraitSelection);
     expect(bottom.surfaceTintColor, Colors.transparent);
     expect(
       bottom.destinations.whereType<NavigationDestination>().length,
@@ -230,6 +237,74 @@ void main() {
     },
   );
 
+  testWidgets('desktop sidebar width animates in both directions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.windows, useMaterial3: true),
+        home: AppAdaptiveNavigationBar(
+          controller: controller,
+          destinations: _destinations,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final sidebar = find.byKey(
+      const ValueKey('app-adaptive-navigation-sidebar'),
+    );
+    expect(
+      tester.getSize(sidebar).width,
+      AppAdaptiveNavigationBar.sidebarExpandedWidth,
+    );
+
+    tester.view.physicalSize = const Size(900, 900);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    final collapseWidth = tester.getSize(sidebar).width;
+    expect(
+      collapseWidth,
+      lessThan(AppAdaptiveNavigationBar.sidebarExpandedWidth),
+    );
+    expect(
+      collapseWidth,
+      greaterThan(AppAdaptiveNavigationBar.sidebarIconOnlyWidth),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(sidebar).width,
+      AppAdaptiveNavigationBar.sidebarIconOnlyWidth,
+    );
+
+    tester.view.physicalSize = const Size(1400, 900);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    final expandWidth = tester.getSize(sidebar).width;
+    expect(
+      expandWidth,
+      greaterThan(AppAdaptiveNavigationBar.sidebarIconOnlyWidth),
+    );
+    expect(
+      expandWidth,
+      lessThan(AppAdaptiveNavigationBar.sidebarExpandedWidth),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(sidebar).width,
+      AppAdaptiveNavigationBar.sidebarExpandedWidth,
+    );
+  });
+
   testWidgets(
     'mobile landscape keeps the full legacy sidebar and portrait keeps the bottom bar',
     (tester) async {
@@ -347,6 +422,13 @@ void main() {
       final hierarchy = Theme.of(
         tester.element(sidebarFinder),
       ).extension<AppSurfaceHierarchy>()!;
+      final scheme = Theme.of(tester.element(sidebarFinder)).colorScheme;
+      final emphasizedSelection = Color.alphaBlend(
+        hierarchy.navigationSelectionForeground.withValues(
+          alpha: scheme.brightness == Brightness.dark ? .14 : .10,
+        ),
+        hierarchy.navigationSelectionSurface,
+      );
       expect(sidebar.color, Colors.transparent);
       final sidebarTint = tester.widget<ColoredBox>(
         find.byKey(const ValueKey('app-navigation-acrylic-tint')),
@@ -361,13 +443,16 @@ void main() {
       final quickSurface = tester.widget<Material>(
         find.byKey(const ValueKey('app-navigation-quick-action-surface')),
       );
-      expect(quickSurface.color, hierarchy.navigationSelectionSurface);
+      expect(quickSurface.color, emphasizedSelection);
+      expect(quickSurface.color, isNot(hierarchy.navigationSelectionSurface));
       final selectedSurface = tester.widget<DecoratedBox>(
         find.byKey(const ValueKey('app-navigation-selection-surface')),
       );
+      final selectionDecoration = selectedSurface.decoration as BoxDecoration;
+      expect(selectionDecoration.color, emphasizedSelection);
       expect(
-        (selectedSurface.decoration as BoxDecoration).color,
-        hierarchy.navigationSelectionSurface,
+        (selectionDecoration.border! as Border).top.color.a,
+        closeTo(.24, .001),
       );
 
       final shape = sidebar.shape! as RoundedRectangleBorder;
@@ -618,7 +703,9 @@ void main() {
       'TargetPlatform.linux',
       'TargetPlatform.macOS',
       'final sidebar = isDesktop || media.orientation == Orientation.landscape',
-      'compact: iconOnlySidebar',
+      'final currentWidth = constraints.maxWidth',
+      'compact: compact',
+      'width: currentWidth',
       'iconOnly: compact',
       'Tooltip(',
     ]) {

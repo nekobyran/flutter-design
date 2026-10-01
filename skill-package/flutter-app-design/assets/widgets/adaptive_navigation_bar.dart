@@ -107,10 +107,14 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
         scheme.surfaceContainerLow;
     final outline =
         outlineColor ?? hierarchy?.navigationOutline ?? scheme.outlineVariant;
-    final selectionSurface =
-        hierarchy?.navigationSelectionSurface ?? scheme.secondaryContainer;
     final selectionForeground =
         hierarchy?.navigationSelectionForeground ?? scheme.onSecondaryContainer;
+    final selectionSurface = Color.alphaBlend(
+      selectionForeground.withValues(
+        alpha: scheme.brightness == Brightness.dark ? .14 : .10,
+      ),
+      hierarchy?.navigationSelectionSurface ?? scheme.secondaryContainer,
+    );
 
     final targetSidebarWidth = iconOnlySidebar
         ? sidebarIconOnlyWidth
@@ -131,24 +135,27 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
             curve: AppMotionTokens.navigationSidebar.curve,
             width: targetSidebarWidth,
             child: ClipRect(
-              child: OverflowBox(
-                alignment: Alignment.centerLeft,
-                minWidth: targetSidebarWidth,
-                maxWidth: targetSidebarWidth,
-                child: _NavigationSidebar(
-                  destinations: destinations,
-                  selectedIndex: index,
-                  onSelected: _select,
-                  title: appTitle,
-                  appIcon: appIcon,
-                  showTitle: showTitle && !iconOnlySidebar,
-                  quickActions: quickActions,
-                  compact: iconOnlySidebar,
-                  width: targetSidebarWidth,
-                  surface: surface,
-                  selectionSurface: selectionSurface,
-                  selectionForeground: selectionForeground,
-                ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final currentWidth = constraints.maxWidth;
+                  final compact =
+                      currentWidth <
+                      (sidebarCompactWidth + sidebarIconOnlyWidth) / 2;
+                  return _NavigationSidebar(
+                    destinations: destinations,
+                    selectedIndex: index,
+                    onSelected: _select,
+                    title: appTitle,
+                    appIcon: appIcon,
+                    showTitle: showTitle && !compact,
+                    quickActions: quickActions,
+                    compact: compact,
+                    width: currentWidth,
+                    surface: surface,
+                    selectionSurface: selectionSurface,
+                    selectionForeground: selectionForeground,
+                  );
+                },
               ),
             ),
           ),
@@ -157,7 +164,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: materialSurfaces?.micaSurface ?? scheme.surface,
       body: body,
       bottomNavigationBar: sidebar
           ? null
@@ -430,6 +437,9 @@ class _SidebarDestinations extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selectionSurface,
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: selectionForeground.withValues(alpha: .24),
+                ),
               ),
             ),
           ),
