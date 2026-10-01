@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
+
 /// Google Play independent-page motion calibrated from the user supplied video.
 ///
 /// The first video-matched implementation (`a81f07d`) got the forward motion
@@ -127,10 +129,23 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
     );
   }
 
+  /// Resolves the surface painted under a transitioning route.
+  ///
+  /// Backdrop mode is signalled by the theme's mica layer carrying alpha: a
+  /// transparent window asks the OS to paint the desktop behind the app, so
+  /// the first route must paint nothing and let that layer show through. Every
+  /// pushed route still needs an opaque surface, otherwise the page it covers
+  /// would bleed through during the shared-axis slide.
+  ///
+  /// Outside backdrop mode the theme owns an opaque scaffold color and every
+  /// underlay reproduces it, including the first route.
   Color _routeSurface(BuildContext context) {
     final theme = Theme.of(context);
-    final scaffold = theme.scaffoldBackgroundColor;
-    return scaffold.a == 0 ? theme.colorScheme.surface : scaffold;
+    final mica = theme.extension<AppMaterialSurfaceTokens>()?.micaSurface;
+    final backdropMode = mica != null && mica.a < 1;
+    if (!backdropMode) return theme.scaffoldBackgroundColor;
+    final isRootRoute = ModalRoute.of(context)?.isFirst ?? false;
+    return isRootRoute ? Colors.transparent : theme.colorScheme.surface;
   }
 
   Widget buildOutgoingTransition(

@@ -7,6 +7,8 @@
 #include "resource.h"
 #include "windows_shell_contract.h"
 
+#include <fstream>
+
 namespace {
 
 #ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
@@ -18,7 +20,6 @@ namespace {
 #endif
 
 #ifndef WM_NCUAHDRAWCAPTION
-
 #define WM_NCUAHDRAWCAPTION 0x00AE
 #endif
 
@@ -51,30 +52,6 @@ int CaptionButtonIdFromHit(WPARAM hit) {
     default:
       return 0;
   }
-}
-
-void PerformCaptionButtonCommand(HWND hwnd, int button) {
-  switch (button) {
-    case 1:
-      PostMessage(hwnd, WM_SYSCOMMAND, SC_MINIMIZE, 0);
-      break;
-    case 2:
-      PostMessage(hwnd, WM_SYSCOMMAND,
-                  IsZoomed(hwnd) ? SC_RESTORE : SC_MAXIMIZE, 0);
-      break;
-    case 3:
-      PostMessage(hwnd, WM_SYSCOMMAND, SC_CLOSE, 0);
-      break;
-  }
-}
-
-LRESULT HitTestWindowFrame(HWND hwnd, LPARAM lparam);
-
-int CaptionButtonIdFromClientPoint(HWND hwnd, LPARAM lparam) {
-  POINT point = {GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
-  ClientToScreen(hwnd, &point);
-  return CaptionButtonIdFromHit(
-      HitTestWindowFrame(hwnd, MAKELPARAM(point.x, point.y)));
 }
 
 LRESULT HitTestResizeBorder(HWND hwnd, LPARAM lparam) {
@@ -176,6 +153,58 @@ void ExtendFrameIntoClientArea(HWND hwnd, bool full_window) {
   MARGINS margins =
       full_window ? MARGINS{-1, -1, -1, -1} : MARGINS{0, 0, 0, 0};
   DwmExtendFrameIntoClientArea(hwnd, &margins);
+}
+
+// Composition accent policy. On Windows 11 24H2+ a bare
+// DWMWA_SYSTEMBACKDROP_TYPE paints no visible blur for this custom-framed
+// window, while the accent brush below still does, so Acrylic is driven
+// through the accent policy and the system backdrop is kept cleared.
+enum ACCENT_STATE {
+  kAccentDisabled = 0,
+  kAccentEnableAcrylicBlurBehind = 4,
+};
+
+struct ACCENT_POLICY {
+  int accent_state;
+  int flags;
+  int gradient_color;
+  int animation_id;
+};
+
+struct WINDOW_COMPOSITION_ATTRIBUTE_DATA {
+  int attribute;
+  void* data;
+  unsigned long data_size;
+};
+
+// WCA_ACCENT_POLICY -- undocumented but stable since Windows 10 1803.
+constexpr int kWindowCompositionAttributeAccentPolicy = 19;
+
+using SetWindowCompositionAttributeFn =
+    BOOL(WINAPI*)(HWND, WINDOW_COMPOSITION_ATTRIBUTE_DATA*);
+
+bool SetClientAreaAcrylic(HWND hwnd, bool enabled) {
+  const HMODULE user32_module = GetModuleHandleW(L"user32.dll");
+  if (!user32_module) return false;
+  const auto set_window_composition_attribute =
+      reinterpret_cast<SetWindowCompositionAttributeFn>(
+          GetProcAddress(user32_module, "SetWindowCompositionAttribute"));
+  if (!set_window_composition_attribute) return false;
+
+  ACCENT_POLICY policy{};
+  policy.accent_state =
+      enabled ? kAccentEnableAcrylicBlurBehind : kAccentDisabled;
+  // flags=2 is the documented acrylic recipe; the gradient is kept almost
+  // fully transparent so Flutter's own surface tint stays in control.
+  policy.flags = enabled ? 2 : 0;
+  policy.gradient_color = enabled ? 0x01000000 : 0;
+  policy.animation_id = 0;
+
+  WINDOW_COMPOSITION_ATTRIBUTE_DATA data{};
+  data.attribute = kWindowCompositionAttributeAccentPolicy;
+  data.data = &policy;
+  data.data_size = sizeof(policy);
+  return set_window_composition_attribute(hwnd, &data) != FALSE;
 }
 
 
@@ -360,6 +389,15 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
     return HitTestWindowFrame(hwnd, lparam);
   }
 
+  // The caption buttons stay owned by Windows. This block only mirrors the
+  // highlight the frame paints, and every message falls through to
+  // DwmDefWindowProc/DefWindowProc so the system still runs the press loop,
+  // the click command and the Snap flyout itself.
+  //
+  // Do not "route" the command here: a hand-rolled SetCapture is silently
+  // dropped when the message arrives from a thread that does not own the
+  // foreground window, which latched the pressed state with no capture and no
+  // matching release -- the probabilistic dead click.
   const int caption_button = CaptionButtonIdFromHit(wparam);
   switch (message) {
     case WM_NCMOUSEMOVE:
@@ -367,91 +405,21 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
       TRACKMOUSEEVENT tracking{sizeof(TRACKMOUSEEVENT), TME_NONCLIENT | TME_LEAVE,
                                hwnd, HOVER_DEFAULT};
       TrackMouseEvent(&tracking);
-      if (GetCapture() == hwnd) {
-        // A caption button press owns the mouse capture, and Windows keeps
-        // replaying the hit-test value taken on button-down, so the live
-        // pointer has to be resolved through HitTestWindowFrame. The pressed
-        // state survives only while the pointer stays on that button.
-        const int hovered =
-            CaptionButtonIdFromHit(HitTestWindowFrame(hwnd, lparam));
-        const int pressed =
-            (hovered != 0 && hovered == caption_pressed_button_) ? hovered : 0;
-        SetCaptionButtonVisualState(hovered, pressed);
-        return 0;
-      }
-      if (caption_button != 0) {
-        SetCaptionButtonVisualState(caption_button, 0);
-        return 0;
-      }
+      SetCaptionButtonVisualState(caption_button, caption_pressed_button_);
       break;
     }
     case WM_NCLBUTTONDOWN:
       if (caption_button != 0) {
-        SetFocus(hwnd);
-        SetCapture(hwnd);
+        caption_pressed_button_ = caption_button;
         SetCaptionButtonVisualState(caption_button, caption_button);
-        return 0;
       }
       break;
-    case WM_NCLBUTTONDBLCLK:
-      if (caption_button != 0) {
-        SetCaptionButtonVisualState(caption_button, caption_button);
-        return 0;
-      }
+    case WM_NCLBUTTONUP:
+      SetCaptionButtonVisualState(caption_button, 0);
       break;
-    case WM_NCLBUTTONUP: {
-      if (caption_button == 0 && caption_pressed_button_ == 0) {
-        break;
-      }
-      // The command only fires when the pointer is released over the caption
-      // button that is currently pressed, like DefWindowProc does.
-      const int released =
-          CaptionButtonIdFromHit(HitTestWindowFrame(hwnd, lparam));
-      if (released != 0 && released == caption_pressed_button_) {
-        PerformCaptionButtonCommand(hwnd, released);
-      }
-      if (GetCapture() == hwnd) {
-        ReleaseCapture();
-      }
-      SetCaptionButtonVisualState(0, 0);
-      return 0;
-    }
-    case WM_MOUSEMOVE:
-      if (GetCapture() != hwnd || caption_pressed_button_ == 0) {
-        break;
-      }
-      {
-        const int hovered = CaptionButtonIdFromClientPoint(hwnd, lparam);
-        const int pressed =
-            (hovered != 0 && hovered == caption_pressed_button_) ? hovered : 0;
-        SetCaptionButtonVisualState(hovered, pressed);
-        return 0;
-      }
-    case WM_LBUTTONUP:
-      if (GetCapture() != hwnd || caption_pressed_button_ == 0) {
-        break;
-      }
-      {
-        const int pressed_button = caption_pressed_button_;
-        const int released = CaptionButtonIdFromClientPoint(hwnd, lparam);
-        if (released != 0 && released == pressed_button) {
-          PerformCaptionButtonCommand(hwnd, pressed_button);
-        }
-        ReleaseCapture();
-        SetCaptionButtonVisualState(0, 0);
-        return 0;
-      }
     case WM_NCMOUSELEAVE:
-      if (caption_hovered_button_ == 0 && caption_pressed_button_ == 0) {
-        break;
-      }
       SetCaptionButtonVisualState(0, 0);
-      return 0;
-    case WM_CAPTURECHANGED:
-      // A stolen capture (alt-tab, a modal loop, another window) must not
-      // leave a stale caption hover/press behind.
-      SetCaptionButtonVisualState(0, 0);
-      return 0;
+      break;
     case WM_NCRBUTTONUP:
       if (wparam == HTCAPTION) {
         ShowSystemMenu(hwnd, lparam);
@@ -654,14 +622,44 @@ bool Win32Window::ReapplySystemBackdrop() {
     return system_backdrop_requested_ ? system_backdrop_active_ : true;
   }
 
-  const int backdrop_type = should_enable ? 3 : 1;
-  const HRESULT result =
-      DwmSetWindowAttribute(window_handle_, DWMWA_SYSTEMBACKDROP_TYPE,
-                            &backdrop_type, sizeof(backdrop_type));
   const bool previous_active = system_backdrop_active_;
-  system_backdrop_active_ = should_enable && SUCCEEDED(result);
+
+  // Keep the DWM system brush cleared: a live Mica/Fabric layer paints an
+  // opaque base that completely hides the acrylic accent brush underneath.
+  int backdrop_type = 1;  // DWMSBT_NONE
+  DwmSetWindowAttribute(window_handle_, DWMWA_SYSTEMBACKDROP_TYPE,
+                        &backdrop_type, sizeof(backdrop_type));
+
+  // The accent brush only blurs within the DWM frame, so the frame has to
+  // span the client area before the accent policy is applied, and has to be
+  // released again when the blur brush is not actually active.
+  ExtendFrameIntoClientArea(window_handle_, should_enable);
+  frame_extension_configured_ = true;
+  frame_extension_full_window_ = should_enable;
+
+  const bool acrylic_applied =
+      SetClientAreaAcrylic(window_handle_, should_enable);
+  system_backdrop_active_ = should_enable && acrylic_applied;
   system_backdrop_configured_ = true;
-  UpdateFrameExtension();
+
+  {
+    std::ofstream log(
+        "D:\\vibecoding\\project\\flutter-design\\build\\backdrop-diag.log",
+        std::ios::app);
+    log << "ReapplySystemBackdrop should_enable="
+        << (should_enable ? "true" : "false")
+        << " acrylic_applied=" << (acrylic_applied ? "true" : "false")
+        << " requested=" << (system_backdrop_requested_ ? "true" : "false")
+        << "\n";
+  }
+
+  if (should_enable && !acrylic_applied) {
+    // No usable blur brush on this host: collapse back to the fully
+    // Flutter-painted opaque surface instead of an unblurred transparent hole.
+    ExtendFrameIntoClientArea(window_handle_, false);
+    frame_extension_full_window_ = false;
+  }
+
   if (system_backdrop_active_ != previous_active) {
     OnSystemBackdropActiveChanged(system_backdrop_active_);
   }

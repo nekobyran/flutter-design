@@ -54,3 +54,18 @@ app.*.map.json
 # never committed. The public release.cer continuity anchor is tracked.
 /android/app/signing/release.keystore
 /android/app/signing/release.properties
+
+# Local tooling runtime state. This directory carries developer credentials and
+# per-machine session caches; it must never be pushed.
+/.dsh-runtime/
+/.codexmax-project-init.json
+
+# Graph and index caches written by local analysis tooling.
+/.graphflow-cache/
+/graphflow-out/
+
+# Golden test failure dumps are regenerated on every failing run.
+/test/failures/
+
+# Stray zero-byte artifact produced by a mis-quoted PowerShell redirect.
+/$null

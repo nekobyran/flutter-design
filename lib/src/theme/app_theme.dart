@@ -1,6 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app_page_transitions.dart';
+import 'app_ui_tokens.dart';
+
+/// Shorthand for [AppUiTokens.desktopDensityScale].
+const double kDesktopDensityScale = AppUiTokens.desktopDensityScale;
 
 @immutable
 class AppMaterialSurfaceTokens
@@ -142,53 +147,57 @@ abstract final class AppTheme {
   static ThemeData create({
     required Color seedColor,
     required Brightness brightness,
+    ColorScheme? colorScheme,
     bool transparentWindow = false,
     bool windowsFontFallback = false,
+    TargetPlatform? platform,
   }) {
-    final opaqueScheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: brightness,
-    );
+    // An injected scheme (the OS dynamic palette) is adopted verbatim: roles
+    // are not re-derived from the seed and not harmonized against it. Its own
+    // brightness wins, because the palette and the ramp must agree.
+    final resolvedPlatform = platform ?? defaultTargetPlatform;
+    final scheme =
+        colorScheme ??
+        ColorScheme.fromSeed(seedColor: seedColor, brightness: brightness);
+    final resolvedBrightness = colorScheme?.brightness ?? brightness;
+    // Backdrop alpha never enters the Material color scheme: an injected
+    // dynamic palette must survive verbatim, and a translucent surface role
+    // would leak into every widget that reads `colorScheme`. The layers that
+    // are actually allowed to show the desktop live in the extension tokens
+    // below, and the root scaffold color carries the mica alpha so anything
+    // reading the theme directly still lands on the backdrop layer.
     final materialSurfaceTokens = AppMaterialSurfaceTokens(
       acrylicOverlay: transparentWindow
-          ? opaqueScheme.surfaceContainerLow.withValues(alpha: .58)
-          : opaqueScheme.surfaceContainerLow,
+          ? scheme.surfaceContainerLow.withValues(alpha: .58)
+          : scheme.surfaceContainerLow,
       micaSurface: transparentWindow
-          ? opaqueScheme.surface.withValues(alpha: .42)
-          : opaqueScheme.surface,
-      elevatedSurface: transparentWindow
-          ? opaqueScheme.surfaceContainerHigh.withValues(alpha: .72)
-          : opaqueScheme.surfaceContainerHigh,
+          ? scheme.surface.withValues(alpha: .42)
+          : scheme.surface,
+      // Elevated surfaces carry painted content (cards, menus), so they stay
+      // fully opaque even behind a transparent window.
+      elevatedSurface: scheme.surfaceContainerHigh,
     );
-    final scheme = transparentWindow
-        ? opaqueScheme.copyWith(
-            surface: materialSurfaceTokens.micaSurface,
-            surfaceContainerLowest: opaqueScheme.surfaceContainerLowest
-                .withValues(alpha: .42),
-            surfaceContainerLow: opaqueScheme.surfaceContainerLow.withValues(
-              alpha: .52,
-            ),
-            surfaceContainer: opaqueScheme.surfaceContainer.withValues(
-              alpha: .62,
-            ),
-            surfaceContainerHigh: materialSurfaceTokens.elevatedSurface,
-            surfaceContainerHighest: opaqueScheme.surfaceContainerHighest
-                .withValues(alpha: .82),
-          )
-        : opaqueScheme;
+    // The theme's own scaffold color stays opaque and identical to the scheme
+    // surface: backdrop transparency is decided per route by the page
+    // transition, which paints nothing under the first route and an opaque
+    // surface under every pushed one.
+    final rootSurface = scheme.surface;
     final surfaceHierarchy = AppSurfaceHierarchy(
       navigationSurface: transparentWindow
-          ? opaqueScheme.surfaceContainerLow.withValues(alpha: .72)
+          ? scheme.surfaceContainerLow.withValues(alpha: .72)
           : materialSurfaceTokens.acrylicOverlay,
       navigationOutline: transparentWindow
-          ? opaqueScheme.outlineVariant.withValues(alpha: .72)
-          : opaqueScheme.outlineVariant,
-      navigationSelectionSurface: transparentWindow
-          ? opaqueScheme.secondaryContainer.withValues(alpha: .86)
-          : opaqueScheme.secondaryContainer,
-      navigationSelectionForeground: opaqueScheme.onSecondaryContainer,
-      overlaySurface: opaqueScheme.surfaceContainerHigh,
-      overlaySurfaceHigh: opaqueScheme.surfaceContainerHighest,
+          ? scheme.outlineVariant.withValues(alpha: .72)
+          : scheme.outlineVariant,
+      // Selection surfaces carry the selected label and icon; they stay
+      // opaque so contrast survives the backdrop.
+      navigationSelectionSurface: scheme.secondaryContainer,
+      navigationSelectionForeground: scheme.onSecondaryContainer,
+      // Overlay surfaces back menus, dialogs and popups, which always paint
+      // over content: they never take backdrop alpha. Backdrop alpha lives
+      // in AppMaterialSurfaceTokens and the navigation tokens instead.
+      overlaySurface: scheme.surfaceContainerHigh,
+      overlaySurfaceHigh: scheme.surfaceContainerHighest,
     );
 
     final overlayShape = RoundedRectangleBorder(
@@ -197,16 +206,16 @@ abstract final class AppTheme {
     final theme = ThemeData(
       useMaterial3: true,
 
-      brightness: brightness,
+      brightness: resolvedBrightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: transparentWindow
-          ? Colors.transparent
-          : scheme.surface,
-      canvasColor: transparentWindow ? Colors.transparent : scheme.surface,
+      // A transparent window shows the desktop through the page background.
+      // Backdrop alpha is carried by the navigation and material surface
+      // tokens, so the root, canvas and app bar surfaces share the same
+      // navigation layer instead of each negotiating its own alpha.
+      scaffoldBackgroundColor: rootSurface,
+      canvasColor: rootSurface,
       appBarTheme: AppBarTheme(
-        backgroundColor: transparentWindow
-            ? Colors.transparent
-            : scheme.surface,
+        backgroundColor: surfaceHierarchy.navigationSurface,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surfaceHierarchy.navigationSurface,
@@ -255,9 +264,9 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: transparentWindow
-            ? scheme.surfaceContainerHighest
-            : scheme.surfaceContainerHighest.withValues(alpha: .58),
+        // Filled fields must stay opaque: a translucent fill would let the
+        // text and the surface behind it bleed through each other.
+        fillColor: scheme.surfaceContainerHighest,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,
@@ -266,6 +275,10 @@ abstract final class AppTheme {
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant.withValues(alpha: .7),
         thickness: 1,
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.secondaryContainer,
+        foregroundColor: scheme.onSecondaryContainer,
       ),
 
       extensions: <ThemeExtension<dynamic>>[
@@ -283,8 +296,79 @@ abstract final class AppTheme {
         },
       ),
     );
-    return windowsFontFallback
+    final typed = windowsFontFallback
         ? theme.copyWith(textTheme: _withWindowsFontFallback(theme.textTheme))
         : theme;
+    return AppUiTokens.desktopPlatforms.contains(resolvedPlatform)
+        ? _withDesktopDensity(typed)
+        : typed;
+  }
+
+  /// Applies the compact desktop density: tightened control metrics plus the
+  /// [AppUiTokens.desktopDensityScale] type ramp.
+  ///
+  /// The scale is applied to [Typography] rather than to `ThemeData.textTheme`.
+  /// `ThemeData.localize` rebuilds the text theme from typography, so scaling
+  /// the resolved text theme alone would be discarded the moment a locale or
+  /// script geometry is applied.
+  static ThemeData _withDesktopDensity(ThemeData theme) {
+    return theme.copyWith(
+      visualDensity: VisualDensity.compact,
+      typography: _scaleTypography(theme.typography),
+    );
+  }
+
+  /// Scales every non-null fontSize in [typography]'s geometries.
+  ///
+  /// [TextTheme.apply] asserts that all roles carry a size, and a geometry can
+  /// legitimately hold nulls, so each style is scaled individually.
+  static Typography _scaleTypography(Typography typography) {
+    final scale = kDesktopDensityScale;
+    TextTheme scaleRamp(TextTheme ramp) => TextTheme(
+      displayLarge: _scaled(ramp.displayLarge, scale),
+      displayMedium: _scaled(ramp.displayMedium, scale),
+      displaySmall: _scaled(ramp.displaySmall, scale),
+      headlineLarge: _scaled(ramp.headlineLarge, scale),
+      headlineMedium: _scaled(ramp.headlineMedium, scale),
+      headlineSmall: _scaled(ramp.headlineSmall, scale),
+      titleLarge: _scaled(ramp.titleLarge, scale),
+      titleMedium: _scaled(ramp.titleMedium, scale),
+      titleSmall: _scaled(ramp.titleSmall, scale),
+      bodyLarge: _scaled(ramp.bodyLarge, scale),
+      bodyMedium: _scaled(ramp.bodyMedium, scale),
+      bodySmall: _scaled(ramp.bodySmall, scale),
+      labelLarge: _scaled(ramp.labelLarge, scale),
+      labelMedium: _scaled(ramp.labelMedium, scale),
+      labelSmall: _scaled(ramp.labelSmall, scale),
+    );
+    TextTheme scaleGeometry(TextTheme geometry) => TextTheme(
+      displayLarge: _scaled(geometry.displayLarge, scale),
+      displayMedium: _scaled(geometry.displayMedium, scale),
+      displaySmall: _scaled(geometry.displaySmall, scale),
+      headlineLarge: _scaled(geometry.headlineLarge, scale),
+      headlineMedium: _scaled(geometry.headlineMedium, scale),
+      headlineSmall: _scaled(geometry.headlineSmall, scale),
+      titleLarge: _scaled(geometry.titleLarge, scale),
+      titleMedium: _scaled(geometry.titleMedium, scale),
+      titleSmall: _scaled(geometry.titleSmall, scale),
+      bodyLarge: _scaled(geometry.bodyLarge, scale),
+      bodyMedium: _scaled(geometry.bodyMedium, scale),
+      bodySmall: _scaled(geometry.bodySmall, scale),
+      labelLarge: _scaled(geometry.labelLarge, scale),
+      labelMedium: _scaled(geometry.labelMedium, scale),
+      labelSmall: _scaled(geometry.labelSmall, scale),
+    );
+    return typography.copyWith(
+      black: scaleRamp(typography.black),
+      white: scaleRamp(typography.white),
+      englishLike: scaleGeometry(typography.englishLike),
+      dense: scaleGeometry(typography.dense),
+      tall: scaleGeometry(typography.tall),
+    );
+  }
+
+  static TextStyle? _scaled(TextStyle? style, double factor) {
+    if (style == null || style.fontSize == null) return style;
+    return style.apply(fontSizeFactor: factor);
   }
 }

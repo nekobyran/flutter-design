@@ -65,9 +65,14 @@ void main() {
         expect(titleRect.top, 0);
         expect(titleRect.height, AppUiTokens.windowsTitleBarHeight);
         expect(contentRect.top, 0);
+        // The title bar is a transparent overlay, not a reserved band: content
+        // keeps running from the window's top edge so the root background layer
+        // stays continuous and no second colour band appears across the top.
         expect(
-          find.text('top=${AppUiTokens.windowsTitleBarHeight}'),
-          findsOneWidget,
+          MediaQuery.paddingOf(
+            tester.element(find.byKey(const ValueKey('window-content'))),
+          ).top,
+          0,
         );
         expect(captionRect.width, AppUiTokens.windowsCaptionButtonsWidth);
         for (var id = 1; id <= 3; id++) {

@@ -33,10 +33,14 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Reads the OS wallpaper palette on Android 12+ so the theme can adopt it.
+  dynamic_color: ^1.9.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # Used directly by the theme tests to build a genuine core palette payload.
+  material_color_utilities: ^0.13.0
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

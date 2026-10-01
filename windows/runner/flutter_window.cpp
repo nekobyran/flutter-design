@@ -2,6 +2,7 @@
 
 #include <flutter/standard_method_codec.h>
 
+#include <fstream>
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -18,6 +19,13 @@
 namespace {
 constexpr UINT_PTR kShowWindowFallbackTimer = 0x4F57;
 constexpr UINT kShowWindowFallbackDelayMs = 350;
+
+void BackdropDiagnostic(const std::string& line) {
+  std::ofstream log(
+      "D:\\vibecoding\\project\\flutter-design\\build\\backdrop-diag.log",
+      std::ios::app);
+  log << line << "\n";
+}
 }
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -58,7 +66,9 @@ bool FlutterWindow::OnCreate() {
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
                  result) {
         if (call.method_name() == "isSupported") {
-          result->Success(flutter::EncodableValue(IsSystemBackdropSupported()));
+          const bool supported = IsSystemBackdropSupported();
+          BackdropDiagnostic("isSupported -> " + std::string(supported ? "true" : "false"));
+          result->Success(flutter::EncodableValue(supported));
           return;
         }
         if (call.method_name() == "setEnabled") {
@@ -78,8 +88,11 @@ bool FlutterWindow::OnCreate() {
             result->Error("INVALID_ARGUMENT", "enabled must be a boolean");
             return;
           }
-          result->Success(
-              flutter::EncodableValue(SetSystemBackdropEnabled(*enabled)));
+          const bool applied = SetSystemBackdropEnabled(*enabled);
+          BackdropDiagnostic(std::string("setEnabled(") +
+                             (*enabled ? "true" : "false") +
+                             ") -> " + (applied ? "true" : "false"));
+          result->Success(flutter::EncodableValue(applied));
           return;
         }
         result->NotImplemented();

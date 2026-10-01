@@ -42,6 +42,10 @@ class Win32Window {
   virtual void OnDestroy();
   virtual void OnCaptionButtonVisualState(int hovered_button,
                                           int pressed_button);
+  virtual void OnSystemBackdropActiveChanged(bool active);
+  bool IsSystemBackdropSupported() const;
+  bool SetSystemBackdropEnabled(bool enabled);
+  bool IsSystemBackdropActive() const;
 
  private:
   friend class WindowClassRegistrar;
@@ -61,10 +65,14 @@ class Win32Window {
 
   void DetachChildContent();
   void NotifyDestroyedOnce();
+  bool ReapplySystemBackdrop();
   void SetCaptionButtonVisualState(int hovered_button, int pressed_button,
                                    bool force = false);
 
   bool quit_on_close_ = false;
+  bool system_backdrop_requested_ = false;
+  bool system_backdrop_active_ = false;
+  bool system_backdrop_configured_ = false;
   bool destroy_notified_ = true;
   int caption_hovered_button_ = 0;
   int caption_pressed_button_ = 0;

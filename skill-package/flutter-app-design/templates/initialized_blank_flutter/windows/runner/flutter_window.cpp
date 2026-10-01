@@ -45,6 +45,42 @@ bool FlutterWindow::OnCreate() {
           flutter_controller_->engine()->messenger(),
           windows_shell::kCaptionVisualChannel,
           &flutter::StandardMethodCodec::GetInstance());
+  backdrop_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(),
+          windows_shell::kBackdropChannel,
+          &flutter::StandardMethodCodec::GetInstance());
+  backdrop_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                 result) {
+        if (call.method_name() == "isSupported") {
+          result->Success(flutter::EncodableValue(IsSystemBackdropSupported()));
+          return;
+        }
+        if (call.method_name() == "setEnabled") {
+          const auto* arguments =
+              std::get_if<flutter::EncodableMap>(call.arguments());
+          if (!arguments) {
+            result->Error("INVALID_ARGUMENT", "arguments must be a map");
+            return;
+          }
+          const auto it = arguments->find(flutter::EncodableValue("enabled"));
+          if (it == arguments->end()) {
+            result->Error("INVALID_ARGUMENT", "enabled is required");
+            return;
+          }
+          const auto* enabled = std::get_if<bool>(&it->second);
+          if (!enabled) {
+            result->Error("INVALID_ARGUMENT", "enabled must be a boolean");
+            return;
+          }
+          result->Success(
+              flutter::EncodableValue(SetSystemBackdropEnabled(*enabled)));
+          return;
+        }
+        result->NotImplemented();
+      });
 
     SetChildContent(flutter_controller_->view()->GetNativeWindow());
   flutter_controller_->engine()->SetNextFrameCallback([this]() {
@@ -61,6 +97,7 @@ bool FlutterWindow::OnCreate() {
 
 
 void FlutterWindow::OnDestroy() {
+  backdrop_channel_ = nullptr;
   caption_visual_channel_ = nullptr;
   open_with_bridge_ = nullptr;
   flutter_controller_ = nullptr;
@@ -81,6 +118,13 @@ void FlutterWindow::OnCaptionButtonVisualState(int hovered_button,
            flutter::EncodableValue(IsZoomed(GetHandle()) != FALSE)},
       });
   caption_visual_channel_->InvokeMethod("update", std::move(state));
+}
+
+void FlutterWindow::OnSystemBackdropActiveChanged(bool active) {
+  if (!backdrop_channel_) return;
+  backdrop_channel_->InvokeMethod(
+      "activeChanged",
+      std::make_unique<flutter::EncodableValue>(flutter::EncodableValue(active)));
 }
 
 LRESULT FlutterWindow::MessageHandler(HWND hwnd, UINT const message,

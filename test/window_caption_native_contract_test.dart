@@ -22,35 +22,50 @@ void main() {
     }
 
     void expectCaptionContract(String source, String label) {
+      // The frame never takes the mouse capture: Windows runs the caption press
+      // itself through DefWindowProc, and a hand-rolled SetCapture is silently
+      // dropped whenever the message comes from a thread that does not own the
+      // foreground window. That produced a latched press with no release -- the
+      // dead click. The contract therefore asserts the absence of capture
+      // management and the presence of the paint-only state machine instead.
       final moveBlock = between(
         source,
         'case WM_NCMOUSEMOVE:',
         'case WM_NCLBUTTONDOWN:',
       );
-      expect(moveBlock, contains('GetCapture() == hwnd'), reason: label);
       expect(
         moveBlock,
-        contains('CaptionButtonIdFromHit(HitTestWindowFrame(hwnd, lparam))'),
+        isNot(contains('GetCapture() == hwnd')),
         reason: label,
       );
-      expect(moveBlock, contains('return 0;'), reason: label);
       expect(
         moveBlock,
-        isNot(
-          contains(
-            'SetCaptionButtonVisualState(caption_button, '
-            'caption_pressed_button_);',
-          ),
-        ),
+        contains('SetCaptionButtonVisualState(caption_button, '
+            'caption_pressed_button_);'),
+        reason: label,
+      );
+      expect(
+        moveBlock,
+        isNot(contains('SetCaptionButtonVisualState(0, 0);')),
         reason: label,
       );
 
+      // WM_NCLBUTTONDOWN guards the assignment behind a non-zero button id, so
+      // a stray non-client press on the frame border never latches a highlight.
+      // The press is mirrored only; DefWindowProc owns capture and the command,
+      // and the case never closes with a hand-rolled release.
       final downBlock = between(
         source,
         'case WM_NCLBUTTONDOWN:',
-        'case WM_NCLBUTTONDBLCLK:',
+        'case WM_NCLBUTTONUP:',
       );
-      expect(downBlock, contains('SetCapture(hwnd);'), reason: label);
+      expect(downBlock, isNot(contains('SetCapture(hwnd);')), reason: label);
+      expect(downBlock, contains('if (caption_button != 0) {'), reason: label);
+      expect(
+        downBlock,
+        contains('caption_pressed_button_ = caption_button;'),
+        reason: label,
+      );
       expect(
         downBlock,
         contains(
@@ -58,88 +73,61 @@ void main() {
         ),
         reason: label,
       );
-      expect(downBlock, contains('return 0;'), reason: label);
 
-      final doubleClickBlock = between(
-        source,
-        'case WM_NCLBUTTONDBLCLK:',
-        'case WM_NCLBUTTONUP:',
-      );
-      expect(doubleClickBlock, contains('return 0;'), reason: label);
-
-      final commandBlock = between(
-        source,
-        'void PerformCaptionButtonCommand(HWND hwnd, int button) {',
-        'int CaptionButtonIdFromClientPoint(HWND hwnd, LPARAM lparam) {',
-      );
+      // The frame stopped synthesising the system command entirely. DefWindowProc
+      // now runs the whole caption press loop, so the frame carries no
+      // SC_* mapping and no WM_SYSCOMMAND post of its own; ShowSystemMenu is the
+      // only remaining WM_SYSCOMMAND producer and it only relays the menu id
+      // Windows already returned.
       expect(
-        commandBlock,
-        contains('PostMessage(hwnd, WM_SYSCOMMAND, SC_MINIMIZE, 0);'),
+        source,
+        isNot(contains('CaptionSysCommandFromButton')),
         reason: label,
       );
       expect(
-        commandBlock,
-        contains(
-          'PostMessage(hwnd, WM_SYSCOMMAND,\n'
-          '                  IsZoomed(hwnd) ? SC_RESTORE : SC_MAXIMIZE, 0);',
-        ),
+        source,
+        isNot(contains('PerformCaptionButtonCommand')),
         reason: label,
       );
+      expect(source, isNot(contains('SC_MINIMIZE')), reason: label);
+      expect(source, isNot(contains('SC_MAXIMIZE')), reason: label);
+      expect(source, isNot(contains('SC_RESTORE')), reason: label);
+      expect(source, isNot(contains('SC_CLOSE')), reason: label);
       expect(
-        commandBlock,
-        contains('PostMessage(hwnd, WM_SYSCOMMAND, SC_CLOSE, 0);'),
+        source,
+        contains('PostMessage(hwnd, WM_SYSCOMMAND, command, 0);'),
         reason: label,
       );
 
       final upBlock = between(
         source,
-        'case WM_NCLBUTTONUP: {',
+        'case WM_NCLBUTTONUP:',
         'case WM_NCMOUSELEAVE:',
       );
       expect(
         upBlock,
-        contains('released == caption_pressed_button_'),
+        contains('SetCaptionButtonVisualState(caption_button, 0);'),
         reason: label,
       );
       expect(
         upBlock,
-        contains('PerformCaptionButtonCommand(hwnd, released);'),
+        isNot(contains('SetCapture(hwnd);')),
         reason: label,
       );
-      expect(upBlock, contains('ReleaseCapture();'), reason: label);
-      expect(upBlock, contains('return 0;'), reason: label);
 
-      final capturedPointerBlock = between(
+      // The client-area hover path was removed with the capture machinery: with
+      // DefWindowProc owning the press loop there is no frame capture for a
+      // WM_MOUSEMOVE twin to chase, so the frame only tracks WM_NCMOUSELEAVE.
+      expect(
         source,
-        'case WM_MOUSEMOVE:',
-        'case WM_NCMOUSELEAVE:',
-      );
-      expect(
-        capturedPointerBlock,
-        contains('GetCapture() != hwnd'),
+        isNot(contains('CaptionButtonIdFromClientPoint')),
         reason: label,
       );
       expect(
-        capturedPointerBlock,
-        contains('CaptionButtonIdFromClientPoint(hwnd, lparam)'),
+        source,
+        isNot(contains('case WM_CAPTURECHANGED:')),
         reason: label,
       );
-      expect(
-        capturedPointerBlock,
-        contains('case WM_LBUTTONUP:'),
-        reason: label,
-      );
-      expect(
-        capturedPointerBlock,
-        contains('PerformCaptionButtonCommand(hwnd, pressed_button);'),
-        reason: label,
-      );
-      expect(
-        capturedPointerBlock,
-        contains('ReleaseCapture();'),
-        reason: label,
-      );
-      expect(capturedPointerBlock, contains('return 0;'), reason: label);
     }
 
     expectCaptionContract(runtime, 'runtime');

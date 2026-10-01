@@ -34,14 +34,20 @@ void main() {
     );
     final scheme = theme.colorScheme;
 
-    expect(theme.scaffoldBackgroundColor, Colors.transparent);
-    expect(theme.canvasColor, Colors.transparent);
-    expect(theme.appBarTheme.backgroundColor, Colors.transparent);
-    expect(scheme.surface.a, closeTo(.42, .001));
-    expect(scheme.surfaceContainerLow.a, closeTo(.52, .001));
-    expect(scheme.surfaceContainer.a, closeTo(.62, .001));
-    expect(scheme.surfaceContainerHigh.a, closeTo(.72, .001));
-    expect(scheme.surfaceContainerHighest.a, closeTo(.82, .001));
+    // Backdrop alpha is scoped to the extension tokens: the Material scheme
+    // stays fully opaque so an injected dynamic palette survives verbatim and
+    // no widget inheriting `surfaceContainerLow` picks up a translucent role.
+    expect(theme.scaffoldBackgroundColor, scheme.surface);
+    expect(theme.canvasColor.a, 1);
+    expect(theme.appBarTheme.backgroundColor?.a, closeTo(.72, .001));
+    expect(scheme.surface.a, 1);
+    expect(scheme.surfaceContainerLow.a, 1);
+    expect(scheme.surfaceContainer.a, 1);
+    expect(scheme.surfaceContainerHigh.a, 1);
+    expect(scheme.surfaceContainerHighest.a, 1);
+    final material = theme.extension<AppMaterialSurfaceTokens>()!;
+    expect(material.micaSurface.a, closeTo(.42, .001));
+    expect(material.acrylicOverlay.a, closeTo(.58, .001));
     final surfaces = theme.extension<AppSurfaceHierarchy>()!;
     expect(surfaces.navigationSurface.a, closeTo(.72, .001));
 

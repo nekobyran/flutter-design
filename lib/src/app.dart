@@ -31,6 +31,10 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
   bool _showNavigationTitle = true;
   bool _windowsBackdropEnabled = false;
 
+  static const int _backdropRegistrationAttempts = 20;
+  static const Duration _backdropRegistrationRetryDelay =
+      Duration(milliseconds: 75);
+
   @override
   void initState() {
     super.initState();
@@ -54,13 +58,24 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
 
   Future<void> _initializeWindowsBackdrop() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) return;
-    try {
-      if (!await _windowsBackdropPlatform.isSupported()) return;
-      final enabled = await _windowsBackdropPlatform.setEnabled(true);
-      if (!mounted || !enabled) return;
-      setState(() => _windowsBackdropEnabled = true);
-    } on PlatformException {
-      // Opaque Material surfaces remain the deterministic fallback.
+    // The Windows runner registers the backdrop channel while the Flutter
+    // engine is still starting, so the first frame can race that registration
+    // and see a MissingPluginException. Retry briefly; only a definitive
+    // platform answer or an exhausted retry budget falls back to opaque.
+    for (var attempt = 0; attempt < _backdropRegistrationAttempts; attempt++) {
+      if (!mounted) return;
+      try {
+        if (!await _windowsBackdropPlatform.isSupported()) return;
+        final enabled = await _windowsBackdropPlatform.setEnabled(true);
+        if (!mounted || !enabled) return;
+        setState(() => _windowsBackdropEnabled = true);
+        return;
+      } on MissingPluginException {
+        await Future<void>.delayed(_backdropRegistrationRetryDelay);
+      } on PlatformException {
+        // Opaque Material surfaces remain the deterministic fallback.
+        return;
+      }
     }
   }
 

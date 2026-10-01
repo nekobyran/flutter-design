@@ -1,17 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/app_page_header.dart';
+import '../../shared/widgets/app_responsive_grid.dart';
 import 'control_catalog.dart';
 import 'control_test_page.dart';
 
 class ControlCatalogPage extends StatelessWidget {
   const ControlCatalogPage({super.key});
 
+  /// Card width band for the catalog grid.
+  ///
+  /// The shell sidebar is 264 wide expanded and 72 wide icon-only, so one
+  /// window size produces two very different usable widths. A MediaQuery
+  /// orientation split ignored that and jumped between 4 and 2 columns.
+  static const double minCardWidth = 280;
+  static const double maxCardWidth = 340;
+  static const int maxColumns = 8;
+  static const double cardExtent = 184;
+
   @override
   Widget build(BuildContext context) {
-    final orientation = MediaQuery.orientationOf(context);
-    final columns = orientation == Orientation.landscape ? 4 : 2;
-
     return Column(
       children: [
         const AppPageHeader(
@@ -19,15 +27,13 @@ class ControlCatalogPage extends StatelessWidget {
           subtitle: '点击卡片进入独立测试页面；“自有”标签表示 Flutter Design 自有封装控件。',
         ),
         Expanded(
-          child: GridView.builder(
+          child: AppResponsiveGrid(
             key: const ValueKey('control-catalog-grid'),
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              crossAxisSpacing: 14,
-              mainAxisSpacing: 14,
-              mainAxisExtent: orientation == Orientation.landscape ? 184 : 196,
-            ),
+            minItemWidth: minCardWidth,
+            maxItemWidth: maxCardWidth,
+            maxColumns: maxColumns,
+            itemExtent: cardExtent,
             itemCount: controlCatalog.length,
             itemBuilder: (context, index) {
               final definition = controlCatalog[index];

@@ -1,0 +1,14 @@
+{
+  "commands": [
+    "codexmax workflow status --id task-20261001112714-4400",
+    "codexmax workflow check --id task-20261001112714-4400",
+    "codexmax workflow message --id task-20261001112714-4400",
+    "codexmax workflow context-bundle --id task-20261001112714-4400"
+  ],
+  "format": "codexmax-taskflow-main",
+  "kind": "command",
+  "projectPath": "d:/vibecoding/project/flutter-design",
+  "taskId": "task-20261001112714-4400",
+  "updatedAt": "2026-10-01 11:27:14 +08:00",
+  "version": 1
+}
