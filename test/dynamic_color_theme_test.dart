@@ -234,7 +234,9 @@ void main() {
       );
 
       expect(theme.colorScheme, scheme);
-      expect(theme.scaffoldBackgroundColor, scheme.surface);
+      // The scaffold paints nothing in backdrop mode; the navigation shell's
+      // `micaSurface` fill is the main background layer.
+      expect(theme.scaffoldBackgroundColor, Colors.transparent);
       expect(theme.canvasColor.a, 1);
       for (final surface in <Color>[
         theme.colorScheme.surface,

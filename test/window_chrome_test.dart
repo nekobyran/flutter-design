@@ -115,7 +115,10 @@ void main() {
         find.byKey(const ValueKey('windows-custom-titlebar')),
       );
       expect(titleBar.color, Colors.transparent);
-      expect(theme.scaffoldBackgroundColor, theme.colorScheme.surface);
+      // The scaffold layer paints nothing in backdrop mode; the shell's
+      // navigation surface and the DWM system material below it own the
+      // background, so no opaque sheet can cover the acrylic.
+      expect(theme.scaffoldBackgroundColor, Colors.transparent);
       expect(
         theme.appBarTheme.backgroundColor,
         theme.extension<AppSurfaceHierarchy>()!.navigationSurface,
@@ -327,8 +330,6 @@ void main() {
     for (final token in [
       'StackFit.expand',
       'MediaQuery(data: contentMediaQuery, child: widget.child)',
-      'mediaQuery.padding.top + titleBarHeight',
-      'mediaQuery.viewPadding.top + titleBarHeight',
       'color: Colors.transparent',
     ]) {
       expect(
@@ -336,6 +337,22 @@ void main() {
         contains(token),
         reason: 'missing template overlay contract $token',
       );
+    }
+
+    // The title bar is a transparent overlay, not a reserved band: the strip
+    // insets that painted a second tonal layer across the top must stay gone
+    // from both the runtime chrome and the template the skill ships.
+    for (final chromeSource in [runtimeChrome, templateChrome]) {
+      for (final reservedInset in [
+        'mediaQuery.padding.top + ',
+        'mediaQuery.viewPadding.top + ',
+      ]) {
+        expect(
+          chromeSource,
+          isNot(contains(reservedInset)),
+          reason: 'reserved title-bar inset $reservedInset came back',
+        );
+      }
     }
 
     for (final chromeSource in [runtimeChrome, templateChrome, assetChrome]) {
@@ -435,6 +452,11 @@ void main() {
 
     for (final token in [
       'DWMWA_SYSTEMBACKDROP_TYPE',
+      'DWMWA_CAPTION_COLOR',
+      'kDwmSystemBackdropAcrylic',
+      'kDwmSystemBackdropMica',
+      'kDwmColorNone',
+      'SetSystemBackdropType',
       'IsBackdropEnvironmentAvailable',
       'SM_REMOTESESSION',
       'SPI_GETHIGHCONTRAST',

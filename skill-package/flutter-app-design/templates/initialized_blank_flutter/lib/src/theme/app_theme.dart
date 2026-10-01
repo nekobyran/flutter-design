@@ -142,53 +142,49 @@ abstract final class AppTheme {
   static ThemeData create({
     required Color seedColor,
     required Brightness brightness,
+    ColorScheme? colorScheme,
     bool transparentWindow = false,
     bool windowsFontFallback = false,
   }) {
-    final opaqueScheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: brightness,
-    );
+    // An injected scheme is the OS dynamic palette and is adopted verbatim:
+    // roles are not re-derived from the seed, not harmonized against it, and
+    // never re-alphad, so the platform hierarchy survives exactly as the
+    // system produced it. The palette's own brightness wins.
+    final scheme =
+        colorScheme ??
+        ColorScheme.fromSeed(seedColor: seedColor, brightness: brightness);
+    final resolvedBrightness = colorScheme?.brightness ?? brightness;
     final materialSurfaceTokens = AppMaterialSurfaceTokens(
       acrylicOverlay: transparentWindow
-          ? opaqueScheme.surfaceContainerLow.withValues(alpha: .58)
-          : opaqueScheme.surfaceContainerLow,
+          ? scheme.surfaceContainerLow.withValues(alpha: .58)
+          : scheme.surfaceContainerLow,
       micaSurface: transparentWindow
-          ? opaqueScheme.surface.withValues(alpha: .42)
-          : opaqueScheme.surface,
-      elevatedSurface: transparentWindow
-          ? opaqueScheme.surfaceContainerHigh.withValues(alpha: .72)
-          : opaqueScheme.surfaceContainerHigh,
+          ? scheme.surface.withValues(alpha: .42)
+          : scheme.surface,
+      // Elevated surfaces carry painted content (cards, menus, dialogs), so
+      // they stay fully opaque above the backdrop layer.
+      elevatedSurface: scheme.surfaceContainerHigh,
     );
-    final scheme = transparentWindow
-        ? opaqueScheme.copyWith(
-            surface: materialSurfaceTokens.micaSurface,
-            surfaceContainerLowest: opaqueScheme.surfaceContainerLowest
-                .withValues(alpha: .42),
-            surfaceContainerLow: opaqueScheme.surfaceContainerLow.withValues(
-              alpha: .52,
-            ),
-            surfaceContainer: opaqueScheme.surfaceContainer.withValues(
-              alpha: .62,
-            ),
-            surfaceContainerHigh: materialSurfaceTokens.elevatedSurface,
-            surfaceContainerHighest: opaqueScheme.surfaceContainerHighest
-                .withValues(alpha: .82),
-          )
-        : opaqueScheme;
+    // The scaffold layer paints nothing in backdrop mode: the window material
+    // sits behind it and the navigation shell's own `micaSurface` fill is the
+    // app's single main background layer. Pushed routes still get an opaque
+    // underlay from the page transition.
+    final rootSurface = transparentWindow ? Colors.transparent : scheme.surface;
     final surfaceHierarchy = AppSurfaceHierarchy(
       navigationSurface: transparentWindow
-          ? opaqueScheme.surfaceContainerLow.withValues(alpha: .72)
+          ? scheme.surfaceContainerLow.withValues(alpha: .72)
           : materialSurfaceTokens.acrylicOverlay,
       navigationOutline: transparentWindow
-          ? opaqueScheme.outlineVariant.withValues(alpha: .72)
-          : opaqueScheme.outlineVariant,
-      navigationSelectionSurface: transparentWindow
-          ? opaqueScheme.secondaryContainer.withValues(alpha: .86)
-          : opaqueScheme.secondaryContainer,
-      navigationSelectionForeground: opaqueScheme.onSecondaryContainer,
-      overlaySurface: opaqueScheme.surfaceContainerHigh,
-      overlaySurfaceHigh: opaqueScheme.surfaceContainerHighest,
+          ? scheme.outlineVariant.withValues(alpha: .72)
+          : scheme.outlineVariant,
+      // Selection surfaces carry the selected label and icon; they stay opaque
+      // so contrast survives the backdrop.
+      navigationSelectionSurface: scheme.secondaryContainer,
+      navigationSelectionForeground: scheme.onSecondaryContainer,
+      // Overlay surfaces back menus and dialogs, which always paint over
+      // content, so they never take backdrop alpha.
+      overlaySurface: scheme.surfaceContainerHigh,
+      overlaySurfaceHigh: scheme.surfaceContainerHighest,
     );
 
     final overlayShape = RoundedRectangleBorder(
@@ -197,16 +193,14 @@ abstract final class AppTheme {
     final theme = ThemeData(
       useMaterial3: true,
 
-      brightness: brightness,
+      brightness: resolvedBrightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: transparentWindow
-          ? Colors.transparent
-          : scheme.surface,
-      canvasColor: transparentWindow ? Colors.transparent : scheme.surface,
+      scaffoldBackgroundColor: rootSurface,
+      // `canvasColor` is the default fill of a bare `Material` (drawers, side
+      // sheets): content surfaces, never backdrop layers, so it stays opaque.
+      canvasColor: scheme.surface,
       appBarTheme: AppBarTheme(
-        backgroundColor: transparentWindow
-            ? Colors.transparent
-            : scheme.surface,
+        backgroundColor: surfaceHierarchy.navigationSurface,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surfaceHierarchy.navigationSurface,
@@ -255,9 +249,9 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: transparentWindow
-            ? scheme.surfaceContainerHighest
-            : scheme.surfaceContainerHighest.withValues(alpha: .58),
+        // Filled fields must stay opaque: a translucent fill would let the
+        // text and the surface behind it bleed through each other.
+        fillColor: scheme.surfaceContainerHighest,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide.none,

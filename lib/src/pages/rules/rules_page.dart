@@ -82,7 +82,10 @@ class _RulesPageState extends State<RulesPage> {
             subtitle: '顶部标签按 Flutter Design 原始分区切换；正文直接显示仓库中的原始 Markdown。',
           ),
           Material(
-            color: Theme.of(context).colorScheme.surface,
+            // The source tab strip belongs to the page's background layer, so
+            // it follows the scaffold color instead of introducing an opaque
+            // strip between the header and the Markdown body.
+            color: Theme.of(context).scaffoldBackgroundColor,
             child: TabBar(
               key: const ValueKey('rules-source-tabs'),
               isScrollable: true,

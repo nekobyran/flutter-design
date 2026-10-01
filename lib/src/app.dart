@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'app_shell.dart';
 import 'shared/platform/app_windows_backdrop_platform.dart';
 import 'shared/widgets/adaptive_action_menu.dart';
+import 'shared/widgets/windows_backdrop_material.dart';
 import 'shared/windows_app_shell.dart';
 import 'theme/app_theme.dart';
 
@@ -30,6 +31,7 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
   Color _seedColor = const Color(0xFF6750A4);
   bool _showNavigationTitle = true;
   bool _windowsBackdropEnabled = false;
+  String? _wallpaperPath;
 
   static const int _backdropRegistrationAttempts = 20;
   static const Duration _backdropRegistrationRetryDelay = Duration(
@@ -69,7 +71,12 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
         if (!await _windowsBackdropPlatform.isSupported()) return;
         final enabled = await _windowsBackdropPlatform.setEnabled(true);
         if (!mounted || !enabled) return;
-        setState(() => _windowsBackdropEnabled = true);
+        final wallpaperPath = await _windowsBackdropPlatform.wallpaperPath();
+        if (!mounted) return;
+        setState(() {
+          _windowsBackdropEnabled = true;
+          _wallpaperPath = wallpaperPath;
+        });
         return;
       } on MissingPluginException {
         await Future<void>.delayed(_backdropRegistrationRetryDelay);
@@ -108,13 +115,24 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
               !kIsWeb && defaultTargetPlatform == TargetPlatform.windows,
         ),
 
-        builder: (context, child) => AppWindowsShell(
-          navigatorKey: _navigatorKey,
-          title: 'Flutter Design 控件库',
-          closeTopTransientLayer: AppMenuLayer.closeTop,
-          onRootEscape: _shellController.handleEscape,
-          child: child ?? const SizedBox.shrink(),
-        ),
+        builder: (context, child) {
+          final content = child ?? const SizedBox.shrink();
+          return AppWindowsShell(
+            navigatorKey: _navigatorKey,
+            title: 'Flutter Design 控件库',
+            closeTopTransientLayer: AppMenuLayer.closeTop,
+            onRootEscape: _shellController.handleEscape,
+            // The desktop material is painted under the shell's translucent
+            // background layers, so cards, menus, dialogs and pushed pages stay
+            // opaque above it.
+            child: _windowsBackdropEnabled
+                ? WindowsBackdropMaterial(
+                    wallpaperPath: _wallpaperPath,
+                    child: content,
+                  )
+                : content,
+          );
+        },
         home: AppShell(
           controller: _shellController,
           themeMode: _themeMode,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_theme.dart';
+
 /// Google Play independent-page motion calibrated from the user supplied video.
 ///
 /// The first video-matched implementation (`a81f07d`) got the forward motion
@@ -127,42 +129,30 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
     );
   }
 
-  /// Whether the transition being built belongs to the navigator's first
-  /// (root) route.
+  /// Resolves the surface painted under a transitioning route.
   ///
-  /// The root route owns the window-level mica/acrylic surface: its Scaffold is
-  /// the single translucent layer that lets the native Windows backdrop show
-  /// through. An opaque transition underlay sits *behind* that translucent
-  /// Scaffold and fills it in, which erases the backdrop for the whole app, so
-  /// the root route must keep a fully transparent underlay. Non-root routes keep
-  /// the opaque underlay that prevents an underlay-only flash during the fade
-  /// gap.
+  /// Backdrop mode is signalled by the theme's mica layer carrying alpha: a
+  /// transparent window asks the OS to paint the desktop behind the app, so
+  /// the first route must paint nothing and let that layer show through. Every
+  /// pushed route still needs an opaque surface, otherwise the page it covers
+  /// would bleed through during the shared-axis slide.
   ///
-  /// [isFirstRoute] is the explicit answer when the caller already holds the
-  /// route (the [buildTransitions] path). The delegated path has no route
-  /// argument, and both `buildTransitions` and `receivedTransition` are invoked
-  /// with the receiving route's own scope context, so
-  /// [ModalRoute.of] resolves the route the transition belongs to.
-  static bool _isRootRoute(BuildContext context, {bool? isFirstRoute}) {
-    if (isFirstRoute != null) return isFirstRoute;
-    return ModalRoute.of(context)?.isFirst ?? false;
-  }
-
-  Color _routeSurface(BuildContext context, {bool? isFirstRoute}) {
-    if (_isRootRoute(context, isFirstRoute: isFirstRoute)) {
-      return Colors.transparent;
-    }
+  /// Outside backdrop mode the theme owns an opaque scaffold color and every
+  /// underlay reproduces it, including the first route.
+  Color _routeSurface(BuildContext context) {
     final theme = Theme.of(context);
-    final scaffold = theme.scaffoldBackgroundColor;
-    return scaffold.a == 0 ? theme.colorScheme.surface : scaffold;
+    final mica = theme.extension<AppMaterialSurfaceTokens>()?.micaSurface;
+    final backdropMode = mica != null && mica.a < 1;
+    if (!backdropMode) return theme.scaffoldBackgroundColor;
+    final isRootRoute = ModalRoute.of(context)?.isFirst ?? false;
+    return isRootRoute ? Colors.transparent : theme.colorScheme.surface;
   }
 
   Widget buildOutgoingTransition(
     BuildContext context,
     Animation<double> secondaryAnimation,
-    Widget child, {
-    bool? isFirstRoute,
-  }) {
+    Widget child,
+  ) {
     if (MediaQuery.maybeOf(context)?.disableAnimations == true) {
       return child;
     }
@@ -171,9 +161,7 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
       children: [
         Positioned.fill(
           key: const ValueKey('independent-page-surface-underlay'),
-          child: ColoredBox(
-            color: _routeSurface(context, isFirstRoute: isFirstRoute),
-          ),
+          child: ColoredBox(color: _routeSurface(context)),
         ),
         FadeTransition(
           key: const ValueKey('independent-page-old-fade'),
@@ -192,9 +180,8 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
-    Widget child, {
-    bool? isFirstRoute,
-  }) {
+    Widget child,
+  ) {
     if (MediaQuery.maybeOf(context)?.disableAnimations == true) {
       return child;
     }
@@ -204,12 +191,7 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
       child: AppPixelSnappedSlideTransition(
         key: const ValueKey('independent-page-incoming-cover'),
         position: _incoming.animate(_incomingMotion(animation)),
-        child: buildOutgoingTransition(
-          context,
-          secondaryAnimation,
-          child,
-          isFirstRoute: isFirstRoute,
-        ),
+        child: buildOutgoingTransition(context, secondaryAnimation, child),
       ),
     );
   }
@@ -222,15 +204,7 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    return buildPageTransition(
-      context,
-      animation,
-      secondaryAnimation,
-      child,
-      // The route object is authoritative here, so the root/opaque underlay
-      // decision never depends on inherited-widget resolution.
-      isFirstRoute: route.isFirst,
-    );
+    return buildPageTransition(context, animation, secondaryAnimation, child);
   }
 
   /// Custom PageRouteBuilder routes do not always establish the same
@@ -238,10 +212,6 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
   /// Supplying the outgoing half as a delegated transition keeps the route
   /// underneath on the same shared-axis contract without changing the
   /// foreground route's custom transition.
-  ///
-  /// This callback receives the *receiving* route's scope context (Flutter
-  /// invokes `receivedTransition` from that route's own `_ModalScope`), so the
-  /// root-route underlay decision resolves through [ModalRoute.of] here.
   @override
   DelegatedTransitionBuilder? get delegatedTransition =>
       (

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 7
+    "version": 8
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
@@ -96,6 +96,11 @@
     {
       "source": "assets/widgets/app_adaptive_conversation_sidebar.dart",
       "target": "lib/src/shared/widgets/app_adaptive_conversation_sidebar.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/widgets/windows_backdrop_material.dart",
+      "target": "lib/src/shared/widgets/windows_backdrop_material.dart",
       "kind": "widget"
     }
   ]

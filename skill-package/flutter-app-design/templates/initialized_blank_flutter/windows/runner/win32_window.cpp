@@ -17,6 +17,10 @@ namespace {
 #define DWMWA_SYSTEMBACKDROP_TYPE 38
 #endif
 
+#ifndef DWMWA_CAPTION_COLOR
+#define DWMWA_CAPTION_COLOR 35
+#endif
+
 #ifndef WM_NCUAHDRAWCAPTION
 #define WM_NCUAHDRAWCAPTION 0x00AE
 #endif
@@ -167,10 +171,25 @@ bool IsBackdropEnvironmentAvailable() {
          !IsHighContrastEnabled();
 }
 
-// Composition accent policy. A bare DWMWA_SYSTEMBACKDROP_TYPE paints no
-// visible blur on current Windows 11 builds for this custom-framed window,
-// while the accent brush below still does, so Acrylic is driven through the
-// accent policy and the system backdrop is kept cleared.
+// DWMSBT_* backdrop types and DWMWA_COLOR_NONE.
+//
+// The system material is the primary path. The accent brush below is the
+// secondary path for hosts whose DWM rejects the backdrop attribute; it paints
+// a flat tint instead of a blur there, so it must never stay armed underneath a
+// live system material.
+constexpr int kDwmSystemBackdropNone = 1;
+constexpr int kDwmSystemBackdropMica = 2;
+constexpr int kDwmSystemBackdropAcrylic = 3;
+
+// DWMWA_COLOR_NONE -- keeps the DWM caption band fully transparent so the
+// Flutter-drawn title bar stays the only caption surface.
+constexpr COLORREF kDwmColorNone = 0xFFFFFFFE;
+
+bool SetSystemBackdropType(HWND hwnd, int type) {
+  return SUCCEEDED(DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, &type,
+                                         sizeof(type)));
+}
+
 enum ACCENT_STATE {
   kAccentDisabled = 0,
   kAccentEnableAcrylicBlurBehind = 4,
@@ -585,23 +604,43 @@ bool Win32Window::ReapplySystemBackdrop() {
 
   const bool previous_active = system_backdrop_active_;
 
-  // Keep the DWM system brush cleared: a live Mica/Fabric layer paints an
-  // opaque base that completely hides the acrylic accent brush underneath.
-  int backdrop_type = 1;  // DWMSBT_NONE
-  DwmSetWindowAttribute(window_handle_, DWMWA_SYSTEMBACKDROP_TYPE,
-                        &backdrop_type, sizeof(backdrop_type));
+  // The DWM frame has to span the client area before the backdrop attribute is
+  // set, otherwise the material is confined to the (zero-height) caption band.
+  // The window draws its own 32dp title bar, so the DWM caption colour is
+  // suppressed in the same step.
+  //
+  // The composition accent policy is cleared *first*: it is the legacy way to
+  // paint the window, and arming it after the backdrop silently replaces the
+  // system material with a flat, almost opaque tint.
+  if (should_enable) {
+    SetClientAreaAcrylic(window_handle_, false);
+    ExtendBackdropFrameIntoClientArea(window_handle_, true);
+    COLORREF caption_color = kDwmColorNone;
+    DwmSetWindowAttribute(window_handle_, DWMWA_CAPTION_COLOR, &caption_color,
+                          sizeof(caption_color));
+  } else {
+    SetClientAreaAcrylic(window_handle_, false);
+    SetSystemBackdropType(window_handle_, kDwmSystemBackdropNone);
+    ExtendBackdropFrameIntoClientArea(window_handle_, false);
+  }
 
-  // The accent brush only blurs within the DWM frame, so the frame has to span
-  // the client area before the accent policy is applied, and has to fall back
-  // to the title-bar strip when the blur brush is not actually active.
-  ExtendBackdropFrameIntoClientArea(window_handle_, should_enable);
-
-  const bool acrylic_applied =
-      SetClientAreaAcrylic(window_handle_, should_enable);
-  system_backdrop_active_ = should_enable && acrylic_applied;
+  bool material_applied = false;
+  if (should_enable) {
+    material_applied =
+        SetSystemBackdropType(window_handle_, kDwmSystemBackdropAcrylic) ||
+        SetSystemBackdropType(window_handle_, kDwmSystemBackdropMica);
+    if (!material_applied) {
+      // Hosts whose DWM rejects the backdrop attribute keep the flat accent
+      // brush instead of falling back to a fully opaque window.
+      material_applied = SetClientAreaAcrylic(window_handle_, true);
+    }
+  }
+  system_backdrop_active_ = should_enable && material_applied;
   system_backdrop_configured_ = true;
 
-  if (should_enable && !acrylic_applied) {
+  if (should_enable && !system_backdrop_active_) {
+    // No usable material on this host: collapse back to the Flutter-painted
+    // opaque surfaces instead of an unblurred transparent hole.
     ExtendBackdropFrameIntoClientArea(window_handle_, false);
   }
 

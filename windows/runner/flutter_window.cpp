@@ -2,7 +2,6 @@
 
 #include <flutter/standard_method_codec.h>
 
-#include <fstream>
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -20,11 +19,20 @@ namespace {
 constexpr UINT_PTR kShowWindowFallbackTimer = 0x4F57;
 constexpr UINT kShowWindowFallbackDelayMs = 350;
 
-void BackdropDiagnostic(const std::string& line) {
-  std::ofstream log(
-      "D:\\vibecoding\\project\\flutter-design\\build\\backdrop-diag.log",
-      std::ios::app);
-  log << line << "\n";
+// Returns the active desktop wallpaper file path, or an empty string when the
+// desktop does not expose one (solid colour backgrounds, managed desktops).
+std::string DesktopWallpaperPath() {
+  wchar_t path[MAX_PATH * 4] = {};
+  if (!SystemParametersInfoW(SPI_GETDESKWALLPAPER, std::size(path), path, 0)) {
+    return {};
+  }
+  const int utf8_length = ::WideCharToMultiByte(
+      CP_UTF8, 0, path, -1, nullptr, 0, nullptr, nullptr);
+  if (utf8_length <= 1) return {};
+  std::string utf8(static_cast<size_t>(utf8_length - 1), '\0');
+  ::WideCharToMultiByte(CP_UTF8, 0, path, -1, utf8.data(), utf8_length - 1,
+                        nullptr, nullptr);
+  return utf8;
 }
 }
 
@@ -66,9 +74,12 @@ bool FlutterWindow::OnCreate() {
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
                  result) {
         if (call.method_name() == "isSupported") {
-          const bool supported = IsSystemBackdropSupported();
-          BackdropDiagnostic("isSupported -> " + std::string(supported ? "true" : "false"));
-          result->Success(flutter::EncodableValue(supported));
+          result->Success(flutter::EncodableValue(IsSystemBackdropSupported()));
+          return;
+        }
+        if (call.method_name() == "wallpaperPath") {
+          const std::string wallpaper = DesktopWallpaperPath();
+          result->Success(flutter::EncodableValue(wallpaper));
           return;
         }
         if (call.method_name() == "setEnabled") {
@@ -88,11 +99,8 @@ bool FlutterWindow::OnCreate() {
             result->Error("INVALID_ARGUMENT", "enabled must be a boolean");
             return;
           }
-          const bool applied = SetSystemBackdropEnabled(*enabled);
-          BackdropDiagnostic(std::string("setEnabled(") +
-                             (*enabled ? "true" : "false") +
-                             ") -> " + (applied ? "true" : "false"));
-          result->Success(flutter::EncodableValue(applied));
+          result->Success(
+              flutter::EncodableValue(SetSystemBackdropEnabled(*enabled)));
           return;
         }
         result->NotImplemented();

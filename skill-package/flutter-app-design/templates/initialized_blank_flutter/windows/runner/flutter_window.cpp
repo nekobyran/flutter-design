@@ -18,6 +18,25 @@
 namespace {
 constexpr UINT_PTR kShowWindowFallbackTimer = 0x4F57;
 constexpr UINT kShowWindowFallbackDelayMs = 350;
+
+// Returns the active desktop wallpaper file path, or an empty string when the
+// desktop does not expose one (solid colour backgrounds, managed desktops).
+// The Flutter client rebuilds the window material from this image, because the
+// Windows embedder composites its view opaquely and cannot expose a DWM
+// backdrop.
+std::string DesktopWallpaperPath() {
+  wchar_t path[MAX_PATH * 4] = {};
+  if (!SystemParametersInfoW(SPI_GETDESKWALLPAPER, std::size(path), path, 0)) {
+    return {};
+  }
+  const int utf8_length = ::WideCharToMultiByte(
+      CP_UTF8, 0, path, -1, nullptr, 0, nullptr, nullptr);
+  if (utf8_length <= 1) return {};
+  std::string utf8(static_cast<size_t>(utf8_length - 1), '\0');
+  ::WideCharToMultiByte(CP_UTF8, 0, path, -1, utf8.data(), utf8_length - 1,
+                        nullptr, nullptr);
+  return utf8;
+}
 }
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -56,6 +75,10 @@ bool FlutterWindow::OnCreate() {
                  result) {
         if (call.method_name() == "isSupported") {
           result->Success(flutter::EncodableValue(IsSystemBackdropSupported()));
+          return;
+        }
+        if (call.method_name() == "wallpaperPath") {
+          result->Success(flutter::EncodableValue(DesktopWallpaperPath()));
           return;
         }
         if (call.method_name() == "setEnabled") {

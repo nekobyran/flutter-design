@@ -8,13 +8,16 @@
   ],
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 5
+    "version": 8
   },
   "completedChecks": [
-    "flutter-stable-3.47.2-verified",
-    "dart-format-lib-test-72-files-clean",
+    "flutter-stable-3.47.5-verified",
+    "dart-format-lib-test-clean",
     "flutter-analyze-no-issues",
-    "flutter-test-21-files-current-pass",
+    "flutter-test-160-pass",
+    "material-hierarchy-adopts-os-palette-verbatim-pass",
+    "windows-desktop-material-layer-visible-on-screen-pass",
+    "windows-release-build-pass",
     "thin-dart-boundary-pass",
     "windows-debug-build-pass",
     "windows-debug-launch-process-pass",
@@ -23,12 +26,13 @@
     "android-release-signing-direct-certificate-continuity-pass",
     "android-release-split-abi-build-pass",
     "android-release-apksigner-pass",
-    "template-v5-secret-file-scan-pass",
-    "template-v5-zip-byte-parity-pass",
+    "template-v8-desktop-material-layer-and-opaque-content-surfaces",
+    "template-v8-secret-file-scan-pass",
+    "template-v8-zip-byte-parity-pass",
     "template-runtime-bridge-parity-pass"
   ],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
-  "verifiedAt": "2026-09-08T05:08:05.7068733+08:00",
-  "verificationNote": "Template v5 migrates Android Release certificate continuity from a digest-based fingerprint to direct comparison against tracked public release.cer, and carries the current Android/Windows bridge baselines. During the canonical per-file test sequence flutter_tester hit the known host-level 0xc0000005 instability at media_editor_controls_test.dart; with no tester process remaining, that file passed 4/4 in a fresh isolated process and every remaining test file passed. All 21 current test files therefore have current isolated passing evidence."
+  "verifiedAt": "2026-10-02T02:57:37.8899137+08:00",
+  "verificationNote": "Template v8 carries the Material hierarchy and desktop material fix: AppTheme.create adopts an injected OS dynamic palette verbatim (no seed re-derivation, no re-alpha), the root scaffold and page header paint nothing in backdrop mode while navigation keeps .72 and the material token keeps .42, and every content surface (cards, menus, dialogs, inputs, pushed pages) stays opaque. Windows adds the wallpaperPath bridge plus a Flutter-side wallpaper material layer, and the native backdrop order is accent clear -> extend frame -> caption colour -> system backdrop type. Verified on Flutter stable 3.47.5 with dart format clean, flutter analyze clean, the full 160-test suite passing, a Windows release build, a byte-parity template v8 zip (88 entries) with a clean secret scan, and an on-screen correlation showing the release window background matches 0.58 x blurred desktop wallpaper + 0.42 x surface within 2 percent across twelve stations. Android entries are inherited from the v5 verification because no Android source changed in this pass; the Android release signing materialization and continuity anchors are unchanged."
 }

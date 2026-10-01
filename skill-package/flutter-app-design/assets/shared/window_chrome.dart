@@ -66,45 +66,43 @@ class _WindowChromeState extends State<WindowChrome> {
   Widget build(BuildContext context) {
     if (!_isWindows) return widget.child;
 
+    // The title bar is a transparent overlay, not a reserved band. Content is
+    // laid out full-bleed behind it so the root background layer stays
+    // continuous from the window's top edge down -- reserving a strip here
+    // exposed a second, lighter layer across the top 32dp and made the title
+    // bar read as its own surface. The caption-button cluster paints over the
+    // top-right corner inside the overlay itself, so no content inset is needed
+    // for it.
     final mediaQuery = MediaQuery.of(context);
-
-    final titleBarHeight = AppUiTokens.windowsTitleBarHeight;
     final contentMediaQuery = mediaQuery.copyWith(
       padding: EdgeInsets.fromLTRB(
         mediaQuery.padding.left,
-        mediaQuery.padding.top + titleBarHeight,
+        mediaQuery.padding.top,
         mediaQuery.padding.right,
         mediaQuery.padding.bottom,
       ),
       viewPadding: EdgeInsets.fromLTRB(
         mediaQuery.viewPadding.left,
-        mediaQuery.viewPadding.top + titleBarHeight,
+        mediaQuery.viewPadding.top,
         mediaQuery.viewPadding.right,
         mediaQuery.viewPadding.bottom,
       ),
     );
 
-    return ColoredBox(
-      // The root route's Scaffold owns the window background (mica surface), so
-      // this outer layer stays transparent and never becomes a fallback paint
-      // for color-less Material widgets.
-      color: Colors.transparent,
-
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          MediaQuery(data: contentMediaQuery, child: widget.child),
-          Align(
-            alignment: Alignment.topCenter,
-            child: _WindowsTitleBar(
-              title: widget.title,
-              hoveredButton: _hoveredButton,
-              pressedButton: _pressedButton,
-              maximized: _maximized,
-            ),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        MediaQuery(data: contentMediaQuery, child: widget.child),
+        Align(
+          alignment: Alignment.topCenter,
+          child: _WindowsTitleBar(
+            title: widget.title,
+            hoveredButton: _hoveredButton,
+            pressedButton: _pressedButton,
+            maximized: _maximized,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

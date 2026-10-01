@@ -15,7 +15,14 @@ void main() {
       const channel = MethodChannel('app/windows_backdrop');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(channel, (call) async => true);
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        // The material layer decodes the wallpaper path, so the host answers
+        // that probe with a string the way the Windows runner does.
+        if (call.method == 'wallpaperPath') {
+          return r'C:\flutter-design\no-wallpaper-here.png';
+        }
+        return true;
+      });
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox.shrink());
         messenger.setMockMethodCallHandler(channel, null);
@@ -69,7 +76,9 @@ void main() {
       expect(theme.cardTheme.color!.a, 1);
       expect(theme.inputDecorationTheme.fillColor!.a, 1);
       expect(theme.dialogTheme.backgroundColor!.a, 1);
-      expect(theme.scaffoldBackgroundColor.a, 1);
+      // The scaffold must stay fully transparent in backdrop mode: an opaque
+      // scaffold here is what covered the native material before.
+      expect(theme.scaffoldBackgroundColor.a, 0);
 
       final navigator = tester.state<NavigatorState>(
         find.byType(Navigator).first,

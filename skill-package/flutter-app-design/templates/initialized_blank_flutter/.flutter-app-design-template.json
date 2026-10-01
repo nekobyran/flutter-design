@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 7
+    "version": 8
   },
   "skillMarker": "flutter-app-design@init-1",
   "platforms": [
@@ -32,6 +32,7 @@
     "windows-custom-shell",
     "windows-default-1301x855",
     "windows-dpi-minimum-size",
+    "windows-desktop-material-layer",
     "windows-dwm-corners",
     "windows-material-dpi-text-troubleshooting",
     "windows-native-caption-disabled",

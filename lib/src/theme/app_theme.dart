@@ -177,11 +177,14 @@ abstract final class AppTheme {
       // fully opaque even behind a transparent window.
       elevatedSurface: scheme.surfaceContainerHigh,
     );
-    // The theme's own scaffold color stays opaque and identical to the scheme
-    // surface: backdrop transparency is decided per route by the page
-    // transition, which paints nothing under the first route and an opaque
-    // surface under every pushed one.
-    final rootSurface = scheme.surface;
+    // In backdrop mode the scaffold layer must paint *nothing*: the window is
+    // transparent, the DWM system material sits behind it, and
+    // the app's main background layer is the navigation shell's own
+    // `micaSurface` fill. Keeping an opaque scaffold here painted over both
+    // layers and made the window read as a solid surface. Pushed routes still
+    // get an opaque underlay from the page transition. Outside backdrop mode
+    // the scaffold stays the opaque scheme surface.
+    final rootSurface = transparentWindow ? Colors.transparent : scheme.surface;
     final surfaceHierarchy = AppSurfaceHierarchy(
       navigationSurface: transparentWindow
           ? scheme.surfaceContainerLow.withValues(alpha: .72)
@@ -213,7 +216,10 @@ abstract final class AppTheme {
       // tokens, so the root, canvas and app bar surfaces share the same
       // navigation layer instead of each negotiating its own alpha.
       scaffoldBackgroundColor: rootSurface,
-      canvasColor: rootSurface,
+      // `canvasColor` is the default fill of a bare `Material` (drawers, side
+      // sheets): those are content surfaces, never backdrop layers, so it
+      // stays opaque in both modes.
+      canvasColor: scheme.surface,
       appBarTheme: AppBarTheme(
         backgroundColor: surfaceHierarchy.navigationSurface,
       ),

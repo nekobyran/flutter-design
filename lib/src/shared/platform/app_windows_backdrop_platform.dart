@@ -8,6 +8,10 @@ abstract interface class AppWindowsBackdropPlatform {
   Future<bool> isSupported();
 
   Future<bool> setEnabled(bool enabled);
+
+  /// Absolute path of the active desktop wallpaper, or null when the desktop
+  /// does not expose one.
+  Future<String?> wallpaperPath();
 }
 
 final class MethodChannelAppWindowsBackdropPlatform
@@ -39,6 +43,12 @@ final class MethodChannelAppWindowsBackdropPlatform
           'enabled': enabled,
         }) ??
         false;
+  }
+
+  @override
+  Future<String?> wallpaperPath() async {
+    final path = await _channel.invokeMethod<String>('wallpaperPath');
+    return (path == null || path.isEmpty) ? null : path;
   }
 
   Future<void> dispose() async {

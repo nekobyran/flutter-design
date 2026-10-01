@@ -15,8 +15,21 @@ void main() {
     final standard = controlCatalog.singleWhere(
       (item) => item.kind == ControlDemoKind.adaptiveMasterDetail,
     );
+    // The catalog page is always pushed in the app, so the pane headers see a
+    // pop-capable navigator. Mounting it as the first route would hide the
+    // panes' implicit back affordance and skew the title geometry both panes
+    // are required to share.
+    final navigatorKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      MaterialApp(home: ControlTestPage(definition: standard)),
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        home: const SizedBox.shrink(),
+      ),
+    );
+    navigatorKey.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => ControlTestPage(definition: standard),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -48,8 +61,12 @@ void main() {
     final sidebar = controlCatalog.singleWhere(
       (item) => item.kind == ControlDemoKind.sidebarMasterDetail,
     );
-    await tester.pumpWidget(
-      MaterialApp(home: ControlTestPage(definition: sidebar)),
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    navigatorKey.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => ControlTestPage(definition: sidebar),
+      ),
     );
     await tester.pumpAndSettle();
 

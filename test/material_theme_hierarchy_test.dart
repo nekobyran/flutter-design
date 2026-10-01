@@ -37,7 +37,9 @@ void main() {
     // Backdrop alpha is scoped to the extension tokens: the Material scheme
     // stays fully opaque so an injected dynamic palette survives verbatim and
     // no widget inheriting `surfaceContainerLow` picks up a translucent role.
-    expect(theme.scaffoldBackgroundColor, scheme.surface);
+    // The scaffold layer itself paints nothing; the navigation shell's
+    // `micaSurface` fill is the app's single main background layer.
+    expect(theme.scaffoldBackgroundColor, Colors.transparent);
     expect(theme.canvasColor.a, 1);
     expect(theme.appBarTheme.backgroundColor?.a, closeTo(.72, .001));
     expect(scheme.surface.a, 1);

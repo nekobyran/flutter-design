@@ -1,7 +1,7 @@
 # Initialization
 
 > Rule class: **initialization-only** unless a rule explicitly says **conditional/migration**.  
-> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@7`.
+> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@8`.
 
 
 ## Mandatory first-project rule
@@ -25,7 +25,7 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
   "skillMarker": "flutter-app-design@init-1",
   "state": "complete",
   "platforms": ["windows", "android"],
-  "template": {"id": "initialized-blank-flutter", "version": 7},
+  "template": {"id": "initialized-blank-flutter", "version": 8},
 
   "completedChecks": [],
   "projectIdentityMaterialized": true,
