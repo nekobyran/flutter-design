@@ -72,9 +72,11 @@ void main() {
       findsOneWidget,
     );
     expect(
-      tester.widget<AppResponsiveGrid>(
-        find.byKey(const ValueKey('control-catalog-grid')),
-      ).maxItemWidth,
+      tester
+          .widget<AppResponsiveGrid>(
+            find.byKey(const ValueKey('control-catalog-grid')),
+          )
+          .maxItemWidth,
       ControlCatalogPage.maxCardWidth,
     );
   });

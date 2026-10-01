@@ -32,8 +32,9 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp> {
   bool _windowsBackdropEnabled = false;
 
   static const int _backdropRegistrationAttempts = 20;
-  static const Duration _backdropRegistrationRetryDelay =
-      Duration(milliseconds: 75);
+  static const Duration _backdropRegistrationRetryDelay = Duration(
+    milliseconds: 75,
+  );
 
   @override
   void initState() {

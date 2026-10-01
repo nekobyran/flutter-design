@@ -33,15 +33,13 @@ void main() {
         'case WM_NCMOUSEMOVE:',
         'case WM_NCLBUTTONDOWN:',
       );
+      expect(moveBlock, isNot(contains('GetCapture() == hwnd')), reason: label);
       expect(
         moveBlock,
-        isNot(contains('GetCapture() == hwnd')),
-        reason: label,
-      );
-      expect(
-        moveBlock,
-        contains('SetCaptionButtonVisualState(caption_button, '
-            'caption_pressed_button_);'),
+        contains(
+          'SetCaptionButtonVisualState(caption_button, '
+          'caption_pressed_button_);',
+        ),
         reason: label,
       );
       expect(
@@ -109,11 +107,7 @@ void main() {
         contains('SetCaptionButtonVisualState(caption_button, 0);'),
         reason: label,
       );
-      expect(
-        upBlock,
-        isNot(contains('SetCapture(hwnd);')),
-        reason: label,
-      );
+      expect(upBlock, isNot(contains('SetCapture(hwnd);')), reason: label);
 
       // The client-area hover path was removed with the capture machinery: with
       // DefWindowProc owning the press loop there is no frame capture for a
@@ -123,11 +117,7 @@ void main() {
         isNot(contains('CaptionButtonIdFromClientPoint')),
         reason: label,
       );
-      expect(
-        source,
-        isNot(contains('case WM_CAPTURECHANGED:')),
-        reason: label,
-      );
+      expect(source, isNot(contains('case WM_CAPTURECHANGED:')), reason: label);
     }
 
     expectCaptionContract(runtime, 'runtime');
