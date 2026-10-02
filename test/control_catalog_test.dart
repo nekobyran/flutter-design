@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog_page.dart';
+import 'package:flutter_design/src/shared/widgets/adaptive_navigation_bar.dart';
 import 'package:flutter_design/src/shared/widgets/app_responsive_grid.dart';
 
 void main() {
@@ -109,8 +110,8 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    // Mirrors the shell contract: the grid sits beside a sidebar that is 264
-    // wide expanded and 72 wide icon-only. One window, two usable widths.
+    // Mirrors the shell contract: the grid sits beside a sidebar that is 224
+    // wide expanded and 60 wide icon-only. One window, two usable widths.
     Future<int> columnsFor(double sidebarWidth) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -128,16 +129,22 @@ void main() {
       return catalogColumns(tester);
     }
 
-    // 1440 - 264 - 40 = 1136 usable px -> four columns at ~273 px.
-    expect(await columnsFor(264), 4);
-    // 1440 - 72 - 40 = 1328 usable px -> four columns at ~321 px.
-    expect(await columnsFor(72), 4);
+    const expanded = AppAdaptiveNavigationBar.sidebarExpandedWidth;
+    const iconOnly = AppAdaptiveNavigationBar.sidebarIconOnlyWidth;
+
+    // 1440 px window with the sidebar expanded: the grid sees whatever 1440
+    // minus the sidebar and the page padding leaves, and settles on four
+    // columns.
+    expect(await columnsFor(expanded), 4);
+    // Same window, sidebar collapsed to icons. The grid gains the difference in
+    // width but still stays on four columns -- the extra room is not enough to
+    // cross the sticky band into a fifth.
+    expect(await columnsFor(iconOnly), 4);
 
     tester.view.physicalSize = const Size(1100, 900);
     await tester.pumpAndSettle();
-    // 1100 - 264 - 40 = 796 usable px -> three columns at ~256 px.
-    expect(await columnsFor(264), 3);
-    // 1100 - 72 - 40 = 988 usable px -> three columns at ~320 px.
-    expect(await columnsFor(72), 3);
+    // Narrower window: both sidebar states drop the grid to three columns.
+    expect(await columnsFor(expanded), 3);
+    expect(await columnsFor(iconOnly), 3);
   });
 }

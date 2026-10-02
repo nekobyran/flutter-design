@@ -13,8 +13,8 @@ Future<void> _pumpGrid(
   WidgetTester tester, {
   required double width,
   double? constrainedWidth,
-  double minItemWidth = 280,
-  double maxItemWidth = 340,
+  double minItemWidth = 260,
+  double maxItemWidth = 320,
   int maxColumns = 8,
   int minColumns = 1,
   EdgeInsets padding = EdgeInsets.zero,
@@ -150,6 +150,56 @@ void main() {
         }
       }
     });
+
+    test('drops to two columns while two columns still fit the band', () {
+      // Regression: the sticky resolver used to measure its dead band in item
+      // pixels, so the band between two and three columns was 96 px wide in
+      // window terms. That held three columns at this width even though three
+      // columns squeeze the cards to ~207 px while two columns sit at 318 px,
+      // comfortably inside the 260-320 band.
+      final columns = resolveAdaptiveColumnCountFrom(
+        availableWidth: 650,
+        previousColumns: 3,
+      );
+
+      expect(columns, 2);
+      expect(
+        resolveAdaptiveItemWidth(availableWidth: 650, columns: 2),
+        inInclusiveRange(260, 320),
+      );
+      expect(
+        resolveAdaptiveItemWidth(availableWidth: 650, columns: 3),
+        lessThan(260),
+      );
+    });
+
+    test('keeps the dead band the same size at every column count', () {
+      // Sweeps one logical pixel at a time from a width where `startColumns` is
+      // stable and returns the first width that changes the count.
+      double edge(double from, int startColumns, int step) {
+        var columns = startColumns;
+        for (var width = from; width > 0 && width < 6000; width += step) {
+          final next = resolveAdaptiveColumnCountFrom(
+            availableWidth: width,
+            previousColumns: columns,
+          );
+          if (next != columns) return width;
+          columns = next;
+        }
+        fail('no column change found from $from stepping $step');
+      }
+
+      // Growing edges and shrinking edges for three consecutive boundaries.
+      final twoThree = edge(600, 2, 1) - edge(900, 3, -1);
+      final threeFour = edge(900, 3, 1) - edge(1200, 4, -1);
+      final fourFive = edge(1200, 4, 1) - edge(1500, 5, -1);
+
+      // An item-space band grows with the column count, which is what made the
+      // grid cling to a low count. A window-space band is flat by construction.
+      expect(twoThree, closeTo(threeFour, 2));
+      expect(threeFour, closeTo(fourFive, 2));
+      expect(twoThree, closeTo(48, 2));
+    });
   });
 
   group('AppResponsiveGrid', () {
@@ -234,6 +284,222 @@ void main() {
       handle.value = 400;
       await tester.pumpAndSettle();
       expect(_columnsOf(tester), 2);
+    });
+
+    testWidgets('slides cards from their old slot to the new one', (
+      tester,
+    ) async {
+      final handle = ValueNotifier<double>(640);
+      addTearDown(handle.dispose);
+
+      tester.view.physicalSize = const Size(2560, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ValueListenableBuilder<double>(
+              valueListenable: handle,
+              builder: (context, width, _) => Center(
+                child: SizedBox(
+                  width: width,
+                  child: AppResponsiveGrid(
+                    itemCount: 6,
+                    itemBuilder: (context, index) =>
+                        SizedBox(key: ValueKey('ref-item-$index')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_columnsOf(tester), 2);
+
+      // Settled geometry at two columns: item 1 sits in the second column of
+      // the first row, item 4 in the second column of the third row.
+      final before = tester.getTopLeft(
+        find.byKey(const ValueKey('ref-item-4')),
+      );
+
+      handle.value = 1200;
+      // One frame: the delegate already switched to four columns, but the card
+      // is still painted near its old slot because the slide just started.
+      await tester.pump();
+      final mid = tester.getTopLeft(find.byKey(const ValueKey('ref-item-4')));
+      expect(
+        (mid - before).distance,
+        greaterThan(1),
+        reason: 'the reflow must still be in flight on the first frame',
+      );
+
+      await tester.pumpAndSettle();
+      final after = tester.getTopLeft(find.byKey(const ValueKey('ref-item-4')));
+      expect(
+        (after - before).distance,
+        greaterThan((mid - before).distance),
+        reason: 'the card keeps travelling toward its new slot',
+      );
+    });
+
+    testWidgets('skips the reflow when animations are disabled', (
+      tester,
+    ) async {
+      final handle = ValueNotifier<double>(640);
+      addTearDown(handle.dispose);
+
+      tester.view.physicalSize = const Size(2560, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Scaffold(
+              body: ValueListenableBuilder<double>(
+                valueListenable: handle,
+                builder: (context, width, _) => Center(
+                  child: SizedBox(
+                    width: width,
+                    child: AppResponsiveGrid(
+                      itemCount: 6,
+                      itemBuilder: (context, index) =>
+                          SizedBox(key: ValueKey('still-item-$index')),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      handle.value = 1200;
+      await tester.pump();
+      // With animations disabled the card must already be at its final slot on
+      // the very first frame.
+      final slot = tester.getTopLeft(
+        find.byKey(const ValueKey('still-item-4')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('still-item-4'))),
+        slot,
+      );
+      expect(_columnsOf(tester), 4);
+    });
+
+    testWidgets('interpolates card width during the reflow', (tester) async {
+      final handle = ValueNotifier<double>(640);
+      addTearDown(handle.dispose);
+
+      tester.view.physicalSize = const Size(2560, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ValueListenableBuilder<double>(
+              valueListenable: handle,
+              builder: (context, width, _) => Center(
+                child: SizedBox(
+                  width: width,
+                  child: AppResponsiveGrid(
+                    itemCount: 6,
+                    itemBuilder: (context, index) =>
+                        SizedBox(key: ValueKey('w-item-$index')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Two columns at 640 px give cards of (640 - 14) / 2 = 313 px.
+      final wide = tester.getSize(find.byKey(const ValueKey('w-item-0'))).width;
+      expect(wide, closeTo(313, 1));
+
+      handle.value = 1200;
+      // Sample mid-flight. The very first frame still shows the old width
+      // because the controller has not ticked yet, so step into the slide.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final mid = tester.getSize(find.byKey(const ValueKey('w-item-0'))).width;
+
+      await tester.pumpAndSettle();
+      // Four columns at 1200 px give cards of (1200 - 42) / 4 = 289.5 px.
+      final narrow = tester
+          .getSize(find.byKey(const ValueKey('w-item-0')))
+          .width;
+      expect(narrow, closeTo(289.5, 1));
+
+      // The card must pass through intermediate widths instead of snapping
+      // straight to the final one.
+      expect(
+        mid,
+        lessThan(wide - 1),
+        reason: 'the card must already be shrinking mid-slide',
+      );
+      expect(
+        mid,
+        greaterThan(narrow + 1),
+        reason: 'the card must not snap to its final width immediately',
+      );
+    });
+
+    testWidgets('holds its column count inside the hysteresis band', (
+      tester,
+    ) async {
+      final handle = ValueNotifier<double>(1200);
+      addTearDown(handle.dispose);
+
+      tester.view.physicalSize = const Size(2560, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ValueListenableBuilder<double>(
+              valueListenable: handle,
+              builder: (context, width, _) => Center(
+                child: SizedBox(
+                  width: width,
+                  child: AppResponsiveGrid(
+                    itemCount: 6,
+                    itemBuilder: (context, index) => const SizedBox(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_columnsOf(tester), 4);
+
+      // Nudge across the old hard boundary and back. The dead band must absorb
+      // both moves, so the count never changes and the grid cannot flicker.
+      for (final width in <double>[1210, 1230, 1250, 1270, 1250, 1230, 1210]) {
+        handle.value = width;
+        await tester.pumpAndSettle();
+        expect(
+          _columnsOf(tester),
+          4,
+          reason: 'width $width sits inside the dead band around 4 columns',
+        );
+      }
     });
   });
 }

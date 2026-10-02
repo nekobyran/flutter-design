@@ -8,20 +8,26 @@ import 'package:flutter/material.dart';
 /// changes the usable width without changing the window size, and a grid built
 /// from `MediaQuery` would keep a stale column count.
 ///
-/// The rule is bidirectional clamping:
+/// Call this only when there is no previous column count to stay near; a live
+/// layout should call [resolveAdaptiveColumnCountFrom] so the count is sticky.
 ///
-/// 1. Fit as many columns as possible while every column stays at or above
-///    [minItemWidth].
-/// 2. If that leaves columns wider than [maxItemWidth], add columns until
-///    either the cap is satisfied or [maxColumns] is reached.
+/// The rule is a closed-form fit, not a search:
 ///
-/// Step 1 alone produces oversized cards on wide screens; step 2 alone
-/// overflows narrow ones. Together they keep card width inside
-/// `[minItemWidth, maxItemWidth]` whenever the column cap allows it.
+/// 1. Solve `width = (availableWidth - spacing * (columns - 1)) / columns` for
+///    the largest `columns` whose item width still clears [minItemWidth]. That
+///    is the widest set of columns that does not crowd the cards.
+/// 2. If that set leaves items above [maxItemWidth], step up one column at a
+///    time until the items fit.
+///
+/// Both bounds are enforced *before* the [maxColumns] ceiling is applied, and
+/// the ceiling is applied last. Capping first would let a wide window keep
+/// pre-cap oversized items whenever the cap is the binding constraint; folding
+/// the ceiling in at the end is what keeps items inside the band on
+/// ultra-wide displays.
 int resolveAdaptiveColumnCount({
   required double availableWidth,
-  double minItemWidth = 280,
-  double maxItemWidth = 340,
+  double minItemWidth = 260,
+  double maxItemWidth = 320,
   double spacing = 14,
   int minColumns = 1,
   int maxColumns = 8,
@@ -39,16 +45,128 @@ int resolveAdaptiveColumnCount({
   }
 
   var columns = ((availableWidth + spacing) / (minItemWidth + spacing)).floor();
-  if (columns < minColumns) columns = minColumns;
 
-  while (columns < maxColumns) {
-    final itemWidth = (availableWidth - spacing * (columns - 1)) / columns;
-    if (itemWidth <= maxItemWidth) break;
+  while (columns < maxColumns &&
+      resolveAdaptiveItemWidth(
+            availableWidth: availableWidth,
+            columns: columns,
+            spacing: spacing,
+          ) >
+          maxItemWidth) {
     columns++;
   }
 
+  if (columns < minColumns) columns = minColumns;
   if (columns > maxColumns) columns = maxColumns;
   return columns;
+}
+
+/// Resolves the column count while staying near [previousColumns].
+///
+/// A width-to-column map is a step function, so a naive re-solve flips the
+/// count on a single logical pixel at every boundary. While a user drags a
+/// window edge, that reads as the grid flickering back and forth. The fix is
+/// hysteresis: widening and narrowing use *different* thresholds, leaving a
+/// dead band of `hysteresis` **window pixels** where the current count is kept.
+///
+/// Both thresholds are centred on [resolveAdaptiveSwitchWidth], so the dead
+/// band is the same size at every column count. Measuring it in *item* pixels
+/// instead multiplies it by the column count in window terms: a 24 px item
+/// band is a 96 px band between two and three columns but a 192 px band between
+/// four and five. The grid then refuses to give up a low count long after its
+/// cards have been squeezed below [minItemWidth].
+///
+/// The result converges to the correct count in a single call, so a fast drag
+/// lands on the final layout immediately instead of stepping one column per
+/// frame. The dead band, not a step limit, is what suppresses the flicker.
+int resolveAdaptiveColumnCountFrom({
+  required double availableWidth,
+  required int previousColumns,
+  double minItemWidth = 260,
+  double maxItemWidth = 320,
+  double hysteresis = 48,
+  double spacing = 14,
+  int minColumns = 1,
+  int maxColumns = 8,
+}) {
+  assert(hysteresis >= 0, 'hysteresis must not be negative');
+
+  final floor = minColumns < 1 ? 1 : minColumns;
+  var columns = previousColumns.clamp(floor, maxColumns);
+  if (availableWidth <= 0 || !availableWidth.isFinite) {
+    return columns;
+  }
+
+  final deadBand = hysteresis / 2;
+
+  // Grow while the current count leaves the items decisively too wide.
+  while (columns < maxColumns &&
+      availableWidth >
+          resolveAdaptiveSwitchWidth(
+                columns: columns,
+                minItemWidth: minItemWidth,
+                maxItemWidth: maxItemWidth,
+                spacing: spacing,
+              ) +
+              deadBand) {
+    columns++;
+  }
+
+  // Shrink while the count is already past the point where the next one down
+  // would be the closer fit. Both loops measure the same window-pixel
+  // threshold, so the band between them is exactly `hysteresis` wide.
+  while (columns > floor &&
+      availableWidth <
+          resolveAdaptiveSwitchWidth(
+                columns: columns - 1,
+                minItemWidth: minItemWidth,
+                maxItemWidth: maxItemWidth,
+                spacing: spacing,
+              ) -
+              deadBand) {
+    columns--;
+  }
+
+  return columns;
+}
+
+/// The window width at which [columns] and `columns + 1` are equally far
+/// outside the `minItemWidth`..`maxItemWidth` band.
+///
+/// The per-count windows of a 260-320 band do not tile. Three columns need
+/// `3 * 260 + 2 * spacing` to stay at or above [minItemWidth], while two
+/// columns only pass [maxItemWidth] below `2 * 320 + spacing`. Between those
+/// two widths *neither* count sits inside the band, so the switch has to land
+/// somewhere in the gap. Solving for the width where both counts miss the band
+/// by the same amount puts it in the middle, which is the only placement that
+/// does not systematically favour one side.
+///
+/// Switching at the [maxItemWidth] crossing instead (the obvious rule) holds
+/// three columns until the cards are already down to about 200 px, which is
+/// exactly the "it will not drop to two columns" complaint.
+double resolveAdaptiveSwitchWidth({
+  required int columns,
+  double minItemWidth = 260,
+  double maxItemWidth = 320,
+  double spacing = 14,
+}) {
+  if (columns < 1) return 0;
+
+  // One column is a page-wide card, which is never the right catalog layout,
+  // so the first boundary stays at the greedy crossing. Without this the
+  // balanced point would collapse a phone-sized viewport to a single column.
+  if (columns == 1) return maxItemWidth;
+
+  final n = columns;
+  final balanced =
+      (n * (n + 1) * (minItemWidth + maxItemWidth) +
+          spacing * (2 * n * n - 1)) /
+      (2 * n + 1);
+
+  // Never switch before the greedy crossing: that would drop a column while
+  // the wider layout still fits, trading a squeeze for an overflow.
+  final greedy = maxItemWidth * n + spacing * (n - 1);
+  return balanced < greedy ? greedy : balanced;
 }
 
 /// Resolves the item width produced by [columns] columns of [availableWidth].
@@ -68,13 +186,29 @@ double resolveAdaptiveItemWidth({
 /// Wrap this in shells whose side navigation can expand or collapse: because
 /// the count comes from a [LayoutBuilder], collapsing the navigation adds a
 /// column immediately instead of waiting for the window itself to resize.
-class AppResponsiveGrid extends StatelessWidget {
+///
+/// When the column count changes the cards animate into their new slots rather
+/// than jumping. That reflow is built as a paint-time translation per item
+/// instead of a `SliverAnimatedGrid`:
+///
+/// * The scroll geometry must switch to the new column count on the *first*
+///   frame. A `SliverAnimatedGrid` would keep the old delegate while it runs
+///   its own insertion/removal animation, which makes the scroll extent and the
+///   hit-test geometry lag the visible layout during a window resize.
+/// * Every card here already exists before and after a reflow, so nothing is
+///   ever inserted or removed; the animation is purely a position change.
+///
+/// Each item is therefore laid out at its final slot immediately while its
+/// paint offset is interpolated from the previous slot. The result is a smooth
+/// rearrangement that never reports a stale extent to the scroll view.
+class AppResponsiveGrid extends StatefulWidget {
   const AppResponsiveGrid({
     super.key,
     required this.itemCount,
     required this.itemBuilder,
-    this.minItemWidth = 280,
-    this.maxItemWidth = 340,
+    this.minItemWidth = 260,
+    this.maxItemWidth = 320,
+    this.hysteresis = 48,
     this.minColumns = 1,
     this.maxColumns = 8,
     this.crossAxisSpacing = 14,
@@ -84,6 +218,7 @@ class AppResponsiveGrid extends StatelessWidget {
     this.scrollPhysics,
     this.controller,
     this.shrinkWrap = false,
+    this.reflowDuration = const Duration(milliseconds: 260),
   });
 
   final int itemCount;
@@ -94,6 +229,18 @@ class AppResponsiveGrid extends StatelessWidget {
 
   /// Widest a card may grow before another column is added.
   final double maxItemWidth;
+
+  /// Width of the dead band, in **window pixels**, that a column change has to
+  /// cross before it is applied. Adding a column needs the width to pass
+  /// `hysteresis / 2` above the switch point; removing one needs it to fall
+  /// `hysteresis / 2` below. Without the band, dragging a window edge across a
+  /// boundary makes the whole grid flicker between two counts on alternating
+  /// pixels.
+  ///
+  /// The band is deliberately measured in window pixels rather than item
+  /// pixels: an item-space band grows with the column count, which is what made
+  /// the grid cling to a low count while its cards were already too narrow.
+  final double hysteresis;
 
   final int minColumns;
 
@@ -113,33 +260,235 @@ class AppResponsiveGrid extends StatelessWidget {
   final ScrollController? controller;
   final bool shrinkWrap;
 
+  /// How long a card takes to slide from its previous slot to its new one.
+  /// Set to [Duration.zero] to disable the reflow animation.
+  final Duration reflowDuration;
+
+  @override
+  State<AppResponsiveGrid> createState() => _AppResponsiveGridState();
+}
+
+class _AppResponsiveGridState extends State<AppResponsiveGrid>
+    with SingleTickerProviderStateMixin {
+  /// Drives every card's move from its previous slot to its current one.
+  late final AnimationController _reflow = AnimationController(
+    vsync: this,
+    duration: widget.reflowDuration,
+  );
+
+  /// The layout the cards are currently animating *away from*.
+  ({int columns, double itemWidth})? _activeFrom;
+
+  /// The layout the cards are settled on (or animating toward).
+  ({int columns, double itemWidth})? _activeTo;
+
+  @override
+  void didUpdateWidget(AppResponsiveGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reflowDuration != widget.reflowDuration) {
+      _reflow.duration = widget.reflowDuration;
+    }
+  }
+
+  @override
+  void dispose() {
+    _reflow.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = resolveAdaptiveColumnCount(
-          availableWidth: constraints.maxWidth - padding.horizontal,
-          minItemWidth: minItemWidth,
-          maxItemWidth: maxItemWidth,
-          spacing: crossAxisSpacing,
-          minColumns: minColumns,
-          maxColumns: maxColumns,
+        final availableWidth = constraints.maxWidth - widget.padding.horizontal;
+
+        // The settled layout is the anchor: the next count is resolved *from*
+        // it, never from scratch. That is what turns a step function into a
+        // sticky one and stops a dragged window edge from flickering.
+        final settled = _activeTo;
+        final columns = settled == null
+            ? resolveAdaptiveColumnCount(
+                availableWidth: availableWidth,
+                minItemWidth: widget.minItemWidth,
+                maxItemWidth: widget.maxItemWidth,
+                spacing: widget.crossAxisSpacing,
+                minColumns: widget.minColumns,
+                maxColumns: widget.maxColumns,
+              )
+            : resolveAdaptiveColumnCountFrom(
+                availableWidth: availableWidth,
+                previousColumns: settled.columns,
+                minItemWidth: widget.minItemWidth,
+                maxItemWidth: widget.maxItemWidth,
+                hysteresis: widget.hysteresis,
+                spacing: widget.crossAxisSpacing,
+                minColumns: widget.minColumns,
+                maxColumns: widget.maxColumns,
+              );
+
+        final itemWidth = resolveAdaptiveItemWidth(
+          availableWidth: availableWidth,
+          columns: columns,
+          spacing: widget.crossAxisSpacing,
         );
+        final layout = (columns: columns, itemWidth: itemWidth);
+
+        if (settled == null) {
+          _activeTo = layout;
+        } else if (settled.columns != columns) {
+          // Rearranged. Start from wherever the cards are painted right now,
+          // which may be a partially finished slide -- anchoring on `settled`
+          // instead would snap the cards back before sliding them forward.
+          _activeFrom = _currentLayout();
+          _activeTo = layout;
+          if (widget.reflowDuration > Duration.zero &&
+              !_disableReflow(context)) {
+            _reflow.forward(from: 0);
+          } else {
+            _activeFrom = null;
+            _reflow.value = 1;
+          }
+        } else {
+          // Same column count: the width still follows the window, so refresh
+          // the target without disturbing a slide already in flight.
+          _activeTo = layout;
+        }
+
         return GridView.builder(
-          padding: padding,
-          controller: controller,
-          shrinkWrap: shrinkWrap,
-          physics: scrollPhysics,
+          padding: widget.padding,
+          controller: widget.controller,
+          shrinkWrap: widget.shrinkWrap,
+          physics: widget.scrollPhysics,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
-            crossAxisSpacing: crossAxisSpacing,
-            mainAxisSpacing: mainAxisSpacing,
-            mainAxisExtent: itemExtent,
+            crossAxisSpacing: widget.crossAxisSpacing,
+            mainAxisSpacing: widget.mainAxisSpacing,
+            mainAxisExtent: widget.itemExtent,
           ),
-          itemCount: itemCount,
-          itemBuilder: itemBuilder,
+          itemCount: widget.itemCount,
+          itemBuilder: (context, index) => _buildItem(context, index, layout),
         );
       },
     );
+  }
+
+  /// The layout the cards are painted at right now.
+  ///
+  /// Mid-slide this is the interpolated width, so a re-target starts from the
+  /// visible state instead of jumping back to the previous settled slot.
+  ({int columns, double itemWidth}) _currentLayout() {
+    final from = _activeFrom;
+    final to = _activeTo;
+    if (from == null || to == null || _reflow.isCompleted) {
+      return to ?? (columns: widget.minColumns, itemWidth: 0);
+    }
+    final t = Curves.easeOutCubic.transform(_reflow.value);
+    return (
+      columns: to.columns,
+      itemWidth: from.itemWidth + (to.itemWidth - from.itemWidth) * t,
+    );
+  }
+
+  bool _disableReflow(BuildContext context) =>
+      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+  Widget _buildItem(
+    BuildContext context,
+    int index,
+    ({int columns, double itemWidth}) layout,
+  ) {
+    final child = widget.itemBuilder(context, index);
+    if (child == null) return const SizedBox.shrink();
+
+    final from = _activeFrom;
+    if (from == null || _reflow.isCompleted) return child;
+
+    return AnimatedBuilder(
+      animation: _reflow,
+      child: child,
+      builder: (context, child) => _ReflowingItem(
+        from: from,
+        to: layout,
+        index: index,
+        extent: widget.itemExtent,
+        crossAxisSpacing: widget.crossAxisSpacing,
+        mainAxisSpacing: widget.mainAxisSpacing,
+        progress: Curves.easeOutCubic.transform(_reflow.value),
+        child: child!,
+      ),
+    );
+  }
+}
+
+/// Paints one card at an interpolated slot while the grid reflows.
+///
+/// The item is laid out at its *final* slot size so the scroll extent is never
+/// stale, and the reflow is a pure paint-time transform. Two things are
+/// interpolated, not one:
+///
+/// * the slot origin, so the card travels to its new cell;
+/// * the card width, so it grows or shrinks with the column count instead of
+///   snapping to the new size on the first frame.
+///
+/// Interpolating only the origin made a 2-to-4 column change look like a flash
+/// followed by a slide: the card was already 273 px wide while it was still
+/// travelling out of a 446 px cell.
+class _ReflowingItem extends StatelessWidget {
+  const _ReflowingItem({
+    required this.from,
+    required this.to,
+    required this.index,
+    required this.extent,
+    required this.crossAxisSpacing,
+    required this.mainAxisSpacing,
+    required this.progress,
+    required this.child,
+  });
+
+  final ({int columns, double itemWidth}) from;
+  final ({int columns, double itemWidth}) to;
+  final int index;
+  final double extent;
+  final double crossAxisSpacing;
+  final double mainAxisSpacing;
+  final double progress;
+  final Widget child;
+
+  /// Slot origin for [index] inside a layout given by [layout].
+  Offset _slotOf(({int columns, double itemWidth}) layout) {
+    final columns = layout.columns;
+    final column = index % columns;
+    final row = index ~/ columns;
+    final dx = column * (layout.itemWidth + crossAxisSpacing);
+    final dy = row * (extent + mainAxisSpacing);
+    return Offset(dx, dy);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final start = _slotOf(from);
+    final end = _slotOf(to);
+    final offset = Offset.lerp(start, end, progress)!;
+    final width = from.itemWidth + (to.itemWidth - from.itemWidth) * progress;
+
+    // The child already occupies its *final* cell, whose width differs from the
+    // interpolated one while the reflow runs. `SizedBox` alone is not enough:
+    // the cell's own constraints clamp an interpolated width that is wider than
+    // the final cell, which made a widening grid snap instead of animate.
+    // `OverflowBox` hands the child the exact interpolated size and paints it
+    // centred, so it can overflow the cell for the duration of the slide.
+    final sized = width == to.itemWidth
+        ? child
+        : OverflowBox(
+            alignment: Alignment.center,
+            minWidth: width,
+            maxWidth: width,
+            minHeight: extent,
+            maxHeight: extent,
+            child: child,
+          );
+
+    if (offset == end) return sized;
+    return Transform.translate(offset: offset - end, child: sized);
   }
 }
