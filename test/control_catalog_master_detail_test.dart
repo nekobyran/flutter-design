@@ -131,7 +131,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('项目 1'), findsOneWidget);
-      await tester.tap(find.text('项目 1'));
       final item = find.byKey(
         const ValueKey('standard-master-item-0'),
         skipOffstage: false,
@@ -141,6 +140,12 @@ void main() {
         isFalse,
       );
 
+      await tester.tap(find.text('项目 1'));
+      await tester.pump();
+      expect(
+        tester.widget<AppMasterDetailSelectionTile>(item).selected,
+        isTrue,
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('标准主从 · 项目 1'), findsOneWidget);
@@ -151,29 +156,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('项目 1'), findsOneWidget);
       expect(find.text('标准主从 · 项目 1'), findsNothing);
-      await tester.pump();
-      expect(
-        tester.widget<AppMasterDetailSelectionTile>(item).selected,
-        isTrue,
-      );
     },
   );
 
-  testWidgets('sidebar master-detail keeps detail primary on compact screens', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(430, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final definition = controlCatalog.singleWhere(
-      (item) => item.kind == ControlDemoKind.sidebarMasterDetail,
-    );
-    await tester.pumpWidget(
-      MaterialApp(home: ControlTestPage(definition: definition)),
-    );
-    await tester.pumpAndSettle();
   testWidgets(
     'standard master-only compact view animates detail pane when expanding wide',
     (tester) async {
@@ -213,6 +198,21 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('sidebar master-detail keeps detail primary on compact screens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final definition = controlCatalog.singleWhere(
+      (item) => item.kind == ControlDemoKind.sidebarMasterDetail,
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: ControlTestPage(definition: definition)),
+    );
+    await tester.pumpAndSettle();
 
     expect(find.textContaining('详细内容 · 工作区 1'), findsOneWidget);
     final menu = find.byKey(const ValueKey('sidebar-master-detail-menu'));

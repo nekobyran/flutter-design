@@ -68,8 +68,8 @@ class _ControlTestPageState extends State<ControlTestPage> {
   );
   bool _standardCompactDetailRouteOpen = false;
   bool? _standardLastWide;
-  int _sidebarContextIndex = 0;
   bool _standardAnimateWidePreviewEntry = false;
+  int _sidebarContextIndex = 0;
 
   bool _compactSidebarOpen = false;
   bool _sidebarMasterDetailExpanded = true;
@@ -119,13 +119,13 @@ class _ControlTestPageState extends State<ControlTestPage> {
     final wasWide = _standardLastWide;
     _standardLastWide = wide;
     final explicit = _standardExplicitIndex;
-    if (wasWide == true &&
-        !wide &&
     if (wasWide == false && wide) {
       _standardAnimateWidePreviewEntry = explicit == null;
     } else if (!wide) {
       _standardAnimateWidePreviewEntry = false;
     }
+    if (wasWide == true &&
+        !wide &&
         explicit != null &&
         !_standardCompactDetailRouteOpen) {
       final originLeft = _standardDetailPaneRect.value?.left;
@@ -163,6 +163,10 @@ class _ControlTestPageState extends State<ControlTestPage> {
       _standardExplicitIndex = index;
       _standardCompactDetailRouteOpen = true;
     });
+    if (orientationOriginLeft == null) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
 
     final collapseToWide = ValueNotifier<bool>(false);
     late final AppIndependentPageRoute<void> route;
@@ -170,10 +174,6 @@ class _ControlTestPageState extends State<ControlTestPage> {
       settings: const RouteSettings(name: 'catalog-standard-master-detail'),
       transitionDuration: orientationOriginLeft == null
           ? appIndependentPageTransitionDuration
-    if (orientationOriginLeft == null) {
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-    }
           : const Duration(milliseconds: 240),
       reverseTransitionDuration: appIndependentPageReverseTransitionDuration,
       pageBuilder: (routeContext, animation, secondaryAnimation) {
@@ -734,6 +734,9 @@ class _ControlTestPageState extends State<ControlTestPage> {
                   }),
                 ),
                 detail: AppContentPageSwitcher(
+                  animateInitial:
+                      _standardAnimateWidePreviewEntry &&
+                      _standardExplicitIndex == null,
                   child: KeyedSubtree(
                     key: ValueKey('standard-detail-$visibleIndex'),
                     child: _StandardDetailPane(selectedIndex: visibleIndex),
@@ -747,9 +750,6 @@ class _ControlTestPageState extends State<ControlTestPage> {
         return Scaffold(
           key: pageKey,
           appBar: _buildTestAppBar(definition),
-                  animateInitial:
-                      _standardAnimateWidePreviewEntry &&
-                      _standardExplicitIndex == null,
           body: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),

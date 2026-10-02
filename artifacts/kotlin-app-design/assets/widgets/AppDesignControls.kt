@@ -39,10 +39,10 @@ import androidx.compose.foundation.layout.RowScope
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,11 +52,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -92,12 +92,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 import androidx.compose.ui.draw.clip
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
@@ -856,16 +856,10 @@ fun AppCategoryBar(
 fun <T : Any> AppContentPageSwitcher(
     target: T,
     modifier: Modifier = Modifier,
+    animateInitial: Boolean = false,
     content: @Composable (T) -> Unit,
 ) {
     val reduced = flutterDesignReducedMotion()
-    AnimatedContent(
-        targetState = target,
-    animateInitial: Boolean = false,
-        modifier = modifier.graphicsLayer {
-            alpha = initialAlpha
-            translationX = contentOffsetPx * (1f - initialAlpha)
-        },
     var initialEntered by remember(animateInitial, reduced) {
         mutableStateOf(!animateInitial || reduced)
     }
@@ -881,6 +875,12 @@ fun <T : Any> AppContentPageSwitcher(
         label = "app-content-page-switcher-initial-alpha",
     )
     val contentOffsetPx = with(LocalDensity.current) { 12.dp.roundToPx() }
+    AnimatedContent(
+        targetState = target,
+        modifier = modifier.graphicsLayer {
+            alpha = initialAlpha
+            translationX = contentOffsetPx * (1f - initialAlpha)
+        },
         transitionSpec = {
             if (reduced) {
                 EnterTransition.None togetherWith ExitTransition.None
@@ -909,45 +909,6 @@ fun <T : Any> AppContentPageSwitcher(
         key(targetState) { content(targetState) }
     }
 }
-
-@Composable
-fun AppPageHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    leading: (@Composable () -> Unit)? = null,
-    actions: @Composable ColumnScope.() -> Unit = {},
-) {
-    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
-        Row(
-            Modifier.padding(start = 24.dp, top = 24.dp, end = 16.dp, bottom = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (leading != null) {
-                Box(
-                    modifier = Modifier.size(48.dp),
-                    contentAlignment = Alignment.Center,
-                ) { leading() }
-                Spacer(Modifier.width(12.dp))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.headlineMedium)
-                if (subtitle != null) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Column(content = actions)
-        }
-    }
-}
-
-
-sealed interface AppActionMenuEntry
 
 @Composable
 fun AppMasterDetailSelectionItem(
@@ -1055,6 +1016,45 @@ fun AppMasterDetailPaneHeader(
     }
 }
 
+
+@Composable
+fun AppPageHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    actions: @Composable ColumnScope.() -> Unit = {},
+) {
+    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
+        Row(
+            Modifier.padding(start = 24.dp, top = 24.dp, end = 16.dp, bottom = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leading != null) {
+                Box(
+                    modifier = Modifier.size(48.dp),
+                    contentAlignment = Alignment.Center,
+                ) { leading() }
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.headlineMedium)
+                if (subtitle != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Column(content = actions)
+        }
+    }
+}
+
+
+sealed interface AppActionMenuEntry
 
 data class AppActionMenuItem(
     val label: String,
