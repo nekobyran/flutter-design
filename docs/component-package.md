@@ -1,6 +1,6 @@
 # FlutterDesign component package contract
 
-Package integration version: `1.2.2+27`.
+Package integration version: `1.2.4+29`.
 
 Consumers import only:
 
@@ -14,9 +14,9 @@ No `lib/src/` path is part of the supported API.
 
 | Source area | Count | Package contract |
 |---|---:|---|
-| `lib/src/shared/widgets` | 21 | All 21 component libraries are exported by `lib/flutter_design.dart`. |
+| `lib/src/shared/widgets` | 22 | All 22 component libraries are exported by `lib/flutter_design.dart`. |
 | `lib/src/shared/platform` | 5 | Dynamic-island, file-browser, and open-with contracts are public. Windows backdrop and showcase demo helpers stay internal. |
-| `skill-package/flutter-app-design/assets/widgets` | 22 | Mirrors the 21 runtime widgets and adds the documented independent-page transition asset. Runtime transitions are exported from `lib/src/theme/app_page_transitions.dart`. |
+| `skill-package/flutter-app-design/assets/widgets` | 23 | Mirrors the 22 runtime widgets and adds the documented independent-page transition asset. Runtime transitions are exported from `lib/src/theme/app_page_transitions.dart`. |
 
 Named mappings required by the package:
 
@@ -31,6 +31,8 @@ Named mappings required by the package:
 | Text editor | `AppTextEditor` |
 | Detachable session | `AppDetachableSessionRegistry`, session/identity/attachment types |
 | Tabs and host windows | `AppTabbedWorkspaceController`, `AppWorkspaceTab`, `AppWorkspaceTabIdentity` |
+| Wavy progress | `AppWavyProgressIndicator.linear`, `AppWavyProgressIndicator.circular` |
+| Liquid glass bottom navigation | `AppLiquidGlassBottomBar` |
 
 The public barrel also exposes the adaptive navigation, action menu, master-detail,
 multi-select, page header/category, sidebar, file picker, open-with, video player,

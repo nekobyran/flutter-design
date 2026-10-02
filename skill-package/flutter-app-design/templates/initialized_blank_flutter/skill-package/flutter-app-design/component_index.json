@@ -1,5 +1,5 @@
 {
-  "version": "1.2.3",
+  "version": "1.2.4",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -24,7 +24,7 @@
     {
       "name": "AppAdaptiveNavigationBar",
       "asset": "assets/widgets/adaptive_navigation_bar.dart",
-      "notes": "mobile portrait uses Material NavigationBar internally"
+      "notes": "移动端竖屏内部使用 Material NavigationBar"
     },
     {
       "name": "AppLiquidGlassBottomBar",
@@ -60,10 +60,22 @@
     {
       "name": "AppTextEditor",
       "asset": "assets/widgets/app_text_editor.dart"
+    },
+    {
+      "name": "AppAdaptiveConversationSidebar",
+      "asset": "assets/widgets/app_adaptive_conversation_sidebar.dart",
+      "category": "navigation",
+      "notes": "一个组件覆盖聊天与工程侧栏形态；竖屏进入独立详情页，横屏显示主从布局。"
+    },
+    {
+      "name": "AppWavyProgressIndicator",
+      "asset": "assets/widgets/app_wavy_progress_indicator.dart",
+      "category": "progress",
+      "notes": "FlutterDesign 自有的 Material 3 Expressive 风格线性/环形波浪进度实现。"
     }
   ],
   "standardTemplateAutoUpdate": {
     "manifest": "standard_template_manifest.json",
-    "releaseTag": "v1.2.3"
+    "releaseTag": "v1.2.4"
   }
 }

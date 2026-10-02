@@ -19,6 +19,7 @@ import '../../shared/widgets/app_file_picker.dart';
 import '../../shared/widgets/app_material_dialog.dart';
 import '../../shared/widgets/app_image_viewer_editor.dart';
 import '../../shared/widgets/app_liquid_glass_bottom_bar.dart';
+import '../../shared/widgets/app_wavy_progress_indicator.dart';
 import '../../shared/widgets/app_master_detail_pane_header.dart';
 import '../../shared/widgets/app_music_player.dart';
 import '../../shared/widgets/app_open_with.dart';
@@ -1344,6 +1345,37 @@ class _ControlTestPageState extends State<ControlTestPage> {
         ],
         selectedIndex: _index.clamp(0, 2).toInt(),
         onDestinationSelected: (value) => setState(() => _index = value),
+      ),
+      ControlDemoKind.wavyProgressIndicator => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('线性 · 不确定进度'),
+          const SizedBox(height: 12),
+          const AppWavyProgressIndicator.linear(semanticsLabel: '线性波浪加载中'),
+          const SizedBox(height: 28),
+          const Text('线性 · 确定进度'),
+          const SizedBox(height: 12),
+          AppWavyProgressIndicator.linear(
+            value: _slider,
+            semanticsLabel: '线性波浪进度',
+          ),
+          const SizedBox(height: 28),
+          const Text('圆形 · 不确定 / 确定进度'),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const AppWavyProgressIndicator.circular(
+                semanticsLabel: '圆形波浪加载中',
+              ),
+              const SizedBox(width: 28),
+              AppWavyProgressIndicator.circular(
+                value: _slider,
+                semanticsLabel: '圆形波浪进度',
+              ),
+            ],
+          ),
+        ],
       ),
       ControlDemoKind.adaptiveNavigation => SizedBox(
         height: 420,

@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 8
+    "version": 9
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.2.3",
-    "updateAsset": "flutter-app-design-standard-template-v1.2.3.zip"
+    "releaseTag": "v1.2.4",
+    "updateAsset": "flutter-app-design-standard-template-v1.2.4.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -101,6 +101,11 @@
     {
       "source": "assets/widgets/windows_backdrop_material.dart",
       "target": "lib/src/shared/widgets/windows_backdrop_material.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/widgets/app_wavy_progress_indicator.dart",
+      "target": "lib/src/shared/widgets/app_wavy_progress_indicator.dart",
       "kind": "widget"
     }
   ]

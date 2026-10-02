@@ -1,3 +1,10 @@
+## 1.2.4+29
+
+- Added the package-owned `AppWavyProgressIndicator.linear` and `.circular` controls with determinate/indeterminate states, RTL-aware linear geometry, accessibility progress values, and reduced-motion behavior while Flutter Material 3 Expressive wavy progress remains unimplemented upstream.
+- Reworked `AppLiquidGlassBottomBar` from a single blurred pill into layered translucent glass with continuous specular rims, a separately blurred moving selection lens, high-contrast tuning, selection semantics, and reduced-motion-safe retargeting.
+- Added the wavy progress control to the showcase, public barrel, component index, reusable Flutter skill assets, initialized template manifest, and package verification coverage.
+- Synchronized Kotlin Design with thin `AppLinearWavyProgressIndicator` / `AppCircularWavyProgressIndicator` wrappers that delegate to official Compose Material 3 Expressive wavy progress primitives instead of custom drawing, plus an application-owned `AppLiquidGlassBottomBar` fallback that keeps the same layered-glass navigation contract without claiming a platform primitive.
+
 ## 1.2.3+28
 
 - Adopted the injected OS dynamic palette verbatim in `AppTheme.create`: no seed re-derivation and no second alpha pass, so `surface` and its container tiers match the Android/Kotlin Material 3 hierarchy while seeded colors stay reserved for selection, buttons, and emphasis.

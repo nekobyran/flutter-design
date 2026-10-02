@@ -21,6 +21,8 @@ Copy a file only when the target project has the same genuinely missing custom b
 - `AppMusicPlayer.kt`: backend-neutral Compose Material 3 music controls with metadata, timeline, previous/next, volume, shuffle, repeat, and playlist callback.
 - `AppOpenWithPicker.kt`: application-owned Material 3 "more ways to open" picker; queries visible `ACTION_VIEW` handlers with `PackageManager`, presents them inside the app with the FlutterDesign-equivalent responsive 560x560/fullscreen chooser, never invokes `Intent.createChooser`, and launches only the exact selected `ComponentName` with read-URI permission.
 - `FlutterDesignMotion.kt`: exact shared non-desktop FlutterDesign motion constants and cubic/three-point easing equivalents for route, sidebar, content-switcher, menu, dialog, multi-select, category, and split-handle behavior.
+- `AppLiquidGlassBottomBar.kt`: application-owned Compose fallback for the shared liquid-glass bottom-navigation contract with layered translucent surfaces, a specular glass lens, Material tab semantics, and reduced-motion behavior; it is not presented as an Android platform primitive.
+- `AppWavyProgressIndicator.kt`: thin Compose wrappers for official Material 3 Expressive `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`; no custom Canvas reimplementation.
 - `AppIndependentPageSwitcher.kt`: independent-page push/pop implementation using the shared 260/300ms, 0.16W asymmetric shared-axis/fade-through contract with an opaque route surface and reduced-motion path.
 - `AppDesignControls.kt`: reusable Compose implementations for FlutterDesign-owned adaptive navigation, standard/sidebar master-detail, parallax sidebar, category bar, content switcher, page header, action menu/submenus, Material dialog, multi-select/pinned layout, and custom-painted signal control.
 - `AppSeamlessCard.kt`: source-rect container transform that can target either a modal detail surface or another non-modal card; source/target content keep fixed layout extents so text is handed off without glyph scaling or repeated reflow, and dismissal reverses into the same source geometry.
@@ -40,4 +42,4 @@ Copy a file only when the target project has the same genuinely missing custom b
 
 ## Verification baseline
 
-The sixteen Kotlin source files in this directory are verified together by the packaged skill verifier and should be compile-checked in the target Android/Compose project after adaptation. Target projects still need their own behavior verification after package or API adaptation.
+The eighteen Kotlin source files in this directory are verified together by the packaged skill verifier and should be compile-checked in the target Android/Compose project after adaptation. Target projects still need their own behavior verification after package or API adaptation.

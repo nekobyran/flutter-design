@@ -29,6 +29,7 @@ enum ControlDemoKind {
   categoryBar,
   adaptiveNavigation,
   liquidGlassBottomBar,
+  wavyProgressIndicator,
   adaptiveConversationSidebar,
   sidebarLayout,
   sidebarMasterDetail,
@@ -121,9 +122,17 @@ const controlCatalog = <ControlDefinition>[
   ControlDefinition(
     id: 'app-liquid-glass-bottom-bar',
     title: 'AppLiquidGlassBottomBar',
-    subtitle: '自有液态玻璃底栏，离线可更新且不引入外部依赖',
+    subtitle: '折射感分层、连续高光与玻璃 lens 的自有底栏',
     icon: Icons.blur_on_rounded,
     kind: ControlDemoKind.liquidGlassBottomBar,
+    owned: true,
+  ),
+  ControlDefinition(
+    id: 'app-wavy-progress-indicator',
+    title: 'AppWavyProgressIndicator',
+    subtitle: 'Material 3 Expressive 风格的波浪加载条与加载圈',
+    icon: Icons.waves_rounded,
+    kind: ControlDemoKind.wavyProgressIndicator,
     owned: true,
   ),
   ControlDefinition(
