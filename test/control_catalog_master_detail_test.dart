@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
 import 'package:flutter_design/src/pages/catalog/control_test_page.dart';
+import 'package:flutter_design/src/shared/widgets/app_master_detail_pane_header.dart';
 
 void main() {
   testWidgets('both master-detail modes paint pane surfaces from route top', (
@@ -131,6 +132,15 @@ void main() {
 
       expect(find.text('项目 1'), findsOneWidget);
       await tester.tap(find.text('项目 1'));
+      final item = find.byKey(
+        const ValueKey('standard-master-item-0'),
+        skipOffstage: false,
+      );
+      expect(
+        tester.widget<AppMasterDetailSelectionTile>(item).selected,
+        isFalse,
+      );
+
       await tester.pumpAndSettle();
 
       expect(find.text('标准主从 · 项目 1'), findsOneWidget);
@@ -141,6 +151,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('项目 1'), findsOneWidget);
       expect(find.text('标准主从 · 项目 1'), findsNothing);
+      await tester.pump();
+      expect(
+        tester.widget<AppMasterDetailSelectionTile>(item).selected,
+        isTrue,
+      );
     },
   );
 
@@ -159,6 +174,45 @@ void main() {
       MaterialApp(home: ControlTestPage(definition: definition)),
     );
     await tester.pumpAndSettle();
+  testWidgets(
+    'standard master-only compact view animates detail pane when expanding wide',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final definition = controlCatalog.singleWhere(
+        (item) => item.kind == ControlDemoKind.adaptiveMasterDetail,
+      );
+      await tester.pumpWidget(
+        MaterialApp(home: ControlTestPage(definition: definition)),
+      );
+      await tester.pumpAndSettle();
+
+      tester.view.physicalSize = const Size(1200, 800);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 70));
+
+      final opacity = find.byKey(
+        const ValueKey('app-content-page-switcher-initial-opacity'),
+      );
+      final translation = find.byKey(
+        const ValueKey('app-content-page-switcher-initial-translation'),
+      );
+      expect(opacity, findsOneWidget);
+      expect(translation, findsOneWidget);
+      expect(tester.widget<Opacity>(opacity).opacity, inExclusiveRange(0, 1));
+      expect(
+        tester.widget<Transform>(translation).transform.getTranslation().x,
+        greaterThan(0),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('标准主从 · 项目 1'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
     expect(find.textContaining('详细内容 · 工作区 1'), findsOneWidget);
     final menu = find.byKey(const ValueKey('sidebar-master-detail-menu'));

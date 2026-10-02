@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/pages/settings/settings_page.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_master_detail_layout.dart';
 import 'package:flutter_design/src/shared/widgets/app_content_page_switcher.dart';
-import 'package:flutter_design/src/shared/widgets/app_page_header.dart';
+import 'package:flutter_design/src/shared/widgets/app_master_detail_pane_header.dart';
 
 void main() {
   testWidgets('desktop settings owns equal master and detail pane headers', (
@@ -50,12 +50,13 @@ void main() {
     expect(masterRect.height, closeTo(detailRect.height, .1));
     expect(detailRect.top, closeTo(0, .1));
     expect(detailRect.bottom, closeTo(800, .1));
-    expect(masterHeaderRect.top, closeTo(24, .1));
-    expect(detailHeaderRect.top, closeTo(24, .1));
+    expect(masterHeaderRect.top, closeTo(0, .1));
+    expect(detailHeaderRect.top, closeTo(0, .1));
     expect(masterHeaderRect.top, closeTo(detailHeaderRect.top, .1));
     expect(masterHeaderRect.bottom, closeTo(detailHeaderRect.bottom, .1));
-    expect(masterHeaderRect.height, 72);
-    expect(find.byType(AppPageHeader), findsNothing);
+    expect(masterHeaderRect.height, 96);
+    expect(find.byType(AppMasterDetailPaneHeader), findsNWidgets(2));
+
     expect(
       find.descendant(of: master, matching: find.byType(Divider)),
       findsNothing,
@@ -132,6 +133,174 @@ void main() {
     );
   });
 
+  testWidgets(
+    'compact settings master exposes selected feedback before detail route covers it',
+    (tester) async {
+      tester.view.physicalSize = const Size(700, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsPage(
+            themeMode: ThemeMode.system,
+            onThemeModeChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final tile = find.byKey(
+        const ValueKey('settings-master-item-1'),
+        skipOffstage: false,
+      );
+      expect(
+        tester.widget<AppMasterDetailSelectionTile>(tile).selected,
+        isFalse,
+      );
+
+      await tester.tap(find.text('动效'));
+      await tester.pump();
+
+      expect(
+        tester.widget<AppMasterDetailSelectionTile>(tile).selected,
+        isTrue,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('settings-compact-detail-route')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'compact master keeps title geometry when expanding to wide layout',
+    (tester) async {
+      tester.view.physicalSize = const Size(700, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsPage(
+            themeMode: ThemeMode.system,
+            onThemeModeChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Finder masterTitle() => find.descendant(
+        of: find.byKey(const ValueKey('settings-master-header')),
+        matching: find.text('设置'),
+      );
+      final compactHeader = find.byKey(
+        const ValueKey('settings-master-header'),
+      );
+      final compactOffset =
+          tester.getTopLeft(masterTitle()) - tester.getTopLeft(compactHeader);
+
+      tester.view.physicalSize = const Size(1200, 800);
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      final wideHeader = find.byKey(const ValueKey('settings-master-header'));
+      final wideOffset =
+          tester.getTopLeft(masterTitle()) - tester.getTopLeft(wideHeader);
+      expect(wideOffset.dx, closeTo(compactOffset.dx, .01));
+      expect(wideOffset.dy, closeTo(compactOffset.dy, .01));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('compact master to wide preview fades the new detail pane in', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(700, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsPage(
+          themeMode: ThemeMode.system,
+          onThemeModeChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = const Size(1200, 800);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 70));
+
+    final opacityFinder = find.byKey(
+      const ValueKey('app-content-page-switcher-initial-opacity'),
+    );
+    expect(opacityFinder, findsOneWidget);
+    final opacity = tester.widget<Opacity>(opacityFinder).opacity;
+    expect(opacity, greaterThan(0));
+    expect(opacity, lessThan(1));
+
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('settings-wide-detail-section-0')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'compact detail keeps title geometry while collapsing into wide detail',
+    (tester) async {
+      tester.view.physicalSize = const Size(700, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsPage(
+            themeMode: ThemeMode.system,
+            onThemeModeChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('动效'));
+      await tester.pumpAndSettle();
+
+      final compactHeader = find.byKey(
+        const ValueKey('settings-compact-detail-header-1'),
+      );
+      final compactTitle = find.descendant(
+        of: compactHeader,
+        matching: find.text('动效'),
+      );
+      final compactOffset =
+          tester.getTopLeft(compactTitle) - tester.getTopLeft(compactHeader);
+
+      tester.view.physicalSize = const Size(1200, 800);
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      final wideHeader = find.byKey(const ValueKey('settings-detail-header-1'));
+      final wideTitle = find.descendant(
+        of: wideHeader,
+        matching: find.text('动效'),
+      );
+      final wideOffset =
+          tester.getTopLeft(wideTitle) - tester.getTopLeft(wideHeader);
+      expect(wideOffset.dx, closeTo(compactOffset.dx, .01));
+      expect(wideOffset.dy, closeTo(compactOffset.dy, .01));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('settings page keeps wide surface edge-to-edge', (tester) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1;
@@ -157,7 +326,12 @@ void main() {
     final detail = find.byKey(const ValueKey('settings-wide-detail'));
     final detailHeader = find.byKey(const ValueKey('settings-detail-header-0'));
     expect(tester.getRect(detail).top, closeTo(0, .1));
-    expect(tester.getRect(detailHeader).top, closeTo(24, .1));
+    expect(tester.getRect(detailHeader).top, closeTo(0, .1));
+    final detailTitle = find.descendant(
+      of: detailHeader,
+      matching: find.text('外观'),
+    );
+    expect(tester.getTopLeft(detailTitle).dy, greaterThanOrEqualTo(24));
   });
 
   testWidgets(
@@ -238,7 +412,11 @@ void main() {
         find.byKey(const ValueKey('settings-compact-detail-route')),
         findsNothing,
       );
-      expect(find.byType(AppPageHeader), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('settings-master-header')),
+        findsOneWidget,
+      );
+
       expect(find.text('设置'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -336,6 +514,61 @@ void main() {
             .value,
         isTrue,
       );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'settings controls update visual state before the host echoes values back',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      ThemeMode? changedTheme;
+      bool? changedTitle;
+      bool? changedAcrylic;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SettingsPage(
+            themeMode: ThemeMode.system,
+            showNavigationTitle: true,
+            acrylicMaterialEnabled: true,
+            acrylicMaterialAvailable: true,
+            onThemeModeChanged: (value) => changedTheme = value,
+            onShowNavigationTitleChanged: (value) => changedTitle = value,
+            onAcrylicMaterialChanged: (value) => changedAcrylic = value,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('亮色'));
+      await tester.pump();
+      expect(changedTheme, ThemeMode.light);
+      expect(
+        tester
+            .widget<RadioGroup<ThemeMode>>(find.byType(RadioGroup<ThemeMode>))
+            .groupValue,
+        ThemeMode.light,
+      );
+
+      final titleToggle = find.byKey(
+        const ValueKey('settings-show-navigation-title'),
+      );
+      await tester.tap(titleToggle);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(changedTitle, isFalse);
+      expect(tester.widget<SwitchListTile>(titleToggle).value, isFalse);
+
+      final acrylicToggle = find.byKey(
+        const ValueKey('settings-acrylic-material'),
+      );
+      await tester.tap(acrylicToggle);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(changedAcrylic, isFalse);
+      expect(tester.widget<SwitchListTile>(acrylicToggle).value, isFalse);
       expect(tester.takeException(), isNull);
     },
   );

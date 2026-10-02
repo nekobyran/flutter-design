@@ -69,6 +69,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
   bool _standardCompactDetailRouteOpen = false;
   bool? _standardLastWide;
   int _sidebarContextIndex = 0;
+  bool _standardAnimateWidePreviewEntry = false;
 
   bool _compactSidebarOpen = false;
   bool _sidebarMasterDetailExpanded = true;
@@ -120,6 +121,11 @@ class _ControlTestPageState extends State<ControlTestPage> {
     final explicit = _standardExplicitIndex;
     if (wasWide == true &&
         !wide &&
+    if (wasWide == false && wide) {
+      _standardAnimateWidePreviewEntry = explicit == null;
+    } else if (!wide) {
+      _standardAnimateWidePreviewEntry = false;
+    }
         explicit != null &&
         !_standardCompactDetailRouteOpen) {
       final originLeft = _standardDetailPaneRect.value?.left;
@@ -164,6 +170,10 @@ class _ControlTestPageState extends State<ControlTestPage> {
       settings: const RouteSettings(name: 'catalog-standard-master-detail'),
       transitionDuration: orientationOriginLeft == null
           ? appIndependentPageTransitionDuration
+    if (orientationOriginLeft == null) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
           : const Duration(milliseconds: 240),
       reverseTransitionDuration: appIndependentPageReverseTransitionDuration,
       pageBuilder: (routeContext, animation, secondaryAnimation) {
@@ -699,7 +709,9 @@ class _ControlTestPageState extends State<ControlTestPage> {
                   _standardExplicitIndex ?? _standardPreviewIndex;
               if (!wide) {
                 return _StandardMasterPane(
-                  selectedIndex: _standardPreviewIndex,
+                  selectedIndex: _standardCompactDetailRouteOpen
+                      ? (_standardExplicitIndex ?? -1)
+                      : -1,
                   onBack: () => Navigator.of(context).maybePop(),
                   onSelected: _openStandardCompactDetail,
                 );
@@ -735,6 +747,9 @@ class _ControlTestPageState extends State<ControlTestPage> {
         return Scaffold(
           key: pageKey,
           appBar: _buildTestAppBar(definition),
+                  animateInitial:
+                      _standardAnimateWidePreviewEntry &&
+                      _standardExplicitIndex == null,
           body: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -1762,7 +1777,8 @@ class _StandardMasterPane extends StatelessWidget {
           Expanded(
             child: ListView.builder(
               itemCount: items.length,
-              itemBuilder: (context, index) => ListTile(
+              itemBuilder: (context, index) => AppMasterDetailSelectionTile(
+                key: ValueKey('standard-master-item-$index'),
                 selected: selectedIndex == index,
                 leading: const Icon(Icons.folder_outlined),
                 title: Text(items[index]),

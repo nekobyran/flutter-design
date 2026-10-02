@@ -1,9 +1,22 @@
 import 'package:flutter/material.dart';
 
+const appMasterDetailSelectionDuration = Duration(milliseconds: 160);
+
 /// Shared pane header geometry for both master-detail page families.
 ///
-/// Put this inside each pane's SafeArea so both pane surfaces can still extend
-/// behind the status bar while the readable title baseline stays identical.
+/// The header owns its top safe-area inset. Keep pane surfaces edge-to-edge and
+/// apply [SafeArea] with `top: false` to the pane body instead of wrapping the
+/// whole pane. This keeps the title baseline stable when the same state moves
+/// between compact and expanded presentations.
+///
+/// The 48dp leading slot is always reserved, even when no action is present, so
+/// title geometry does not jump when adaptive layouts gain or lose Back/Menu.
+///
+/// A pane header is not a page header. The panes of one master-detail layout
+/// share a single route, so "can the navigator pop?" answers a question about
+/// the whole layout rather than about the pane. Exiting the layout is the master
+/// pane's concern, so a host that needs that affordance passes an explicit
+/// [leading], or opts into [automaticallyImplyLeading].
 class AppMasterDetailPaneHeader extends StatelessWidget {
   const AppMasterDetailPaneHeader({
     super.key,
@@ -11,7 +24,10 @@ class AppMasterDetailPaneHeader extends StatelessWidget {
     this.subtitle,
     this.leading,
     this.actions = const [],
-    this.automaticallyImplyLeading = true,
+    this.automaticallyImplyLeading = false,
+    this.safeAreaLeft = true,
+    this.safeAreaTop = true,
+    this.safeAreaRight = true,
   });
 
   final String title;
@@ -19,6 +35,9 @@ class AppMasterDetailPaneHeader extends StatelessWidget {
   final Widget? leading;
   final List<Widget> actions;
   final bool automaticallyImplyLeading;
+  final bool safeAreaLeft;
+  final bool safeAreaTop;
+  final bool safeAreaRight;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +54,9 @@ class AppMasterDetailPaneHeader extends StatelessWidget {
               )
             : null);
     return SafeArea(
+      left: safeAreaLeft,
+      top: safeAreaTop,
+      right: safeAreaRight,
       bottom: false,
       child: SizedBox(
         height: subtitle == null ? 72 : 84,
@@ -42,10 +64,12 @@ class AppMasterDetailPaneHeader extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
           child: Row(
             children: [
-              if (effectiveLeading != null) ...[
-                SizedBox(width: 48, height: 48, child: effectiveLeading),
-                const SizedBox(width: 4),
-              ],
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: effectiveLeading ?? const SizedBox.shrink(),
+              ),
+              const SizedBox(width: 4),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -76,6 +100,72 @@ class AppMasterDetailPaneHeader extends StatelessWidget {
               ),
               ...actions,
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Material master-list row with an animated selected state and normal Ink
+/// feedback. It is shared by standard master-detail demos and real settings
+/// pages so route presentation cannot make taps feel unresponsive.
+class AppMasterDetailSelectionTile extends StatelessWidget {
+  const AppMasterDetailSelectionTile({
+    super.key,
+    required this.selected,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.minTileHeight = 56,
+  });
+
+  final bool selected;
+  final Widget title;
+  final Widget? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback onTap;
+  final double minTileHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+    );
+    final targetColor = selected
+        ? scheme.secondaryContainer
+        : Colors.transparent;
+
+    return TweenAnimationBuilder<Color?>(
+      tween: ColorTween(end: targetColor),
+      duration: reduceMotion ? Duration.zero : appMasterDetailSelectionDuration,
+      curve: Curves.easeOutCubic,
+      builder: (context, color, _) => Material(
+        color: Colors.transparent,
+        child: Ink(
+          decoration: ShapeDecoration(
+            color: color ?? targetColor,
+            shape: shape,
+          ),
+          child: ListTile(
+            minTileHeight: minTileHeight,
+            selected: selected,
+            selectedTileColor: Colors.transparent,
+            tileColor: Colors.transparent,
+            selectedColor: scheme.onSecondaryContainer,
+            shape: shape,
+            leading: leading,
+            title: title,
+            subtitle: subtitle,
+            trailing: trailing,
+            enableFeedback: true,
+            onTap: onTap,
           ),
         ),
       ),
