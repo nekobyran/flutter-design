@@ -21,7 +21,7 @@ import kotlin.math.roundToInt
 /**
  * FlutterDesign independent-page shared-axis/fade-through transition.
  * Use only for a real independent destination that owns its own Back/Pop step.
- * Same-page tab/navigation/detail-slot replacement must use fade-only AppContentPageSwitcher instead.
+  * Same-page tab/navigation/detail-slot replacement must use the shared AppContentPageSwitcher short fade + subtle horizontal settle instead.
  * Push and pop intentionally use different timing, exactly matching FlutterDesign.
  */
 @Composable
