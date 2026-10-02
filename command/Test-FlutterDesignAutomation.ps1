@@ -41,7 +41,7 @@ Assert-True (-not $cliResult.data.modelApplied -and -not $cliResult.data.reasoni
 $fastStartFixture = Join-Path $projectRoot '.tmp\faststart-contract-fixture'
 try {
     if (Test-Path -LiteralPath $fastStartFixture) { Remove-Item -LiteralPath $fastStartFixture -Recurse -Force }
-    New-Item -ItemType Directory -Force -Path (Join-Path $fastStartFixture 'web'), (Join-Path $fastStartFixture 'lib') | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $fastStartFixture 'web'), (Join-Path $fastStartFixture 'lib'), (Join-Path $fastStartFixture 'assets') | Out-Null
     Set-Content -LiteralPath (Join-Path $fastStartFixture 'pubspec.yaml') -Encoding utf8 -Value @(
         'name: faststart_contract_fixture',
         'environment:',
@@ -53,6 +53,7 @@ try {
         '  uses-material-design: true'
     )
     Set-Content -LiteralPath (Join-Path $fastStartFixture 'web\index.html') -Encoding utf8 -Value '<!doctype html><html><head><base href="$FLUTTER_BASE_HREF"></head><body><script>{{flutter_bootstrap_js}}</script></body></html>'
+    Set-Content -LiteralPath (Join-Path $fastStartFixture 'assets\logo.png') -Encoding utf8 -Value 'fixture'
     Set-Content -LiteralPath (Join-Path $fastStartFixture 'lib\main.dart') -Encoding utf8 -Value @(
         "import 'package:flutter/widgets.dart';",
         'Future<void> main() async {',
@@ -67,9 +68,11 @@ try {
     $fastDry = $fastDryJson | ConvertFrom-Json -Depth 32
     $fastDryReport = $fastDry.data.stdout | ConvertFrom-Json -Depth 32
     Assert-True ($fastDry.ok -and $fastDryReport.changedFiles.Count -eq 2) 'FastStart dry-run reports bootstrap and index changes'
-            Assert-True ($fastDryReport.mainStartup.blockingAwaits.Count -eq 1) 'FastStart reports pre-runApp await'
+    Assert-True ($fastDryReport.criticalAssets[0] -eq 'assets/assets/logo.png') 'FastStart maps a project Flutter asset to its deployed Web asset URL'
+    Assert-True ($fastDryReport.mainStartup.blockingAwaits.Count -eq 1) 'FastStart reports pre-runApp await'
 
-            $fastMulti = Invoke-FlutterDesignAction -Action OptimizeWebFastStart -Arguments @{ targetProjectRoot = $fastStartFixture; criticalAsset = @('assets/logo.png', 'assets/splash.webp') } -ProjectRoot $projectRoot -RequestId faststart-multi -TimeoutSeconds 120 -DryRun
+    $fastMulti = Invoke-FlutterDesignAction -Action OptimizeWebFastStart -Arguments @{ targetProjectRoot = $fastStartFixture; criticalAsset = @('assets/logo.png', 'assets/splash.webp') } -ProjectRoot $projectRoot -RequestId faststart-multi -TimeoutSeconds 120 -DryRun
+
     $fastMultiReport = $fastMulti.data.stdout | ConvertFrom-Json -Depth 32
     Assert-True ($fastMulti.ok -and $fastMultiReport.criticalAssets.Count -eq 2) 'FastStart preserves multiple critical assets across automation transport'
 

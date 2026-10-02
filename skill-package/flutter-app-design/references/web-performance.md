@@ -12,7 +12,7 @@ pwsh -NoProfile -File scripts/Invoke-FlutterWebFastStart.ps1 `
   -CriticalAsset assets/brand/logo.webp
 ```
 
-From the FlutterDesign repository CLI/MCP contract, the equivalent action is `OptimizeWebFastStart` with `targetProjectRoot`, optional `criticalAsset[]`, and optional `benchmark`.
+From the FlutterDesign repository CLI/MCP contract, the equivalent action is `OptimizeWebFastStart` with `targetProjectRoot`, optional `criticalAsset[]`, and optional `benchmark`. A critical asset can be a project Flutter asset path (for example `assets/brand/logo.webp`), a `web/` source path, a browser-relative Web path, or an absolute URL. Existing project Flutter assets are translated to their deployed `assets/<source-path>` URL; existing `web/` files keep their Web-root URL.
 
 The optimizer owns only its marked HTML shell and a `web/flutter_bootstrap.js` carrying the `flutter-design-faststart:bootstrap-v1` marker. If a project already owns an unknown custom bootstrap, stop and review it; do not replace custom loader behavior blindly.
 
@@ -66,4 +66,4 @@ For a FastStart change, record:
 4. JS/Wasm benchmark evidence only when a renderer/build-strategy choice is being made;
 5. browser timing evidence from `__flutterDesignFastStartMetrics` when the task is specifically about perceived cold-start latency.
 
-The open-source implementation reference is Very Good Ventures' current `very_good_templates` Web bootstrap, which parallelizes asset preloading with `initializeEngine()`. Flutter's supported custom bootstrap API remains the contract boundary; avoid depending on `AssetManifest.bin` internals.
+Open-source reference lineage: `VeryGoodOpenSource/flutter_web_preloader` (archived in 2026; its README directs new projects to the `very_good_templates` Flame Game template). Use that lineage for the asset-preload idea, not as an API contract. Flutter's supported custom bootstrap API remains the contract boundary; preload explicit critical paths and avoid depending on `AssetManifest.bin` internals.
