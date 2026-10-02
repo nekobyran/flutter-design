@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../motion/app_motion.dart';
+
 /// Resolves how many equal-width columns fit inside an available width.
 ///
 /// This is a pure function so the layout rule can be unit-tested without
@@ -218,7 +220,7 @@ class AppResponsiveGrid extends StatefulWidget {
     this.scrollPhysics,
     this.controller,
     this.shrinkWrap = false,
-    this.reflowDuration = const Duration(milliseconds: 260),
+    this.reflowDuration = AppMotionTokens.gridReflowDuration,
   });
 
   final int itemCount;
@@ -261,6 +263,9 @@ class AppResponsiveGrid extends StatefulWidget {
   final bool shrinkWrap;
 
   /// How long a card takes to slide from its previous slot to its new one.
+  /// Defaults to [AppMotionTokens.gridReflowDuration] and the curve comes from
+  /// [AppMotionTokens.gridReflow], so the grid cannot drift from the rest of
+  /// the motion system.
   /// Set to [Duration.zero] to disable the reflow animation.
   final Duration reflowDuration;
 
@@ -382,7 +387,7 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
     if (from == null || to == null || _reflow.isCompleted) {
       return to ?? (columns: widget.minColumns, itemWidth: 0);
     }
-    final t = Curves.easeOutCubic.transform(_reflow.value);
+    final t = AppMotionTokens.gridReflow.curve.transform(_reflow.value);
     return (
       columns: to.columns,
       itemWidth: from.itemWidth + (to.itemWidth - from.itemWidth) * t,
@@ -413,7 +418,7 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
         extent: widget.itemExtent,
         crossAxisSpacing: widget.crossAxisSpacing,
         mainAxisSpacing: widget.mainAxisSpacing,
-        progress: Curves.easeOutCubic.transform(_reflow.value),
+        progress: AppMotionTokens.gridReflow.curve.transform(_reflow.value),
         child: child!,
       ),
     );
