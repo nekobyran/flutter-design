@@ -22,9 +22,9 @@ and recovery share the same total timeout budget.
 
 ### Flutter Web FastStart
 
-`OptimizeWebFastStart` accepts `targetProjectRoot`, optional `criticalAsset[]`, and optional `benchmark`. It delegates to the skill-bundled `skill-package/flutter-app-design/scripts/Invoke-FlutterWebFastStart.ps1` and is available through both CLI and MCP.
+`OptimizeWebFastStart` accepts `targetProjectRoot`, optional `criticalAsset[]`, and optional `benchmark`. CLI and MCP delegate to the reusable `flutter_design` package executable (`dart run flutter_design:flutter_design_web_faststart`); the skill PowerShell entrypoint is only a thin package launcher.
 
-The optimizer is idempotent: it owns a marked HTML loading shell plus `web/flutter_bootstrap.js`, starts Flutter through `onEntrypointLoaded`, runs engine initialization and explicit critical-resource preloading concurrently, and reports pre-`runApp()` awaits without rewriting Dart startup semantics. Existing unknown custom `flutter_bootstrap.js` files are rejected instead of overwritten. Benchmark mode compares the Web release build variants supported by the installed Flutter SDK and reports build duration/payload data without silently changing the deployment strategy.
+The optimizer is idempotent: it owns a marked early-paint HTML shell/head block plus `web/flutter_bootstrap.js`, inlines that bootstrap with `{{flutter_bootstrap_js}}`, starts Flutter through `onEntrypointLoaded`, starts explicit critical-resource preloading without blocking `runApp()`, and keeps the shell visible until `flutter-first-frame`. It exposes browser paint/first-frame metrics and reports pre-`runApp()` awaits without rewriting Dart startup semantics. Existing unknown custom `flutter_bootstrap.js` files are rejected instead of overwritten. Benchmark mode compares supported Web release variants without silently changing deployment strategy.
 
 CLI example:
 

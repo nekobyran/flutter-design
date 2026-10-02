@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html>
 <head>
+<!-- flutter-design-faststart:head-begin -->
+<meta name="color-scheme" content="light dark">
+<style id="flutter-design-faststart-style">
+  html, body { margin: 0; min-width: 100%; min-height: 100%; background: Canvas; color: CanvasText; }
+  #flutter-faststart-shell { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; background: Canvas; color: CanvasText; font: 500 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #flutter-faststart-shell .flutter-faststart-content { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #flutter-faststart-shell .flutter-faststart-indicator { width: 32px; height: 32px; animation: flutter-faststart-spin .8s linear infinite; transform-origin: center; }
+  #flutter-faststart-shell .flutter-faststart-label { font: inherit; }
+  @keyframes flutter-faststart-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #flutter-faststart-shell .flutter-faststart-indicator { animation: none; } }
+</style>
+<!-- flutter-design-faststart:head-end -->
   <!--
     If you are serving your web app in a path other than the root, change the
     href value below to reflect the base path you are serving from.
@@ -33,6 +45,14 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+<!-- flutter-design-faststart:begin -->
+<div id="flutter-faststart-shell" role="status" aria-live="polite">
+  <div class="flutter-faststart-content">
+    <svg class="flutter-faststart-indicator" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="3"/><path d="M16 3a13 13 0 0 1 13 13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+    <div class="flutter-faststart-label">Loading…</div>
+  </div>
+</div>
+<!-- flutter-design-faststart:end -->
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
@@ -41,6 +61,6 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script>{{flutter_bootstrap_js}}</script>
 </body>
 </html>

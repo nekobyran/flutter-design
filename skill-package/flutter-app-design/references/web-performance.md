@@ -2,68 +2,67 @@
 
 > Rule class: **conditional/ongoing**. Load this partition when Flutter Web cold start, localhost startup, blank-screen time, bootstrap latency, JS/Wasm payload, or Web first-paint behavior is part of the task.
 
-## One-shot optimizer
+## Package-owned FastStart
 
-Use the bundled idempotent optimizer instead of hand-editing every project:
+FastStart is owned by the reusable `flutter_design` package. Consumer projects should depend on the repository package and invoke its executable instead of copying bootstrap logic:
 
 ```powershell
-pwsh -NoProfile -File scripts/Invoke-FlutterWebFastStart.ps1 `
-  -ProjectRoot D:\path\to\flutter-app `
-  -CriticalAsset assets/brand/logo.webp
+dart run flutter_design:flutter_design_web_faststart --project-root .
 ```
 
-From the FlutterDesign repository CLI/MCP contract, the equivalent action is `OptimizeWebFastStart` with `targetProjectRoot`, optional `criticalAsset[]`, and optional `benchmark`. A critical asset can be a project Flutter asset path (for example `assets/brand/logo.webp`), a `web/` source path, a browser-relative Web path, or an absolute URL. Existing project Flutter assets are translated to their deployed `assets/<source-path>` URL; existing `web/` files keep their Web-root URL.
+Programmatic callers may import `package:flutter_design/web_faststart.dart` and call `FlutterWebFastStartOptimizer().optimize(...)`. The FlutterDesign CLI/MCP action remains `OptimizeWebFastStart`; it delegates to the same package implementation.
 
-The optimizer owns only its marked HTML shell and a `web/flutter_bootstrap.js` carrying the `flutter-design-faststart:bootstrap-v1` marker. If a project already owns an unknown custom bootstrap, stop and review it; do not replace custom loader behavior blindly.
+The optimizer owns only its marked HTML shell/head block and `web/flutter_bootstrap.js`. Unknown custom bootstrap logic is not rewritten.
 
 ## Startup contract
 
-- Measure performance with a **release** Web build. `flutter run -d chrome` debug latency is not a release-performance baseline.
-- Start Flutter through the supported loader hook: `_flutter.loader.load({ onEntrypointLoaded })`.
-- Start `engineInitializer.initializeEngine()` immediately and preload only explicitly selected critical first-screen assets in parallel. Do not preload the entire AssetManifest.
-- Do not wait for `window.load` before starting the Flutter loader.
-- Keep the HTML shell dependency-free and immediately renderable. It prevents a blank screen but is not counted as a substitute for reducing real startup work.
-- Treat `main()` awaits before `runApp()` as review candidates. The optimizer reports them but never moves them automatically because business-critical initialization requires semantic review.
-- Keep non-first-screen modules, administration surfaces, packaging tools, analytics, and other infrequent features out of the startup path where the application architecture supports deferred loading.
-- Use Wasm only after measurement. Do not force `--wasm` globally because device/browser/network conditions can make the JavaScript build faster.
+- Measure with a **release** Web build. Debug Chrome startup is not a release-performance baseline.
+- Use Flutter's supported custom bootstrap contract: `{{flutter_js}}`, `{{flutter_build_config}}`, and `_flutter.loader.load({onEntrypointLoaded})`.
+- Inline the built `flutter_bootstrap.js` through `{{flutter_bootstrap_js}}` so startup does not need a separate bootstrap request.
+- Paint the dependency-free HTML shell from `<head>` CSS immediately. Its browser `first-contentful-paint` is the blank-screen metric.
+- Start critical-asset preloads as early hints/fetches, but **never await them before `runApp()`**. They warm the cache without extending Flutter startup.
+- Keep the shell above Flutter until the `flutter-first-frame` event, then remove it on the next animation frame. This prevents a white gap during DOM-to-Flutter handoff.
+- Do not wait for `window.load`.
+- Treat `main()` awaits before `runApp()` as review candidates. The optimizer reports them but does not reorder business initialization.
+- Keep non-first-screen modules out of the startup path where application architecture supports deferred loading.
+- Use Wasm only after measurement. Do not force it globally.
 
-## Built-in measurements
+## Metrics
 
-The generated bootstrap exposes `window.__flutterDesignFastStartMetrics` and logs `[FlutterWebFastStart]` with:
+The generated bootstrap exposes `window.__flutterDesignFastStartMetrics`:
 
 - `bootstrapMs`
+- `shellFirstRafMs`
+- `firstPaintMs`
+- `firstContentfulPaintMs`
 - `entrypointMs`
 - `engineMs`
-- `criticalAssetsMs`
 - `runAppMs`
-- `postRunAppPaintMs`
+- `flutterFirstFrameMs`
+- `shellRemovedMs`
+- `criticalAssetsMs`
+- `shellToFlutterHandoffMs`
+- `criticalAssetsBlockRunApp` (must remain `false`)
 
-`postRunAppPaintMs` is a browser-side double-`requestAnimationFrame` observation after `runApp()`; it is an approximation of post-startup paint, not Flutter engine first-frame telemetry.
-
-The optimizer also reports pre-`runApp()` awaits from `lib/main.dart`. This is intentionally a bounded heuristic report rather than a source rewrite.
+For the blank-screen requirement, the primary gate is `firstContentfulPaintMs`: the HTML shell should appear in the first browser frame on a local/cached release load. Network-dependent Flutter first-frame time is measured separately and must not be mislabeled as blank-screen time.
 
 ## Benchmark mode
 
-For a project whose current Flutter toolchain supports Web release builds:
-
 ```powershell
-pwsh -NoProfile -File scripts/Invoke-FlutterWebFastStart.ps1 `
-  -ProjectRoot D:\path\to\flutter-app `
-  -Benchmark
+dart run flutter_design:flutter_design_web_faststart --project-root . --benchmark
 ```
 
-Benchmark mode builds the compatible candidates exposed by the installed Flutter SDK: release dart2js, release Wasm, and Wasm deferred loading when the current CLI advertises that option. It records build duration, total `build/web` bytes, the root app startup artifacts (`flutter_bootstrap.js`, `flutter.js`, and `main.dart.*`), and self-hosted CanvasKit/Skwasm candidate resource bytes separately. Candidate engine bytes are not presented as bytes a browser necessarily downloads. The optimizer does not silently switch the project's deployment strategy.
-
-If the current Flutter CLI supports `--no-web-resources-cdn`, benchmark builds use it so the result is not dominated by a remote Flutter engine CDN.
+Benchmark mode builds release dart2js and any compatible Wasm variants exposed by the installed Flutter SDK. It records build duration, total output bytes, root startup artifacts, and self-hosted CanvasKit/Skwasm candidate bytes. It does not silently switch deployment strategy.
 
 ## Verification
 
 For a FastStart change, record:
 
-1. optimizer `changedFiles` and the reported pre-`runApp()` await list;
-2. second optimizer run with zero managed-file changes (idempotency);
-3. a successful `flutter build web --release` after the patch;
-4. JS/Wasm benchmark evidence only when a renderer/build-strategy choice is being made;
-5. browser timing evidence from `__flutterDesignFastStartMetrics` when the task is specifically about perceived cold-start latency.
+1. package optimizer changed files and pre-`runApp()` await report;
+2. second optimizer run with zero managed-file changes;
+3. package test proving inline bootstrap, non-blocking critical preloads, and `flutter-first-frame` handoff;
+4. successful release Web build;
+5. browser `firstContentfulPaintMs`, `flutterFirstFrameMs`, and `shellRemovedMs` on the release build;
+6. JS/Wasm benchmark evidence only when selecting a renderer/build strategy.
 
-Open-source reference lineage: `VeryGoodOpenSource/flutter_web_preloader` (archived in 2026; its README directs new projects to the `very_good_templates` Flame Game template). Use that lineage for the asset-preload idea, not as an API contract. Flutter's supported custom bootstrap API remains the contract boundary; preload explicit critical paths and avoid depending on `AssetManifest.bin` internals.
+Open-source lineage: Flutter's current Web initialization contract is authoritative. The asset-preload idea follows `VeryGoodOpenSource/flutter_web_preloader` / its successor in `very_good_templates`; use the idea, not its archived API or AssetManifest internals.
