@@ -38,6 +38,7 @@ pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action BuildAllDebug
 pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action BuildWindowsRelease
 pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action BuildAndroidReleaseSlim
 pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action RunWindowsDebug
+pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 -Action OptimizeWebFastStart -TargetProjectRoot D:\path\to\flutter-app
 ```
 
 也可以直接使用 `command/flutter-client-*.cmd` 包装脚本。Windows 主机上 Flutter `flutter_tester.exe` 偶尔存在宿主级不稳定，因此项目的 `Test` 动作先运行完整套件，并只在检测到宿主异常时按测试文件隔离回退，避免把引擎进程问题误判为 Dart 测试失败。

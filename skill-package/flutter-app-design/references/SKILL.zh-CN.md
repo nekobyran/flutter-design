@@ -57,6 +57,8 @@ description: '用于 Flutter 或 Material 3 UI、自适应布局、控件、导�
 | 动效审查、审核、词汇、验证 | `references/motion-review.md` |
 | Android/移动端、edge-to-edge、交付、高刷新率 | `references/mobile.md` |
 | Windows shell/标题栏、原生输入、桌面交互 | `references/desktop.md` |
+| Flutter Web 启动、localhost 冷启动、bootstrap、JS/Wasm 体积 | `references/web-performance.md` |
+| 基础问题排查：Acrylic/Mica、DPI、桌面文字、Material 层级、顶栏、标准模板传播 | `references/basic-troubleshooting.md` |
 
 单领域任务只加载根文件、回执和一个最小分区；跨领域任务只加载最小必要集合。常规任务回执有效且当前时，不得仅因某项能力最初由初始化建立就重新加载 Initialization。
 
@@ -86,7 +88,7 @@ description: '用于 Flutter 或 Material 3 UI、自适应布局、控件、导�
 ## 验证
 
 - **结构**：frontmatter 有效；章节顺序正确；恰好三条五属性规则；英文根文件为 UTF-8 且 <= 6144 B。
-- **路由**：恰好 11 个可解析 canonical 目标；没有来源/upstream attribution 分区、废弃路由、旧 `motion.md` 或复制的领域正文。
+- **路由**：恰好 13 个可解析 canonical 目标；没有来源/upstream attribution 分区、废弃路由、旧 `motion.md` 或复制的领域正文。
 - **回执**：覆盖 current、missing/malformed/stale、增加平台、迁移、Android 条件签名、Verification 失败及模板复用情况。
 - **加载**：单领域 = root + receipt + 一个最小分区；跨领域 = 最小集合；触发时完整 Initialization；常规任务不重载 Initialization。
 - **本地化**：本文件与最终英文根文件语义等价，非 canonical，且不是路由目标。

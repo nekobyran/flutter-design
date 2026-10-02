@@ -6,19 +6,35 @@ FlutterDesign exposes one versioned automation contract through two transports:
 - MCP stdio: `pwsh -NoProfile -File command/Invoke-FlutterDesignMcp.ps1`
 
 Both adapters call `command/FlutterDesign.Automation.psm1`. The JSON Schema is
-`command/flutter-design-contract.json`; its current contract version is `1.0.0`.
+`command/flutter-design-contract.json`; its current contract version is `1.1.0`.
 
 ## Actions
 
 `Capabilities`, `Analyze`, `Test`, `BuildAndroidRelease`,
 `BuildAndroidReleaseSlim`, `BuildWindowsDebug`, `BuildWindowsRelease`,
-`BuildWebDebug`, `BuildAllDebug`, and `RunWindowsDebug`.
+`BuildWebDebug`, `OptimizeWebFastStart`, `BuildAllDebug`, and `RunWindowsDebug`.
 
 `Test` accepts project-relative `testPath` values. Parent traversal and absolute
 paths are rejected. Shared request fields are `requestId`, `model`, `reasoning`,
 `timeoutSeconds`, and `dryRun`. An aggregate Flutter test-host disconnect is
 recovered by rerunning only the affected test files in isolation; the initial run
 and recovery share the same total timeout budget.
+
+### Flutter Web FastStart
+
+`OptimizeWebFastStart` accepts `targetProjectRoot`, optional `criticalAsset[]`, and optional `benchmark`. It delegates to the skill-bundled `skill-package/flutter-app-design/scripts/Invoke-FlutterWebFastStart.ps1` and is available through both CLI and MCP.
+
+The optimizer is idempotent: it owns a marked HTML loading shell plus `web/flutter_bootstrap.js`, starts Flutter through `onEntrypointLoaded`, runs engine initialization and explicit critical-resource preloading concurrently, and reports pre-`runApp()` awaits without rewriting Dart startup semantics. Existing unknown custom `flutter_bootstrap.js` files are rejected instead of overwritten. Benchmark mode compares the Web release build variants supported by the installed Flutter SDK and reports build duration/payload data without silently changing the deployment strategy.
+
+CLI example:
+
+```powershell
+pwsh -NoProfile -File command/Invoke-FlutterClient.ps1 `
+  -Action OptimizeWebFastStart `
+  -TargetProjectRoot D:\path\to\flutter-app `
+  -CriticalAsset assets/brand/logo.webp `
+  -Benchmark
+```
 
 The model name is caller-supplied rather than hard-coded. `Capabilities` probes
 the local Codex executable at runtime and reports whether model and reasoning

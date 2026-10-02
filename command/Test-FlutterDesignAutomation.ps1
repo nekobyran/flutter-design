@@ -16,8 +16,8 @@ function Invoke-McpLines([string[]]$Messages) {
 }
 $module = Import-Module (Join-Path $PSScriptRoot 'FlutterDesign.Automation.psm1') -Force -PassThru
 $schema = Get-Content -LiteralPath $schemaPath -Raw | ConvertFrom-Json -Depth 32
-Assert-True ($schema.contractVersion -eq '1.0.0') 'contract schema version'
-Assert-True (@($schema.properties.action.enum).Count -eq 10) 'contract action catalog'
+Assert-True ($schema.contractVersion -eq '1.1.0') 'contract schema version'
+Assert-True (@($schema.properties.action.enum).Count -eq 11) 'contract action catalog'
 Assert-True ($null -ne $schema.'$defs'.executionData -and $null -ne $schema.'$defs'.capabilitiesData) 'contract publishes action result data schemas'
 $hostFailureSample = @('00:01 +1: D:/vibecoding/project/flutter-design/test/control_catalog_test.dart: control catalog passes', 'Failed to load "D:/vibecoding/project/flutter-design/test/app_shell_lifecycle_test.dart": Connection closed before test suite loaded.') -join [Environment]::NewLine
 $isolatedRetryPaths = @(& $module { param($Output, $Root) Get-FailedFlutterTestPaths -Output $Output -ProjectRoot $Root } $hostFailureSample $projectRoot)
@@ -38,7 +38,83 @@ Assert-True ($selectedTest.data.arguments -contains 'test/control_catalog_test.d
 Assert-True ($cliResult.data.model -eq 'dynamic-model' -and $cliResult.data.reasoning -eq 'high') 'CLI preserves model and reasoning metadata'
 Assert-True (-not $cliResult.data.modelApplied -and -not $cliResult.data.reasoningApplied) 'build actions identify model metadata as non-applied'
 
+$fastStartFixture = Join-Path $projectRoot '.tmp\faststart-contract-fixture'
+try {
+    if (Test-Path -LiteralPath $fastStartFixture) { Remove-Item -LiteralPath $fastStartFixture -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path (Join-Path $fastStartFixture 'web'), (Join-Path $fastStartFixture 'lib') | Out-Null
+    Set-Content -LiteralPath (Join-Path $fastStartFixture 'pubspec.yaml') -Encoding utf8 -Value @(
+        'name: faststart_contract_fixture',
+        'environment:',
+        '  sdk: ^3.12.0',
+        'dependencies:',
+        '  flutter:',
+        '    sdk: flutter',
+        'flutter:',
+        '  uses-material-design: true'
+    )
+    Set-Content -LiteralPath (Join-Path $fastStartFixture 'web\index.html') -Encoding utf8 -Value '<!doctype html><html><head><base href="$FLUTTER_BASE_HREF"></head><body><script>{{flutter_bootstrap_js}}</script></body></html>'
+    Set-Content -LiteralPath (Join-Path $fastStartFixture 'lib\main.dart') -Encoding utf8 -Value @(
+        "import 'package:flutter/widgets.dart';",
+        'Future<void> main() async {',
+        '  WidgetsFlutterBinding.ensureInitialized();',
+        '  await Future<void>.delayed(Duration.zero);',
+        '  runApp(const SizedBox());',
+        '}'
+    )
+
+    $fastDryJson = & pwsh -NoProfile -File $cli -Action OptimizeWebFastStart -TargetProjectRoot $fastStartFixture -CriticalAsset assets/logo.png -DryRun -Output Json -RequestId faststart-dry
+    Assert-True ($LASTEXITCODE -eq 0) 'FastStart dry-run exit code'
+    $fastDry = $fastDryJson | ConvertFrom-Json -Depth 32
+    $fastDryReport = $fastDry.data.stdout | ConvertFrom-Json -Depth 32
+    Assert-True ($fastDry.ok -and $fastDryReport.changedFiles.Count -eq 2) 'FastStart dry-run reports bootstrap and index changes'
+            Assert-True ($fastDryReport.mainStartup.blockingAwaits.Count -eq 1) 'FastStart reports pre-runApp await'
+
+            $fastMulti = Invoke-FlutterDesignAction -Action OptimizeWebFastStart -Arguments @{ targetProjectRoot = $fastStartFixture; criticalAsset = @('assets/logo.png', 'assets/splash.webp') } -ProjectRoot $projectRoot -RequestId faststart-multi -TimeoutSeconds 120 -DryRun
+    $fastMultiReport = $fastMulti.data.stdout | ConvertFrom-Json -Depth 32
+    Assert-True ($fastMulti.ok -and $fastMultiReport.criticalAssets.Count -eq 2) 'FastStart preserves multiple critical assets across automation transport'
+
+    $fastMcpRequest = [ordered]@{
+        jsonrpc = '2.0'
+        id = 'mcp-faststart'
+        method = 'tools/call'
+        params = [ordered]@{
+            name = 'flutter_design.execute'
+            arguments = [ordered]@{
+                action = 'OptimizeWebFastStart'
+                arguments = [ordered]@{
+                    targetProjectRoot = $fastStartFixture
+                    criticalAsset = @('assets/logo.png', 'assets/splash.webp')
+                }
+                requestId = 'mcp-faststart'
+                dryRun = $true
+            }
+        }
+    } | ConvertTo-Json -Depth 12 -Compress
+    $fastMcpResponse = Invoke-McpLines @($fastMcpRequest)
+    Assert-True ($LASTEXITCODE -eq 0) 'FastStart MCP process exit code'
+    $fastMcpResult = $fastMcpResponse[0].result.structuredContent
+    $fastMcpReport = $fastMcpResult.data.stdout | ConvertFrom-Json -Depth 32
+    Assert-True ($fastMcpResult.ok -and $fastMcpReport.criticalAssets.Count -eq 2) 'FastStart MCP preserves multiple critical assets'
+
+    $fastApplyJson = & pwsh -NoProfile -File $cli -Action OptimizeWebFastStart -TargetProjectRoot $fastStartFixture -CriticalAsset assets/logo.png -Output Json -RequestId faststart-apply
+
+    Assert-True ($LASTEXITCODE -eq 0) 'FastStart apply exit code'
+    $fastApply = $fastApplyJson | ConvertFrom-Json -Depth 32
+    $fastApplyReport = $fastApply.data.stdout | ConvertFrom-Json -Depth 32
+    Assert-True ($fastApplyReport.changedFiles.Count -eq 2) 'FastStart first apply mutates exactly managed web files'
+    Assert-True ((Get-Content -LiteralPath (Join-Path $fastStartFixture 'web\flutter_bootstrap.js') -Raw) -match 'onEntrypointLoaded') 'FastStart writes modern Flutter loader hook'
+
+    $fastSecondJson = & pwsh -NoProfile -File $cli -Action OptimizeWebFastStart -TargetProjectRoot $fastStartFixture -CriticalAsset assets/logo.png -Output Json -RequestId faststart-second
+    Assert-True ($LASTEXITCODE -eq 0) 'FastStart second apply exit code'
+    $fastSecond = $fastSecondJson | ConvertFrom-Json -Depth 32
+    $fastSecondReport = $fastSecond.data.stdout | ConvertFrom-Json -Depth 32
+    Assert-True ($fastSecondReport.changedFiles.Count -eq 0) 'FastStart is idempotent'
+} finally {
+    if (Test-Path -LiteralPath $fastStartFixture) { Remove-Item -LiteralPath $fastStartFixture -Recurse -Force }
+}
+
 $invalidJson = & pwsh -NoProfile -File $cli -Action DoesNotExist -DryRun -Output Json -RequestId cli-invalid
+
 Assert-True ($LASTEXITCODE -eq 2) 'CLI invalid action exit code'
 $invalid = $invalidJson | ConvertFrom-Json -Depth 32
 Assert-True ($invalid.category -eq 'invalid_request' -and $invalid.error.code -eq 'unknown_action') 'CLI action error classification'

@@ -1,7 +1,7 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$script:ContractVersion = '1.0.0'
+$script:ContractVersion = '1.1.0'
 $script:ReasoningLevels = @('low', 'medium', 'high', 'xhigh', 'max', 'ultra')
 $script:ExitCodes = @{ success = 0; invalid_request = 2; unavailable_dependency = 3; execution_failed = 4; timeout = 5; internal = 10 }
 $script:Actions = [ordered]@{
@@ -12,7 +12,8 @@ $script:Actions = [ordered]@{
     BuildAndroidReleaseSlim = @{ description = 'Build obfuscated split Android release APKs with debug symbols.'; platforms = @('Android'); arguments = @() }
     BuildWindowsDebug = @{ description = 'Build the Windows debug application.'; platforms = @('Windows'); arguments = @() }
     BuildWindowsRelease = @{ description = 'Build the Windows release application.'; platforms = @('Windows'); arguments = @() }
-    BuildWebDebug = @{ description = 'Build the debug web application.'; platforms = @('Web'); arguments = @() }
+            BuildWebDebug = @{ description = 'Build the debug web application.'; platforms = @('Web'); arguments = @() }
+    OptimizeWebFastStart = @{ description = 'Apply the idempotent Flutter Web FastStart bootstrap and optionally benchmark release JS/Wasm builds.'; platforms = @('Web'); arguments = @('targetProjectRoot', 'criticalAsset', 'benchmark') }
     BuildAllDebug = @{ description = 'Build supported debug desktop targets; Android debug packaging is intentionally excluded.'; platforms = @('Windows'); arguments = @() }
     RunWindowsDebug = @{ description = 'Build and launch the Windows debug application.'; platforms = @('Windows'); arguments = @() }
 }
@@ -346,10 +347,54 @@ function Invoke-FlutterDesignAction {
         if (-not $script:Actions.Contains($Action)) { return New-AutomationResult $Action $RequestId $startedAt $false 'invalid_request' $null (New-AutomationError 'unknown_action' "Unknown action '$Action'." ([pscustomobject]@{ allowed = @($script:Actions.Keys) })) }
         $unknownArguments = @($Arguments.Keys | Where-Object { $_ -notin @($script:Actions[$Action].arguments) })
         if ($unknownArguments.Count -gt 0) { return New-AutomationResult $Action $RequestId $startedAt $false 'invalid_request' $null (New-AutomationError 'unknown_argument' 'The action contains unsupported arguments.' ([pscustomobject]@{ names = $unknownArguments })) }
-        if ($Action -eq 'Capabilities') { return New-AutomationResult $Action $RequestId $startedAt $true 'success' (Get-FlutterDesignCapabilities -ProjectRoot $ProjectRoot) $null }
-                        $deadline = [datetime]::UtcNow.AddSeconds($resolvedTimeoutSeconds)
+                        if ($Action -eq 'Capabilities') { return New-AutomationResult $Action $RequestId $startedAt $true 'success' (Get-FlutterDesignCapabilities -ProjectRoot $ProjectRoot) $null }
+        $deadline = [datetime]::UtcNow.AddSeconds($resolvedTimeoutSeconds)
         $context = Get-AutomationContext $ProjectRoot
+        if ($Action -eq 'OptimizeWebFastStart') {
+            if (-not $Arguments.ContainsKey('targetProjectRoot') -or [string]::IsNullOrWhiteSpace([string]$Arguments.targetProjectRoot)) {
+                return New-AutomationResult $Action $RequestId $startedAt $false 'invalid_request' $null (New-AutomationError 'missing_target_project_root' 'OptimizeWebFastStart requires arguments.targetProjectRoot.' $null)
+            }
+            $optimizer = Join-Path $context.ProjectRoot 'command\Invoke-FlutterWebFastStart.ps1'
+            Assert-Leaf $optimizer 'Flutter Web FastStart CLI'
+            $pwsh = (Get-Command pwsh -ErrorAction Stop | Select-Object -First 1).Source
+            $targetRoot = [string]$Arguments.targetProjectRoot
+            $fastArgs = [System.Collections.Generic.List[string]]::new()
+            foreach ($item in @('-NoProfile', '-File', $optimizer, '-ProjectRoot', $targetRoot, '-Output', 'Json', '-TimeoutSeconds', [string]$resolvedTimeoutSeconds)) { $fastArgs.Add([string]$item) }
+                                    if ($Arguments.ContainsKey('criticalAsset')) {
+                $assetValues = @($Arguments.criticalAsset | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } | ForEach-Object { [string]$_ })
+                if ($assetValues.Count -gt 0) {
+                    $fastArgs.Add('-CriticalAssetJson')
+                    $fastArgs.Add(($assetValues | ConvertTo-Json -Compress))
+                }
+            }
+            if ($Arguments.ContainsKey('benchmark') -and [bool]$Arguments.benchmark) { $fastArgs.Add('-Benchmark') }
+            if ($DryRun) { $fastArgs.Add('-DryRun') }
+            $data = [ordered]@{
+                command = 'flutter-web-faststart'
+                arguments = @($fastArgs)
+                projectRoot = $targetRoot
+                dryRun = [bool]$DryRun
+                model = if ([string]::IsNullOrWhiteSpace($Model)) { $null } else { $Model }
+                reasoning = if ([string]::IsNullOrWhiteSpace($Reasoning)) { $null } else { $Reasoning }
+                modelApplied = $false
+                reasoningApplied = $false
+                stdout = ''
+                stderr = ''
+                processExitCode = $null
+                toolchain = $null
+                launchedProcessId = $null
+            }
+            $processResult = Invoke-BoundedProcess -FilePath $pwsh -ArgumentList @($fastArgs) -WorkingDirectory $context.ProjectRoot -TimeoutSeconds (Get-RemainingTimeoutSeconds -Deadline $deadline)
+            $data.stdout = $processResult.stdout
+            $data.stderr = $processResult.stderr
+            $data.processExitCode = $processResult.processExitCode
+            if ($processResult.processExitCode -ne 0) {
+                return New-AutomationResult $Action $RequestId $startedAt $false 'execution_failed' ([pscustomobject]$data) (New-AutomationError 'faststart_failed' 'Flutter Web FastStart optimizer failed.' $null)
+            }
+            return New-AutomationResult $Action $RequestId $startedAt $true 'success' ([pscustomobject]$data) $null
+        }
         $resolved = Resolve-ActionCommand -Action $Action -Arguments $Arguments -Context $context
+
         $programArguments = @($resolved[1])
         $data = [ordered]@{ command = [string]$resolved[0]; arguments = $programArguments; projectRoot = $context.ProjectRoot; dryRun = [bool]$DryRun; model = if ([string]::IsNullOrWhiteSpace($Model)) { $null } else { $Model }; reasoning = if ([string]::IsNullOrWhiteSpace($Reasoning)) { $null } else { $Reasoning }; modelApplied = $false; reasoningApplied = $false; stdout = ''; stderr = ''; processExitCode = $null; toolchain = $null; launchedProcessId = $null }
         if ($DryRun) { return New-AutomationResult $Action $RequestId $startedAt $true 'success' ([pscustomobject]$data) $null }

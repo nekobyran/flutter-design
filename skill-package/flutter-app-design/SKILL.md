@@ -7,7 +7,7 @@ description: 'Use when Flutter or Material 3 work affects UI, adaptive layout, c
 
 Use for Flutter client UI, Material 3, themes, controls, navigation, pages, adaptive layout, motion, Windows/Android behavior, and Flutter-Rust client boundaries.
 
-Initialization is required for first creation/bootstrap; missing, malformed, invalid, or stale receipt; requested platform addition; or an initialization-owned migration. All other work is routine, requires a valid current receipt, and must not load Initialization.
+Initialization is required for first bootstrap, invalid/missing/stale receipt, platform addition, or an initialization-owned migration. Otherwise require a current valid receipt; do not load Initialization.
 
 ## Commands
 
@@ -18,7 +18,7 @@ Initialization is required for first creation/bootstrap; missing, malformed, inv
 
 ## Rule Properties
 
-Rules are **initialization-only**, **ongoing**, or **conditional/migration**. Each declares **Priority**, **Scope**, **Conditions**, **Action**, and **Evidence**.
+Rules are **initialization-only**, **ongoing**, or **conditional/migration**, each with **Priority**, **Scope**, **Conditions**, **Action**, and **Evidence**.
 
 ## Rules
 
@@ -30,7 +30,7 @@ Rules are **initialization-only**, **ongoing**, or **conditional/migration**. Ea
 
 **Conditions**: Any Initialization trigger above.
 
-**Action**: Complete `references/initialization.md`, including Verification. Accept `.flutter-app-design-init.json` only with `schemaVersion: 1`, `skillMarker: flutter-app-design@init-1`, `state: complete`, all requested platforms, non-empty `completedChecks`, and `projectIdentityMaterialized: true`; Android scope also requires `androidReleaseSigningMaterialized: true`. Only Initialization owns receipt creation/invalidation/migration, signing, identity, and other one-time executable contracts. Write/refresh a complete receipt only after all required checks pass; on failure stop feature work and leave it unchanged. A reusable baseline receipt is invalid for the created project.
+**Action**: Run `references/initialization.md` and Verification. A receipt is valid only with `schemaVersion: 1`, `skillMarker: flutter-app-design@init-1`, `state: complete`, all requested platforms, non-empty `completedChecks`, and `projectIdentityMaterialized: true`; Android also needs `androidReleaseSigningMaterialized: true`. Initialization alone owns receipt creation/migration, signing, identity, and one-time contracts. Write/refresh only after all checks pass; otherwise stop and leave it unchanged. Baseline receipts are invalid for created projects.
 
 **Evidence**: Record trigger or valid-current status, Verification result, platforms, completed checks, and receipt write/refresh/unchanged status.
 
@@ -57,9 +57,10 @@ Rules are **initialization-only**, **ongoing**, or **conditional/migration**. Ea
 | Motion review, audit, vocabulary, validation | `references/motion-review.md` |
 | Android/mobile, edge-to-edge, delivery, high refresh | `references/mobile.md` |
 | Windows shell/title bar, native input, desktop interaction | `references/desktop.md` |
+| Flutter Web startup, localhost cold start, bootstrap, JS/Wasm payload | `references/web-performance.md` |
 | Basic problem solving: Acrylic/Mica, DPI, desktop text, Material hierarchy, top bar, standard-template propagation | `references/basic-troubleshooting.md` |
 
-Single-domain work loads only this root, the receipt, and one smallest partition. Cross-domain work loads only the smallest necessary set. Valid-current routine work never loads Initialization merely because setup provisioned an item.
+Single-domain work loads this root, the receipt, and one smallest partition; cross-domain work loads only the smallest necessary set. Valid-current routine work does not reload Initialization for setup-provisioned items.
 
 **Evidence**: Record receipt status and loaded partitions; justify each cross-domain partition or Initialization load.
 
@@ -71,23 +72,23 @@ Single-domain work loads only this root, the receipt, and one smallest partition
 
 **Conditions**: Work includes workflow/evidence, server, API, Web, deployment, or concerns beyond Flutter client UI semantics.
 
-**Action**: This skill owns Flutter client UI. CodexMax owns workflow/evidence. `server-design` owns server/API/Web/deployment. Consult canonical owners without copying their rules.
+**Action**: This skill owns Flutter UI; CodexMax owns workflow/evidence; `server-design` owns server/API/Web/deployment. Consult them without copying rules.
 
 **Evidence**: Identify the Flutter partition, external owner, and applied boundary.
 
 ## Workflow
 
-1. Classify Initialization vs routine; inspect receipt and requested platforms.
-2. If triggered, complete Receipt gate and stop on Verification failure.
-3. If valid-current, apply Partition router without Initialization.
-4. Preserve project/shared primitives and one Widget Tree, state, model, and callbacks across adaptive presentations.
-5. Run routed validation and project Verification; if invalidated, return to step 2.
-6. Record receipt status, partitions, results, and reasons for reinitialization/expanded routing.
+1. Classify Initialization vs routine; inspect receipt/platforms.
+2. If triggered, complete Receipt gate; stop on Verification failure.
+3. If valid-current, route without Initialization.
+4. Preserve shared primitives and one Widget Tree/state/model/callback set across adaptive presentations.
+5. Run routed/project Verification; if invalidated, return to step 2.
+6. Record receipt status, partitions, results, and routing/reinitialization reasons.
 
 ## Validation
 
 - **Structure**: valid frontmatter; required section order; exactly three five-property rules; English UTF-8 root; size <= 6144 bytes.
-- **Routes**: exactly 12 resolvable canonical destinations; no source/upstream attribution partition, deprecated route, old `motion.md`, or copied domain rules.
+- **Routes**: exactly 13 resolvable canonical destinations; no source/upstream attribution partition, deprecated route, old `motion.md`, or copied domain rules.
 - **Receipt**: cover current, missing/malformed/stale, platform addition, migration, Android conditional signing, failed Verification, and baseline reuse.
 - **Loading**: one domain = root + receipt + one smallest partition; cross-domain = smallest set; triggered Initialization is complete; routine never reloads it.
 - **Localization**: `references/SKILL.zh-CN.md` mirrors this final root, is non-canonical, and is not a route.

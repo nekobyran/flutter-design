@@ -83,6 +83,7 @@ function New-PackageArchive {
     New-Item -ItemType Directory -Force -Path $skillTarget | Out-Null
     Copy-Item -LiteralPath (Join-Path $skillSource 'SKILL.md') -Destination $skillTarget
     Copy-Item -LiteralPath (Join-Path $skillSource 'references') -Destination $skillTarget -Recurse
+    Copy-Item -LiteralPath (Join-Path $skillSource 'scripts') -Destination $skillTarget -Recurse
 
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -CompressionLevel Optimal
     $item = Get-Item -LiteralPath $archive

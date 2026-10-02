@@ -34,8 +34,8 @@ function Invoke-McpRequest {
             return [pscustomobject]@{ jsonrpc = '2.0'; id = $id; result = [pscustomobject]@{
                 protocolVersion = $protocolVersion
                 capabilities = [pscustomobject]@{ tools = [pscustomobject]@{ listChanged = $false } }
-                serverInfo = [pscustomobject]@{ name = 'flutter-design'; version = '1.0.0' }
-                instructions = 'Use flutter_design.execute for automation. CLI and MCP share contract version 1.0.0.'
+                serverInfo = [pscustomobject]@{ name = 'flutter-design'; version = '1.1.0' }
+                instructions = 'Use flutter_design.execute for automation. CLI and MCP share contract version 1.1.0.'
             }}
         }
         'notifications/initialized' { return $null }
