@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'pages/animation/animation_page.dart';
 import 'pages/catalog/control_catalog_page.dart';
 import 'pages/pages/pages_page.dart';
+import 'pages/plugins/plugins_page.dart';
 import 'pages/rules/rules_page.dart';
 import 'shared/widgets/adaptive_navigation_bar.dart';
 
@@ -51,6 +52,7 @@ class _AppShellState extends State<AppShell> {
     AppDestination('控件', Icons.widgets_outlined, Icons.widgets_rounded),
     AppDestination('页面', Icons.web_asset_outlined, Icons.web_asset_rounded),
     AppDestination('动画', Icons.animation_outlined, Icons.animation_rounded),
+    AppDestination('插件', Icons.extension_outlined, Icons.extension_rounded),
     AppDestination('规则', Icons.rule_folder_outlined, Icons.rule_folder_rounded),
   ];
 
@@ -96,6 +98,7 @@ class _AppShellState extends State<AppShell> {
       ),
 
       const AnimationPage(),
+      const PluginsPage(),
       const RulesPage(),
     ];
 

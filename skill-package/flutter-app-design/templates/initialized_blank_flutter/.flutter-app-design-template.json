@@ -31,6 +31,7 @@
     "standard-music-player",
     "standard-open-with-handler-discovery",
     "standard-programmatic-top-safe-area",
+    "standard-settings-page-2",
     "standard-template-auto-update-manifest",
     "standard-text-editor",
     "standard-vertical-split-ratio-handle",
@@ -56,6 +57,6 @@
   "standardTemplateAutoUpdate": {
     "enabled": true,
     "manifest": "standard_template_manifest.json",
-    "sourceReleaseTag": "v1.2.10"
+    "sourceReleaseTag": "v1.3.0"
   }
 }
