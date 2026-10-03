@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../motion/app_motion.dart';
@@ -32,11 +33,87 @@ class AppAdaptiveNavigationController extends ValueNotifier<int> {
   }
 }
 
+/// Keeps top-level navigation destinations alive while fading and moving them
+/// along the same axis as the navigation surface.
+class AppNavigationPageStack extends StatelessWidget {
+  const AppNavigationPageStack({
+    super.key,
+    required this.selectedIndex,
+    required this.pages,
+    required this.axis,
+    this.keyPrefix = 'app-navigation-page',
+  }) : assert(pages.length > 0),
+       assert(selectedIndex >= 0 && selectedIndex < pages.length);
+
+  static const travel = 12.0;
+
+  final int selectedIndex;
+  final List<Widget> pages;
+  final Axis axis;
+  final String keyPrefix;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final spec = AppMotionTokens.navigationContent;
+    final duration = spec.durationFor(
+      reverse: false,
+      reduceMotion: reduceMotion,
+    );
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (var pageIndex = 0; pageIndex < pages.length; pageIndex++)
+          AnimatedOpacity(
+            key: ValueKey('$keyPrefix-$pageIndex'),
+            opacity: pageIndex == selectedIndex ? 1 : 0,
+            duration: duration,
+            curve: spec.curve,
+            child: AnimatedContainer(
+              key: ValueKey('$keyPrefix-offset-$pageIndex'),
+              duration: duration,
+              curve: spec.curve,
+              transform: Matrix4.translationValues(
+                axis == Axis.horizontal
+                    ? _travelFor(pageIndex, selectedIndex)
+                    : 0,
+                axis == Axis.vertical
+                    ? _travelFor(pageIndex, selectedIndex)
+                    : 0,
+                0,
+              ),
+              child: IgnorePointer(
+                ignoring: pageIndex != selectedIndex,
+                child: ExcludeFocus(
+                  excluding: pageIndex != selectedIndex,
+                  child: TickerMode(
+                    enabled: pageIndex == selectedIndex,
+                    child: ExcludeSemantics(
+                      excluding: pageIndex != selectedIndex,
+                      child: pages[pageIndex],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  static double _travelFor(int pageIndex, int selectedIndex) {
+    if (pageIndex == selectedIndex) return 0;
+    return pageIndex > selectedIndex ? travel : -travel;
+  }
+}
+
 class AppAdaptiveNavigationBar extends StatelessWidget {
   const AppAdaptiveNavigationBar({
     super.key,
     required this.destinations,
-    required this.child,
+    this.child,
+    this.pages,
     this.controller,
     this.selectedIndex,
     this.onDestinationSelected,
@@ -49,6 +126,14 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   }) : assert(
          controller != null || selectedIndex != null,
          'Provide either controller or selectedIndex.',
+       ),
+       assert(
+         (child == null) != (pages == null),
+         'Provide either child or pages, but not both.',
+       ),
+       assert(
+         pages == null || pages.length == destinations.length,
+         'pages must match destinations length.',
        );
 
   static const sidebarCompactWidth = 232.0;
@@ -59,8 +144,27 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   static const navigationItemHeight = 48.0;
   static const bottomBarHeight = 72.0;
 
+  /// Web always uses the desktop navigation form.
+  static bool usesDesktopNavigation({
+    required bool isWeb,
+    required TargetPlatform platform,
+  }) {
+    return isWeb ||
+        switch (platform) {
+          TargetPlatform.windows ||
+          TargetPlatform.linux ||
+          TargetPlatform.macOS => true,
+          _ => false,
+        };
+  }
+
+  static const navigationHoverOpacity = .14;
+  static const navigationFocusOpacity = .14;
+  static const navigationPressedOpacity = .18;
+
   final List<AppDestination> destinations;
-  final Widget child;
+  final Widget? child;
+  final List<Widget>? pages;
   final AppAdaptiveNavigationController? controller;
   final int? selectedIndex;
   final ValueChanged<int>? onDestinationSelected;
@@ -86,15 +190,14 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   Widget _buildForIndex(BuildContext context, int index) {
     final media = MediaQuery.of(context);
     final theme = Theme.of(context);
-    final isDesktop = switch (theme.platform) {
-      TargetPlatform.windows ||
-      TargetPlatform.linux ||
-      TargetPlatform.macOS => true,
-      _ => false,
-    };
-    final sidebar = isDesktop || media.orientation == Orientation.landscape;
+    final desktopNavigation = usesDesktopNavigation(
+      isWeb: kIsWeb,
+      platform: theme.platform,
+    );
+    final sidebar =
+        desktopNavigation || media.orientation == Orientation.landscape;
     final iconOnlySidebar =
-        isDesktop &&
+        desktopNavigation &&
         (media.orientation == Orientation.portrait ||
             media.size.width < sidebarWideBreakpoint);
     final scheme = theme.colorScheme;
@@ -122,6 +225,13 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
         ? sidebarExpandedWidth
         : sidebarCompactWidth;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final content = pages == null
+        ? child!
+        : AppNavigationPageStack(
+            selectedIndex: index,
+            pages: pages!,
+            axis: sidebar ? Axis.vertical : Axis.horizontal,
+          );
 
     final body = Row(
       children: [
@@ -159,7 +269,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
               ),
             ),
           ),
-        Expanded(child: child),
+        Expanded(child: content),
       ],
     );
 
@@ -609,6 +719,24 @@ class _NavigationButton extends StatelessWidget {
         child: InkWell(
           key: ValueKey('app-navigation-destination-${destination.label}'),
           onTap: onPressed,
+          overlayColor: WidgetStateProperty.resolveWith<Color?>((states) {
+            if (states.contains(WidgetState.pressed)) {
+              return selectedForeground.withValues(
+                alpha: AppAdaptiveNavigationBar.navigationPressedOpacity,
+              );
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return selectedForeground.withValues(
+                alpha: AppAdaptiveNavigationBar.navigationHoverOpacity,
+              );
+            }
+            if (states.contains(WidgetState.focused)) {
+              return selectedForeground.withValues(
+                alpha: AppAdaptiveNavigationBar.navigationFocusOpacity,
+              );
+            }
+            return null;
+          }),
           borderRadius: BorderRadius.circular(14),
           child: Padding(
             padding: horizontal && !iconOnly

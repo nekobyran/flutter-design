@@ -16,6 +16,216 @@ const _destinations = <AppDestination>[
 ];
 
 void main() {
+  test('web always uses the desktop navigation form', () {
+    for (final platform in TargetPlatform.values) {
+      expect(
+        AppAdaptiveNavigationBar.usesDesktopNavigation(
+          isWeb: true,
+          platform: platform,
+        ),
+        isTrue,
+        reason: 'web must stay in desktop navigation on $platform',
+      );
+    }
+
+    expect(
+      AppAdaptiveNavigationBar.usesDesktopNavigation(
+        isWeb: false,
+        platform: TargetPlatform.android,
+      ),
+      isFalse,
+    );
+    expect(
+      AppAdaptiveNavigationBar.usesDesktopNavigation(
+        isWeb: false,
+        platform: TargetPlatform.windows,
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets('desktop sidebar hover uses a visible state layer', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.windows),
+        home: AppAdaptiveNavigationBar(
+          controller: controller,
+          destinations: _destinations,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final firstDestination = find.byKey(
+      const ValueKey('app-navigation-destination-控件'),
+    );
+    final ink = tester.widget<InkWell>(firstDestination);
+    expect(
+      ink.overlayColor?.resolve({WidgetState.hovered})?.a,
+      closeTo(AppAdaptiveNavigationBar.navigationHoverOpacity, .001),
+    );
+    expect(
+      ink.overlayColor?.resolve({WidgetState.focused})?.a,
+      closeTo(AppAdaptiveNavigationBar.navigationFocusOpacity, .001),
+    );
+    expect(
+      ink.overlayColor?.resolve({WidgetState.pressed})?.a,
+      closeTo(AppAdaptiveNavigationBar.navigationPressedOpacity, .001),
+    );
+    expect(
+      AppAdaptiveNavigationBar.navigationHoverOpacity,
+      greaterThanOrEqualTo(.14),
+    );
+  });
+
+  testWidgets('bottom navigation pages fade with horizontal direction', (
+    tester,
+  ) async {
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(480, 900);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.android),
+        home: AppAdaptiveNavigationBar(
+          controller: controller,
+          destinations: _destinations,
+          pages: const [Text('page-0'), Text('page-1'), Text('page-2')],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    Finder page(int index) =>
+        find.byKey(ValueKey('app-navigation-page-$index'), skipOffstage: false);
+    Finder offset(int index) => find.byKey(
+      ValueKey('app-navigation-page-offset-$index'),
+      skipOffstage: false,
+    );
+    double targetX(int index) => tester
+        .widget<AnimatedContainer>(offset(index))
+        .transform!
+        .getTranslation()
+        .x;
+
+    expect(targetX(0), 0);
+    expect(targetX(1), AppNavigationPageStack.travel);
+    controller.select(1);
+    await tester.pump();
+    expect(targetX(0), -AppNavigationPageStack.travel);
+    expect(targetX(1), 0);
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedOpacity>(page(0)).opacity, 0);
+    expect(tester.widget<AnimatedOpacity>(page(1)).opacity, 1);
+  });
+
+  testWidgets('sidebar navigation pages fade with vertical direction', (
+    tester,
+  ) async {
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.windows),
+        home: AppAdaptiveNavigationBar(
+          controller: controller,
+          destinations: _destinations,
+          pages: const [
+            Text('sidebar-page-0'),
+            Text('sidebar-page-1'),
+            Text('sidebar-page-2'),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    Finder offset(int index) => find.byKey(
+      ValueKey('app-navigation-page-offset-$index'),
+      skipOffstage: false,
+    );
+    double targetY(int index) => tester
+        .widget<AnimatedContainer>(offset(index))
+        .transform!
+        .getTranslation()
+        .y;
+
+    expect(targetY(0), 0);
+    expect(targetY(1), AppNavigationPageStack.travel);
+    controller.select(2);
+    await tester.pump();
+    expect(targetY(0), -AppNavigationPageStack.travel);
+    expect(targetY(2), 0);
+    await tester.pumpAndSettle();
+
+    controller.select(1);
+    await tester.pump();
+    expect(targetY(1), 0);
+    expect(targetY(2), AppNavigationPageStack.travel);
+  });
+
+  testWidgets('navigation page fade respects reduced motion', (tester) async {
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(480, 900);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.android),
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: AppAdaptiveNavigationBar(
+            controller: controller,
+            destinations: _destinations,
+            pages: const [
+              Text('reduced-page-0'),
+              Text('reduced-page-1'),
+              Text('reduced-page-2'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    controller.select(1);
+    await tester.pump();
+
+    final first = find.byKey(
+      const ValueKey('app-navigation-page-0'),
+      skipOffstage: false,
+    );
+    final second = find.byKey(
+      const ValueKey('app-navigation-page-1'),
+      skipOffstage: false,
+    );
+    expect(tester.widget<AnimatedOpacity>(first).duration, Duration.zero);
+    expect(tester.widget<AnimatedOpacity>(second).duration, Duration.zero);
+    await tester.pumpAndSettle();
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
   testWidgets('portrait and landscape share one navigation controller', (
     tester,
   ) async {
@@ -702,7 +912,8 @@ void main() {
       'TargetPlatform.windows',
       'TargetPlatform.linux',
       'TargetPlatform.macOS',
-      'final sidebar = isDesktop || media.orientation == Orientation.landscape',
+      'desktopNavigation || media.orientation == Orientation.landscape',
+      'isWeb: kIsWeb',
       'final currentWidth = constraints.maxWidth',
       'compact: compact',
       'width: currentWidth',

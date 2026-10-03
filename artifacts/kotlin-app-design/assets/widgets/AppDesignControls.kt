@@ -90,6 +90,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -163,6 +164,116 @@ object AppMaterialSurfaceTokens {
     fun elevatedSurface(color: Color): Color = color
 }
 
+@Composable
+fun AppNavigationPageStack(
+    selectedIndex: Int,
+    pages: List<@Composable () -> Unit>,
+    vertical: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    require(pages.isNotEmpty()) { "pages must not be empty" }
+    require(selectedIndex in pages.indices) { "selectedIndex must be in pages.indices" }
+
+    val reduced = flutterDesignReducedMotion()
+    val stateHolder = rememberSaveableStateHolder()
+    val travelPx = with(LocalDensity.current) {
+        FlutterDesignMotion.NavigationContentTravelDp.dp.roundToPx()
+    }
+    AnimatedContent(
+        targetState = selectedIndex,
+        modifier = modifier.fillMaxSize(),
+        transitionSpec = {
+            if (reduced) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                val forward = targetState > initialState
+                val enterSlide = if (vertical) {
+                    slideInVertically(
+                        animationSpec = tween(
+                            durationMillis = FlutterDesignMotion.NavigationContentMillis,
+                            easing = FlutterDesignMotion.NavigationContentEasing,
+                        ),
+                        initialOffsetY = { if (forward) travelPx else -travelPx },
+                    )
+                } else {
+                    slideInHorizontally(
+                        animationSpec = tween(
+                            durationMillis = FlutterDesignMotion.NavigationContentMillis,
+                            easing = FlutterDesignMotion.NavigationContentEasing,
+                        ),
+                        initialOffsetX = { if (forward) travelPx else -travelPx },
+                    )
+                }
+                val exitSlide = if (vertical) {
+                    slideOutVertically(
+                        animationSpec = tween(
+                            durationMillis = FlutterDesignMotion.NavigationContentMillis,
+                            easing = FlutterDesignMotion.NavigationContentEasing,
+                        ),
+                        targetOffsetY = { if (forward) -travelPx else travelPx },
+                    )
+                } else {
+                    slideOutHorizontally(
+                        animationSpec = tween(
+                            durationMillis = FlutterDesignMotion.NavigationContentMillis,
+                            easing = FlutterDesignMotion.NavigationContentEasing,
+                        ),
+                        targetOffsetX = { if (forward) -travelPx else travelPx },
+                    )
+                }
+                val fadeSpec = tween<Float>(
+                    durationMillis = FlutterDesignMotion.NavigationContentMillis,
+                    easing = FlutterDesignMotion.NavigationContentEasing,
+                )
+                (enterSlide + fadeIn(animationSpec = fadeSpec)) togetherWith
+                    (exitSlide + fadeOut(animationSpec = fadeSpec))
+            }
+        },
+        label = "app-navigation-page-directional-fade",
+    ) { pageIndex ->
+        stateHolder.SaveableStateProvider(pageIndex) {
+            pages[pageIndex]()
+        }
+    }
+}
+
+@Composable
+fun AppAdaptiveNavigationBar(
+    destinations: List<AppDestination>,
+    selectedIndex: Int,
+    onDestinationSelected: (Int) -> Unit,
+    pages: List<@Composable () -> Unit>,
+    modifier: Modifier = Modifier,
+    appTitle: String = "Luma UI Lab",
+    appIcon: ImageVector? = null,
+    quickActionLabel: String? = null,
+    quickActionIcon: ImageVector = Icons.Outlined.Search,
+    onQuickAction: (() -> Unit)? = null,
+) {
+    require(pages.size == destinations.size) {
+        "pages must match destinations size"
+    }
+    val vertical =
+        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    AppAdaptiveNavigationBar(
+        destinations = destinations,
+        selectedIndex = selectedIndex,
+        onDestinationSelected = onDestinationSelected,
+        modifier = modifier,
+        appTitle = appTitle,
+        appIcon = appIcon,
+        quickActionLabel = quickActionLabel,
+        quickActionIcon = quickActionIcon,
+        onQuickAction = onQuickAction,
+        child = {
+            AppNavigationPageStack(
+                selectedIndex = selectedIndex,
+                pages = pages,
+                vertical = vertical,
+            )
+        },
+    )
+}
 @Composable
 fun AppAdaptiveNavigationBar(
     destinations: List<AppDestination>,
