@@ -1,3 +1,9 @@
+## 1.2.9+34
+
+- Fixed `AppAnchoredDropdown` so its menu surface is always exactly the same width as its trigger; the removed `minWidth` escape hatch could make the right edge drift past the trigger.
+- Kept the 3dp micro corner radius capped at 4dp and preserved the owned fade-expand open/close motion.
+- Gave the compact file-picker root-location trigger an explicit 180dp anchored width so its menu remains readable without breaking exact width alignment.
+
 ## 1.2.8+33
 
 - Added the public `AppAnchoredDropdown` and `AppDropdownItem` APIs for app-owned anchored selection menus.

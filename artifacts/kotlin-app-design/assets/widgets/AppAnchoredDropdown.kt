@@ -227,7 +227,6 @@ fun AppAnchoredDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    minWidth: Dp = 0.dp,
     triggerWidth: Dp = 0.dp,
     cornerRadius: Dp = DefaultAppDropdownCornerRadius,
     verticalOffset: Dp = DefaultAppDropdownVerticalOffset,
@@ -258,16 +257,12 @@ fun AppAnchoredDropdownMenu(
     val effectiveRadius = cornerRadius.coerceIn(0.dp, MaxAppDropdownCornerRadius)
     val dropdownShape = RoundedCornerShape(effectiveRadius)
 
-    val resolvedWidth = if (triggerWidth > 0.dp) {
-        maxOf(triggerWidth, minWidth)
-    } else {
-        minWidth
-    }
+    val resolvedWidth = triggerWidth
 
     val widthModifier = if (resolvedWidth > 0.dp) {
         Modifier.width(resolvedWidth)
     } else {
-        Modifier.widthIn(min = minWidth)
+        Modifier
     }
 
     Popup(
@@ -315,7 +310,7 @@ fun AppAnchoredDropdownMenu(
  *
  * - Left edge of menu aligns in-place with trigger left edge.
  * - Top edge sits ~4dp below trigger bottom edge.
- * - Menu width defaults to matching trigger width while respecting [minWidth].
+ * - Menu width is always exactly the trigger width.
  * - Dismisses on outside click or Back key press.
  * - Plays fade-out + upward collapse animation on close, terminating immediately when reduced motion is requested.
  * - Subtle corner radius defaults to 3dp and is strictly capped at 4dp.
@@ -328,7 +323,6 @@ fun <T> AppAnchoredDropdown(
     items: List<T>,
     onItemSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
-    minWidth: Dp = 0.dp,
     cornerRadius: Dp = DefaultAppDropdownCornerRadius,
     verticalOffset: Dp = DefaultAppDropdownVerticalOffset,
     elevation: Dp = 3.dp,
@@ -369,16 +363,12 @@ fun <T> AppAnchoredDropdown(
                 )
             }
 
-            val resolvedWidth = if (triggerWidthDp > 0.dp) {
-                maxOf(triggerWidthDp, minWidth)
-            } else {
-                minWidth
-            }
+            val resolvedWidth = triggerWidthDp
 
             val widthModifier = if (resolvedWidth > 0.dp) {
                 Modifier.width(resolvedWidth)
             } else {
-                Modifier.widthIn(min = minWidth)
+                Modifier
             }
 
             Popup(

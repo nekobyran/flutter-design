@@ -22,7 +22,6 @@ void main() {
   Widget buildDropdownApp({
     String? selectedValue,
     ValueChanged<String>? onSelected,
-    double? minWidth,
     double menuSpacing = 4.0,
     double menuBorderRadius = 3.0,
     bool disableAnimations = false,
@@ -42,7 +41,6 @@ void main() {
                   items: testItems,
                   value: selectedValue,
                   onSelected: onSelected,
-                  minWidth: minWidth,
                   menuSpacing: menuSpacing,
                   menuBorderRadius: menuBorderRadius,
                   triggerBuilder: triggerBuilder,
@@ -102,10 +100,38 @@ void main() {
       expect(menuRect.width, closeTo(triggerRect.width, 0.5));
     });
 
-    testWidgets('menu width respects minWidth when larger than trigger', (
+    testWidgets('menu width never expands beyond a narrow trigger', (
       tester,
     ) async {
-      await tester.pumpWidget(buildDropdownApp(minWidth: 280.0));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(100),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppAnchoredDropdown<String>(
+                    items: const [
+                      AppDropdownItem<String>(
+                        value: 'long',
+                        label: 'A label that is much wider than the trigger',
+                      ),
+                    ],
+                    triggerBuilder: (context, toggle, isOpen) => SizedBox(
+                      width: 96,
+                      child: FilledButton(
+                        onPressed: toggle,
+                        child: const Text('Open'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       const triggerKey = ValueKey('app_anchored_dropdown_trigger');
@@ -115,8 +141,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
+      final triggerRect = tester.getRect(find.byKey(triggerKey));
       final menuRect = tester.getRect(find.byKey(menuKey));
-      expect(menuRect.width, closeTo(280.0, 0.5));
+      expect(triggerRect.width, closeTo(96.0, 0.5));
+      expect(menuRect.width, closeTo(triggerRect.width, 0.5));
+      expect(menuRect.right, closeTo(triggerRect.right, 0.5));
     });
 
     testWidgets('selection callback passes generic value and closes menu', (
