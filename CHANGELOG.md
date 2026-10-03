@@ -5,6 +5,12 @@
 - Added the “Plugins / Solutions” area with cards and detail pages for Acrylic/Mica, the custom desktop title bar, Windows fonts and DPI, Material surface hierarchy, dynamic color, mobile Web gestures, Web FastStart, liquid glass, and standard-template propagation.
 - Added the reusable `AppSettingsPage`, `AppSettingsCategory`, and `AppSettingsSection` package APIs, mirrored them into the Flutter skill assets and initialized template, and synchronized the Kotlin Design showcase.
 
+## 1.2.10+35
+
+- Fixed `AppAnchoredDropdown` so its menu surface is always exactly the same width as its trigger; the removed `minWidth` escape hatch could let the right edge drift past the trigger and break in-place alignment.
+- Removed the same `minWidth` escape hatch from the Kotlin `AppAnchoredDropdown` and from both file-picker dropdowns, and gave the compact root-location trigger an explicit 180dp anchored width so its menu stays readable without widening the surface.
+- Kept the 3dp micro corner radius capped at 4dp and preserved the owned fade-expand open/close motion.
+
 ## 1.2.9+34
 
 - Corrected the 1.2.7 navigation regression: background layout again fills the window from y=0, and caption-safe content uses MediaQuery/SafeArea. Pane backgrounds paint through the transparent caption overlay without clipping or moving the Navigator. Desktop navigation retains its Material hierarchy surface; wide settings panes extend to y=0 with square top corners.
