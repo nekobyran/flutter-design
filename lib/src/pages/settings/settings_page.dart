@@ -222,7 +222,8 @@ class _SettingsPageState extends State<SettingsPage> {
     return AppAdaptiveMasterDetailLayout(
       outerPadding: EdgeInsets.zero,
       gap: 0,
-      detailRadius: 0,
+      detailRadius: 24,
+      detailColor: Theme.of(context).colorScheme.surfaceContainerLow,
       masterWidth: _settingsMasterWidth,
       masterMinWidth: 304,
       masterMaxWidth: 500,

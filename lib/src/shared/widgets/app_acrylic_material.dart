@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart';
 
+Color _materialColor(Color opaque, Color acrylic, double visibility) {
+  if (visibility == 0) return opaque;
+  if (visibility == 1) return acrylic;
+  // Fading to transparent changes coverage, not the Material hue. Interpolating
+  // toward transparent black would darken the surface during the transition.
+  final target = acrylic.a == 0 ? opaque.withValues(alpha: 0) : acrylic;
+  return Color.lerp(opaque, target, visibility)!;
+}
+
 /// Publishes whether the native desktop material is live for a whole subtree.
 ///
 /// The material itself is owned by the platform: the host runner arms a real
@@ -15,16 +24,19 @@ import 'package:flutter/material.dart';
 /// bar, because the window was showing the raw desktop rather than a material.
 ///
 /// Wrap the window root once, then read it with [isVisible] or [layerFill].
-class AppAcrylicMaterial extends InheritedWidget {
+class AppAcrylicMaterial extends InheritedNotifier<Animation<double>> {
   const AppAcrylicMaterial({
     super.key,
     required this.visible,
+    Animation<double>? progress,
     required super.child,
-  });
+  }) : super(notifier: progress);
 
-  /// True only when the platform confirmed a live material *and* the user asked
-  /// for it. Either half missing means the layers keep their opaque fills.
+  /// True while native material is confirmed live, including fade-out. The
+  /// shared progress reaches zero before the controller releases the brush.
   final bool visible;
+
+  double get visibility => visible ? notifier?.value ?? 1 : 0;
 
   /// Whether the layers directly above the material may paint nothing.
   ///
@@ -42,7 +54,25 @@ class AppAcrylicMaterial extends InheritedWidget {
   /// [opaque] is used whenever the material is not live, which keeps a single
   /// call site honest about both states instead of branching on alpha tokens.
   static Color layerFill(BuildContext context, Color opaque) {
-    return isVisible(context) ? Colors.transparent : opaque;
+    final material = context
+        .dependOnInheritedWidgetOfExactType<AppAcrylicMaterial>();
+    return _materialColor(
+      opaque,
+      Colors.transparent,
+      material?.visibility ?? 0,
+    );
+  }
+
+  /// Navigation keeps its own tier while revealing the root material.
+  static Color navigationFill(BuildContext context, Color surface) {
+    final material = context
+        .dependOnInheritedWidgetOfExactType<AppAcrylicMaterial>();
+    if (material == null) return surface;
+    return Color.lerp(
+      surface.withValues(alpha: 1),
+      surface,
+      material.visibility,
+    )!;
   }
 
   /// The fill for the window-level background: the bottom-most Flutter layer,
@@ -54,7 +84,7 @@ class AppAcrylicMaterial extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppAcrylicMaterial oldWidget) {
-    return visible != oldWidget.visible;
+    return visible != oldWidget.visible || notifier != oldWidget.notifier;
   }
 }
 
@@ -81,8 +111,14 @@ class AppAcrylicSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final material = context
+        .dependOnInheritedWidgetOfExactType<AppAcrylicMaterial>();
     return ColoredBox(
-      color: AppAcrylicMaterial.isVisible(context) ? acrylicColor : opaqueColor,
+      color: _materialColor(
+        opaqueColor,
+        acrylicColor,
+        material?.visibility ?? 0,
+      ),
       child: child,
     );
   }

@@ -1,8 +1,8 @@
 import 'package:dynamic_color/dynamic_color.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'shared/platform/app_windows_backdrop_platform.dart';
+import 'shared/platform/app_windows_backdrop_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'pages/home/home_page.dart';
@@ -16,70 +16,49 @@ class App extends StatefulWidget {
   State<App> createState() => _AppState();
 }
 
-class _AppState extends State<App> {
+class _AppState extends State<App> with SingleTickerProviderStateMixin {
   static const _title = 'Flutter App';
   static const _seedColor = Color(0xFF6750A4);
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
   final MethodChannelAppWindowsBackdropPlatform _windowsBackdropPlatform =
       MethodChannelAppWindowsBackdropPlatform();
-  StreamSubscription<bool>? _windowsBackdropSubscription;
-  bool _windowsBackdropEnabled = false;
-
-  static const int _backdropRegistrationAttempts = 20;
-  static const Duration _backdropRegistrationRetryDelay = Duration(
-    milliseconds: 75,
-  );
+  late final AppWindowsBackdropController _windowsBackdrop;
 
   @override
   void initState() {
     super.initState();
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
-      _windowsBackdropSubscription = _windowsBackdropPlatform.activeChanges
-          .distinct()
-          .listen((enabled) {
-            if (!mounted || enabled == _windowsBackdropEnabled) return;
-            setState(() => _windowsBackdropEnabled = enabled);
-          });
-    }
-    _initializeWindowsBackdrop();
+    _windowsBackdrop = AppWindowsBackdropController(
+      vsync: this,
+      platform: _windowsBackdropPlatform,
+      dark:
+          WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+          Brightness.dark,
+    )..addListener(_updateWindowsBackdrop);
+    unawaited(_windowsBackdrop.initialize());
   }
 
   @override
   void dispose() {
-    unawaited(_windowsBackdropSubscription?.cancel());
+    _windowsBackdrop.removeListener(_updateWindowsBackdrop);
+    _windowsBackdrop.dispose();
     unawaited(_windowsBackdropPlatform.dispose());
     super.dispose();
   }
 
-  Future<void> _initializeWindowsBackdrop() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.windows) return;
-    // The Windows runner registers the backdrop channel while the Flutter
-    // engine is still starting, so the first frame can race that registration
-    // and see a MissingPluginException. Retry briefly; only a definitive
-    // platform answer or an exhausted retry budget falls back to opaque.
-    for (var attempt = 0; attempt < _backdropRegistrationAttempts; attempt++) {
-      if (!mounted) return;
-      try {
-        if (!await _windowsBackdropPlatform.isSupported()) return;
-        final enabled = await _windowsBackdropPlatform.setEnabled(
-          true,
-          dark:
-              WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-              Brightness.dark,
-        );
-        if (!mounted || !enabled) return;
-        setState(() {
-          _windowsBackdropEnabled = true;
-        });
-        return;
-      } on MissingPluginException {
-        await Future<void>.delayed(_backdropRegistrationRetryDelay);
-      } on PlatformException {
-        // Opaque Material surfaces remain the deterministic fallback.
-        return;
-      }
-    }
+  void _updateWindowsBackdrop() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _windowsBackdrop.setReducedMotion(MediaQuery.disableAnimationsOf(context));
+    unawaited(
+      _windowsBackdrop.setDark(
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+      ),
+    );
   }
 
   @override
@@ -89,13 +68,13 @@ class _AppState extends State<App> {
         navigatorKey: _navigatorKey,
         title: _title,
         debugShowCheckedModeBanner: false,
-        color: _windowsBackdropEnabled ? Colors.transparent : null,
+        color: _windowsBackdrop.nativeActive ? Colors.transparent : null,
         themeMode: ThemeMode.system,
         theme: AppTheme.create(
           seedColor: _seedColor,
           brightness: Brightness.light,
           colorScheme: lightDynamic,
-          transparentWindow: _windowsBackdropEnabled,
+          transparentWindow: _windowsBackdrop.nativeActive,
           windowsFontFallback:
               !kIsWeb && defaultTargetPlatform == TargetPlatform.windows,
         ),
@@ -103,7 +82,7 @@ class _AppState extends State<App> {
           seedColor: _seedColor,
           brightness: Brightness.dark,
           colorScheme: darkDynamic,
-          transparentWindow: _windowsBackdropEnabled,
+          transparentWindow: _windowsBackdrop.nativeActive,
           windowsFontFallback:
               !kIsWeb && defaultTargetPlatform == TargetPlatform.windows,
         ),
@@ -114,7 +93,8 @@ class _AppState extends State<App> {
             title: _title,
             closeTopTransientLayer: () => false,
             // One window root owns the live native material across every page.
-            nativeMaterialVisible: _windowsBackdropEnabled,
+            nativeMaterialVisible: _windowsBackdrop.nativeActive,
+            materialAnimation: _windowsBackdrop.progress,
             child: content,
           );
         },

@@ -1,5 +1,5 @@
 {
-  "version": "1.2.9+34",
+  "version": "1.2.10+35",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -256,10 +256,16 @@
       "asset": "assets/theme/app_theme.dart",
       "category": "theme",
       "notes": "FlutterDesign Material 3 主题与 surface 层级入口。"
+    },
+    {
+      "name": "AppWindowsBackdropController",
+      "asset": "assets/shared/platform/app_windows_backdrop_controller.dart",
+      "category": "material",
+      "notes": "原生材质生命周期与240ms可中断渐变；关闭先恢复不透明再释放刷子。"
     }
   ],
   "standardTemplateAutoUpdate": {
     "manifest": "standard_template_manifest.json",
-    "releaseTag": "v1.2.9"
+    "releaseTag": "v1.2.10"
   }
 }

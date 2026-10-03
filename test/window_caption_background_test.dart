@@ -11,6 +11,89 @@ import 'package:flutter_design/src/pages/settings/settings_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final acrylic in [false, true]) {
+    testWidgets(
+      'component route headers use the standard page background acrylic=$acrylic',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final navigator = GlobalKey<NavigatorState>();
+        final theme = AppTheme.create(
+          seedColor: Colors.blue,
+          brightness: Brightness.dark,
+          transparentWindow: acrylic,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: navigator,
+            theme: theme,
+            builder: (_, child) => WindowChrome(
+              title: 'Component header regression',
+              nativeMaterialVisible: acrylic,
+              child: child!,
+            ),
+            home: const SizedBox.expand(),
+          ),
+        );
+        for (final kind in [
+          ControlDemoKind.slider,
+          ControlDemoKind.textField,
+          ControlDemoKind.adaptiveActionMenu,
+          ControlDemoKind.customPaintedSignalControl,
+          ControlDemoKind.floatingActionButton,
+          ControlDemoKind.navigationBar,
+          ControlDemoKind.pinnedMultiSelectLayout,
+          ControlDemoKind.independentPageTransition,
+          ControlDemoKind.dynamicIslandMessage,
+        ]) {
+          final definition = controlCatalog.singleWhere(
+            (item) => item.kind == kind,
+          );
+          navigator.currentState!.push<void>(
+            MaterialPageRoute(
+              builder: (_) => ControlTestPage(definition: definition),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final header = find.byKey(
+            const ValueKey('component-page-standard-header'),
+          );
+          expect(tester.widget<AppPageHeader>(header).title, definition.title);
+          expect(find.byType(AppBar), findsNothing, reason: definition.id);
+          expect(tester.getRect(header).top, 0, reason: definition.id);
+          final background = tester.widget<ColoredBox>(
+            find
+                .descendant(of: header, matching: find.byType(ColoredBox))
+                .first,
+          );
+          expect(
+            background.color,
+            theme.scaffoldBackgroundColor,
+            reason: definition.id,
+          );
+          expect(
+            tester.getTopLeft(find.text(definition.title)).dy,
+            greaterThanOrEqualTo(AppUiTokens.windowsTitleBarHeight),
+          );
+          if (kind == ControlDemoKind.floatingActionButton) {
+            expect(find.byType(FloatingActionButton), findsOneWidget);
+          }
+          if (kind == ControlDemoKind.navigationBar) {
+            expect(find.byType(NavigationBar), findsOneWidget);
+          }
+          expect(tester.takeException(), isNull, reason: definition.id);
+          navigator.currentState!.pop();
+          await tester.pumpAndSettle();
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+  }
+
   testWidgets('wide settings pane backgrounds extend through the caption', (
     tester,
   ) async {
@@ -43,7 +126,13 @@ void main() {
     final detail = find.byKey(const ValueKey('settings-wide-detail'));
     expect(tester.getRect(master).top, 0);
     expect(tester.getRect(detail).top, 0);
-    expect(tester.widget<Material>(detail).borderRadius, BorderRadius.zero);
+    expect(
+      tester.widget<Material>(detail).borderRadius,
+      const BorderRadius.only(
+        topLeft: Radius.circular(24),
+        bottomLeft: Radius.circular(24),
+      ),
+    );
     for (final title in ['设置', '外观']) {
       expect(
         tester.getTopLeft(find.text(title).first).dy,
@@ -69,7 +158,8 @@ void main() {
 
     expect(pixel(8, 12), tester.widget<Material>(master).color);
     final detailLeft = tester.getRect(detail).left.round();
-    expect(pixel(detailLeft + 1, 1), tester.widget<Material>(detail).color);
+    expect(pixel(detailLeft + 1, 1), theme.colorScheme.surface);
+    expect(pixel(detailLeft + 32, 12), tester.widget<Material>(detail).color);
     expect(pixel(detailLeft + 8, 12), tester.widget<Material>(detail).color);
     image!.dispose();
     expect(tester.takeException(), isNull);
@@ -138,7 +228,10 @@ void main() {
     final app = File(
       'skill-package/flutter-app-design/templates/initialized_blank_flutter/lib/src/app.dart',
     ).readAsStringSync();
-    expect(app, contains('nativeMaterialVisible: _windowsBackdropEnabled'));
+    expect(
+      app,
+      contains('nativeMaterialVisible: _windowsBackdrop.nativeActive'),
+    );
     expect(app, isNot(contains('WindowsBackdropMaterial(')));
     expect(app, isNot(contains('wallpaperPath()')));
   });

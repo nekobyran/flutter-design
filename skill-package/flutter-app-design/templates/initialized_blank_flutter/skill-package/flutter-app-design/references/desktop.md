@@ -14,3 +14,5 @@
 - **应用外灵动岛消息：**业务使用 `AppDynamicIslandMessage` + `AppDynamicIslandMessagePlatform`，不得在桌面平台文档或业务页面复制 package 内部几何、spring、偏移或时序参数。Windows adapter 使用独立透明 topmost tool window，不改变主窗口尺寸或层级，不抢前台焦点；透明区域 hit-test 穿透，仅实际岛体区域可点击。浮窗按目标显示器和 DPI 定位，关闭后不得留下 taskbar、Alt-Tab 或隐藏焦点窗口。
 - **文件“更多方式打开”：**业务使用 `AppMoreWaysToOpenButton` / `AppOpenWithPlatform`。Windows adapter 通过 Shell association API 获取真实 handler，handler id 对业务保持不透明；用户选择后定向调用对应 handler。禁止只查默认关联、扫注册表猜应用、硬编码可执行路径或弹系统 Open With 窗口冒充应用自有列表。
 - **标签页/多窗口 ownership：**可拆分标签由 package 层稳定 tab/session/host identity 管理，不把 `Widget`、`BuildContext` 或窗口插件句柄当作可转移业务状态。拖出窗口遵循 package 已实现的两阶段 ownership transaction、reserve/attach/rollback/veto/dispose 语义；业务调用方不得复制 transaction 状态机或其内部窗口参数。修改 ownership 行为时直接修改 package controller/host adapter 并补完整回归测试。
+
+- **材质切换渐变：**使用公共 `AppWindowsBackdropController` 和 `materialAnimation` 接线；共享240ms进度只改变背景绘制。先确认原生材质再渐显，先完成不透明覆盖再释放原生材质；原生关闭尚未返回时禁止提前揭开覆盖。快速反向切换从当前进度继续，原生拒绝/合成不可用保持不透明；减少动效直接收敛，不把普通组件或整页内容放进全局Opacity。

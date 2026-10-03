@@ -1,3 +1,11 @@
+## 1.2.10+35
+
+- Restored the wide settings detail pane's 24dp corners and opaque Material surface, so its shape remains visible with Acrylic enabled. The pane still paints from y=0 beneath the transparent caption.
+- Replaced every shared component-test AppBar and the independent detail header with AppPageHeader, inheriting the page background while retaining Scaffold FAB and bottom-navigation slots.
+- Added the public AppWindowsBackdropController: native material stays armed during the 240ms background fade-out, then releases after opacity reaches 1. Enabling arms native material before fading the opaque background away.
+- Quick reversals keep current progress; an in-flight native release keeps the cover opaque until re-enable is confirmed. Rejected or inactive composition stays opaque; reduced motion settles immediately.
+- AppAcrylicMaterial publishes a shared animation to participating paint layers. Material hue and opaque content stay stable. The showcase and blank template consume the same controller.
+
 ## 1.2.9+34
 
 - Corrected the 1.2.7 navigation regression: background layout again fills the window from y=0, and caption-safe content uses MediaQuery/SafeArea. Pane backgrounds paint through the transparent caption overlay without clipping or moving the Navigator. Desktop navigation retains its Material hierarchy surface; wide settings panes extend to y=0 with square top corners.

@@ -18,6 +18,7 @@ class AppWindowsShell extends StatelessWidget {
     this.onRootEscape,
     this.editableTextConsumesEscape = true,
     this.nativeMaterialVisible = false,
+    this.materialAnimation,
   });
 
   final GlobalKey<NavigatorState> navigatorKey;
@@ -29,6 +30,7 @@ class AppWindowsShell extends StatelessWidget {
 
   /// Forwarded to [WindowChrome]; see its documentation for the gating rule.
   final bool nativeMaterialVisible;
+  final Animation<double>? materialAnimation;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +51,7 @@ class AppWindowsShell extends StatelessWidget {
         child: WindowChrome(
           title: title,
           nativeMaterialVisible: nativeMaterialVisible,
+          materialAnimation: materialAnimation,
           child: child,
         ),
       ),

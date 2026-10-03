@@ -77,35 +77,43 @@ void main() {
     expect(masterTitle.style, detailTitle.style);
   });
 
-  testWidgets('wide settings leaves base panes open to live acrylic', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'wide settings keeps detail opaque above the shared acrylic root',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        builder: (context, child) =>
-            AppAcrylicMaterial(visible: true, child: child!),
-        home: SettingsPage(
-          themeMode: ThemeMode.system,
-          onThemeModeChanged: (_) {},
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) =>
+              AppAcrylicMaterial(visible: true, child: child!),
+          home: SettingsPage(
+            themeMode: ThemeMode.system,
+            onThemeModeChanged: (_) {},
+          ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    final master = tester.widget<Material>(
-      find.byKey(const ValueKey('settings-wide-master')),
-    );
-    final detail = tester.widget<Material>(
-      find.byKey(const ValueKey('settings-wide-detail')),
-    );
-    expect(master.color, Colors.transparent);
-    expect(detail.color, Colors.transparent);
-  });
+      final master = tester.widget<Material>(
+        find.byKey(const ValueKey('settings-wide-master')),
+      );
+      final detail = tester.widget<Material>(
+        find.byKey(const ValueKey('settings-wide-detail')),
+      );
+      expect(master.color, Colors.transparent);
+      expect(detail.color!.a, 1);
+      expect(
+        detail.borderRadius,
+        const BorderRadius.only(
+          topLeft: Radius.circular(24),
+          bottomLeft: Radius.circular(24),
+        ),
+      );
+    },
+  );
 
   testWidgets('wide settings animates detail-page replacements', (
     tester,

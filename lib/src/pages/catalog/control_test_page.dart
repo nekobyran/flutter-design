@@ -42,6 +42,24 @@ const _demoMusicTracks = <(String, String, Duration)>[
   ('Shared Axis', 'Motion Lab', Duration(minutes: 2, seconds: 58)),
 ];
 
+Scaffold _componentPage({
+  Key? key,
+  required AppPageHeader header,
+  required Widget body,
+  Widget? bottomNavigationBar,
+  Widget? floatingActionButton,
+}) => Scaffold(
+  key: key,
+  body: Column(
+    children: [
+      header,
+      Expanded(child: body),
+    ],
+  ),
+  bottomNavigationBar: bottomNavigationBar,
+  floatingActionButton: floatingActionButton,
+);
+
 class ControlTestPage extends StatefulWidget {
   const ControlTestPage({super.key, required this.definition});
 
@@ -333,8 +351,8 @@ class _ControlTestPageState extends State<ControlTestPage> {
       return _buildFullPageDemo(context, definition);
     }
 
-    return Scaffold(
-      appBar: _buildTestAppBar(definition),
+    return _componentPage(
+      header: _buildTestPageHeader(definition),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 48),
         child: Center(
@@ -347,9 +365,10 @@ class _ControlTestPageState extends State<ControlTestPage> {
     );
   }
 
-  AppBar _buildTestAppBar(ControlDefinition definition) {
-    return AppBar(
-      title: Text(definition.title),
+  AppPageHeader _buildTestPageHeader(ControlDefinition definition) {
+    return AppPageHeader(
+      key: const ValueKey('component-page-standard-header'),
+      title: definition.title,
       actions: [
         if (definition.owned)
           const Padding(
@@ -369,9 +388,9 @@ class _ControlTestPageState extends State<ControlTestPage> {
 
     switch (definition.kind) {
       case ControlDemoKind.floatingActionButton:
-        return Scaffold(
+        return _componentPage(
           key: pageKey,
-          appBar: _buildTestAppBar(definition),
+          header: _buildTestPageHeader(definition),
           body: const Center(
             child: Padding(
               padding: EdgeInsets.all(24),
@@ -387,9 +406,9 @@ class _ControlTestPageState extends State<ControlTestPage> {
           ),
         );
       case ControlDemoKind.navigationBar:
-        return Scaffold(
+        return _componentPage(
           key: pageKey,
-          appBar: _buildTestAppBar(definition),
+          header: _buildTestPageHeader(definition),
           body: Center(
             child: Text(
               '当前目的地：${['首页', '控件', '设置'][selectedIndex]}',
@@ -704,9 +723,9 @@ class _ControlTestPageState extends State<ControlTestPage> {
           ),
         );
       case ControlDemoKind.independentPageTransition:
-        return Scaffold(
+        return _componentPage(
           key: pageKey,
-          appBar: _buildTestAppBar(definition),
+          header: _buildTestPageHeader(definition),
           body: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -734,9 +753,9 @@ class _ControlTestPageState extends State<ControlTestPage> {
           ),
         );
       case ControlDemoKind.pinnedMultiSelectLayout:
-        return Scaffold(
+        return _componentPage(
           key: pageKey,
-          appBar: _buildTestAppBar(definition),
+          header: _buildTestPageHeader(definition),
           body: AppPinnedMultiSelectLayout(
             selectedCount: _selectedCount,
             totalCount: 12,
@@ -787,9 +806,9 @@ class _ControlTestPageState extends State<ControlTestPage> {
           ),
         );
       case ControlDemoKind.dynamicIslandMessage:
-        return Scaffold(
+        return _componentPage(
           key: pageKey,
-          appBar: _buildTestAppBar(definition),
+          header: _buildTestPageHeader(definition),
           body: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 48),
             child: Center(
@@ -1681,8 +1700,11 @@ class _IndependentTransitionDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('独立页面详情')),
+    return _componentPage(
+      header: const AppPageHeader(
+        key: ValueKey('component-page-standard-header'),
+        title: '独立页面详情',
+      ),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),

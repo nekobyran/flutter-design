@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 15
+    "version": 16
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.2.9",
-    "updateAsset": "flutter-app-design-standard-template-v1.2.9.zip"
+    "releaseTag": "v1.2.10",
+    "updateAsset": "flutter-app-design-standard-template-v1.2.10.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -334,6 +334,11 @@
       "source": "assets/windows/runner/windows_shell_contract.h",
       "target": "windows/runner/windows_shell_contract.h",
       "kind": "windows-runner"
+    },
+    {
+      "source": "assets/shared/platform/app_windows_backdrop_controller.dart",
+      "target": "lib/src/shared/platform/app_windows_backdrop_controller.dart",
+      "kind": "platform"
     }
   ]
 }
