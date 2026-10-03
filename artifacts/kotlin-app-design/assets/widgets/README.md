@@ -24,10 +24,11 @@ Copy a file only when the target project has the same genuinely missing custom b
 - `AppLiquidGlassBottomBar.kt`: application-owned Compose fallback for the shared liquid-glass bottom-navigation contract with layered translucent surfaces, a specular glass lens, Material tab semantics, and reduced-motion behavior; it is not presented as an Android platform primitive.
 - `AppWavyProgressIndicator.kt`: thin Compose wrappers for official Material 3 Expressive `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`; no custom Canvas reimplementation.
 - `AppIndependentPageSwitcher.kt`: independent-page push/pop implementation using the shared 260/300ms, 0.16W asymmetric shared-axis/fade-through contract with an opaque route surface and reduced-motion path.
-- `AppDesignControls.kt`: reusable Compose implementations for FlutterDesign-owned adaptive navigation, standard/sidebar master-detail, parallax sidebar, category bar, content switcher, page header, action menu/submenus, Material dialog, multi-select/pinned layout, and custom-painted signal control.
+- `AppDesignControls.kt`: reusable Compose implementations for FlutterDesign-owned adaptive navigation, standard/sidebar master-detail, parallax sidebar, category bar with a fixed trailing `actions` slot, the `AppSettingsPage` category-tab standard settings page (highlighted section titles, divider-free detail content, Save/Restore Defaults with a confirmation dialog), content switcher, page header, action menu/submenus, Material dialog, multi-select/pinned layout, and custom-painted signal control.
 - `AppSeamlessCard.kt`: source-rect container transform that can target either a modal detail surface or another non-modal card; source/target content keep fixed layout extents so text is handed off without glyph scaling or repeated reflow, and dismissal reverses into the same source geometry.
 - `AppToast.kt`: bottom, top-right, and top toast families with lifecycle progress, stacked/scrollable bottom notifications, right-swipe removal, seamless detail expansion, selectable/copyable text, and reduced-motion behavior.
 - `AppDynamicIslandMessage.kt`: application-owned Dynamic Island message surface with shared 120x27dp -> 330x82dp geometry, WinIsland-compatible spring constants, 220ms content entrance, 280ms exit, fixed final text layout, and an Android platform-adapter contract for TYPE_APPLICATION_OVERLAY external messages.
+- `AppAnchoredDropdown.kt`: application-owned anchored dropdown menu and transition component; implements reusable `AppFadeExpandTransition` and generic `AppAnchoredDropdown`, aligns menu left edge in-place with trigger and attaches ~4dp below via custom `PopupPositionProvider`, matches trigger width by default with minimum-width support, dismisses on outside tap or Back key with fade-out and upward collapse motion (instant on reduced motion), enforces subtle corner radius between 3dp default and 4dp maximum, and avoids Material 3 DropdownMenu.
 
 
 
@@ -42,4 +43,4 @@ Copy a file only when the target project has the same genuinely missing custom b
 
 ## Verification baseline
 
-The eighteen Kotlin source files in this directory are verified together by the packaged skill verifier and should be compile-checked in the target Android/Compose project after adaptation. Target projects still need their own behavior verification after package or API adaptation.
+The nineteen Kotlin source files in this directory are verified together by the packaged skill verifier and should be compile-checked in the target Android/Compose project after adaptation. Target projects still need their own behavior verification after package or API adaptation.

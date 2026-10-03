@@ -32,7 +32,7 @@
 
 ## 自有复合控件
 - **自绘信号控件：**标准 Material 控件没有等价几何/语义时使用 `AppCustomPaintedSignalControl`。业务层只提供值和语义；画布、弧线、刻度、旋钮和重绘范围由 package 组件负责。不得用它替代 `Slider`、`ProgressIndicator` 等已有 Material 控件。
-- **文件选择器：**直接使用 `AppFilePickerButton` + `AppFileBrowserPlatform`。选择 UI 必须属于应用自身 Flutter 窗口，平台/文件系统 adapter 只负责真实文件能力；不得静默回退系统 picker。技能文本不列出组件调用参数，也不重写目录列表 UI 或内部交互。
+- **文件选择器：**直接使用 `AppFilePickerButton` + `AppFileBrowserPlatform`。选择 UI 必须属于应用自身 Flutter 窗口，平台/文件系统 adapter 只负责真实文件能力；不得静默回退系统 picker。位置与类型筛选下拉必须使用 `AppAnchoredDropdown` + `AppDropdownItem`，进出使用 `AppFadeExpandTransition`，不得退回 `DropdownButton`、`PopupMenuButton` 或 `MenuAnchor`。技能文本不列出组件调用参数，也不重写目录列表 UI 或内部交互。
 - **更多方式打开：**直接使用 `AppMoreWaysToOpenButton` + `AppOpenWithPlatform`。平台层只枚举真实 handler 并定向启动用户选择的 handler；业务层不得硬编码应用名单、猜可执行文件或直接解析 raw platform map。技能文本不列出组件调用参数，禁止用系统 chooser 冒充应用自绘列表。
 - **媒体与编辑：**直接使用 `AppVideoPlayer`、`AppImageViewerEditor`、`AppTextEditor`、`AppMusicPlayer`。Material 控制层与组件交互由 package 负责，解码、媒体 I/O、像素导出、文件写入等宿主能力由 adapter/core 提供。技能文本不列出组件构造参数；展示页必须使用真实交互，不用静态截图伪造功能。
 - **无缝卡片：**直接使用 `AppSeamlessCard`。来源几何捕获、连续变形、内容交接、反向关闭和 reduced-motion 由 package 组件负责；技能文本不列出调用参数，也不在页面重新实现插值与时序。

@@ -1,5 +1,5 @@
 {
-  "version": "1.2.8+33",
+  "version": "1.2.9+34",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -26,6 +26,18 @@
       "asset": "assets/shared/widgets/adaptive_action_menu.dart",
       "category": "actions",
       "notes": "自有自适应动作菜单；业务直接使用公共 API。"
+    },
+    {
+      "name": "AppAnchoredDropdown",
+      "asset": "assets/shared/widgets/app_anchored_dropdown.dart",
+      "category": "selection",
+      "notes": "自有锚定下拉菜单；菜单与触发器左边缘原位对齐、默认同宽，向下淡出伸展并在关闭时保留淡出收起动画，微圆角默认3dp且上限4dp。"
+    },
+    {
+      "name": "AppFadeExpandTransition",
+      "asset": "assets/shared/widgets/app_fade_expand_transition.dart",
+      "category": "motion",
+      "notes": "可复用向下淡出伸展/收起组件，支持 reduced-motion。"
     },
     {
       "name": "AppAdaptiveMasterDetailLayout",
@@ -248,6 +260,6 @@
   ],
   "standardTemplateAutoUpdate": {
     "manifest": "standard_template_manifest.json",
-    "releaseTag": "v1.2.4"
+    "releaseTag": "v1.2.9"
   }
 }

@@ -12,6 +12,8 @@ export 'src/shared/platform/app_platform_profile.dart';
 export 'src/shared/app_escape_dispatcher.dart';
 
 export 'src/shared/widgets/adaptive_action_menu.dart';
+export 'src/shared/widgets/app_anchored_dropdown.dart';
+export 'src/shared/widgets/app_fade_expand_transition.dart';
 export 'src/shared/widgets/adaptive_master_detail_layout.dart';
 export 'src/shared/widgets/adaptive_multi_select_action_bar.dart';
 export 'src/shared/widgets/adaptive_navigation_bar.dart';

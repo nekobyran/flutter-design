@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../platform/app_file_picker_platform.dart';
+import 'app_anchored_dropdown.dart';
 import 'app_material_dialog.dart';
 
 @immutable
@@ -369,49 +370,65 @@ class _AppFilePickerDialogState extends State<_AppFilePickerDialog> {
     }
 
     Widget buildFilter() {
-      return DropdownButton<int>(
+      final selectedLabel = widget.filters[_filterIndex].label;
+      return AppAnchoredDropdown<int>(
+        key: const ValueKey('app-file-picker-filter-menu'),
         value: _filterIndex,
-        onChanged: (value) => setState(() {
-          _filterIndex = value ?? 0;
+        minWidth: 112,
+        menuSpacing: 4,
+        menuBorderRadius: 3,
+        onSelected: (value) => setState(() {
+          _filterIndex = value;
           if (_selected != null && !_accepts(_selected!)) {
             _selected = null;
           }
         }),
         items: [
           for (var index = 0; index < widget.filters.length; index++)
-            DropdownMenuItem(
+            AppDropdownItem<int>(
               value: index,
-              child: Text(widget.filters[index].label),
+              label: widget.filters[index].label,
             ),
         ],
+        triggerBuilder: (context, toggle, isOpen) => TextButton(
+          onPressed: toggle,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(selectedLabel),
+              const SizedBox(width: 2),
+              AnimatedRotation(
+                turns: isOpen ? 0.5 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: const Icon(Icons.arrow_drop_down_rounded, size: 20),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
     Widget buildRootMenu() {
-      return PopupMenuButton<String>(
+      return AppAnchoredDropdown<String>(
         key: const ValueKey('app-file-picker-root-menu'),
-        tooltip: '位置',
-        icon: const Icon(Icons.storage_rounded),
+        value: _currentPath,
+        minWidth: 264,
+        menuSpacing: 4,
+        menuBorderRadius: 3,
         onSelected: _openDirectory,
-        itemBuilder: (context) => [
+        items: [
           for (final root in _roots)
-            PopupMenuItem<String>(
+            AppDropdownItem<String>(
               value: root,
-              child: Row(
-                children: [
-                  const Icon(Icons.folder_outlined, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      root,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
+              label: root,
+              leading: const Icon(Icons.folder_outlined, size: 20),
             ),
         ],
+        triggerBuilder: (context, toggle, isOpen) => IconButton(
+          tooltip: '位置',
+          onPressed: toggle,
+          icon: const Icon(Icons.storage_rounded),
+        ),
       );
     }
 

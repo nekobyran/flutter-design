@@ -1,8 +1,16 @@
-## 1.2.8+33
+## 1.2.9+34
 
 - Corrected the 1.2.7 navigation regression: background layout again fills the window from y=0, and caption-safe content uses MediaQuery/SafeArea. Pane backgrounds paint through the transparent caption overlay without clipping or moving the Navigator. Desktop navigation retains its Material hierarchy surface; wide settings panes extend to y=0 with square top corners.
 - Added working public ratio-handle wiring to both standard and sidebar master/detail showcase pages. AppSidebarMasterDetailLayout now exposes controlled width, bounds, and resize callbacks through the reusable package.
 - Pointer release now returns the split handle to its 4dp idle width even with the mouse still over it and traditional desktop focus enabled. Actual keyboard input restores the keyboard highlight. Kotlin's shared split-handle feedback follows the same release/hover distinction.
+
+## 1.2.8+33
+
+- Added the public `AppAnchoredDropdown` and `AppDropdownItem` APIs for app-owned anchored selection menus.
+- Replaced the file picker filter and root-location `DropdownButton`/`PopupMenuButton` controls with `AppAnchoredDropdown` in both Flutter and Kotlin.
+- Added `AppFadeExpandTransition`, a reusable downward expand/fade-in and fade-out/collapse transition used by the dropdown overlay.
+- Kept the menu left edge and width aligned in place with its trigger, with a 4dp vertical gap and a 3dp micro corner radius capped at 4dp.
+
 ## 1.2.7+32
 
 - Windows caption background is now owned globally by WindowChrome. All component showcase Scaffolds, AppBars, navigation surfaces and route transitions start in a clipped content viewport below the caption, so switching components cannot paint a second Material surface tier in the title bar. The shell consumes the top inset once.

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 14
+    "version": 15
   },
   "skillMarker": "flutter-app-design@init-1",
   "platforms": [
@@ -22,6 +22,8 @@
     "standard-auto-page-back-button",
     "standard-basic-troubleshooting-docs",
     "standard-file-picker",
+    "standard-anchored-dropdown",
+    "standard-fade-expand-transition",
     "standard-image-viewer-editor",
     "standard-liquid-glass-bottom-bar",
     "standard-master-detail-page-route",
@@ -54,6 +56,6 @@
   "standardTemplateAutoUpdate": {
     "enabled": true,
     "manifest": "standard_template_manifest.json",
-    "sourceReleaseTag": "v1.2.8"
+    "sourceReleaseTag": "v1.2.9"
   }
 }

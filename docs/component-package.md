@@ -1,6 +1,6 @@
 # FlutterDesign component package contract
 
-Package integration version: `1.2.4+29`.
+Package integration version: `1.2.8+33`.
 
 Consumers import only:
 
@@ -14,7 +14,7 @@ No `lib/src/` path is part of the supported API.
 
 | Source area | Current contract |
 |---|---|
-| `lib/src/shared/widgets` | 27 reusable widget libraries; all are exported by `lib/flutter_design.dart`. |
+| `lib/src/shared/widgets` | 31 reusable widget libraries; all are exported by `lib/flutter_design.dart`. |
 | `lib/src/shared/window_chrome.dart` | Public `WindowChrome` and Windows caption visual contract. |
 | `lib/src/shared/windows_app_shell.dart` | Public `AppWindowsShell`; composes `WindowChrome` with the layered Escape policy. |
 | `lib/src/shared/app_escape_dispatcher.dart` | Public shared Escape dispatcher and handler type. |
@@ -28,6 +28,7 @@ Named package APIs include:
 | Windows application shell | `AppWindowsShell`, `WindowChrome`, `WindowsBackdropMaterial`, `AppAcrylicMaterial` |
 | Adaptive navigation | `AppAdaptiveNavigationBar`, `AppDestination`, `AppNavigationQuickAction` |
 | Action menu | `AppAdaptiveActionMenu` and menu item/submenu/divider types |
+| Anchored dropdown / fade expand | `AppAnchoredDropdown`, `AppDropdownItem`, `AppFadeExpandTransition` |
 | Master-detail and sidebar layouts | `AppAdaptiveMasterDetailLayout`, `AppSidebarLayout`, `AppSidebarMasterDetailLayout` |
 | Responsive content density | `AppResponsiveGrid` |
 | Conversation/project sidebar | `AppAdaptiveConversationSidebar` |
@@ -47,7 +48,7 @@ Named package APIs include:
 
 Reusable package code has one source of truth under `lib/src/`. The skill assets mirror the same relative directory structure under `skill-package/flutter-app-design/assets/`:
 
-- 43 reusable Dart source files are mirrored byte-for-byte.
+- 50 reusable Dart source files are mirrored byte-for-byte.
 - Showcase-only application helpers are not mirrored.
 - The old flattened `assets/widgets/`, `assets/platform/`, root `assets/app_ui_tokens.dart`, and root dynamic-island platform duplicate are intentionally removed.
 - Ten standard Windows runner files are mirrored under `assets/windows/runner/`, including the caption/backdrop shell and the dynamic-island/open-with bridges.
