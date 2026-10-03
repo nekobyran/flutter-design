@@ -376,14 +376,18 @@ private fun FilePickerToolbar(
                     rootsMenuOpen = false
                     onRootSelected(root)
                 },
-                minWidth = 200.dp,
                 itemLeadingIcon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
                 itemLabel = { root ->
                     Text(root.path, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
                 trigger = {
-                    IconButton(onClick = { rootsMenuOpen = true }) {
+                    TextButton(
+                        onClick = { rootsMenuOpen = true },
+                        modifier = Modifier.width(180.dp),
+                    ) {
                         Icon(Icons.Outlined.Storage, contentDescription = "位置")
+                        Spacer(Modifier.width(8.dp))
+                        Text("位置")
                     }
                 },
             )
@@ -398,7 +402,6 @@ private fun FilePickerToolbar(
                     filterMenuOpen = false
                     onFilterChanged(filters.indexOf(filter))
                 },
-                minWidth = 140.dp,
                 itemLabel = { filter ->
                     Text(filter.label)
                 },

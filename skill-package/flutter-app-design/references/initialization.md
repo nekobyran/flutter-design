@@ -23,7 +23,7 @@
   "skillMarker": "flutter-app-design@init-1",
   "state": "complete",
   "platforms": ["windows", "android", "web"],
-  "template": {"id": "initialized-blank-flutter", "version": 16},
+  "template": {"id": "initialized-blank-flutter", "version": 17},
   "completedChecks": [],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,

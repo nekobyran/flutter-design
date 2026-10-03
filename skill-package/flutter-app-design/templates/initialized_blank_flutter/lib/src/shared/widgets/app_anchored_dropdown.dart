@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -44,7 +42,7 @@ class AppDropdownItem<T> {
 ///
 /// Features:
 /// - In-place anchoring below the trigger with left-edge alignment and small spacing.
-/// - Menu width matches trigger width, with support for [minWidth].
+/// - Menu width is always exactly the trigger width.
 /// - Closes on outside click or Escape key, using [AppFadeExpandTransition]
 ///   so close uses the exact same fade + collapse animation as expand.
 /// - Subtle micro-rounded corners for the menu surface (default 3dp, maximum 4dp).
@@ -60,7 +58,6 @@ class AppAnchoredDropdown<T> extends StatefulWidget {
     this.placeholder = '请选择',
     this.label,
     this.leadingIcon,
-    this.minWidth,
     this.menuSpacing = 4.0,
     this.menuBorderRadius = 3.0,
     this.maxMenuHeight = 320.0,
@@ -98,9 +95,6 @@ class AppAnchoredDropdown<T> extends StatefulWidget {
 
   /// Optional leading icon displayed on the trigger.
   final Widget? leadingIcon;
-
-  /// Minimum width of the dropdown menu.
-  final double? minWidth;
 
   /// Vertical spacing between the trigger bottom and menu top.
   final double menuSpacing;
@@ -309,7 +303,7 @@ class AppAnchoredDropdownState<T> extends State<AppAnchoredDropdown<T>> {
   }
 
   Widget _buildOverlay(BuildContext context) {
-    final resolvedWidth = math.max(_triggerWidth, widget.minWidth ?? 0.0);
+    final resolvedWidth = _triggerWidth;
     final borderRadius = widget.menuBorderRadius.clamp(0.0, 4.0);
 
     return CallbackShortcuts(

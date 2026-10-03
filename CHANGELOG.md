@@ -1,10 +1,16 @@
-## 1.2.10+35
+## 1.2.11+36
 
 - Restored the wide settings detail pane's 24dp corners and opaque Material surface, so its shape remains visible with Acrylic enabled. The pane still paints from y=0 beneath the transparent caption.
 - Replaced every shared component-test AppBar and the independent detail header with AppPageHeader, inheriting the page background while retaining Scaffold FAB and bottom-navigation slots.
 - Added the public AppWindowsBackdropController: native material stays armed during the 240ms background fade-out, then releases after opacity reaches 1. Enabling arms native material before fading the opaque background away.
 - Quick reversals keep current progress; an in-flight native release keeps the cover opaque until re-enable is confirmed. Rejected or inactive composition stays opaque; reduced motion settles immediately.
 - AppAcrylicMaterial publishes a shared animation to participating paint layers. Material hue and opaque content stay stable. The showcase and blank template consume the same controller.
+
+## 1.2.10+35
+
+- Fixed `AppAnchoredDropdown` so its menu surface is always exactly the same width as its trigger; the removed `minWidth` escape hatch could let the right edge drift past the trigger and break in-place alignment.
+- Removed the same `minWidth` escape hatch from the Kotlin `AppAnchoredDropdown` and from both file-picker dropdowns, and gave the compact root-location trigger an explicit 180dp anchored width so its menu stays readable without widening the surface.
+- Kept the 3dp micro corner radius capped at 4dp and preserved the owned fade-expand open/close motion.
 
 ## 1.2.9+34
 

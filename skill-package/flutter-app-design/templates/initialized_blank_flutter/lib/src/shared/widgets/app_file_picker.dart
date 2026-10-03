@@ -374,7 +374,6 @@ class _AppFilePickerDialogState extends State<_AppFilePickerDialog> {
       return AppAnchoredDropdown<int>(
         key: const ValueKey('app-file-picker-filter-menu'),
         value: _filterIndex,
-        minWidth: 112,
         menuSpacing: 4,
         menuBorderRadius: 3,
         onSelected: (value) => setState(() {
@@ -412,7 +411,6 @@ class _AppFilePickerDialogState extends State<_AppFilePickerDialog> {
       return AppAnchoredDropdown<String>(
         key: const ValueKey('app-file-picker-root-menu'),
         value: _currentPath,
-        minWidth: 264,
         menuSpacing: 4,
         menuBorderRadius: 3,
         onSelected: _openDirectory,
@@ -424,10 +422,13 @@ class _AppFilePickerDialogState extends State<_AppFilePickerDialog> {
               leading: const Icon(Icons.folder_outlined, size: 20),
             ),
         ],
-        triggerBuilder: (context, toggle, isOpen) => IconButton(
-          tooltip: '位置',
-          onPressed: toggle,
-          icon: const Icon(Icons.storage_rounded),
+        triggerBuilder: (context, toggle, isOpen) => SizedBox(
+          width: 180,
+          child: TextButton.icon(
+            onPressed: toggle,
+            icon: const Icon(Icons.storage_rounded),
+            label: const Text('位置'),
+          ),
         ),
       );
     }
