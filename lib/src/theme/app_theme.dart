@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../shared/platform/app_platform_profile.dart';
 import 'app_page_transitions.dart';
 import 'app_ui_tokens.dart';
 
@@ -156,16 +157,17 @@ abstract final class AppTheme {
     // are not re-derived from the seed and not harmonized against it. Its own
     // brightness wins, because the palette and the ramp must agree.
     final resolvedPlatform = platform ?? defaultTargetPlatform;
+    // Backdrop alpha never enters the Material color scheme: an injected
+    // dynamic palette must survive verbatim, and a translucent surface role
+    // would leak into every widget that reads `colorScheme` -- most visibly
+    // into dialogs, sheets and menus, which take their fill from
+    // `surfaceContainerHigh`/`surfaceContainerHighest` and must stay opaque.
+    // Only the title bar, the navigation surface and the root background may
+    // show the desktop; they read the extension tokens below instead.
     final scheme =
         colorScheme ??
         ColorScheme.fromSeed(seedColor: seedColor, brightness: brightness);
     final resolvedBrightness = colorScheme?.brightness ?? brightness;
-    // Backdrop alpha never enters the Material color scheme: an injected
-    // dynamic palette must survive verbatim, and a translucent surface role
-    // would leak into every widget that reads `colorScheme`. The layers that
-    // are actually allowed to show the desktop live in the extension tokens
-    // below, and the root scaffold color carries the mica alpha so anything
-    // reading the theme directly still lands on the backdrop layer.
     final materialSurfaceTokens = AppMaterialSurfaceTokens(
       acrylicOverlay: transparentWindow
           ? scheme.surfaceContainerLow.withValues(alpha: .58)
@@ -208,7 +210,6 @@ abstract final class AppTheme {
     );
     final theme = ThemeData(
       useMaterial3: true,
-
       brightness: resolvedBrightness,
       colorScheme: scheme,
       // A transparent window shows the desktop through the page background.
@@ -216,10 +217,13 @@ abstract final class AppTheme {
       // tokens, so the root, canvas and app bar surfaces share the same
       // navigation layer instead of each negotiating its own alpha.
       scaffoldBackgroundColor: rootSurface,
-      // `canvasColor` is the default fill of a bare `Material` (drawers, side
-      // sheets): those are content surfaces, never backdrop layers, so it
-      // stays opaque in both modes.
-      canvasColor: scheme.surface,
+      // `canvasColor` is what the Windows embedder surface behind the Flutter
+      // scene falls back to, and the default fill of a bare `Material`. In
+      // backdrop mode it must stay clear as well: an opaque canvas covered the
+      // DWM material exactly like the root scaffold did. Drawers and side
+      // sheets that legitimately need a fill read `AppSurfaceHierarchy`
+      // instead of relying on this default.
+      canvasColor: transparentWindow ? Colors.transparent : scheme.surface,
       appBarTheme: AppBarTheme(
         backgroundColor: surfaceHierarchy.navigationSurface,
       ),
@@ -247,6 +251,15 @@ abstract final class AppTheme {
         backgroundColor: surfaceHierarchy.overlaySurface,
         surfaceTintColor: Colors.transparent,
         shape: overlayShape,
+        // Backdrop mode keeps the modal barrier opaque: it is a functional
+        // dimming scrim, not a surface that may show the desktop through it.
+        // Without this the transparent `canvasColor` gave the barrier nothing
+        // to dim, so a dialog over the backdrop stopped reading as modal at
+        // all. `barrierColor` lives on the dialog theme -- `ThemeData` itself
+        // has no top-level barrier parameter.
+        barrierColor: transparentWindow
+            ? scheme.scrim.withValues(alpha: .32)
+            : Colors.black54,
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: surfaceHierarchy.overlaySurface,
@@ -261,6 +274,18 @@ abstract final class AppTheme {
           surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
           shape: WidgetStatePropertyAll(overlayShape),
         ),
+      ),
+
+      // Modal sheets get the same treatment: their barrier is drawn by
+      // `BottomSheetThemeData.modalBarrierColor`, not by the dialog theme.
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surfaceHierarchy.overlaySurface,
+        surfaceTintColor: Colors.transparent,
+        shape: overlayShape,
+        modalBackgroundColor: surfaceHierarchy.overlaySurface,
+        modalBarrierColor: transparentWindow
+            ? scheme.scrim.withValues(alpha: .32)
+            : Colors.black54,
       ),
 
       cardTheme: CardThemeData(
@@ -305,11 +330,25 @@ abstract final class AppTheme {
     final typed = windowsFontFallback
         ? theme.copyWith(textTheme: _withWindowsFontFallback(theme.textTheme))
         : theme;
-    return AppUiTokens.desktopPlatforms.contains(resolvedPlatform)
+    return usesDesktopDensity(
+      isWeb: kIsWeb,
+      platform: resolvedPlatform,
+    )
         ? _withDesktopDensity(typed)
         : typed;
   }
 
+  static bool usesDesktopDensity({
+    required bool isWeb,
+    required TargetPlatform platform,
+    String? webUserAgent,
+  }) {
+    return AppPlatformProfile.usesDesktopLayout(
+      isWeb: isWeb,
+      platform: platform,
+      webUserAgent: webUserAgent,
+    );
+  }
   /// Applies the compact desktop density: tightened control metrics plus the
   /// [AppUiTokens.desktopDensityScale] type ramp.
   ///

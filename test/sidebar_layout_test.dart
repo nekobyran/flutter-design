@@ -5,10 +5,10 @@ import 'package:flutter_design/src/shared/widgets/app_sidebar_layout.dart';
 
 void main() {
   test('sidebar width stays viewport-adaptive and bounded', () {
-    expect(AppSidebarLayout.resolveSidebarWidth(600), 248);
-    expect(AppSidebarLayout.resolveSidebarWidth(1000), 280);
-    expect(AppSidebarLayout.resolveSidebarWidth(1528), closeTo(427.84, 0.01));
-    expect(AppSidebarLayout.resolveSidebarWidth(2000), 428);
+    expect(AppSidebarLayout.resolveSidebarWidth(600), 220);
+    expect(AppSidebarLayout.resolveSidebarWidth(1000), 260);
+    expect(AppSidebarLayout.resolveSidebarWidth(1528), closeTo(384, 0.01));
+    expect(AppSidebarLayout.resolveSidebarWidth(2000), 384);
   });
 
   test('sidebar motion token is bounded and shares navigation timing', () {

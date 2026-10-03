@@ -1,6 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../shared/platform/app_platform_profile.dart';
 import 'app_page_transitions.dart';
+import 'app_ui_tokens.dart';
+
+/// Shorthand for [AppUiTokens.desktopDensityScale].
+const double kDesktopDensityScale = AppUiTokens.desktopDensityScale;
 
 @immutable
 class AppMaterialSurfaceTokens
@@ -145,11 +151,19 @@ abstract final class AppTheme {
     ColorScheme? colorScheme,
     bool transparentWindow = false,
     bool windowsFontFallback = false,
+    TargetPlatform? platform,
   }) {
-    // An injected scheme is the OS dynamic palette and is adopted verbatim:
-    // roles are not re-derived from the seed, not harmonized against it, and
-    // never re-alphad, so the platform hierarchy survives exactly as the
-    // system produced it. The palette's own brightness wins.
+    // An injected scheme (the OS dynamic palette) is adopted verbatim: roles
+    // are not re-derived from the seed and not harmonized against it. Its own
+    // brightness wins, because the palette and the ramp must agree.
+    final resolvedPlatform = platform ?? defaultTargetPlatform;
+    // Backdrop alpha never enters the Material color scheme: an injected
+    // dynamic palette must survive verbatim, and a translucent surface role
+    // would leak into every widget that reads `colorScheme` -- most visibly
+    // into dialogs, sheets and menus, which take their fill from
+    // `surfaceContainerHigh`/`surfaceContainerHighest` and must stay opaque.
+    // Only the title bar, the navigation surface and the root background may
+    // show the desktop; they read the extension tokens below instead.
     final scheme =
         colorScheme ??
         ColorScheme.fromSeed(seedColor: seedColor, brightness: brightness);
@@ -161,14 +175,17 @@ abstract final class AppTheme {
       micaSurface: transparentWindow
           ? scheme.surface.withValues(alpha: .42)
           : scheme.surface,
-      // Elevated surfaces carry painted content (cards, menus, dialogs), so
-      // they stay fully opaque above the backdrop layer.
+      // Elevated surfaces carry painted content (cards, menus), so they stay
+      // fully opaque even behind a transparent window.
       elevatedSurface: scheme.surfaceContainerHigh,
     );
-    // The scaffold layer paints nothing in backdrop mode: the window material
-    // sits behind it and the navigation shell's own `micaSurface` fill is the
-    // app's single main background layer. Pushed routes still get an opaque
-    // underlay from the page transition.
+    // In backdrop mode the scaffold layer must paint *nothing*: the window is
+    // transparent, the DWM system material sits behind it, and
+    // the app's main background layer is the navigation shell's own
+    // `micaSurface` fill. Keeping an opaque scaffold here painted over both
+    // layers and made the window read as a solid surface. Pushed routes still
+    // get an opaque underlay from the page transition. Outside backdrop mode
+    // the scaffold stays the opaque scheme surface.
     final rootSurface = transparentWindow ? Colors.transparent : scheme.surface;
     final surfaceHierarchy = AppSurfaceHierarchy(
       navigationSurface: transparentWindow
@@ -177,12 +194,13 @@ abstract final class AppTheme {
       navigationOutline: transparentWindow
           ? scheme.outlineVariant.withValues(alpha: .72)
           : scheme.outlineVariant,
-      // Selection surfaces carry the selected label and icon; they stay opaque
-      // so contrast survives the backdrop.
+      // Selection surfaces carry the selected label and icon; they stay
+      // opaque so contrast survives the backdrop.
       navigationSelectionSurface: scheme.secondaryContainer,
       navigationSelectionForeground: scheme.onSecondaryContainer,
-      // Overlay surfaces back menus and dialogs, which always paint over
-      // content, so they never take backdrop alpha.
+      // Overlay surfaces back menus, dialogs and popups, which always paint
+      // over content: they never take backdrop alpha. Backdrop alpha lives
+      // in AppMaterialSurfaceTokens and the navigation tokens instead.
       overlaySurface: scheme.surfaceContainerHigh,
       overlaySurfaceHigh: scheme.surfaceContainerHighest,
     );
@@ -192,13 +210,20 @@ abstract final class AppTheme {
     );
     final theme = ThemeData(
       useMaterial3: true,
-
       brightness: resolvedBrightness,
       colorScheme: scheme,
+      // A transparent window shows the desktop through the page background.
+      // Backdrop alpha is carried by the navigation and material surface
+      // tokens, so the root, canvas and app bar surfaces share the same
+      // navigation layer instead of each negotiating its own alpha.
       scaffoldBackgroundColor: rootSurface,
-      // `canvasColor` is the default fill of a bare `Material` (drawers, side
-      // sheets): content surfaces, never backdrop layers, so it stays opaque.
-      canvasColor: scheme.surface,
+      // `canvasColor` is what the Windows embedder surface behind the Flutter
+      // scene falls back to, and the default fill of a bare `Material`. In
+      // backdrop mode it must stay clear as well: an opaque canvas covered the
+      // DWM material exactly like the root scaffold did. Drawers and side
+      // sheets that legitimately need a fill read `AppSurfaceHierarchy`
+      // instead of relying on this default.
+      canvasColor: transparentWindow ? Colors.transparent : scheme.surface,
       appBarTheme: AppBarTheme(
         backgroundColor: surfaceHierarchy.navigationSurface,
       ),
@@ -226,6 +251,15 @@ abstract final class AppTheme {
         backgroundColor: surfaceHierarchy.overlaySurface,
         surfaceTintColor: Colors.transparent,
         shape: overlayShape,
+        // Backdrop mode keeps the modal barrier opaque: it is a functional
+        // dimming scrim, not a surface that may show the desktop through it.
+        // Without this the transparent `canvasColor` gave the barrier nothing
+        // to dim, so a dialog over the backdrop stopped reading as modal at
+        // all. `barrierColor` lives on the dialog theme -- `ThemeData` itself
+        // has no top-level barrier parameter.
+        barrierColor: transparentWindow
+            ? scheme.scrim.withValues(alpha: .32)
+            : Colors.black54,
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: surfaceHierarchy.overlaySurface,
@@ -240,6 +274,18 @@ abstract final class AppTheme {
           surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
           shape: WidgetStatePropertyAll(overlayShape),
         ),
+      ),
+
+      // Modal sheets get the same treatment: their barrier is drawn by
+      // `BottomSheetThemeData.modalBarrierColor`, not by the dialog theme.
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surfaceHierarchy.overlaySurface,
+        surfaceTintColor: Colors.transparent,
+        shape: overlayShape,
+        modalBackgroundColor: surfaceHierarchy.overlaySurface,
+        modalBarrierColor: transparentWindow
+            ? scheme.scrim.withValues(alpha: .32)
+            : Colors.black54,
       ),
 
       cardTheme: CardThemeData(
@@ -261,6 +307,10 @@ abstract final class AppTheme {
         color: scheme.outlineVariant.withValues(alpha: .7),
         thickness: 1,
       ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.secondaryContainer,
+        foregroundColor: scheme.onSecondaryContainer,
+      ),
 
       extensions: <ThemeExtension<dynamic>>[
         surfaceHierarchy,
@@ -277,8 +327,93 @@ abstract final class AppTheme {
         },
       ),
     );
-    return windowsFontFallback
+    final typed = windowsFontFallback
         ? theme.copyWith(textTheme: _withWindowsFontFallback(theme.textTheme))
         : theme;
+    return usesDesktopDensity(
+      isWeb: kIsWeb,
+      platform: resolvedPlatform,
+    )
+        ? _withDesktopDensity(typed)
+        : typed;
+  }
+
+  static bool usesDesktopDensity({
+    required bool isWeb,
+    required TargetPlatform platform,
+    String? webUserAgent,
+  }) {
+    return AppPlatformProfile.usesDesktopLayout(
+      isWeb: isWeb,
+      platform: platform,
+      webUserAgent: webUserAgent,
+    );
+  }
+  /// Applies the compact desktop density: tightened control metrics plus the
+  /// [AppUiTokens.desktopDensityScale] type ramp.
+  ///
+  /// The scale is applied to [Typography] rather than to `ThemeData.textTheme`.
+  /// `ThemeData.localize` rebuilds the text theme from typography, so scaling
+  /// the resolved text theme alone would be discarded the moment a locale or
+  /// script geometry is applied.
+  static ThemeData _withDesktopDensity(ThemeData theme) {
+    return theme.copyWith(
+      visualDensity: VisualDensity.compact,
+      typography: _scaleTypography(theme.typography),
+    );
+  }
+
+  /// Scales every non-null fontSize in [typography]'s geometries.
+  ///
+  /// [TextTheme.apply] asserts that all roles carry a size, and a geometry can
+  /// legitimately hold nulls, so each style is scaled individually.
+  static Typography _scaleTypography(Typography typography) {
+    final scale = kDesktopDensityScale;
+    TextTheme scaleRamp(TextTheme ramp) => TextTheme(
+      displayLarge: _scaled(ramp.displayLarge, scale),
+      displayMedium: _scaled(ramp.displayMedium, scale),
+      displaySmall: _scaled(ramp.displaySmall, scale),
+      headlineLarge: _scaled(ramp.headlineLarge, scale),
+      headlineMedium: _scaled(ramp.headlineMedium, scale),
+      headlineSmall: _scaled(ramp.headlineSmall, scale),
+      titleLarge: _scaled(ramp.titleLarge, scale),
+      titleMedium: _scaled(ramp.titleMedium, scale),
+      titleSmall: _scaled(ramp.titleSmall, scale),
+      bodyLarge: _scaled(ramp.bodyLarge, scale),
+      bodyMedium: _scaled(ramp.bodyMedium, scale),
+      bodySmall: _scaled(ramp.bodySmall, scale),
+      labelLarge: _scaled(ramp.labelLarge, scale),
+      labelMedium: _scaled(ramp.labelMedium, scale),
+      labelSmall: _scaled(ramp.labelSmall, scale),
+    );
+    TextTheme scaleGeometry(TextTheme geometry) => TextTheme(
+      displayLarge: _scaled(geometry.displayLarge, scale),
+      displayMedium: _scaled(geometry.displayMedium, scale),
+      displaySmall: _scaled(geometry.displaySmall, scale),
+      headlineLarge: _scaled(geometry.headlineLarge, scale),
+      headlineMedium: _scaled(geometry.headlineMedium, scale),
+      headlineSmall: _scaled(geometry.headlineSmall, scale),
+      titleLarge: _scaled(geometry.titleLarge, scale),
+      titleMedium: _scaled(geometry.titleMedium, scale),
+      titleSmall: _scaled(geometry.titleSmall, scale),
+      bodyLarge: _scaled(geometry.bodyLarge, scale),
+      bodyMedium: _scaled(geometry.bodyMedium, scale),
+      bodySmall: _scaled(geometry.bodySmall, scale),
+      labelLarge: _scaled(geometry.labelLarge, scale),
+      labelMedium: _scaled(geometry.labelMedium, scale),
+      labelSmall: _scaled(geometry.labelSmall, scale),
+    );
+    return typography.copyWith(
+      black: scaleRamp(typography.black),
+      white: scaleRamp(typography.white),
+      englishLike: scaleGeometry(typography.englishLike),
+      dense: scaleGeometry(typography.dense),
+      tall: scaleGeometry(typography.tall),
+    );
+  }
+
+  static TextStyle? _scaled(TextStyle? style, double factor) {
+    if (style == null || style.fontSize == null) return style;
+    return style.apply(fontSizeFactor: factor);
   }
 }

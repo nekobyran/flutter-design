@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/motion/app_motion.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_navigation_bar.dart';
@@ -16,6 +17,262 @@ const _destinations = <AppDestination>[
 ];
 
 void main() {
+  test('web navigation form follows the browser user agent', () {
+    const desktopUa =
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+        'AppleWebKit/537.36 Chrome/140.0 Safari/537.36';
+    const mobileUa =
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) '
+        'AppleWebKit/605.1.15 Version/18.6 Mobile/15E148 Safari/604.1';
+
+    expect(
+      AppAdaptiveNavigationBar.usesDesktopNavigation(
+        isWeb: true,
+        platform: TargetPlatform.android,
+        webUserAgent: desktopUa,
+      ),
+      isTrue,
+      reason: 'desktop UA must use desktop navigation regardless of targetPlatform',
+    );
+    expect(
+      AppAdaptiveNavigationBar.usesDesktopNavigation(
+        isWeb: true,
+        platform: TargetPlatform.windows,
+        webUserAgent: mobileUa,
+      ),
+      isFalse,
+      reason: 'mobile UA must use mobile navigation regardless of targetPlatform',
+    );
+    expect(
+      AppAdaptiveNavigationBar.usesDesktopNavigation(
+        isWeb: false,
+        platform: TargetPlatform.android,
+      ),
+      isFalse,
+    );
+    expect(
+      AppAdaptiveNavigationBar.usesDesktopNavigation(
+        isWeb: false,
+        platform: TargetPlatform.windows,
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets('desktop sidebar hover uses a visible state layer', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.windows),
+        home: AppAdaptiveNavigationBar(
+          controller: controller,
+          destinations: _destinations,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final firstDestination = find.byKey(
+      const ValueKey('app-navigation-destination-控件'),
+    );
+    final ink = tester.widget<InkWell>(firstDestination);
+    expect(
+      ink.overlayColor?.resolve({WidgetState.hovered})?.a,
+      closeTo(AppAdaptiveNavigationBar.navigationHoverOpacity, .001),
+    );
+    expect(
+      ink.overlayColor?.resolve({WidgetState.focused})?.a,
+      closeTo(AppAdaptiveNavigationBar.navigationFocusOpacity, .001),
+    );
+    expect(
+      ink.overlayColor?.resolve({WidgetState.pressed})?.a,
+      closeTo(AppAdaptiveNavigationBar.navigationPressedOpacity, .001),
+    );
+    expect(
+      AppAdaptiveNavigationBar.navigationHoverOpacity,
+      greaterThanOrEqualTo(.14),
+    );
+  });
+
+  testWidgets('bottom navigation pages fade with horizontal direction', (
+    tester,
+  ) async {
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(480, 900);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppAdaptiveNavigationBar(
+          controller: controller,
+          destinations: _destinations,
+          pages: const [
+            ColoredBox(color: Colors.red, child: Text('page-0')),
+            ColoredBox(color: Colors.green, child: Text('page-1')),
+            ColoredBox(color: Colors.blue, child: Text('page-2')),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    Finder page(int index) =>
+        find.byKey(ValueKey('app-navigation-page-$index'), skipOffstage: false);
+
+    expect(find.text('page-0', skipOffstage: false), findsOneWidget);
+    expect(find.text('page-1', skipOffstage: false), findsOneWidget);
+    expect(find.text('page-2', skipOffstage: false), findsOneWidget);
+    expect(tester.widget<AnimatedOpacity>(page(0)).opacity, 1);
+    expect(tester.widget<AnimatedOpacity>(page(1)).opacity, 0);
+
+    Finder offset(int index) => find.byKey(
+      ValueKey('app-navigation-page-offset-$index'),
+      skipOffstage: false,
+    );
+    double targetX(int index) => tester
+        .widget<AnimatedContainer>(offset(index))
+        .transform!
+        .getTranslation()
+        .x;
+    expect(targetX(0), 0);
+    expect(targetX(1), AppNavigationPageStack.travel);
+
+    controller.select(1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+
+    double renderedOpacity(int index) {
+      final fade = find.descendant(
+        of: page(index),
+        matching: find.byType(FadeTransition),
+      );
+      return tester.widget<FadeTransition>(fade).opacity.value;
+    }
+
+    expect(renderedOpacity(0), inExclusiveRange(0, 1));
+    expect(renderedOpacity(1), inExclusiveRange(0, 1));
+    expect(targetX(0), -AppNavigationPageStack.travel);
+    expect(targetX(1), 0);
+
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedOpacity>(page(0)).opacity, 0);
+    expect(tester.widget<AnimatedOpacity>(page(1)).opacity, 1);
+  });
+
+  testWidgets('sidebar navigation pages fade with vertical direction', (
+    tester,
+  ) async {
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.windows),
+        home: AppAdaptiveNavigationBar(
+          controller: controller,
+          destinations: _destinations,
+          pages: const [
+            Text('sidebar-page-0'),
+            Text('sidebar-page-1'),
+            Text('sidebar-page-2'),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    Finder offset(int index) => find.byKey(
+      ValueKey('app-navigation-page-offset-$index'),
+      skipOffstage: false,
+    );
+    double targetY(int index) => tester
+        .widget<AnimatedContainer>(offset(index))
+        .transform!
+        .getTranslation()
+        .y;
+
+    expect(
+      find.byKey(const ValueKey('app-adaptive-navigation-sidebar')),
+      findsOneWidget,
+    );
+    expect(targetY(0), 0);
+    expect(targetY(1), AppNavigationPageStack.travel);
+
+    controller.select(2);
+    await tester.pump();
+    expect(targetY(0), -AppNavigationPageStack.travel);
+    expect(targetY(2), 0);
+
+    await tester.pumpAndSettle();
+    controller.select(1);
+    await tester.pump();
+    expect(targetY(1), 0);
+    expect(targetY(2), AppNavigationPageStack.travel);
+  });
+
+  testWidgets('navigation page fade respects reduced motion', (tester) async {
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+    tester.view.physicalSize = const Size(480, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: AppAdaptiveNavigationBar(
+            controller: controller,
+            destinations: _destinations,
+            pages: const [
+              Text('reduced-page-0'),
+              Text('reduced-page-1'),
+              Text('reduced-page-2'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    controller.select(1);
+    await tester.pump();
+
+    final first = find.byKey(
+      const ValueKey('app-navigation-page-0'),
+      skipOffstage: false,
+    );
+    final second = find.byKey(
+      const ValueKey('app-navigation-page-1'),
+      skipOffstage: false,
+    );
+    expect(tester.widget<AnimatedOpacity>(first).duration, Duration.zero);
+    expect(tester.widget<AnimatedOpacity>(second).duration, Duration.zero);
+
+    await tester.pumpAndSettle();
+    expect(tester.widget<AnimatedOpacity>(first).opacity, 0);
+    expect(tester.widget<AnimatedOpacity>(second).opacity, 1);
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
   testWidgets('portrait and landscape share one navigation controller', (
     tester,
   ) async {
@@ -187,13 +444,19 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 80));
       final offsetBeforeResize = indicatorOffset();
-      expect(offsetBeforeResize, inExclusiveRange(0.0, 48.0));
+      expect(
+        offsetBeforeResize,
+        inExclusiveRange(0.0, AppAdaptiveNavigationBar.navigationItemHeight),
+      );
 
       tester.view.physicalSize = const Size(900, 700);
       await tester.pump();
       expect(
         indicatorOffset(),
-        inInclusiveRange(offsetBeforeResize - .001, 48.0),
+        inInclusiveRange(
+          offsetBeforeResize - .001,
+          AppAdaptiveNavigationBar.navigationItemHeight,
+        ),
       );
       await tester.pumpAndSettle();
       focusNode.requestFocus();
@@ -471,6 +734,19 @@ void main() {
           find.descendant(of: row, matching: find.text(destination.label)),
           findsOneWidget,
         );
+        final ink = tester.widget<InkWell>(row);
+        expect(
+          ink.overlayColor?.resolve({WidgetState.hovered})?.a,
+          closeTo(AppAdaptiveNavigationBar.navigationHoverOpacity, .001),
+        );
+        expect(
+          ink.overlayColor?.resolve({WidgetState.focused})?.a,
+          closeTo(AppAdaptiveNavigationBar.navigationFocusOpacity, .001),
+        );
+        expect(
+          ink.overlayColor?.resolve({WidgetState.pressed})?.a,
+          closeTo(AppAdaptiveNavigationBar.navigationPressedOpacity, .001),
+        );
       }
     },
   );
@@ -671,6 +947,11 @@ void main() {
       'APP_NAV_SIDEBAR_RADIUS_DP.dp',
       'FlutterDesignMotion.NavigationIndicatorMillis',
       'FlutterDesignMotion.NavigationIndicatorReverseMillis',
+      'fun AppNavigationPageStack(',
+      'pages: List<@Composable () -> Unit>',
+      'FlutterDesignMotion.NavigationContentMillis',
+      'rememberSaveableStateHolder()',
+      'app-navigation-page-crossfade',
       'safeDrawingPadding()',
       'navigationBarsPadding()',
       'offset(y = indicatorOffset)',
@@ -684,6 +965,33 @@ void main() {
       );
     }
 
+    // Values, not just token names: the Kotlin showcase has to carry the same
+    // desktop density as the Flutter shell, so each constant is checked against
+    // the Flutter token it mirrors instead of a hand-copied literal.
+    final parity = <String, int>{
+      'APP_NAV_SIDEBAR_COMPACT_WIDTH_DP': AppAdaptiveNavigationBar
+          .sidebarCompactWidth
+          .round(),
+      'APP_NAV_SIDEBAR_EXPANDED_WIDTH_DP': AppAdaptiveNavigationBar
+          .sidebarExpandedWidth
+          .round(),
+      'APP_NAV_SIDEBAR_RADIUS_DP': AppAdaptiveNavigationBar.sidebarRadius
+          .round(),
+      'APP_NAV_ITEM_HEIGHT_DP': AppAdaptiveNavigationBar.navigationItemHeight
+          .round(),
+      'APP_NAV_ICON_DP': AppAdaptiveNavigationBar.navigationIconSize.round(),
+      'APP_NAV_ITEM_RADIUS_DP': AppAdaptiveNavigationBar.navigationItemRadius
+          .round(),
+    };
+    for (final entry in parity.entries) {
+      expect(
+        source,
+        contains('const val ${entry.key} = ${entry.value}'),
+        reason:
+            'Kotlin ${entry.key} must mirror the Flutter desktop density token',
+      );
+    }
+
     final navigationSource = source.substring(
       source.indexOf('fun AppAdaptiveNavigationBar('),
       source.indexOf('fun AppAdaptiveMasterDetailLayout('),
@@ -693,16 +1001,22 @@ void main() {
 
   test('Flutter skill asset keeps the desktop sidebar contract', () {
     final source = File(
-      'skill-package/flutter-app-design/assets/widgets/'
+      'skill-package/flutter-app-design/assets/shared/widgets/'
       'adaptive_navigation_bar.dart',
     ).readAsStringSync();
 
     for (final token in <String>[
-      'sidebarIconOnlyWidth = 72.0',
-      'TargetPlatform.windows',
-      'TargetPlatform.linux',
-      'TargetPlatform.macOS',
-      'final sidebar = isDesktop || media.orientation == Orientation.landscape',
+      'sidebarCompactWidth = 196.0',
+      'sidebarExpandedWidth = 224.0',
+      'sidebarIconOnlyWidth = 60.0',
+      'sidebarRadius = 10.0',
+      'navigationItemHeight = 36.0',
+      "import '../platform/app_platform_profile.dart';",
+      'static bool usesDesktopNavigation',
+      'AppPlatformProfile.usesDesktopLayout',
+      'webUserAgent: webUserAgent',
+      'isWeb: kIsWeb',
+      'desktopNavigation || media.orientation == Orientation.landscape',
       'final currentWidth = constraints.maxWidth',
       'compact: compact',
       'width: currentWidth',

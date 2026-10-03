@@ -21,18 +21,24 @@ class AppShell extends StatefulWidget {
     required this.themeMode,
     required this.seedColor,
     required this.showNavigationTitle,
+    this.acrylicMaterialEnabled = true,
+    this.acrylicMaterialAvailable = false,
     required this.onThemeModeChanged,
     required this.onSeedColorChanged,
     required this.onShowNavigationTitleChanged,
+    this.onAcrylicMaterialChanged,
   });
 
   final AppShellController controller;
   final ThemeMode themeMode;
   final Color seedColor;
   final bool showNavigationTitle;
+  final bool acrylicMaterialEnabled;
+  final bool acrylicMaterialAvailable;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<Color> onSeedColorChanged;
   final ValueChanged<bool> onShowNavigationTitleChanged;
+  final ValueChanged<bool>? onAcrylicMaterialChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -82,71 +88,34 @@ class _AppShellState extends State<AppShell> {
       PagesPage(
         themeMode: widget.themeMode,
         showNavigationTitle: widget.showNavigationTitle,
+        acrylicMaterialEnabled: widget.acrylicMaterialEnabled,
+        acrylicMaterialAvailable: widget.acrylicMaterialAvailable,
         onThemeModeChanged: widget.onThemeModeChanged,
         onShowNavigationTitleChanged: widget.onShowNavigationTitleChanged,
+        onAcrylicMaterialChanged: widget.onAcrylicMaterialChanged,
       ),
 
       const AnimationPage(),
       const RulesPage(),
     ];
 
-    return ValueListenableBuilder<int>(
-      valueListenable: _navigationController,
-      builder: (context, index, _) {
-        final surfaces = Theme.of(context).extension<AppSurfaceHierarchy>();
-        final content = SafeArea(
-          bottom: false,
-          child: _PersistentTopLevelPages(index: index, pages: pages),
-        );
-        return AppAdaptiveNavigationBar(
-          selectedIndex: index,
-          onDestinationSelected: _navigationController.select,
-          destinations: _destinations,
-          appTitle: 'Luma UI Lab',
-
-          appIcon: Icons.auto_awesome_rounded,
-          showTitle: widget.showNavigationTitle,
-          surfaceColor: surfaces?.navigationSurface,
-
-          outlineColor: surfaces?.navigationOutline,
-          quickActions: [
-            AppNavigationQuickAction(
-              label: '搜索控件',
-              icon: Icons.search_rounded,
-              onPressed: () => _navigationController.select(0),
-            ),
-          ],
-          child: content,
-        );
-      },
-    );
-  }
-}
-
-class _PersistentTopLevelPages extends StatelessWidget {
-  const _PersistentTopLevelPages({required this.index, required this.pages});
-
-  final int index;
-  final List<Widget> pages;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        for (var pageIndex = 0; pageIndex < pages.length; pageIndex++)
-          Offstage(
-            key: ValueKey('app-top-level-page-$pageIndex'),
-            offstage: pageIndex != index,
-            child: TickerMode(
-              enabled: pageIndex == index,
-              child: ExcludeSemantics(
-                excluding: pageIndex != index,
-                child: pages[pageIndex],
-              ),
-            ),
-          ),
+    final surfaces = Theme.of(context).extension<AppSurfaceHierarchy>();
+    return AppAdaptiveNavigationBar(
+      controller: _navigationController,
+      destinations: _destinations,
+      appTitle: 'Luma UI Lab',
+      appIcon: Icons.auto_awesome_rounded,
+      showTitle: widget.showNavigationTitle,
+      surfaceColor: surfaces?.navigationSurface,
+      outlineColor: surfaces?.navigationOutline,
+      quickActions: [
+        AppNavigationQuickAction(
+          label: '搜索控件',
+          icon: Icons.search_rounded,
+          onPressed: () => _navigationController.select(0),
+        ),
       ],
+      pages: [for (final page in pages) SafeArea(bottom: false, child: page)],
     );
   }
 }

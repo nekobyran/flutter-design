@@ -60,8 +60,8 @@ void main() {
         expect(kotlin, contains(token));
       }
       expect(composeRules, contains('AppDynamicIslandMessage'));
-      expect(composeRules, contains('37-entry catalog'));
-      expect(composeRules, contains('22 app-owned entries'));
+      expect(composeRules, contains('do not hard-code a catalog count'));
+      expect(composeRules, contains('AppLiquidGlassBottomBar'));
       expect(motionRules, contains('120x27dp'));
       expect(motionRules, contains('330x82dp'));
     },

@@ -1,24 +1,38 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/adaptive_master_detail_layout.dart';
+
 import '../../shared/widgets/app_content_page_switcher.dart';
 import '../../shared/widgets/app_master_detail_pane_header.dart';
-import '../../shared/widgets/app_page_header.dart';
-import '../../theme/app_page_transitions.dart';
+import '../../shared/widgets/app_master_detail_page_route.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
     required this.themeMode,
     this.showNavigationTitle = true,
+    this.acrylicMaterialEnabled = true,
+    this.acrylicMaterialAvailable = false,
     required this.onThemeModeChanged,
     this.onShowNavigationTitleChanged,
+    this.onAcrylicMaterialChanged,
   });
 
   final ThemeMode themeMode;
   final bool showNavigationTitle;
+
+  /// Whether the desktop material is wanted. Kept separately from
+  /// [acrylicMaterialAvailable] so the preference survives on platforms that
+  /// cannot render the material at all.
+  final bool acrylicMaterialEnabled;
+
+  /// Whether this platform can actually arm the material. When false the switch
+  /// is shown disabled rather than hidden, so the setting is discoverable.
+  final bool acrylicMaterialAvailable;
+
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<bool>? onShowNavigationTitleChanged;
+  final ValueChanged<bool>? onAcrylicMaterialChanged;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -37,10 +51,14 @@ class _SettingsPageState extends State<SettingsPage> {
     (_) => ScrollController(),
   );
 
+  late ThemeMode _themeMode;
+  late bool _showNavigationTitle;
+  late bool _acrylicMaterialEnabled;
   int _previewSection = 0;
   int? _explicitSection;
   bool _compactDetailRouteOpen = false;
   bool? _lastWide;
+  bool _animateWidePreviewEntry = false;
   bool _reduceMotionPreview = false;
   bool _highContrastPreview = false;
 
@@ -53,6 +71,28 @@ class _SettingsPageState extends State<SettingsPage> {
 
   int get _visibleSection => _explicitSection ?? _previewSection;
 
+  @override
+  void initState() {
+    super.initState();
+    _themeMode = widget.themeMode;
+    _showNavigationTitle = widget.showNavigationTitle;
+    _acrylicMaterialEnabled = widget.acrylicMaterialEnabled;
+  }
+
+  @override
+  void didUpdateWidget(covariant SettingsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.themeMode != widget.themeMode) {
+      _themeMode = widget.themeMode;
+    }
+    if (oldWidget.showNavigationTitle != widget.showNavigationTitle) {
+      _showNavigationTitle = widget.showNavigationTitle;
+    }
+    if (oldWidget.acrylicMaterialEnabled != widget.acrylicMaterialEnabled) {
+      _acrylicMaterialEnabled = widget.acrylicMaterialEnabled;
+    }
+  }
+
   bool _isWide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= _masterDetailBreakpoint;
 
@@ -64,6 +104,11 @@ class _SettingsPageState extends State<SettingsPage> {
     _lastWide = wide;
 
     final explicit = _explicitSection;
+    if (wasWide == false && wide) {
+      _animateWidePreviewEntry = explicit == null;
+    } else if (!wide) {
+      _animateWidePreviewEntry = false;
+    }
     if (wasWide == true &&
         !wide &&
         explicit != null &&
@@ -106,41 +151,50 @@ class _SettingsPageState extends State<SettingsPage> {
       _explicitSection = section;
       _compactDetailRouteOpen = true;
     });
+    if (orientationOriginLeft == null) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
 
-    final collapseToWide = ValueNotifier<bool>(false);
-    late final AppIndependentPageRoute<void> route;
-    route = AppIndependentPageRoute<void>(
+    late final AppMasterDetailPageRoute<void> route;
+    route = AppMasterDetailPageRoute<void>(
       settings: const RouteSettings(name: 'settings-detail'),
-      transitionDuration: orientationOriginLeft == null
-          ? appIndependentPageTransitionDuration
-          : const Duration(milliseconds: 240),
-      reverseTransitionDuration: appIndependentPageReverseTransitionDuration,
+      entryOriginLeft: orientationOriginLeft,
+      targetPaneRect: _detailPaneRect,
       pageBuilder: (routeContext, animation, secondaryAnimation) {
         return _SettingsCompactDetailHost(
           breakpoint: _masterDetailBreakpoint,
-          onBecameWide: () {
-            if (!collapseToWide.value) collapseToWide.value = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (route.isActive && routeContext.mounted) {
-                Navigator.of(routeContext).pop();
-              }
-            });
-          },
+          onBecameWide: () => route.collapseToPane(routeContext),
           child: StatefulBuilder(
             builder: (routeContext, setRouteState) {
               return Scaffold(
+                backgroundColor: Colors.transparent,
                 body: Material(
                   color: Theme.of(routeContext).colorScheme.surface,
-                  child: SafeArea(
-                    child: _MobileDetail(
-                      key: const ValueKey('settings-compact-detail-route'),
-                      title: _sections[section].title,
-                      onBack: () => Navigator.of(routeContext).pop(),
-                      child: _detail(
-                        section,
-                        routeRefresh: () => setRouteState(() {}),
+                  child: Column(
+                    key: const ValueKey('settings-compact-detail-route'),
+                    children: [
+                      AppMasterDetailPaneHeader(
+                        key: ValueKey(
+                          'settings-compact-detail-header-$section',
+                        ),
+                        title: _sections[section].title,
+                        leading: IconButton(
+                          onPressed: () => Navigator.of(routeContext).pop(),
+                          tooltip: '返回',
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        ),
                       ),
-                    ),
+                      Expanded(
+                        child: SafeArea(
+                          top: false,
+                          child: _detail(
+                            section,
+                            routeRefresh: () => setRouteState(() {}),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               );
@@ -148,53 +202,9 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         );
       },
-      transitionsBuilder: (routeContext, animation, secondaryAnimation, child) {
-        return ValueListenableBuilder<bool>(
-          valueListenable: collapseToWide,
-          builder: (context, collapse, _) {
-            final orientationEntry =
-                orientationOriginLeft != null &&
-                animation.status != AnimationStatus.reverse;
-            if (collapse || orientationEntry) {
-              return ValueListenableBuilder<Rect?>(
-                valueListenable: _detailPaneRect,
-                builder: (context, targetRect, _) {
-                  final originLeft = collapse
-                      ? targetRect?.left ?? orientationOriginLeft ?? 0
-                      : orientationOriginLeft ?? 0;
-                  return AnimatedBuilder(
-                    animation: animation,
-                    child: child,
-                    builder: (context, child) {
-                      final progress = Curves.easeInOutCubicEmphasized
-                          .transform(animation.value);
-                      return Transform.translate(
-                        key: const ValueKey(
-                          'settings-master-detail-orientation-translate',
-                        ),
-                        offset: Offset(originLeft * (1 - progress), 0),
-                        child: child,
-                      );
-                    },
-                  );
-                },
-              );
-            }
-            return const AppIndependentPageTransitionsBuilder()
-                .buildTransitions(
-                  route,
-                  routeContext,
-                  animation,
-                  secondaryAnimation,
-                  child,
-                );
-          },
-        );
-      },
     );
 
     await Navigator.of(context).push<void>(route);
-    collapseToWide.dispose();
     if (mounted) {
       setState(() => _compactDetailRouteOpen = false);
     }
@@ -222,72 +232,15 @@ class _SettingsPageState extends State<SettingsPage> {
         _settingsMasterWidth = _settingsMasterWidth.clamp(304.0, 500.0);
         _rememberedSettingsMasterWidth = _settingsMasterWidth;
       }),
-      masterColor: Theme.of(context).colorScheme.surface,
-      detailColor: Theme.of(context).colorScheme.surfaceContainerLow,
       masterKey: const ValueKey('settings-wide-master'),
       detailKey: const ValueKey('settings-wide-detail'),
-      master: SafeArea(
-        left: false,
-        right: false,
-        bottom: false,
-        child: Column(
-          children: [
-            AppMasterDetailPaneHeader(
-              key: const ValueKey('settings-master-header'),
-              title: '设置',
-              leading: Navigator.of(context).canPop()
-                  ? IconButton(
-                      tooltip: '返回',
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_back_rounded),
-                    )
-                  : null,
-            ),
-            Expanded(
-              child: _SettingsMaster(
-                selected: section,
-                onSelected: (value) => setState(() {
-                  _previewSection = value;
-                  _explicitSection = value;
-                }),
-              ),
-            ),
-          ],
-        ),
-      ),
-      detail: SizedBox.expand(
-        key: _detailPaneCaptureKey,
-        child: AppContentPageSwitcher(
-          child: KeyedSubtree(
-            key: ValueKey('settings-wide-detail-section-$section'),
-            child: SafeArea(
-              left: false,
-              right: false,
-              bottom: false,
-              child: Column(
-                children: [
-                  AppMasterDetailPaneHeader(
-                    key: ValueKey('settings-detail-header-$section'),
-                    title: _sections[section].title,
-                  ),
-                  Expanded(child: _detail(section)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCompact(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: Column(
+      master: Column(
         children: [
-          AppPageHeader(
+          AppMasterDetailPaneHeader(
+            key: const ValueKey('settings-master-header'),
             title: '设置',
-            subtitle: '个性化模板体验',
+            safeAreaLeft: false,
+            safeAreaRight: false,
             leading: Navigator.of(context).canPop()
                 ? IconButton(
                     tooltip: '返回',
@@ -297,13 +250,78 @@ class _SettingsPageState extends State<SettingsPage> {
                 : null,
           ),
           Expanded(
-            child: _SettingsMaster(
-              selected: -1,
-              onSelected: _openCompactDetail,
+            child: SafeArea(
+              left: false,
+              top: false,
+              right: false,
+              bottom: false,
+              child: _SettingsMaster(
+                selected: section,
+                onSelected: (value) => setState(() {
+                  _previewSection = value;
+                  _explicitSection = value;
+                }),
+              ),
             ),
           ),
         ],
       ),
+      detail: SizedBox.expand(
+        key: _detailPaneCaptureKey,
+        child: AppContentPageSwitcher(
+          animateInitial: _animateWidePreviewEntry && _explicitSection == null,
+          child: KeyedSubtree(
+            key: ValueKey('settings-wide-detail-section-$section'),
+            child: Column(
+              children: [
+                AppMasterDetailPaneHeader(
+                  key: ValueKey('settings-detail-header-$section'),
+                  title: _sections[section].title,
+                  safeAreaLeft: false,
+                  safeAreaRight: false,
+                ),
+                Expanded(
+                  child: SafeArea(
+                    left: false,
+                    top: false,
+                    right: false,
+                    bottom: false,
+                    child: _detail(section),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompact(BuildContext context) {
+    return Column(
+      children: [
+        AppMasterDetailPaneHeader(
+          key: const ValueKey('settings-master-header'),
+          title: '设置',
+          leading: Navigator.of(context).canPop()
+              ? IconButton(
+                  tooltip: '返回',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                )
+              : null,
+        ),
+        Expanded(
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: _SettingsMaster(
+              selected: _compactDetailRouteOpen ? _visibleSection : -1,
+              onSelected: _openCompactDetail,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -321,11 +339,11 @@ class _SettingsPageState extends State<SettingsPage> {
             title: '主题模式',
             children: [
               RadioGroup<ThemeMode>(
-                groupValue: widget.themeMode,
+                groupValue: _themeMode,
                 onChanged: (value) {
                   if (value == null) return;
+                  updateDetail(() => _themeMode = value);
                   widget.onThemeModeChanged(value);
-                  routeRefresh?.call();
                 },
                 child: const Column(
                   children: [
@@ -346,10 +364,33 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               SwitchListTile(
                 key: const ValueKey('settings-show-navigation-title'),
-                value: widget.showNavigationTitle,
-                onChanged: widget.onShowNavigationTitleChanged,
+                value: _showNavigationTitle,
+                onChanged: widget.onShowNavigationTitleChanged == null
+                    ? null
+                    : (value) {
+                        updateDetail(() => _showNavigationTitle = value);
+                        widget.onShowNavigationTitleChanged!(value);
+                      },
                 title: const Text('显示软件标题'),
                 subtitle: const Text('关闭后侧栏顶部仅保留居中的软件图标'),
+              ),
+              SwitchListTile(
+                key: const ValueKey('settings-acrylic-material'),
+                value: _acrylicMaterialEnabled,
+                onChanged:
+                    widget.acrylicMaterialAvailable &&
+                        widget.onAcrylicMaterialChanged != null
+                    ? (value) {
+                        updateDetail(() => _acrylicMaterialEnabled = value);
+                        widget.onAcrylicMaterialChanged!(value);
+                      }
+                    : null,
+                title: const Text('亚克力材质'),
+                subtitle: Text(
+                  widget.acrylicMaterialAvailable
+                      ? '标题栏、侧栏与页面背景使用桌面毛玻璃材质'
+                      : '当前平台不支持桌面毛玻璃材质',
+                ),
               ),
               const ListTile(
                 title: Text('界面密度'),
@@ -457,14 +498,9 @@ class _SettingsMaster extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(height: 4),
         itemBuilder: (context, index) {
           final section = _SettingsPageState._sections[index];
-          return ListTile(
-            minTileHeight: 56,
+          return AppMasterDetailSelectionTile(
+            key: ValueKey('settings-master-item-$index'),
             selected: selected == index,
-            selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
-            selectedColor: Theme.of(context).colorScheme.onSecondaryContainer,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
             leading: Icon(section.icon),
             title: Text(section.title),
             subtitle: Text(section.subtitle),
@@ -521,46 +557,6 @@ class _SettingsGroup extends StatelessWidget {
           ...children,
         ],
       ),
-    );
-  }
-}
-
-class _MobileDetail extends StatelessWidget {
-  const _MobileDetail({
-    super.key,
-    required this.title,
-    required this.child,
-    required this.onBack,
-  });
-
-  final String title;
-  final Widget child;
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        SizedBox(
-          height: 64,
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: onBack,
-                tooltip: '返回',
-                icon: const Icon(Icons.arrow_back_rounded),
-              ),
-              Text(
-                title,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
-        ),
-        Expanded(child: child),
-      ],
     );
   }
 }

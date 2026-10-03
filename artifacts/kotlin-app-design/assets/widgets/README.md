@@ -10,7 +10,7 @@ Copy a file only when the target project has the same genuinely missing custom b
 
 ## Assets
 
-- `AdaptiveSplitHandle.kt`: Compose two-pane ratio handle with a 48dp interaction target, pointer drag, keyboard adjustment, progress semantics, hover/focus feedback, and no mandatory motion.
+- `AdaptiveSplitHandle.kt`: Compose two-pane ratio handle with a 48dp interaction target, pointer drag, keyboard adjustment, progress semantics, 120ms hover/focus/drag state animation, 20% bounded over-drag, and spring release.
 - `WindowPreviewView.kt`: custom Android `View` for lightweight window/desktop preview geometry when no standard control represents the required visualization.
 - `DefaultAppIconDrawable.kt`: small generated fallback icon `Drawable`; performs no I/O from `draw()`.
 - `DesktopWallpaperDrawable.kt`: lightweight reusable wallpaper/background `Drawable` with cached drawing state.

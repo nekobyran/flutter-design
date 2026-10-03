@@ -19,6 +19,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -38,6 +39,9 @@ import androidx.compose.foundation.layout.RowScope
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +52,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -85,8 +90,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -98,7 +105,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -134,10 +140,14 @@ import kotlin.math.sqrt
 
 
 const val APP_ADAPTIVE_BREAKPOINT_DP = 840
-const val APP_NAV_SIDEBAR_COMPACT_WIDTH_DP = 232
-const val APP_NAV_SIDEBAR_EXPANDED_WIDTH_DP = 264
-const val APP_NAV_SIDEBAR_RADIUS_DP = 12
-const val APP_NAV_ITEM_HEIGHT_DP = 48
+const val APP_NAV_SIDEBAR_COMPACT_WIDTH_DP = 196
+const val APP_NAV_SIDEBAR_EXPANDED_WIDTH_DP = 224
+const val APP_NAV_SIDEBAR_RADIUS_DP = 10
+const val APP_NAV_ITEM_HEIGHT_DP = 36
+const val APP_NAV_ICON_DP = 18
+const val APP_NAV_ITEM_RADIUS_DP = 10
+const val APP_NAV_HEADER_ICON_DP = 22
+const val APP_NAV_QUICK_ACTION_ICON_DP = 18
 const val APP_NAV_BOTTOM_HEIGHT_DP = 72
 
 const val APP_MASTER_DETAIL_LARGE_BREAKPOINT_DP = 1200
@@ -156,6 +166,117 @@ object AppMaterialSurfaceTokens {
     fun micaSurface(color: Color): Color = color.copy(alpha = 0.82f)
 
     fun elevatedSurface(color: Color): Color = color
+}
+
+@Composable
+fun AppNavigationPageStack(
+    selectedIndex: Int,
+    pages: List<@Composable () -> Unit>,
+    vertical: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    require(pages.isNotEmpty()) { "pages must not be empty" }
+    require(selectedIndex in pages.indices) { "selectedIndex must be in pages.indices" }
+
+    val reduced = flutterDesignReducedMotion()
+            val stateHolder = rememberSaveableStateHolder()
+    val travelPx = with(LocalDensity.current) {
+        FlutterDesignMotion.NavigationContentTravelDp.dp.roundToPx()
+    }
+    AnimatedContent(
+        targetState = selectedIndex,
+        modifier = modifier.fillMaxSize(),
+        transitionSpec = {
+            if (reduced) {
+                EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                val forward = targetState > initialState
+                val enterSlide = if (vertical) {
+                    slideInVertically(
+                        animationSpec = tween(
+                            durationMillis = FlutterDesignMotion.NavigationContentMillis,
+                            easing = FlutterDesignMotion.NavigationContentEasing,
+                        ),
+                        initialOffsetY = { if (forward) travelPx else -travelPx },
+                    )
+                } else {
+                    slideInHorizontally(
+                        animationSpec = tween(
+                            durationMillis = FlutterDesignMotion.NavigationContentMillis,
+                            easing = FlutterDesignMotion.NavigationContentEasing,
+                        ),
+                        initialOffsetX = { if (forward) travelPx else -travelPx },
+                    )
+                }
+                val exitSlide = if (vertical) {
+                    slideOutVertically(
+                        animationSpec = tween(
+                            durationMillis = FlutterDesignMotion.NavigationContentMillis,
+                            easing = FlutterDesignMotion.NavigationContentEasing,
+                        ),
+                        targetOffsetY = { if (forward) -travelPx else travelPx },
+                    )
+                } else {
+                    slideOutHorizontally(
+                        animationSpec = tween(
+                            durationMillis = FlutterDesignMotion.NavigationContentMillis,
+                            easing = FlutterDesignMotion.NavigationContentEasing,
+                        ),
+                        targetOffsetX = { if (forward) -travelPx else travelPx },
+                    )
+                }
+                val fadeSpec = tween<Float>(
+                    durationMillis = FlutterDesignMotion.NavigationContentMillis,
+                    easing = FlutterDesignMotion.NavigationContentEasing,
+                )
+                (enterSlide + fadeIn(animationSpec = fadeSpec)) togetherWith
+                    (exitSlide + fadeOut(animationSpec = fadeSpec))
+            }
+        },
+                label = "app-navigation-page-crossfade",
+    ) { pageIndex ->
+        stateHolder.SaveableStateProvider(pageIndex) {
+            pages[pageIndex]()
+        }
+    }
+}
+
+@Composable
+fun AppAdaptiveNavigationBar(
+    destinations: List<AppDestination>,
+    selectedIndex: Int,
+    onDestinationSelected: (Int) -> Unit,
+    pages: List<@Composable () -> Unit>,
+    modifier: Modifier = Modifier,
+    appTitle: String = "Luma UI Lab",
+    appIcon: ImageVector? = null,
+    quickActionLabel: String? = null,
+    quickActionIcon: ImageVector = Icons.Outlined.Search,
+    onQuickAction: (() -> Unit)? = null,
+) {
+        require(pages.size == destinations.size) {
+        "pages must match destinations size"
+    }
+    val vertical =
+        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    AppAdaptiveNavigationBar(
+        destinations = destinations,
+        selectedIndex = selectedIndex,
+        onDestinationSelected = onDestinationSelected,
+        modifier = modifier,
+        appTitle = appTitle,
+        appIcon = appIcon,
+        quickActionLabel = quickActionLabel,
+        quickActionIcon = quickActionIcon,
+        onQuickAction = onQuickAction,
+        child = {
+            AppNavigationPageStack(
+                                selectedIndex = selectedIndex,
+                pages = pages,
+                vertical = vertical,
+            )
+        },
+    )
 }
 
 @Composable
@@ -203,7 +324,7 @@ fun AppAdaptiveNavigationBar(
                         Modifier
                             .fillMaxSize()
                             .safeDrawingPadding()
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -213,9 +334,9 @@ fun AppAdaptiveNavigationBar(
                                 appIcon ?: destinations.firstOrNull()?.selectedIcon ?: quickActionIcon,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(APP_NAV_HEADER_ICON_DP.dp),
                             )
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(8.dp))
                             Text(
                                 appTitle,
                                 style = MaterialTheme.typography.titleMedium,
@@ -225,14 +346,14 @@ fun AppAdaptiveNavigationBar(
                         }
 
                         if (quickActionLabel != null && onQuickAction != null) {
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(8.dp))
                             FilledTonalButton(
                                 onClick = onQuickAction,
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(999.dp),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
                             ) {
-                                Icon(quickActionIcon, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Icon(quickActionIcon, contentDescription = null, modifier = Modifier.size(APP_NAV_QUICK_ACTION_ICON_DP.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(quickActionLabel, maxLines = 1, fontWeight = FontWeight.SemiBold)
                             }
@@ -254,10 +375,10 @@ fun AppAdaptiveNavigationBar(
                                     .fillMaxWidth()
                                     .height(APP_NAV_ITEM_HEIGHT_DP.dp)
                                     .offset(y = indicatorOffset)
-                                    .padding(vertical = 3.dp)
+                                    .padding(vertical = 2.dp)
                                     .background(
                                         MaterialTheme.colorScheme.secondaryContainer,
-                                        RoundedCornerShape(14.dp),
+                                        RoundedCornerShape(APP_NAV_ITEM_RADIUS_DP.dp),
                                     ),
                             )
                             Column {
@@ -267,13 +388,13 @@ fun AppAdaptiveNavigationBar(
                                         Modifier
                                             .fillMaxWidth()
                                             .height(APP_NAV_ITEM_HEIGHT_DP.dp)
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(RoundedCornerShape(APP_NAV_ITEM_RADIUS_DP.dp))
                                             .semantics {
                                                 contentDescription = destination.label
                                                 stateDescription = if (selected) "selected" else "not selected"
                                             }
                                             .clickable { onDestinationSelected(index) }
-                                            .padding(horizontal = 14.dp),
+                                            .padding(horizontal = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
@@ -284,9 +405,9 @@ fun AppAdaptiveNavigationBar(
                                             } else {
                                                 MaterialTheme.colorScheme.onSurfaceVariant
                                             },
-                                            modifier = Modifier.size(22.dp),
+                                            modifier = Modifier.size(APP_NAV_ICON_DP.dp),
                                         )
-                                        Spacer(Modifier.width(12.dp))
+                                        Spacer(Modifier.width(10.dp))
                                         Text(
                                             destination.label,
                                             style = MaterialTheme.typography.labelLarge,
@@ -360,7 +481,7 @@ fun AppAdaptiveNavigationBar(
                                             } else {
                                                 MaterialTheme.colorScheme.onSurfaceVariant
                                             },
-                                            modifier = Modifier.size(22.dp),
+                                            modifier = Modifier.size(APP_NAV_ICON_DP.dp),
                                         )
                                         Spacer(Modifier.height(3.dp))
                                         Text(
@@ -400,7 +521,7 @@ fun AppAdaptiveMasterDetailLayout(
     gap: Dp = 0.dp,
     detailRadius: Dp = 0.dp,
     outerPadding: PaddingValues = PaddingValues(0.dp),
-    masterColor: color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow),
+    masterColor: Color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow),
     detailColor: Color = AppMaterialSurfaceTokens.micaSurface(MaterialTheme.colorScheme.surface),
 
 ) {
@@ -549,7 +670,7 @@ fun AppSidebarLayout(
     headerHeight: Dp = 64.dp,
     sidebarWidth: Dp? = null,
     contentColor: Color = MaterialTheme.colorScheme.surface,
-    sidebarColor: color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow),
+    sidebarColor: Color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow),
 ) {
     val reduced = flutterDesignReducedMotion()
     val controller = remember { Animatable(if (expanded) 1f else 0f) }
@@ -846,30 +967,171 @@ fun AppCategoryBar(
     }
 }
 
-/** Same-page replacement only: 220ms fade, never independent-page shared-axis travel. */
+/** Same-page replacement only: 220ms fade + 12dp settle, never independent-page shared-axis travel. */
 @Composable
 fun <T : Any> AppContentPageSwitcher(
     target: T,
     modifier: Modifier = Modifier,
+    animateInitial: Boolean = false,
     content: @Composable (T) -> Unit,
 ) {
     val reduced = flutterDesignReducedMotion()
+    var initialEntered by remember(animateInitial, reduced) {
+        mutableStateOf(!animateInitial || reduced)
+    }
+    LaunchedEffect(animateInitial, reduced) {
+        if (animateInitial && !reduced) initialEntered = true
+    }
+    val initialAlpha by animateFloatAsState(
+        targetValue = if (initialEntered) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (reduced) 0 else FlutterDesignMotion.ContentPageSwitcherMillis,
+            easing = FlutterDesignMotion.EaseOutCubic,
+        ),
+        label = "app-content-page-switcher-initial-alpha",
+    )
+    val contentOffsetPx = with(LocalDensity.current) { 12.dp.roundToPx() }
     AnimatedContent(
         targetState = target,
-        modifier = modifier,
+        modifier = modifier.graphicsLayer {
+            alpha = initialAlpha
+            translationX = contentOffsetPx * (1f - initialAlpha)
+        },
         transitionSpec = {
             if (reduced) {
                 EnterTransition.None togetherWith ExitTransition.None
             } else {
-                fadeIn(tween(FlutterDesignMotion.ContentPageSwitcherMillis)) togetherWith
-                    fadeOut(tween(FlutterDesignMotion.ContentPageSwitcherMillis))
+                (fadeIn(
+                    tween(
+                        FlutterDesignMotion.ContentPageSwitcherMillis,
+                        easing = FlutterDesignMotion.EaseOutCubic,
+                    ),
+                ) + slideInHorizontally(
+                    animationSpec = tween(
+                        FlutterDesignMotion.ContentPageSwitcherMillis,
+                        easing = FlutterDesignMotion.EaseOutCubic,
+                    ),
+                    initialOffsetX = { contentOffsetPx },
+                )) togetherWith fadeOut(
+                    tween(
+                        FlutterDesignMotion.ContentPageSwitcherMillis,
+                        easing = FlutterDesignMotion.EaseInCubic,
+                    ),
+                )
             }
         },
         label = "app-content-page-switcher",
     ) { targetState ->
-                key(targetState) { content(targetState) }
+        key(targetState) { content(targetState) }
     }
 }
+
+@Composable
+fun AppMasterDetailSelectionItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    title: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val reduced = flutterDesignReducedMotion()
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            Color.Transparent
+        },
+        animationSpec = tween(
+            durationMillis = if (reduced) 0 else 160,
+            easing = FlutterDesignMotion.EaseOutCubic,
+        ),
+        label = "app-master-detail-selection",
+    )
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = containerColor,
+        contentColor = if (selected) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .requiredHeight(56.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(10.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                title()
+                if (subtitle != null) {
+                    Spacer(Modifier.height(2.dp))
+                    subtitle()
+                }
+            }
+            if (trailing != null) trailing()
+        }
+    }
+}
+
+@Composable
+fun AppMasterDetailPaneHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                ),
+            )
+            .requiredHeight(if (subtitle == null) 72.dp else 84.dp)
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (leading != null) leading()
+        }
+        Spacer(Modifier.width(4.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            if (subtitle != null) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+        actions()
+    }
+}
+
 
 @Composable
 fun AppPageHeader(
@@ -889,7 +1151,7 @@ fun AppPageHeader(
                     modifier = Modifier.size(48.dp),
                     contentAlignment = Alignment.Center,
                 ) { leading() }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.headlineMedium)
@@ -1715,7 +1977,7 @@ fun AppConversationSidebarRow(
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (item.icon != null) {
                 Icon(item.icon, contentDescription = null, modifier = Modifier.size(24.dp))
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

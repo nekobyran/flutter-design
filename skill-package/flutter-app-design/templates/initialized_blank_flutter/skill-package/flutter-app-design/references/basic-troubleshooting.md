@@ -1,40 +1,44 @@
-# Basic Problem Solving
+# 基础问题排查
 
-> Rule class: **ongoing**. Use this partition when a Flutter desktop/mobile app shows recurring rendering/material/template defects rather than a one-off widget bug.
+> 规则类型：**持续适用**。当 Flutter 桌面/移动应用出现反复发生的渲染、材质、模板或平台集成问题，而不是某个单独 Widget 的局部 bug 时加载本分区。
 
-## When to load
-- Windows Acrylic/Mica/backdrop does not appear, flickers, leaks outside the window, or makes surfaces unreadable.
-- Windows title bar/top bar shows legacy non-client frame, double title bars, wrong hit regions, or content no longer extends under the 32dp overlay.
-- Desktop text looks wrong, CJK glyphs fall back inconsistently, title glyphs render poorly, or a DPI/display-scale change breaks minimum sizes or hit targets.
-- Material 3 surface/container hierarchy looks inverted, too flat, or uses legacy `surfaceVariant`/screenshot colors instead of `ColorScheme` roles.
-- A standard template update must propagate to projects created from `initialized_blank_flutter` without touching project identity, signing, receipts, or business code.
+## 何时加载
+- Windows Acrylic/Mica/backdrop 不出现、闪烁、溢出窗口边界或让 surface 难以阅读。
+- Windows 标题栏/顶栏出现旧非客户区边框、双标题栏、命中区域错误，或内容不再正确延伸到自绘顶栏后方。
+- 桌面文字显示异常、CJK glyph fallback 不一致、标题 glyph 不正确，或 DPI/显示缩放变化破坏最小尺寸和命中区。
+- Material 3 surface/container 层级倒置、过平，或仍使用旧 `surfaceVariant` / 截图颜色而不是 `ColorScheme` 语义角色。
+- 标准模板需要向由 `initialized_blank_flutter` 创建的项目传播更新，同时不能触碰项目身份、签名、回执或业务代码。
 
-## Official and reference docs
-- Flutter Material 3 is controlled primarily through `ThemeData.colorScheme` and `ThemeData.textTheme`, and Material 3 is default from Flutter 3.16: https://docs.flutter.dev/release/breaking-changes/material-3-default
-- New Material 3 color roles include tone-based `surfaceContainer*` roles: https://docs.flutter.dev/release/breaking-changes/new-color-scheme-roles
-- Flutter `ColorScheme` API documents the surface container roles used by this skill: https://api.flutter.dev/flutter/material/ColorScheme-class.html
-- Flutter `Material.surfaceTintColor` documents elevation tint behavior; this skill disables tint for acrylic/overlay surfaces that already own their visual layer: https://api.flutter.dev/flutter/material/Material/surfaceTintColor.html
-- Flutter Windows official docs cover Windows shell integration and owner-draw title bars: https://docs.flutter.dev/platform-integration/windows/building
-- `flutter_acrylic` is the reference plugin pattern for Windows Acrylic/Mica/backdrop setup and custom-frame caveats: https://pub.dev/packages/flutter_acrylic
-- `dwm` is the reference plugin pattern for Windows DWM title-bar/corner/backdrop attributes: https://pub.dev/packages/dwm
-- `bitsdojo_window` is the reference plugin pattern for custom frame/title bar ownership: https://pub.dev/packages/bitsdojo_window
+## 官方与参考资料
+- Flutter Material 3 主要通过 `ThemeData.colorScheme` 和 `ThemeData.textTheme` 控制；Material 3 自 Flutter 3.16 起默认启用：https://docs.flutter.dev/release/breaking-changes/material-3-default
+- Material 3 新颜色角色包括基于 tone 的 `surfaceContainer*`：https://docs.flutter.dev/release/breaking-changes/new-color-scheme-roles
+- Flutter `ColorScheme` API：https://api.flutter.dev/flutter/material/ColorScheme-class.html
+- Flutter `Material.surfaceTintColor` 文档：https://api.flutter.dev/flutter/material/Material/surfaceTintColor.html
+- Flutter Windows 官方文档：https://docs.flutter.dev/platform-integration/windows/building
+- `flutter_acrylic`、`dwm`、`bitsdojo_window` 可作为 Windows backdrop/DWM/custom frame 的实现参考，但项目最终行为以 FlutterDesign 自身 shell/theme 契约为准。
 
-## Canonical files and responsibilities
-| Problem | Canonical files | Required behavior |
+## Canonical 文件与职责
+| 问题 | Canonical 文件 | 必须保持的行为 |
 | --- | --- | --- |
-| Acrylic/Mica material | `lib/src/app.dart`, `lib/src/theme/app_theme.dart`, `lib/src/shared/platform/app_windows_backdrop_platform.dart`, `windows/runner/win32_window.cpp` | Native backdrop is requested once, high-contrast/remote/composition fall back to opaque surfaces, Flutter root/canvas/scaffold become transparent only after native success, and all app surfaces read `AppMaterialSurfaceTokens` / `AppSurfaceHierarchy`. |
-| Desktop text rendering | `lib/src/theme/app_theme.dart`, `lib/src/shared/window_chrome.dart` | On Windows, apply `Microsoft YaHei` only as `fontFamilyFallback` for normal text and use Segoe Fluent/MDL2 only for caption glyphs. Do not change size, weight, height, or layout to hide glyph problems. |
-| Desktop DPI | `windows/runner/win32_window.cpp`, `windows/runner/windows_shell_contract.h`, `lib/src/shared/window_chrome.dart`, `lib/src/theme/app_page_transitions.dart` | Use Flutter/Win32 DPI helpers for logical-to-physical conversion, process `WM_DPICHANGED` by applying Windows' suggested rect, snap route translations to the device pixel grid, and keep the 32dp title overlay injected through `MediaQuery`. |
-| Material hierarchy color | `lib/src/theme/app_theme.dart`, `lib/src/shared/widgets/adaptive_navigation_bar.dart`, `lib/src/shared/widgets/adaptive_master_detail_layout.dart`, `lib/src/pages/settings/settings_page.dart` | Use `surface`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`, and explicit custom `ThemeExtension`s. Do not hard-code page-specific screenshot colors. |
-| Top/title bar rendering | `lib/src/shared/windows_app_shell.dart`, `lib/src/shared/window_chrome.dart`, `windows/runner/win32_window.cpp`, `windows/runner/flutter_window.cpp` | The title bar is a transparent overlay, native `WS_CAPTION` and non-client painting are suppressed, caption visuals are Flutter-painted, hit testing remains native, and content paints from y=0. |
-| Standard-template propagation | `skill-package/flutter-app-design/standard_template_manifest.json`, `skill-package/flutter-app-design/tools/update_standard_template.ps1`, `skill-package/flutter-app-design/templates/initialized_blank_flutter/.flutter-app-design-template.json` | Only listed standard files are copied into receipt-marked projects. Never copy signing material, receipts, project identity, business pages, build caches, or `.dart_tool`. |
+| Acrylic/Mica 材质 | `lib/src/app.dart`、`lib/src/theme/app_theme.dart`、`lib/src/shared/platform/app_windows_backdrop_platform.dart`、`windows/runner/win32_window.cpp` | 原生 backdrop 先确认成功；不支持、高对比度、远程或 composition 不可用时回到不透明 surface；应用 surface 统一读取 `AppMaterialSurfaceTokens` / `AppSurfaceHierarchy`。 |
+| 桌面文字 | `lib/src/theme/app_theme.dart`、`lib/src/shared/window_chrome.dart` | Windows 普通文本只把 `Microsoft YaHei` 用作中文缺字 fallback；caption glyph 使用适合的系统图标字体。不要通过改字号、字重或布局掩盖字体问题。 |
+| 桌面 DPI | `windows/runner/win32_window.cpp`、`windows/runner/windows_shell_contract.h`、`lib/src/shared/window_chrome.dart`、`lib/src/theme/app_page_transitions.dart` | 使用 Flutter/Win32 DPI helper、处理 `WM_DPICHANGED` 推荐 rect、需要时做 pixel snap；页面不自行补任意 scale factor。 |
+| Material 层级色 | `lib/src/theme/app_theme.dart`、共享布局/导航 package 组件、页面 theme usage | 使用 `surface`、`surfaceContainerLow`、`surfaceContainer`、`surfaceContainerHigh` 和统一 ThemeExtension；页面不硬编码截图色。 |
+| 顶栏/标题栏 | `lib/src/shared/windows_app_shell.dart`、`lib/src/shared/window_chrome.dart`、Windows runner | 自绘标题栏作为透明 overlay；原生 caption/non-client painting 被抑制；native hit-test 保留；页面背景从窗口顶部绘制。 |
+| 标准模板传播 | `skill-package/flutter-app-design/standard_template_manifest.json`、`tools/update_standard_template.ps1`、模板 metadata | 只复制 manifest 明确列出的标准文件；永不复制 signing material、receipt、项目身份、业务页面、build cache 或 `.dart_tool`。 |
 
-## Troubleshooting flow
-1. Confirm the project has a valid `.flutter-app-design-init.json` receipt and identify whether the issue belongs to Windows shell, theme, controls, or template propagation.
-2. Inspect the canonical files above before creating new wrappers. Prefer fixing tokens/adapters once over patching individual pages.
-3. For Acrylic/Mica: verify native support first, then check Flutter transparency. Never enable transparent Flutter surfaces if native backdrop setup failed.
-4. For text: check theme fallback first. Do not set global `fontFamily` to a CJK font; only fallback missing glyphs.
-5. For DPI: validate native logical/physical conversion and pixel-snapped Flutter transforms; do not compensate with arbitrary scale factors in widgets.
-6. For Material colors: map page roles to `ColorScheme` surface containers and `ThemeExtension`s. If a color is copied from a screenshot, replace it with a semantic role.
-7. For title bar: verify native `WS_CAPTION` removal and non-client suppression before changing Flutter layout.
-8. For template propagation: run `skill-package/flutter-app-design/tools/update_standard_template.ps1 -Root <projects-root> -WhatIfOnly` first, then rerun without `-WhatIfOnly`.
+## 排查流程
+1. 先确认项目有有效的 `.flutter-app-design-init.json`，再判断问题属于 Windows shell、theme、controls、页面还是模板传播。
+2. 创建新 wrapper 或页面补丁前先检查 canonical 文件和 FlutterDesign package 公共组件；已经由 package 解决的问题直接修 package，不在业务页重复实现。
+3. Acrylic/Mica：先确认原生能力和结果，再检查 Flutter 材质层；原生 backdrop 失败时不得继续强制透明 surface。
+4. 文字：先检查主题 fallback，不把 CJK 字体设成全局 `fontFamily`。
+5. DPI：检查 native logical/physical 转换、推荐 rect 和 Flutter pixel snap，不用 widget 任意缩放“补偿”。
+6. Material 颜色：把页面颜色映射到 `ColorScheme` surface/container 和 ThemeExtension；截图复制色应替换为语义角色。
+7. 标题栏：先验证原生 caption/non-client suppression 和 hit-test，再改 Flutter layout。
+8. 模板传播：先以 WhatIf/dry-run 方式运行标准模板更新器，确认只命中 manifest 管理文件，再执行实际传播。
+9. package 组件问题：技能不复制其内部参数。需要修正几何、动效、默认值或 platform contract 时，修改组件源码/adapter 和测试，业务调用点保持薄。
+
+## 验证
+- `flutter analyze`、相关 Flutter tests、Windows native contract tests。
+- 涉及模板时验证 manifest、模板 metadata、归档内容与标准源文件一致。
+- 涉及材质/DPI/标题栏时做真实 Windows Release/高 DPI smoke，而不是只看 Debug 单一显示比例。

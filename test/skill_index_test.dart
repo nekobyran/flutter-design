@@ -35,4 +35,39 @@ void main() {
     }
     expect(external, contains('does not copy upstream implementation code'));
   });
+
+  test('package skill metadata stays one-click and template-synchronized', () {
+    final canonicalIndex = File(
+      'skill-package/flutter-app-design/component_index.json',
+    ).readAsStringSync();
+    final templateIndex = File(
+      'skill-package/flutter-app-design/templates/initialized_blank_flutter/'
+      'skill-package/flutter-app-design/component_index.json',
+    ).readAsStringSync();
+    final canonicalTroubleshooting = File(
+      'skill-package/flutter-app-design/references/basic-troubleshooting.md',
+    ).readAsStringSync();
+    final templateTroubleshooting = File(
+      'skill-package/flutter-app-design/templates/initialized_blank_flutter/'
+      'skill-package/flutter-app-design/references/basic-troubleshooting.md',
+    ).readAsStringSync();
+
+    expect(templateIndex, canonicalIndex);
+    expect(templateTroubleshooting, canonicalTroubleshooting);
+
+    for (final internalDetail in <String>[
+      'appSidebarViewportFraction',
+      'appSidebarMinWidth',
+      'appSidebarMaxWidth',
+      'sidebarWidth',
+      'resolveAdaptiveColumnCount',
+      'showDialog for owned modal flows',
+    ]) {
+      expect(
+        canonicalIndex,
+        isNot(contains(internalDetail)),
+        reason: 'package skill metadata must not expose $internalDetail',
+      );
+    }
+  });
 }

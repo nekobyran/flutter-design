@@ -21,6 +21,9 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # of the product and file versions while build-number is used as the build suffix.
 version: 1.2.4+29
 
+executables:
+  flutter_design_web_faststart:
+
 environment:
   sdk: ^3.12.2
 
@@ -35,6 +38,8 @@ dependencies:
     sdk: flutter
   # Reads the OS wallpaper palette on Android 12+ so the theme can adopt it.
   dynamic_color: ^1.9.0
+  # Official browser bindings used for the Web User-Agent platform profile.
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:

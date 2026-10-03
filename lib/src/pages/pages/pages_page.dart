@@ -8,14 +8,20 @@ class PagesPage extends StatelessWidget {
     super.key,
     required this.themeMode,
     this.showNavigationTitle = true,
+    this.acrylicMaterialEnabled = true,
+    this.acrylicMaterialAvailable = false,
     required this.onThemeModeChanged,
     this.onShowNavigationTitleChanged,
+    this.onAcrylicMaterialChanged,
   });
 
   final ThemeMode themeMode;
   final bool showNavigationTitle;
+  final bool acrylicMaterialEnabled;
+  final bool acrylicMaterialAvailable;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<bool>? onShowNavigationTitleChanged;
+  final ValueChanged<bool>? onAcrylicMaterialChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -37,9 +43,12 @@ class PagesPage extends StatelessWidget {
                     builder: (_) => SettingsPage(
                       themeMode: themeMode,
                       showNavigationTitle: showNavigationTitle,
+                      acrylicMaterialEnabled: acrylicMaterialEnabled,
+                      acrylicMaterialAvailable: acrylicMaterialAvailable,
                       onThemeModeChanged: onThemeModeChanged,
                       onShowNavigationTitleChanged:
                           onShowNavigationTitleChanged,
+                      onAcrylicMaterialChanged: onAcrylicMaterialChanged,
                     ),
                   ),
                 ),

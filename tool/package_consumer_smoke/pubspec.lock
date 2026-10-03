@@ -68,7 +68,7 @@ packages:
       path: "../.."
       relative: true
     source: path
-    version: "1.2.3+28"
+    version: "1.2.4+29"
   flutter_lints:
     dependency: "direct dev"
     description:

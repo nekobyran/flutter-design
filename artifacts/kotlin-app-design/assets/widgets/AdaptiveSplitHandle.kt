@@ -1,7 +1,13 @@
 package com.example.kotlindesign.widgets
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -12,8 +18,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -21,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -31,14 +42,17 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import kotlin.math.max
 
 /**
- * Custom split-pane handle for a resizable two-pane layout.
- * It deliberately contains no animation, so reduced-motion behavior is inherently safe.
+ * Reusable vertical split-ratio handle.
  *
- * @param ratio current leading-pane ratio in [minRatio, maxRatio].
- * @param availableExtentPx returns the current total resizable horizontal extent in px.
+ * Visual state animates 4dp -> 12dp wide and 60dp -> 64dp tall in 120ms.
+ * Direct drag follows the pointer 1:1 after gesture recognition. Boundary
+ * over-drag is visual only at 20%, capped to 24dp, and springs to zero on
+ * release with stiffness 420 and damping-ratio ~= 0.732 (mass-1 equivalent
+ * to damping 30).
  */
 @Composable
 fun AdaptiveSplitHandle(
@@ -48,23 +62,77 @@ fun AdaptiveSplitHandle(
     modifier: Modifier = Modifier,
     minRatio: Float = 0.20f,
     maxRatio: Float = 0.80f,
-    keyboardStep: Float = 0.02f,
+    resetRatio: Float = 0.30f,
     hitWidth: Dp = 48.dp,
-    visualWidth: Dp = 4.dp,
-    visualHeight: Dp = 60.dp,
 ) {
     require(minRatio in 0f..1f && maxRatio in 0f..1f && minRatio < maxRatio)
 
+    val reduced = flutterDesignReducedMotion()
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val focused by interactionSource.collectIsFocusedAsState()
+    var dragging by remember { mutableStateOf(false) }
+    var overscrollPx by remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
     val latestRatio by rememberUpdatedState(ratio)
     val latestOnRatioChange by rememberUpdatedState(onRatioChange)
     val latestExtentProvider by rememberUpdatedState(availableExtentPx)
     val scheme = MaterialTheme.colorScheme
+    val active = hovered || focused || dragging
+
+    val visualWidth by animateDpAsState(
+        targetValue = if (active) 12.dp else 4.dp,
+        animationSpec = tween(
+            durationMillis = if (reduced) 0 else 120,
+            easing = FlutterDesignMotion.EaseOutCubic,
+        ),
+        label = "adaptive-split-handle-width",
+    )
+    val visualHeight by animateDpAsState(
+        targetValue = if (active) 64.dp else 60.dp,
+        animationSpec = tween(
+            durationMillis = if (reduced) 0 else 120,
+            easing = FlutterDesignMotion.EaseOutCubic,
+        ),
+        label = "adaptive-split-handle-height",
+    )
+    val visualColor by animateColorAsState(
+        targetValue = if (active) scheme.primary else scheme.outlineVariant,
+        animationSpec = tween(
+            durationMillis = if (reduced) 0 else 120,
+            easing = FlutterDesignMotion.EaseOutCubic,
+        ),
+        label = "adaptive-split-handle-color",
+    )
+
+    fun extent(): Float = max(latestExtentProvider(), 1f)
 
     fun commit(value: Float) {
         latestOnRatioChange(value.coerceIn(minRatio, maxRatio))
+    }
+
+    fun commitPx(deltaPx: Float) {
+        commit(latestRatio + deltaPx / extent())
+    }
+
+    fun releaseOverscroll() {
+        if (reduced) {
+            overscrollPx = 0f
+            return
+        }
+        val start = overscrollPx
+        scope.launch {
+            val anim = Animatable(start)
+            anim.animateTo(
+                targetValue = 0f,
+                animationSpec = spring(
+                    dampingRatio = 0.732f,
+                    stiffness = 420f,
+                ),
+            ) {
+                overscrollPx = value
+            }
+        }
     }
 
     Box(
@@ -85,38 +153,68 @@ fun AdaptiveSplitHandle(
             }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val stepPx = if (event.isShiftPressed) 32f else 8f
                 when (event.key) {
                     Key.DirectionLeft -> {
-                        commit(ratio - keyboardStep)
+                        commitPx(-stepPx)
                         true
                     }
                     Key.DirectionRight -> {
-                        commit(ratio + keyboardStep)
+                        commitPx(stepPx)
+                        true
+                    }
+                    Key.MoveHome -> {
+                        commit(minRatio)
+                        true
+                    }
+                    Key.MoveEnd -> {
+                        commit(maxRatio)
                         true
                     }
                     else -> false
                 }
             }
+            .pointerInput(resetRatio, minRatio, maxRatio) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        commit(resetRatio)
+                    },
+                )
+            }
             .pointerInput(minRatio, maxRatio) {
                 var dragRatio = latestRatio.coerceIn(minRatio, maxRatio)
                 detectHorizontalDragGestures(
                     onDragStart = {
+                        dragging = true
                         dragRatio = latestRatio.coerceIn(minRatio, maxRatio)
+                        overscrollPx = 0f
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        releaseOverscroll()
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        releaseOverscroll()
                     },
                     onHorizontalDrag = { _, dragAmount ->
-                        val extent = max(latestExtentProvider(), 1f)
-                        dragRatio = (dragRatio + dragAmount / extent).coerceIn(minRatio, maxRatio)
-                        latestOnRatioChange(dragRatio)
+                        val currentExtent = extent()
+                        val raw = dragRatio + dragAmount / currentExtent
+                        val clamped = raw.coerceIn(minRatio, maxRatio)
+                        dragRatio = raw
+                        latestOnRatioChange(clamped)
+                        overscrollPx = ((raw - clamped) * currentExtent * 0.20f)
+                            .coerceIn(-24f, 24f)
                     },
                 )
             }
             .drawBehind {
                 val widthPx = visualWidth.toPx().coerceAtMost(size.width)
                 val heightPx = visualHeight.toPx().coerceAtMost(size.height)
-                val left = (size.width - widthPx) / 2f
+                val left = (size.width - widthPx) / 2f + overscrollPx
                 val top = (size.height - heightPx) / 2f
                 drawRoundRect(
-                    color = if (hovered || focused) scheme.primary else scheme.outlineVariant,
+                    color = visualColor,
                     topLeft = Offset(left, top),
                     size = Size(widthPx, heightPx),
                     cornerRadius = CornerRadius(widthPx / 2f),

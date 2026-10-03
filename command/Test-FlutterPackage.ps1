@@ -81,9 +81,14 @@ function New-PackageArchive {
     $skillSource = Join-Path $root 'skill-package/flutter-app-design'
     $skillTarget = Join-Path $stage 'skill-package/flutter-app-design'
     New-Item -ItemType Directory -Force -Path $skillTarget | Out-Null
-    Copy-Item -LiteralPath (Join-Path $skillSource 'SKILL.md') -Destination $skillTarget
-    Copy-Item -LiteralPath (Join-Path $skillSource 'references') -Destination $skillTarget -Recurse
-    Copy-Item -LiteralPath (Join-Path $skillSource 'scripts') -Destination $skillTarget -Recurse
+    Copy-Item -LiteralPath @(
+        (Join-Path $skillSource 'SKILL.md'),
+        (Join-Path $skillSource 'component_index.json'),
+        (Join-Path $skillSource 'standard_template_manifest.json')
+    ) -Destination $skillTarget
+        foreach ($directory in @('assets', 'references', 'scripts', 'templates', 'tools')) {
+        Copy-Item -LiteralPath (Join-Path $skillSource $directory) -Destination $skillTarget -Recurse
+    }
 
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -CompressionLevel Optimal
     $item = Get-Item -LiteralPath $archive
@@ -96,7 +101,7 @@ try {
     Invoke-Step 'format-check' {
         dart format --output=none --set-exit-if-changed lib test tool/package_consumer_smoke
     }
-    Invoke-Step 'analyze-root' { flutter analyze --no-pub }
+        Invoke-Step 'analyze-root' { flutter analyze --no-pub lib test skill-package/flutter-app-design/assets }
     if (-not $SkipRootTests) {
         Invoke-Step 'test-root' {
             pwsh -NoProfile -File (Join-Path $root 'command/Invoke-FlutterClient.ps1') -Action Test

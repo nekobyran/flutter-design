@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 8
+    "version": 10
   },
   "skillMarker": "flutter-app-design@init-1",
   "platforms": [
@@ -46,6 +46,6 @@
   "standardTemplateAutoUpdate": {
     "enabled": true,
     "manifest": "standard_template_manifest.json",
-    "sourceReleaseTag": "v1.2.3"
+    "sourceReleaseTag": "v1.2.4"
   }
 }

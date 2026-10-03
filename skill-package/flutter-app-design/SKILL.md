@@ -13,7 +13,7 @@ Initialization is required for first bootstrap, invalid/missing/stale receipt, p
 
 - **Initialization**: apply Receipt gate before feature work.
 - **Routine**: validate the receipt, then apply Partition router.
-- **Inputs**: templates may accelerate setup but never replace the project receipt; use `assets/samples/standard_adaptive_page.dart` and only needed `assets/widgets/` items.
+- **Inputs**: templates may accelerate setup but never replace the project receipt. For routine product code, prefer the public package API through `package:flutter_design/flutter_design.dart`; use exported app-owned components directly and do not restate or copy their internal geometry, timing, animation, or implementation parameters. `assets/samples/standard_adaptive_page.dart` and `assets/` are initialization/template-maintenance sources only.
 - **Localization**: regenerate `references/SKILL.zh-CN.md` from this final root as a non-canonical mirror; never route to or embed it.
 
 ## Rule Properties

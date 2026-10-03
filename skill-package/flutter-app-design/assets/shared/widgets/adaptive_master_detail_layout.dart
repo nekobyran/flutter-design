@@ -1,0 +1,147 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'app_acrylic_material.dart';
+import 'app_vertical_split_ratio_handle.dart';
+
+class AppAdaptiveMasterDetailLayout extends StatelessWidget {
+  const AppAdaptiveMasterDetailLayout({
+    super.key,
+    required this.master,
+    required this.detail,
+    this.masterKey,
+    this.detailKey,
+    this.masterWidth,
+    this.masterMinWidth = 300,
+    this.masterMaxWidth = 520,
+    this.onMasterWidthChanged,
+    this.onMasterResizeEnd,
+    this.gap = 0,
+    this.detailRadius = 0,
+    this.outerPadding = EdgeInsets.zero,
+    this.masterColor,
+    this.detailColor,
+  });
+
+  final Widget master;
+  final Widget detail;
+  final Key? masterKey;
+  final Key? detailKey;
+  final double? masterWidth;
+  final double masterMinWidth;
+  final double masterMaxWidth;
+  final ValueChanged<double>? onMasterWidthChanged;
+  final VoidCallback? onMasterResizeEnd;
+  final double gap;
+  final double detailRadius;
+  final EdgeInsetsGeometry outerPadding;
+  final Color? masterColor;
+  final Color? detailColor;
+
+  static const double expandedBreakpoint = 840,
+      largeBreakpoint = 1200,
+      expandedMasterWidth = 360,
+      largeMasterWidth = 412;
+
+  static double defaultMasterWidthFor(double windowWidth) =>
+      windowWidth >= largeBreakpoint ? largeMasterWidth : expandedMasterWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final masterSurface =
+        masterColor ?? AppAcrylicMaterial.layerFill(context, colors.surface);
+    final detailSurface =
+        detailColor ??
+        AppAcrylicMaterial.layerFill(context, colors.surfaceContainerLow);
+    final reduce = MediaQuery.disableAnimationsOf(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final padding = outerPadding.resolve(Directionality.of(context));
+        final contentWidth = math.max(
+          0.0,
+          constraints.maxWidth - padding.horizontal,
+        );
+        final resize = onMasterWidthChanged != null;
+        final handleWidth = resize ? appVerticalSplitRatioHandleHitWidth : gap;
+        final resizableExtent = math.max(1.0, contentWidth - handleWidth);
+        final maxAllowed = math.min(
+          masterMaxWidth,
+          math.max(masterMinWidth, resizableExtent - 360),
+        );
+        final minAllowed = math.min(masterMinWidth, maxAllowed);
+        final raw = masterWidth ?? defaultMasterWidthFor(constraints.maxWidth);
+        final target = raw.clamp(minAllowed, maxAllowed).toDouble();
+
+        Widget buildRow(double width) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Material(
+                key: masterKey,
+                color: masterSurface,
+
+                child: SizedBox(width: width, child: master),
+              ),
+              if (resize)
+                AppVerticalSplitRatioHandle(
+                  ratio: (target / resizableExtent).clamp(0.0, 1.0).toDouble(),
+                  minRatio: (minAllowed / resizableExtent)
+                      .clamp(0.0, 1.0)
+                      .toDouble(),
+                  maxRatio: (maxAllowed / resizableExtent)
+                      .clamp(0.0, 1.0)
+                      .toDouble(),
+                  resetRatio:
+                      (defaultMasterWidthFor(constraints.maxWidth) /
+                              resizableExtent)
+                          .clamp(
+                            minAllowed / resizableExtent,
+                            maxAllowed / resizableExtent,
+                          )
+                          .toDouble(),
+                  availableExtent: resizableExtent,
+                  onRatioChanged: (ratio) =>
+                      onMasterWidthChanged!(ratio * resizableExtent),
+                  onChangeEnd: onMasterResizeEnd,
+                )
+              else
+                SizedBox(width: gap),
+              Expanded(
+                child: Material(
+                  key: detailKey,
+                  color: detailSurface,
+
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(detailRadius),
+                    bottomLeft: Radius.circular(detailRadius),
+                  ),
+                  clipBehavior: detailRadius > 0 ? Clip.antiAlias : Clip.none,
+                  child: detail,
+                ),
+              ),
+            ],
+          );
+        }
+
+        return Padding(
+          padding: outerPadding,
+          child: resize
+              // Direct manipulation follows the pointer exactly; only
+              // programmatic/default width changes use implicit motion.
+              ? buildRow(target)
+              : TweenAnimationBuilder<double>(
+                  tween: Tween<double>(end: target),
+                  duration: reduce
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, width, _) => buildRow(width),
+                ),
+        );
+      },
+    );
+  }
+}

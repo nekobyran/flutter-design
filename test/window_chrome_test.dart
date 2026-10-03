@@ -65,14 +65,18 @@ void main() {
         expect(titleRect.top, 0);
         expect(titleRect.height, AppUiTokens.windowsTitleBarHeight);
         expect(contentRect.top, 0);
-        // The title bar is a transparent overlay, not a reserved band: content
-        // keeps running from the window's top edge so the root background layer
-        // stays continuous and no second colour band appears across the top.
+        // Background paint still starts at y=0, while readable/interactive
+        // descendants see the injected caption safe area through MediaQuery.
+        final contentContext = tester.element(
+          find.byKey(const ValueKey('window-content')),
+        );
         expect(
-          MediaQuery.paddingOf(
-            tester.element(find.byKey(const ValueKey('window-content'))),
-          ).top,
-          0,
+          MediaQuery.paddingOf(contentContext).top,
+          AppUiTokens.windowsTitleBarHeight,
+        );
+        expect(
+          MediaQuery.viewPaddingOf(contentContext).top,
+          AppUiTokens.windowsTitleBarHeight,
         );
         expect(captionRect.width, AppUiTokens.windowsCaptionButtonsWidth);
         for (var id = 1; id <= 3; id++) {
@@ -302,7 +306,11 @@ void main() {
 
     for (final shellSource in [native, templateNative]) {
       for (final token in [
-        'kCustomFrameWindowStyle = WS_OVERLAPPEDWINDOW & ~WS_CAPTION',
+        // Windows adds WS_CAPTION back to a requested style anyway, so masking
+        // it out never produced a caption-less window -- it only made the
+        // code's stated intent differ from the live style. The caption band
+        // itself is collapsed by WM_NCCALCSIZE once DWM has had first refusal.
+        'kCustomFrameWindowStyle = WS_OVERLAPPEDWINDOW;',
         'HitTestResizeBorder',
         'HTMINBUTTON',
         'HTMAXBUTTON',
@@ -381,7 +389,14 @@ void main() {
         reason: 'missing host startup token $token',
       );
     }
-    expect(templateNative, contains('case WM_NCACTIVATE:'));
+    // Both hosts suppress Windows' default non-client activation repaint so
+    // DWM/DefWindowProc cannot flash the legacy resize frame before the Flutter
+    // client surface presents.
+    for (final shellSource in [native, templateNative]) {
+      expect(shellSource, contains('case WM_NCACTIVATE:'));
+      expect(shellSource, contains('return TRUE;'));
+      expect(shellSource, contains('case WM_NCCALCSIZE:'));
+    }
     final templateHost = File(
       'skill-package/flutter-app-design/templates/initialized_blank_flutter/windows/runner/flutter_window.cpp',
     ).readAsStringSync();
@@ -450,22 +465,57 @@ void main() {
       'lib/src/shared/platform/app_windows_backdrop_platform.dart',
     ).readAsStringSync();
 
+    // Contract shared by the runtime host and the starter template it ships.
     for (final token in [
-      'DWMWA_SYSTEMBACKDROP_TYPE',
-      'DWMWA_CAPTION_COLOR',
-      'kDwmSystemBackdropAcrylic',
-      'kDwmSystemBackdropMica',
-      'kDwmColorNone',
-      'SetSystemBackdropType',
       'IsBackdropEnvironmentAvailable',
       'SM_REMOTESESSION',
       'SPI_GETHIGHCONTRAST',
       'DwmIsCompositionEnabled',
-      'MARGINS{-1, -1, -1, -1}',
+      'kAccentEnableAcrylicBlurBehind',
+      'SetWindowCompositionAttribute',
+      'WCA_ACCENT_POLICY',
+      'SetClientAreaAcrylic',
       'ReapplySystemBackdrop',
+      'WM_DWMCOMPOSITIONCHANGED',
+      'kTitleBarLogicalHeight',
     ]) {
       expect(native, contains(token), reason: 'missing backdrop token $token');
     }
+
+    // The runtime host carries the material with the composition accent brush:
+    // `DWMWA_SYSTEMBACKDROP_TYPE` only reaches the non-client band the window has
+    // already collapsed, so the tint lives in the accent gradient instead. The
+    // two alpha constants are load-bearing -- a near-zero gradient reads as a
+    // flat panel and an opaque one veils the blur entirely.
+    for (final token in [
+      'kAcrylicTintDark',
+      'kAcrylicTintLight',
+      'SetSystemBackdropEnabled',
+      'system_backdrop_active_',
+    ]) {
+      expect(native, contains(token), reason: 'missing accent token $token');
+    }
+
+    // The initialized template uses the same native host contract as runtime.
+    // Native shell delivery is manifest-managed, so the two files must not drift.
+    final templateNative = File(
+      'skill-package/flutter-app-design/templates/initialized_blank_flutter/windows/runner/win32_window.cpp',
+    ).readAsStringSync();
+    expect(templateNative, native);
+    for (final token in [
+      'kAccentEnableAcrylicBlurBehind',
+      'SetWindowCompositionAttribute',
+      'SetClientAreaAcrylic',
+      'kAcrylicTintDark',
+      'kAcrylicTintLight',
+    ]) {
+      expect(
+        templateNative,
+        contains(token),
+        reason: 'missing template accent token $token',
+      );
+    }
+
     expect(contract, contains('app/windows_backdrop'));
     expect(host, contains('windows_shell::kBackdropChannel'));
     expect(host, contains('SetSystemBackdropEnabled'));
@@ -499,7 +549,7 @@ void main() {
       'case WM_THEMECHANGED:',
       'case WM_SETTINGCHANGE:',
     );
-    expect(themeBlock, contains('UpdateTheme(hwnd);'));
+    expect(themeBlock, contains('UpdateTheme(hwnd, material_dark_mode_);'));
     expect(themeBlock, isNot(contains('ReapplySystemBackdrop();')));
 
     final colorizationBlock = between(
@@ -507,7 +557,10 @@ void main() {
       'case WM_DWMCOMPOSITIONCHANGED:',
     );
 
-    expect(colorizationBlock, contains('UpdateTheme(hwnd);'));
+    expect(
+      colorizationBlock,
+      contains('UpdateTheme(hwnd, material_dark_mode_);'),
+    );
     expect(colorizationBlock, isNot(contains('ReapplySystemBackdrop();')));
 
     final compositionBlock = between(
@@ -519,9 +572,13 @@ void main() {
     expect(compositionBlock, contains('ReapplySystemBackdrop();'));
 
     expect(native, contains('frame_extension_configured_'));
-    expect(native, contains('frame_extension_full_window_'));
     expect(native, isNot(contains('frame_extension_dpi_')));
-    expect(native, contains('MARGINS{0, 0, 0, 0}'));
+    // The frame extension exists only to keep the DWM window shadow. One single
+    // extended pixel is what `flutter_acrylic` and `bitsdojo_window` both use;
+    // a full-window or title-bar-high strip made DWM own client-area paint and
+    // is what stopped the material from reaching the app background.
+    expect(native, contains('MARGINS{0, 0, 1, 0}'));
+    expect(native, isNot(contains('frame_extension_full_window_')));
     expect(native, contains('window_class.style = 0;'));
     expect(native, isNot(contains('CS_HREDRAW | CS_VREDRAW')));
     expect(native, contains('SWP_NOZORDER | SWP_NOACTIVATE'));

@@ -67,6 +67,21 @@ abstract final class AppMotionTokens {
     reverseCurve: navigationMoveCurve,
   );
 
+  /// Column-count reflow in the adaptive grid: every already-visible card
+  /// travels to its new slot and re-measures its surface along the way.
+  ///
+  /// Shares [navigationMoveCurve] deliberately. Collapsing the sidebar changes
+  /// the grid's column count, so the two animations run at the same time and
+  /// must not read as two different motion personalities. It is longer than the
+  /// sidebar's 192/160 ms because the cards travel further than the indicator
+  /// does and each one re-measures its width rather than only sliding.
+  static const gridReflowDuration = Duration(milliseconds: 260);
+
+  static const gridReflow = AppMotionSpec(
+    duration: gridReflowDuration,
+    curve: navigationMoveCurve,
+  );
+
   static const connectedModal = AppMotionSpec(
     duration: Duration(milliseconds: 320),
     reverseDuration: Duration(milliseconds: 220),

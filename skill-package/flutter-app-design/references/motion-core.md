@@ -1,26 +1,26 @@
-# Motion Core
+# 动效核心
 
-> Rule class: **ongoing**. Load this partition for motion decisions, implementation strategy, curves/timing, performance, or reduced-motion behavior. Initialization owns only baseline transition plumbing.
+> 规则类型：**持续适用**。需要决定是否使用动效、实现策略、曲线/时长、性能或 reduced-motion 行为时加载本分区。初始化只负责建立基础转场接线。
 
-## Decision model
-- Decide **whether to animate before how to animate**: frequency → purpose → implementation → animated properties → curve/duration or spring → interrupt/exit → reduced motion/input → feel-check. Roughly 100+ uses/day or high-frequency keyboard actions default to immediate state changes; frequent hover/navigation/toggles get only near-imperceptible feedback; ordinary Dialog/Drawer/Toast/detail transitions may use standard motion; strong delight is reserved for rare success/onboarding moments.
-- Every animation needs a named purpose: feedback, spatial continuity, state indication, preventing a jarring change, low-frequency explanation, or rare delight. “Looks cooler” is not sufficient. Reading/comparison/productivity surfaces stay stable; do not keep important data moving for decoration.
-- Prefer an existing project motion token or validated transition. New duration/curve/spring values must extend the shared system rather than create a parallel near-duplicate. When feel cannot be established from code, require slow-motion/frame or device review rather than inventing values.
-- Recording-based calibration, when available, follows stable geometric anchors: track at least 1–2 repeatable text/icon/edge anchors across frames and compare x/y/scale/opacity across repeated transitions. Geometry evidence overrides a subjective single-frame impression.
+## 决策模型
+- 先决定**是否需要动画**，再决定如何动画：频率 → 目的 → 实现方式 → 动画属性 → 曲线/时长或 spring → 中断/退出 → reduced-motion/输入方式 → 真实观感检查。高频键盘操作和每天大量重复的交互默认直接切换；频繁 hover/导航/toggle 只保留近乎不可察觉的反馈；普通 Dialog/Drawer/Toast/详情切换可以使用标准动效；明显的“愉悦感”只用于低频成功、首次使用等场景。
+- 每个动画都必须有明确目的：反馈、空间连续性、状态提示、避免突兀变化、低频解释或少量关键时刻。仅“更酷”不是理由。阅读、比较和生产力界面保持稳定，不让重要数据为了装饰持续移动。
+- 优先复用项目已有 motion token 或已验证转场。新增时长、曲线或 spring 必须扩展共享系统，不创建近似重复的一套。仅从代码无法确认观感时，应做慢放/逐帧或真实设备检查，而不是凭感觉发明参数。
+- 有录屏可校准时，使用稳定的文字、图标或边缘锚点跨帧比较位置、缩放和透明度；几何证据优先于单帧主观印象。
 
-## Flutter implementation and performance
-- Use the lowest-cost implementation that meets behavior: implicit animations/controllers and `FadeTransition`/`ScaleTransition`/`SlideTransition` for simple states; redirectable controllers or spring simulations for interruptible, gesture-driven, velocity-carrying motion. Do not add a motion dependency for a basic fade/scale.
-- Hot paths prefer transform/opacity/clip. Avoid continuously animating `width/height/padding/margin/top/left` because they trigger layout; semantic collapse/accordion is an allowed short, localized exception. Never apply “transition all” behavior through `AnimatedContainer`; enumerate the properties that should change.
-- Enter/exit must not originate from `scale 0`. Small surfaces normally use about `.95–.97 + opacity`; press may use `.95–.98`, default `.97`. Triggered surfaces derive transform origin from the trigger/anchor; centered modal/dialog surfaces may use center origin.
-- Translate relative to the component, viewport, or real pane rect instead of hard-coded screenshot pixels. Existing pane/constraint geometry is authoritative for master-detail and route morphs. Keep gesture updates local; use `RepaintBoundary` only when profiling justifies it. Never perform avoidable IO, large layout work, or whole-tree `setState` every animation frame.
+## Flutter 实现与性能
+- 使用满足行为需求的最低成本实现：简单状态优先 implicit animation/controller 和 `FadeTransition`/`ScaleTransition`/`SlideTransition`；只有可中断、手势驱动或携带速度的运动才使用可重定向 controller 或 spring simulation。基础 fade/scale 不新增动效依赖。
+- 高频路径优先 transform/opacity/clip。避免持续动画 `width/height/padding/margin/top/left` 引发反复 layout；语义明确的 collapse/accordion 可以是短、小范围例外。`AnimatedContainer` 不做“transition all”，明确列出需要变化的属性。
+- 进入/退出不要从 `scale 0` 开始。小 surface 可用轻缩放 + opacity；触发型 surface 的 origin 来自触发点/anchor；居中模态可从中心 origin。
+- 位移应相对组件、viewport 或真实 pane rect，而不是截图像素。主从和 route morph 以实际 pane/constraint 几何为准。手势更新保持局部；只有 profiling 证明需要时才加 `RepaintBoundary`。动画帧内禁止可避免的 IO、大布局工作或整树 `setState`。
 
-## Curves and timing
-- Enter/exit defaults to strong `ease-out`; movement/morph of an already visible object defaults to `ease-in-out`; hover/color uses short `ease` or `ease-out`; true progress/marquee/hold progress uses `linear`. `ease-in` is not a normal UI primary curve because it delays the response users are watching.
-- Shared curve baselines: ease-out `Cubic(0.23, 1, 0.32, 1)`, ease-in-out `Cubic(0.77, 0, 0.175, 1)`, drawer/sheet may use `Cubic(0.32, 0.72, 0, 1)` unless the project already has a more precise token.
-- Timing budget: press `100–160ms`; Tooltip/small Popover `125–200ms`; Dropdown/Select/Menu `150–250ms`; ordinary modal/local page transition `200–300ms`; Drawer/large Sheet may be `200–500ms` for distance/gesture reasons. Everyday UI above `300ms` needs explicit justification. Hold-to-confirm may use about `2s linear`, while cancel/release returns in about `200ms ease-out`.
-- Professional/productivity UI stays crisp, short, and low-bounce. A component must not suddenly use a different motion personality without semantic reason.
+## 曲线与时长
+- 进入/退出通常使用响应快、收尾缓的 ease-out；已经可见对象的 A→B 移动/morph 通常使用 ease-in-out；hover/color 使用短 ease/ease-out；真实匀速进度、marquee 或 hold progress 才用 linear。普通交互 UI 不以 ease-in 作为主要响应曲线。
+- 通用动效可以使用共享曲线 token；如果项目已有更精确 token，以项目 token 为准。
+- 按压、Tooltip、小 Popover、菜单、普通模态、本地页面、Drawer/Sheet 等应保持各自适合的短时长预算。普通生产力 UI 出现明显长动画必须有明确原因。具体 FlutterDesign package 组件的时长由组件源码维护，不在技能正文复制。
+- 专业/生产力 UI 保持利落、短、低弹跳。没有语义理由时，同一产品内的组件不能突然使用另一套动效性格。
 
-## Accessibility and input
-- Reduced motion ships with every animation: remove large translation, spring, parallax, overshoot, and long-distance scale/scroll movement; retain short opacity/color/focus/state feedback when useful. Large page transitions may collapse to a short crossfade or immediate final state.
-- Hover motion runs only for an actual hover-capable precise pointer, not merely because the viewport is wide. Touch input must not create pseudo-hover motion.
-- Avoid continuous full-screen motion, slow infinite oscillation, or frequent large luminance shifts on functional UI. Sound/haptic/visual feedback, when combined, belongs to the same causal success/error/commit/snap event; the UI meaning must survive if any one channel is unavailable.
+## 可访问性与输入
+- 每个动画都要支持 reduced motion：去掉大位移、spring、视差、overshoot 和长距离 scale/scroll；必要时保留短 opacity/color/focus/state 反馈。大页面转场可退化为短 crossfade 或直接到最终状态。
+- hover 动效只在真实 hover-capable 精确指针存在时运行，不能仅因为 viewport 很宽就启用；触摸输入不得制造伪 hover。
+- 功能型 UI 避免持续全屏运动、缓慢无限振荡或频繁大亮度变化。声音、触觉、视觉若同时使用，应对应同一个成功/错误/提交/snap 因果事件；缺少任一反馈通道时 UI 语义仍必须成立。

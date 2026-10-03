@@ -89,18 +89,32 @@ bool FlutterWindow::OnCreate() {
             result->Error("INVALID_ARGUMENT", "arguments must be a map");
             return;
           }
-          const auto it = arguments->find(flutter::EncodableValue("enabled"));
-          if (it == arguments->end()) {
+          const auto enabled_it =
+              arguments->find(flutter::EncodableValue("enabled"));
+          if (enabled_it == arguments->end()) {
             result->Error("INVALID_ARGUMENT", "enabled is required");
             return;
           }
-          const auto* enabled = std::get_if<bool>(&it->second);
+          const auto* enabled = std::get_if<bool>(&enabled_it->second);
           if (!enabled) {
             result->Error("INVALID_ARGUMENT", "enabled must be a boolean");
             return;
           }
-          result->Success(
-              flutter::EncodableValue(SetSystemBackdropEnabled(*enabled)));
+          // The application's brightness, not the system's. The tint and the
+          // caption glyph theme are derived from it, so a light app on a dark
+          // desktop does not get a dark material tint over light content.
+          const auto dark_it = arguments->find(flutter::EncodableValue("dark"));
+          if (dark_it == arguments->end()) {
+            result->Error("INVALID_ARGUMENT", "dark is required");
+            return;
+          }
+          const auto* dark = std::get_if<bool>(&dark_it->second);
+          if (!dark) {
+            result->Error("INVALID_ARGUMENT", "dark must be a boolean");
+            return;
+          }
+          result->Success(flutter::EncodableValue(
+              SetSystemBackdropEnabled(*enabled, *dark)));
           return;
         }
         result->NotImplemented();
@@ -112,7 +126,7 @@ bool FlutterWindow::OnCreate() {
     KillTimer(GetHandle(), kShowWindowFallbackTimer);
     Show();
   });
-    SetTimer(GetHandle(), kShowWindowFallbackTimer, kShowWindowFallbackDelayMs,
+  SetTimer(GetHandle(), kShowWindowFallbackTimer, kShowWindowFallbackDelayMs,
            nullptr);
   flutter_controller_->ForceRedraw();
   Show();

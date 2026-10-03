@@ -40,7 +40,11 @@ void main() {
     // The scaffold layer itself paints nothing; the navigation shell's
     // `micaSurface` fill is the app's single main background layer.
     expect(theme.scaffoldBackgroundColor, Colors.transparent);
-    expect(theme.canvasColor.a, 1);
+    // `canvasColor` is the embedder surface behind the Flutter scene and the
+    // default fill of a bare `Material`; in backdrop mode it must stay clear
+    // too, or an opaque canvas paints over the DWM material exactly as an
+    // opaque scaffold would.
+    expect(theme.canvasColor, Colors.transparent);
     expect(theme.appBarTheme.backgroundColor?.a, closeTo(.72, .001));
     expect(scheme.surface.a, 1);
     expect(scheme.surfaceContainerLow.a, 1);

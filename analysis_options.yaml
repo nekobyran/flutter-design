@@ -14,7 +14,9 @@ analyzer:
     - web/**
     - windows/**
     - skill-package/flutter-app-design/templates/**
-    - verification/**
+        - verification/**
+    - tool/package_consumer_smoke/**
+
 include: package:flutter_lints/flutter.yaml
 
 linter:

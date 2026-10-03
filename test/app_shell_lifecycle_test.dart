@@ -22,16 +22,29 @@ void main() {
         const labels = <String>['页面', '动画', '规则', '控件'];
         for (var round = 0; round < 5; round++) {
           for (final label in labels) {
-            await tester.tap(find.text(label).last);
+            await tester.tap(
+              find.descendant(
+                of: find.byKey(
+                  const ValueKey('app-adaptive-navigation-bottom-bar'),
+                ),
+                matching: find.text(label),
+              ),
+            );
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
           }
         }
 
         for (var index = 0; index < 4; index++) {
-          final page = find.byKey(ValueKey('app-top-level-page-$index'));
+          final page = find.byKey(
+            ValueKey('app-navigation-page-$index'),
+            skipOffstage: false,
+          );
           expect(page, findsOneWidget);
-          expect(tester.widget<Offstage>(page).offstage, index != 0);
+          expect(
+            tester.widget<AnimatedOpacity>(page).opacity,
+            index == 0 ? 1 : 0,
+          );
         }
 
         expect(tester.binding.transientCallbackCount, 0);
@@ -58,7 +71,12 @@ void main() {
       await tester.pumpWidget(const LumaShowcaseApp());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('动画').last);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('app-adaptive-navigation-bottom-bar')),
+          matching: find.text('动画'),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final trigger = find.byKey(
@@ -77,9 +95,19 @@ void main() {
       expect(expandedSize.width, greaterThan(300));
       expect(expandedSize.height, greaterThan(70));
 
-      await tester.tap(find.text('规则').last);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('app-adaptive-navigation-bottom-bar')),
+          matching: find.text('规则'),
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 250));
-      await tester.tap(find.text('动画').last);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('app-adaptive-navigation-bottom-bar')),
+          matching: find.text('动画'),
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 250));
 
       expect(tester.getSize(surface).width, greaterThan(300));

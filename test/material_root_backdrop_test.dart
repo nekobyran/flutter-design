@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/app.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_navigation_bar.dart';
+import 'package:flutter_design/src/shared/widgets/app_acrylic_material.dart';
 
 void main() {
   testWidgets(
@@ -65,7 +66,27 @@ void main() {
             )
             .first,
       );
-      expect(rootScaffold.backgroundColor!.a, closeTo(.42, .001));
+      // The shell's window-level fill must stand down while the platform
+      // material is live. `micaSurface` is still the pushed-route underlay and
+      // the demo sidebar fill, but painting it across the whole window here
+      // would stack a second translucent veil on top of the material and
+      // flatten it, which is exactly the "solid surface" the material contract
+      // forbids.
+      expect(rootScaffold.backgroundColor!.a, 0);
+      final windowSurface = find.byKey(
+        const ValueKey('app-window-acrylic-background'),
+      );
+      expect(windowSurface, findsOneWidget);
+      final windowBackground = tester.widget<ColoredBox>(
+        find
+            .descendant(of: windowSurface, matching: find.byType(ColoredBox))
+            .first,
+      );
+      expect(windowBackground.color.a, 0);
+      expect(
+        tester.widget<AppAcrylicSurface>(windowSurface).opaqueColor.a,
+        greaterThan(0),
+      );
       final navigation = tester.widget<ColoredBox>(
         find.byKey(const ValueKey('app-navigation-acrylic-tint')),
       );
@@ -88,10 +109,13 @@ void main() {
           builder: (_) => const Scaffold(key: ValueKey('opaque-detail')),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(underlays(root: false), isNotEmpty);
       expect(underlays(root: false).every((box) => box.color.a == 1), isTrue);
+      await tester.pumpAndSettle();
+      expect(underlays(root: false).every((box) => box.color.a == 0), isTrue);
       navigator.pop();
+
       await tester.pumpAndSettle();
       expect(underlays(root: true).every((box) => box.color.a == 0), isTrue);
       expect(find.byType(AppAdaptiveNavigationBar), findsOneWidget);

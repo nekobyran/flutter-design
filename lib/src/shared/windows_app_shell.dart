@@ -17,6 +17,7 @@ class AppWindowsShell extends StatelessWidget {
     required this.closeTopTransientLayer,
     this.onRootEscape,
     this.editableTextConsumesEscape = true,
+    this.nativeMaterialVisible = false,
   });
 
   final GlobalKey<NavigatorState> navigatorKey;
@@ -25,6 +26,9 @@ class AppWindowsShell extends StatelessWidget {
   final AppEscapeHandler closeTopTransientLayer;
   final VoidCallback? onRootEscape;
   final bool editableTextConsumesEscape;
+
+  /// Forwarded to [WindowChrome]; see its documentation for the gating rule.
+  final bool nativeMaterialVisible;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +46,11 @@ class AppWindowsShell extends StatelessWidget {
       },
       child: Focus(
         autofocus: true,
-        child: WindowChrome(title: title, child: child),
+        child: WindowChrome(
+          title: title,
+          nativeMaterialVisible: nativeMaterialVisible,
+          child: child,
+        ),
       ),
     );
   }

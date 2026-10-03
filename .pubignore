@@ -5,6 +5,9 @@
 /android/
 /artifacts/
 /build/
+/build-debug*.log
+/%SystemDrive%/
+/graphflow-out/
 /command/
 /docs/
 /main/
@@ -13,6 +16,7 @@
 /test/
 /flutter_*.log
 /tool/
+/tools/
 /verification/
 /web/
 /windows/

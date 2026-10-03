@@ -235,9 +235,10 @@ void main() {
 
       expect(theme.colorScheme, scheme);
       // The scaffold paints nothing in backdrop mode; the navigation shell's
-      // `micaSurface` fill is the main background layer.
+      // `micaSurface` fill is the main background layer. `canvasColor` is the
+      // embedder surface behind the Flutter scene, so it must stay clear too.
       expect(theme.scaffoldBackgroundColor, Colors.transparent);
-      expect(theme.canvasColor.a, 1);
+      expect(theme.canvasColor, Colors.transparent);
       for (final surface in <Color>[
         theme.colorScheme.surface,
         theme.colorScheme.surfaceContainerLowest,

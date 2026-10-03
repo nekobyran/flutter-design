@@ -316,7 +316,7 @@ function Resolve-ActionCommand {
     $testPath = @()
     if ($Arguments.ContainsKey('testPath')) { $testPath = @($Arguments.testPath) }
     switch ($Action) {
-        'Analyze' { return ,@('flutter', @('analyze')) }
+                'Analyze' { return ,@('flutter', @('analyze', 'lib', 'test', 'skill-package/flutter-app-design/assets')) }
         'Test' {
             if ($testPath.Count -eq 0) { return ,@('flutter', @('test', '--no-pub', '--concurrency=1')) }
             $invalid = @($testPath | Where-Object { [string]::IsNullOrWhiteSpace($_) -or [IO.Path]::IsPathRooted($_) -or $_ -match '(^|[\\/])\.\.([\\/]|$)' })
@@ -364,7 +364,7 @@ function Invoke-FlutterDesignAction {
                 $assetValues = @($Arguments.criticalAsset | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } | ForEach-Object { [string]$_ })
                 if ($assetValues.Count -gt 0) {
                     $fastArgs.Add('-CriticalAssetJson')
-                    $fastArgs.Add(($assetValues | ConvertTo-Json -Compress))
+                    $fastArgs.Add((ConvertTo-Json -Compress -InputObject @($assetValues)))
                 }
             }
             if ($Arguments.ContainsKey('benchmark') -and [bool]$Arguments.benchmark) { $fastArgs.Add('-Benchmark') }

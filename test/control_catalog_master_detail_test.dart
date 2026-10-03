@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
 import 'package:flutter_design/src/pages/catalog/control_test_page.dart';
+import 'package:flutter_design/src/shared/widgets/app_master_detail_pane_header.dart';
 
 void main() {
   testWidgets('both master-detail modes paint pane surfaces from route top', (
@@ -90,21 +91,21 @@ void main() {
     final wideToggle = find.byKey(const ValueKey('sidebar-master-detail-menu'));
 
     expect(wideToggle, findsOneWidget);
-    expect(tester.getTopLeft(sidebarDetail).dx, closeTo(320, 0.01));
+    expect(tester.getTopLeft(sidebarDetail).dx, closeTo(288, 0.01));
 
     await tester.tap(wideToggle);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
     final midDetailLeft = tester.getTopLeft(sidebarDetail).dx;
     expect(midDetailLeft, greaterThan(0));
-    expect(midDetailLeft, lessThan(320));
+    expect(midDetailLeft, lessThan(288));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(sidebarDetail).dx, closeTo(0, 0.01));
     expect(find.byTooltip('展开侧边栏'), findsOneWidget);
 
     await tester.tap(find.byTooltip('展开侧边栏'));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(sidebarDetail).dx, closeTo(320, 0.01));
+    expect(tester.getTopLeft(sidebarDetail).dx, closeTo(288, 0.01));
     expect(
       find.byKey(const ValueKey('sidebar-master-detail-top-rule')),
       findsOneWidget,
@@ -130,7 +131,41 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('项目 1'), findsOneWidget);
+      final item = find.byKey(
+        const ValueKey('standard-master-item-0'),
+        skipOffstage: false,
+      );
+      expect(
+        tester.widget<AppMasterDetailSelectionTile>(item).selected,
+        isFalse,
+      );
+
       await tester.tap(find.text('项目 1'));
+      await tester.pump();
+      expect(
+        tester.widget<AppMasterDetailSelectionTile>(item).selected,
+        isTrue,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 70));
+      final routeFade = find.byKey(
+        const ValueKey('app-master-detail-route-surface-fade'),
+        skipOffstage: false,
+      );
+      final routeSlide = find.byKey(
+        const ValueKey('app-master-detail-route-translate'),
+        skipOffstage: false,
+      );
+      expect(routeFade, findsOneWidget);
+      expect(routeSlide, findsOneWidget);
+      expect(
+        tester.widget<FadeTransition>(routeFade).opacity.value,
+        inExclusiveRange(0, 1),
+      );
+      expect(
+        tester.widget<Transform>(routeSlide).transform.getTranslation().x,
+        greaterThan(0),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('标准主从 · 项目 1'), findsOneWidget);
@@ -144,6 +179,45 @@ void main() {
     },
   );
 
+  testWidgets(
+    'standard master-only compact view animates detail pane when expanding wide',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final definition = controlCatalog.singleWhere(
+        (item) => item.kind == ControlDemoKind.adaptiveMasterDetail,
+      );
+      await tester.pumpWidget(
+        MaterialApp(home: ControlTestPage(definition: definition)),
+      );
+      await tester.pumpAndSettle();
+
+      tester.view.physicalSize = const Size(1200, 800);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 70));
+
+      final opacity = find.byKey(
+        const ValueKey('app-content-page-switcher-initial-opacity'),
+      );
+      final translation = find.byKey(
+        const ValueKey('app-content-page-switcher-initial-translation'),
+      );
+      expect(opacity, findsOneWidget);
+      expect(translation, findsOneWidget);
+      expect(tester.widget<Opacity>(opacity).opacity, inExclusiveRange(0, 1));
+      expect(
+        tester.widget<Transform>(translation).transform.getTranslation().x,
+        greaterThan(0),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('标准主从 · 项目 1'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('sidebar master-detail keeps detail primary on compact screens', (
     tester,
   ) async {

@@ -10,11 +10,17 @@ class ControlCatalogPage extends StatelessWidget {
 
   /// Card width band for the catalog grid.
   ///
-  /// The shell sidebar is 264 wide expanded and 72 wide icon-only, so one
+  /// The shell sidebar is 224 wide expanded and 60 wide icon-only, so one
   /// window size produces two very different usable widths. A MediaQuery
   /// orientation split ignored that and jumped between 4 and 2 columns.
-  static const double minCardWidth = 280;
-  static const double maxCardWidth = 340;
+  ///
+  /// The band is 260..320 because that is the measured card width the catalog
+  /// already looked right at: a 1049-wide window lands on 2 columns of 446 px
+  /// *before* the sidebar is subtracted, and the reference frames that read
+  /// best sat near 277 px per card. Below 260 the description column wraps to
+  /// unreadable stubs; above 320 the card turns into a long empty strip.
+  static const double minCardWidth = 260;
+  static const double maxCardWidth = 320;
   static const int maxColumns = 8;
   static const double cardExtent = 184;
 

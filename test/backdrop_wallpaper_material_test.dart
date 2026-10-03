@@ -126,21 +126,67 @@ void main() {
         '$templateRoot/windows/runner/flutter_window.cpp',
       ).readAsStringSync();
       final assetWidget = File(
-        'skill-package/flutter-app-design/assets/widgets/'
+        'skill-package/flutter-app-design/assets/shared/widgets/'
         'windows_backdrop_material.dart',
       );
+      final runtimeChrome = File(
+        'lib/src/shared/window_chrome.dart',
+      ).readAsStringSync();
+      final runtimeNavigation = File(
+        'lib/src/shared/widgets/adaptive_navigation_bar.dart',
+      ).readAsStringSync();
+      const acrylicScopeAssetPath =
+          'skill-package/flutter-app-design/assets/shared/widgets/'
+          'app_acrylic_material.dart';
 
+      // Both mirrors arm the material through the same channel and gate their
+      // translucent root surfaces on the platform's answer. Private field names
+      // may differ: the runtime app carries the material preference and the
+      // blank template does not.
       for (final source in [runtime, templateApp]) {
-        expect(source, contains('WindowsBackdropMaterial('));
-        expect(source, contains('wallpaperPath()'));
-        expect(source, contains('_wallpaperPath'));
+        expect(source, contains('setEnabled('));
+        expect(source, contains('transparentWindow: _'));
       }
+
+      // The runtime re-arms the material with the brightness the app is
+      // actually showing: the native tint is baked into the accent brush, so it
+      // does not follow a Flutter-side theme change on its own.
+      expect(runtime, contains('dark: _effectiveDark'));
+      expect(runtime, contains('_applyBackdropState'));
+
+      // Transparency is gated on the published scope, so no layer can stand
+      // down while the platform material is not armed. The scope is provided by
+      // the window chrome and consumed by the navigation shell.
+      expect(
+        runtime,
+        contains('nativeMaterialVisible: _nativeMaterialVisible'),
+      );
+      for (final source in [runtimeChrome, runtimeNavigation]) {
+        expect(source, contains('AppAcrylicMaterial'));
+      }
+      expect(
+        File(acrylicScopeAssetPath).readAsStringSync(),
+        contains('class AppAcrylicMaterial'),
+      );
+
+      // The desktop material itself is owned by the runner: the Win32 window
+      // asks DWM for Acrylic first and Mica second, and the host publishes the
+      // active state back to Flutter. It never hands Flutter a wallpaper copy
+      // to paint, because the embedder composites the Flutter view opaquely.
       for (final source in [runtimeHost, templateHost]) {
-        expect(source, contains('SPI_GETDESKWALLPAPER'));
-        expect(source, contains('"wallpaperPath"'));
+        expect(source, contains('SetSystemBackdropEnabled'));
+        expect(source, contains('"activeChanged"'));
       }
-      expect(runtimeAdapter, contains("invokeMethod<String>('wallpaperPath')"));
+      expect(runtimeAdapter, contains("invokeMethod<bool>('setEnabled'"));
+      expect(runtimeAdapter, contains("MethodChannel('app/windows_backdrop')"));
+
+      // The wallpaper widget stays published as a reusable asset for shells
+      // that want a Flutter-painted material instead of the DWM one.
       expect(assetWidget.existsSync(), isTrue);
+      expect(
+        assetWidget.readAsStringSync(),
+        contains('class WindowsBackdropMaterial'),
+      );
     },
   );
 }

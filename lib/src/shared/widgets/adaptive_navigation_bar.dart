@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../motion/app_motion.dart';
 import '../../theme/app_theme.dart';
+import '../platform/app_platform_profile.dart';
+import 'app_acrylic_material.dart';
 
 class AppDestination {
   const AppDestination(this.label, this.icon, this.selectedIcon);
@@ -32,11 +35,90 @@ class AppAdaptiveNavigationController extends ValueNotifier<int> {
   }
 }
 
+/// Keeps top-level navigation destinations alive while fading and moving them
+/// along the same axis as the navigation surface. Destinations after the
+/// current one rest slightly below/right; destinations before it rest slightly
+/// above/left. Selecting a destination therefore produces directional motion
+/// without turning top-level navigation into a full-page slide transition.
+class AppNavigationPageStack extends StatelessWidget {
+  const AppNavigationPageStack({
+    super.key,
+    required this.selectedIndex,
+    required this.pages,
+    required this.axis,
+    this.keyPrefix = 'app-navigation-page',
+  }) : assert(pages.length > 0),
+       assert(selectedIndex >= 0 && selectedIndex < pages.length);
+
+  static const travel = 12.0;
+
+  final int selectedIndex;
+  final List<Widget> pages;
+  final Axis axis;
+  final String keyPrefix;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final spec = AppMotionTokens.navigationContent;
+    final duration = spec.durationFor(
+      reverse: false,
+      reduceMotion: reduceMotion,
+    );
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (var pageIndex = 0; pageIndex < pages.length; pageIndex++)
+          AnimatedOpacity(
+            key: ValueKey('$keyPrefix-$pageIndex'),
+            opacity: pageIndex == selectedIndex ? 1 : 0,
+            duration: duration,
+            curve: spec.curve,
+            child: AnimatedContainer(
+              key: ValueKey('$keyPrefix-offset-$pageIndex'),
+              duration: duration,
+              curve: spec.curve,
+              transform: Matrix4.translationValues(
+                axis == Axis.horizontal
+                    ? _travelFor(pageIndex, selectedIndex)
+                    : 0,
+                axis == Axis.vertical
+                    ? _travelFor(pageIndex, selectedIndex)
+                    : 0,
+                0,
+              ),
+              child: IgnorePointer(
+                ignoring: pageIndex != selectedIndex,
+                child: ExcludeFocus(
+                  excluding: pageIndex != selectedIndex,
+                  child: TickerMode(
+                    enabled: pageIndex == selectedIndex,
+                    child: ExcludeSemantics(
+                      excluding: pageIndex != selectedIndex,
+                      child: pages[pageIndex],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  static double _travelFor(int pageIndex, int selectedIndex) {
+    if (pageIndex == selectedIndex) return 0;
+    return pageIndex > selectedIndex ? travel : -travel;
+  }
+}
+
 class AppAdaptiveNavigationBar extends StatelessWidget {
   const AppAdaptiveNavigationBar({
     super.key,
     required this.destinations,
-    required this.child,
+    this.child,
+    this.pages,
     this.controller,
     this.selectedIndex,
     this.onDestinationSelected,
@@ -49,18 +131,82 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   }) : assert(
          controller != null || selectedIndex != null,
          'Provide either controller or selectedIndex.',
+       ),
+       assert(
+         (child == null) != (pages == null),
+         'Provide either child or pages, but not both.',
+       ),
+       assert(
+         pages == null || pages.length == destinations.length,
+         'pages must match destinations length.',
        );
 
-  static const sidebarCompactWidth = 232.0;
-  static const sidebarExpandedWidth = 264.0;
-  static const sidebarIconOnlyWidth = 72.0;
+  /// Desktop sidebar width when the rail is compact (icon-only breakpoint).
+  static const sidebarCompactWidth = 196.0;
+
+  /// Desktop sidebar width when destinations show their labels.
+  static const sidebarExpandedWidth = 224.0;
+
+  /// Desktop sidebar width when only icons fit.
+  static const sidebarIconOnlyWidth = 60.0;
+
   static const sidebarWideBreakpoint = 1200.0;
-  static const sidebarRadius = 12.0;
-  static const navigationItemHeight = 48.0;
+  static const sidebarRadius = 10.0;
+
+  /// Native desktop platforms use the sidebar. On Web the browser User-Agent
+  /// decides the presentation: desktop UA => desktop, mobile UA => mobile.
+  static bool usesDesktopNavigation({
+    required bool isWeb,
+    required TargetPlatform platform,
+    String? webUserAgent,
+  }) {
+    return AppPlatformProfile.usesDesktopLayout(
+      isWeb: isWeb,
+      platform: platform,
+      webUserAgent: webUserAgent,
+    );
+  }
+
+  /// Height of one destination row; matches the 36 dp desktop row rhythm.
+  static const navigationItemHeight = 36.0;
+
   static const bottomBarHeight = 72.0;
 
+  /// Horizontal inset of the sidebar content from its own edges.
+  static const sidebarHorizontalInset = 10.0;
+
+  /// Vertical inset of the sidebar content from its own edges.
+  static const sidebarVerticalInset = 10.0;
+
+  /// Gap between the sidebar header and the first block below it.
+  static const sidebarBlockGap = 8.0;
+
+  /// Gap between stacked quick-action capsules.
+  static const sidebarCapsuleGap = 6.0;
+
+  /// Height of the sidebar header row (app icon plus title).
+  static const sidebarHeaderHeight = 32.0;
+
+  /// Size of the app icon painted in the sidebar header.
+  static const sidebarHeaderIconSize = 22.0;
+
+  /// Icon size inside a destination row.
+  static const navigationIconSize = 18.0;
+
+  /// Icon size inside a quick-action capsule.
+  static const quickActionIconSize = 18.0;
+
+  /// Corner radius of a destination row.
+  static const navigationItemRadius = 10.0;
+
+  /// Desktop sidebar interaction state-layer opacities.
+  static const navigationHoverOpacity = .14;
+  static const navigationFocusOpacity = .14;
+  static const navigationPressedOpacity = .18;
+
   final List<AppDestination> destinations;
-  final Widget child;
+  final Widget? child;
+  final List<Widget>? pages;
   final AppAdaptiveNavigationController? controller;
   final int? selectedIndex;
   final ValueChanged<int>? onDestinationSelected;
@@ -86,24 +232,27 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   Widget _buildForIndex(BuildContext context, int index) {
     final media = MediaQuery.of(context);
     final theme = Theme.of(context);
-    final isDesktop = switch (theme.platform) {
-      TargetPlatform.windows ||
-      TargetPlatform.linux ||
-      TargetPlatform.macOS => true,
-      _ => false,
-    };
-    final sidebar = isDesktop || media.orientation == Orientation.landscape;
+    final desktopNavigation = usesDesktopNavigation(
+      isWeb: kIsWeb,
+      platform: theme.platform,
+    );
+    final sidebar =
+        desktopNavigation || media.orientation == Orientation.landscape;
     final iconOnlySidebar =
-        isDesktop &&
+        desktopNavigation &&
         (media.orientation == Orientation.portrait ||
             media.size.width < sidebarWideBreakpoint);
     final scheme = theme.colorScheme;
     final hierarchy = theme.extension<AppSurfaceHierarchy>();
-    final materialSurfaces = theme.extension<AppMaterialSurfaceTokens>();
+
+    // The navigation fill is a layer *above* the window root, never the layer
+    // that touches the bare desktop, so its alpha comes from the theme token
+    // alone. That keeps one source of truth: the theme already drops the fill to
+    // a translucent tint only while the window is in backdrop mode, and the
+    // root fill is what decides whether the material is revealed at all.
     final surface =
         surfaceColor ??
         hierarchy?.navigationSurface ??
-        materialSurfaces?.acrylicOverlay ??
         scheme.surfaceContainerLow;
     final outline =
         outlineColor ?? hierarchy?.navigationOutline ?? scheme.outlineVariant;
@@ -122,6 +271,13 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
         ? sidebarExpandedWidth
         : sidebarCompactWidth;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final content = pages == null
+        ? child!
+        : AppNavigationPageStack(
+            selectedIndex: index,
+            pages: pages!,
+            axis: sidebar ? Axis.vertical : Axis.horizontal,
+          );
 
     final body = Row(
       children: [
@@ -159,12 +315,23 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
               ),
             ),
           ),
-        Expanded(child: child),
+        Expanded(child: content),
       ],
     );
 
+    // The window-level fill must not sit on top of the native material. When
+    // the platform material is live, this fill would paint a surface across the
+    // whole window and hide it -- the material is already the bottom-most
+    // visible layer, so the fill has to stand down.
+    //
+    // The decision comes from [AppAcrylicMaterial], not from the surface token's
+    // alpha. Alpha only records what the theme would like to do; the scope
+    // records whether the platform material is actually armed, and a fill that
+    // stands down without an armed material leaves a bare hole in the window.
+    final windowFill = AppAcrylicMaterial.windowFill(context, scheme.surface);
+
     return Scaffold(
-      backgroundColor: materialSurfaces?.micaSurface ?? scheme.surface,
+      backgroundColor: windowFill,
       body: body,
       bottomNavigationBar: sidebar
           ? null
@@ -237,7 +404,12 @@ class _NavigationSidebar extends StatelessWidget {
             right: false,
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+              padding: const EdgeInsets.fromLTRB(
+                AppAdaptiveNavigationBar.sidebarHorizontalInset,
+                AppAdaptiveNavigationBar.sidebarVerticalInset,
+                AppAdaptiveNavigationBar.sidebarHorizontalInset,
+                AppAdaptiveNavigationBar.sidebarVerticalInset + 2,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -247,7 +419,9 @@ class _NavigationSidebar extends StatelessWidget {
                     showTitle: showTitle,
                   ),
                   if (quickActions.isNotEmpty) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(
+                      height: AppAdaptiveNavigationBar.sidebarBlockGap,
+                    ),
                     for (final action in quickActions) ...[
                       _QuickActionCapsule(
                         action: action,
@@ -255,10 +429,14 @@ class _NavigationSidebar extends StatelessWidget {
                         selectionForeground: selectionForeground,
                         compact: compact,
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(
+                        height: AppAdaptiveNavigationBar.sidebarCapsuleGap,
+                      ),
                     ],
                   ],
-                  const SizedBox(height: 8),
+                  const SizedBox(
+                    height: AppAdaptiveNavigationBar.sidebarBlockGap,
+                  ),
                   Expanded(
                     child: _SidebarDestinations(
                       destinations: destinations,
@@ -296,7 +474,7 @@ class _SidebarHeader extends StatelessWidget {
     final icon = Icon(
       appIcon,
       key: const ValueKey('app-navigation-sidebar-app-icon'),
-      size: 28,
+      size: AppAdaptiveNavigationBar.sidebarHeaderIconSize,
       color: scheme.primary,
     );
     return Semantics(
@@ -304,12 +482,12 @@ class _SidebarHeader extends StatelessWidget {
       label: title,
       child: SizedBox(
         key: const ValueKey('app-navigation-sidebar-header'),
-        height: 40,
+        height: AppAdaptiveNavigationBar.sidebarHeaderHeight,
         child: showTitle
             ? Row(
                 children: [
                   icon,
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       title,
@@ -361,20 +539,24 @@ class _QuickActionCapsule extends StatelessWidget {
             message: compact ? action.label : '',
             child: Padding(
               padding: compact
-                  ? const EdgeInsets.all(12)
-                  : const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  ? const EdgeInsets.all(8)
+                  : const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               child: compact
                   ? Center(
                       child: Icon(
                         action.icon,
-                        size: 20,
+                        size: AppAdaptiveNavigationBar.quickActionIconSize,
                         color: selectionForeground,
                       ),
                     )
                   : Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(action.icon, size: 20, color: selectionForeground),
+                        Icon(
+                          action.icon,
+                          size: AppAdaptiveNavigationBar.quickActionIconSize,
+                          color: selectionForeground,
+                        ),
                         const SizedBox(width: 8),
                         Flexible(
                           child: Text(
@@ -431,12 +613,14 @@ class _SidebarDestinations extends StatelessWidget {
           top: 0,
           height: AppAdaptiveNavigationBar.navigationItemHeight,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
+            padding: const EdgeInsets.symmetric(vertical: 2),
             child: DecoratedBox(
               key: const ValueKey('app-navigation-selection-surface'),
               decoration: BoxDecoration(
                 color: selectionSurface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(
+                  AppAdaptiveNavigationBar.navigationItemRadius,
+                ),
                 border: Border.all(
                   color: selectionForeground.withValues(alpha: .24),
                 ),
@@ -597,7 +781,11 @@ class _NavigationButton extends StatelessWidget {
       tween: ColorTween(end: color),
       duration: duration,
       curve: AppMotionTokens.navigationContent.curve,
-      builder: (context, value, _) => Icon(icon, size: 22, color: value),
+      builder: (context, value, _) => Icon(
+        icon,
+        size: AppAdaptiveNavigationBar.navigationIconSize,
+        color: value,
+      ),
     );
 
     return Semantics(
@@ -609,10 +797,30 @@ class _NavigationButton extends StatelessWidget {
         child: InkWell(
           key: ValueKey('app-navigation-destination-${destination.label}'),
           onTap: onPressed,
-          borderRadius: BorderRadius.circular(14),
+          overlayColor: WidgetStateProperty.resolveWith<Color?>((states) {
+            if (states.contains(WidgetState.pressed)) {
+              return selectedForeground.withValues(
+                alpha: AppAdaptiveNavigationBar.navigationPressedOpacity,
+              );
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return selectedForeground.withValues(
+                alpha: AppAdaptiveNavigationBar.navigationHoverOpacity,
+              );
+            }
+            if (states.contains(WidgetState.focused)) {
+              return selectedForeground.withValues(
+                alpha: AppAdaptiveNavigationBar.navigationFocusOpacity,
+              );
+            }
+            return null;
+          }),
+          borderRadius: BorderRadius.circular(
+            AppAdaptiveNavigationBar.navigationItemRadius,
+          ),
           child: Padding(
             padding: horizontal && !iconOnly
-                ? const EdgeInsets.symmetric(horizontal: 14)
+                ? const EdgeInsets.symmetric(horizontal: 10)
                 : const EdgeInsets.symmetric(horizontal: 4),
             child: iconOnly
                 ? Tooltip(
@@ -623,7 +831,7 @@ class _NavigationButton extends StatelessWidget {
                 ? Row(
                     children: [
                       animatedIcon,
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: AnimatedDefaultTextStyle(
                           duration: duration,

@@ -37,9 +37,8 @@ class AppPageHeader extends StatelessWidget {
             : null);
     return ColoredBox(
       // The header is part of the app's main background layer, not a separate
-      // band: it paints the scaffold color so the window material stays
-      // continuous from the top edge down instead of adding a tonal strip
-      // under the title bar.
+      // band: it paints the scaffold color so backdrop mode stays continuous
+      // under the window title bar instead of adding a second tonal strip.
       color: Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
         bottom: false,

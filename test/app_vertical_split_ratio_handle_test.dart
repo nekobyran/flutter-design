@@ -1,0 +1,145 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_design/flutter_design.dart';
+
+void main() {
+  testWidgets(
+    'public vertical split ratio handle animates hover and follows drag 1:1',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      var ratio = 0.30;
+      var endCount = 0;
+      late StateSetter refresh;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                refresh = setState;
+                return Center(
+                  child: SizedBox(
+                    height: 240,
+                    child: AppVerticalSplitRatioHandle(
+                      ratio: ratio,
+                      availableExtent: 800,
+                      minRatio: 0.20,
+                      maxRatio: 0.80,
+                      resetRatio: 0.30,
+                      onRatioChanged: (value) {
+                        ratio = value;
+                        refresh(() {});
+                      },
+                      onChangeEnd: () => endCount += 1,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final handle = find.byKey(
+        const ValueKey('app-vertical-split-ratio-handle'),
+      );
+      final bar = find.byKey(const ValueKey('app-vertical-split-ratio-bar'));
+      expect(handle, findsOneWidget);
+      expect(tester.getSize(bar).width, appVerticalSplitRatioHandleIdleWidth);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: const Offset(0, 0));
+      await mouse.moveTo(tester.getCenter(handle));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+
+      final midWidth = tester.getSize(bar).width;
+      expect(
+        midWidth,
+        inExclusiveRange(
+          appVerticalSplitRatioHandleIdleWidth,
+          appVerticalSplitRatioHandleActiveWidth,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getSize(bar).width, appVerticalSplitRatioHandleActiveWidth);
+
+      final drag = await tester.startGesture(tester.getCenter(handle));
+      await drag.moveBy(const Offset(24, 0));
+      await tester.pump();
+      final ratioAfterRecognition = ratio;
+      await drag.moveBy(const Offset(80, 0));
+      await tester.pump();
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(ratio - ratioAfterRecognition, closeTo(0.10, 0.005));
+      expect(endCount, 1);
+
+      await tester.tap(handle);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tap(handle);
+      await tester.pumpAndSettle();
+      expect(ratio, closeTo(0.30, 0.0001));
+      expect(endCount, 2);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('adaptive master-detail exposes the public ratio handle', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    var masterWidth = 360.0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: AppAdaptiveMasterDetailLayout(
+              masterWidth: masterWidth,
+              masterMinWidth: 300,
+              masterMaxWidth: 500,
+              onMasterWidthChanged: (value) =>
+                  setState(() => masterWidth = value),
+              master: const SizedBox.expand(),
+              detail: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final handle = find.byType(AppVerticalSplitRatioHandle);
+    expect(handle, findsOneWidget);
+    final master = tester.widget<AppAdaptiveMasterDetailLayout>(
+      find.byType(AppAdaptiveMasterDetailLayout),
+    );
+    expect(master.onMasterWidthChanged, isNotNull);
+
+    final drag = await tester.startGesture(
+      tester.getCenter(
+        find.byKey(const ValueKey('app-vertical-split-ratio-handle')),
+      ),
+    );
+    await drag.moveBy(const Offset(24, 0));
+    await tester.pump();
+    final widthAfterRecognition = masterWidth;
+    await drag.moveBy(const Offset(64, 0));
+    await tester.pump();
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(masterWidth - widthAfterRecognition, closeTo(64, 1.5));
+    expect(tester.takeException(), isNull);
+  });
+}

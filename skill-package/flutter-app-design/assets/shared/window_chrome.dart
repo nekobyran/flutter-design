@@ -1,18 +1,32 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_ui_tokens.dart';
+import 'widgets/app_acrylic_material.dart';
 
 abstract final class WindowsChromeContract {
   static const captionVisualChannel = 'app/windows_caption_visuals';
 }
 
 class WindowChrome extends StatefulWidget {
-  const WindowChrome({super.key, required this.child, required this.title});
+  const WindowChrome({
+    super.key,
+    required this.child,
+    required this.title,
+    this.nativeMaterialVisible = false,
+  });
 
   final Widget child;
   final String title;
+
+  /// True once the native DWM material is confirmed active. Only then may the
+  /// root fill be cleared: clearing it before the platform material is armed
+  /// would expose an unblurred transparent hole instead of a backdrop.
+  final bool nativeMaterialVisible;
 
   @override
   State<WindowChrome> createState() => _WindowChromeState();
@@ -66,43 +80,65 @@ class _WindowChromeState extends State<WindowChrome> {
   Widget build(BuildContext context) {
     if (!_isWindows) return widget.child;
 
-    // The title bar is a transparent overlay, not a reserved band. Content is
-    // laid out full-bleed behind it so the root background layer stays
-    // continuous from the window's top edge down -- reserving a strip here
-    // exposed a second, lighter layer across the top 32dp and made the title
-    // bar read as its own surface. The caption-button cluster paints over the
-    // top-right corner inside the overlay itself, so no content inset is needed
-    // for it.
+    // The title bar is a transparent overlay, not a reserved layout row. The
+    // child still fills the whole window so background paint remains continuous
+    // from y=0, but readable/interactive content must consume the caption safe
+    // area through SafeArea/MediaQuery rather than sitting under the drag strip.
     final mediaQuery = MediaQuery.of(context);
+    final captionInset = AppUiTokens.windowsTitleBarHeight;
     final contentMediaQuery = mediaQuery.copyWith(
       padding: EdgeInsets.fromLTRB(
         mediaQuery.padding.left,
-        mediaQuery.padding.top,
+        math.max(mediaQuery.padding.top, captionInset),
         mediaQuery.padding.right,
         mediaQuery.padding.bottom,
       ),
       viewPadding: EdgeInsets.fromLTRB(
         mediaQuery.viewPadding.left,
-        mediaQuery.viewPadding.top,
+        math.max(mediaQuery.viewPadding.top, captionInset),
         mediaQuery.viewPadding.right,
         mediaQuery.viewPadding.bottom,
       ),
     );
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        MediaQuery(data: contentMediaQuery, child: widget.child),
-        Align(
-          alignment: Alignment.topCenter,
-          child: _WindowsTitleBar(
-            title: widget.title,
-            hoveredButton: _hoveredButton,
-            pressedButton: _pressedButton,
-            maximized: _maximized,
-          ),
+    // The window root must not leave the embedder's fallback fill in place.
+    // That fill is opaque, and it sits between the native DWM material and
+    // everything Flutter paints -- which is what turned the material into a
+    // fixed, unchanging backdrop. Clearing it here makes the material the
+    // bottom-most visible layer, with the title bar inheriting it in place.
+    //
+    // This is also where the material state becomes available to the whole
+    // subtree: every layer that may paint nothing reads [AppAcrylicMaterial]
+    // instead of re-deriving the answer from theme alpha, so no layer can go
+    // transparent while the platform material is not actually armed.
+    // The window-level fallback has to be a real opaque surface: this widget is
+    // mounted above the embedder fill, so the only state that may show the bare
+    // desktop is the one where the platform confirmed the material. Reading the
+    // scaffold colour here instead would pick up the transparent-window scaffold
+    // and leave the window unpainted whenever the material is not live.
+    final opaqueWindowFill = Theme.of(context).colorScheme.surface;
+
+    return AppAcrylicMaterial(
+      visible: widget.nativeMaterialVisible,
+      child: AppAcrylicSurface(
+        key: const ValueKey('app-window-acrylic-background'),
+        opaqueColor: opaqueWindowFill,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            MediaQuery(data: contentMediaQuery, child: widget.child),
+            Align(
+              alignment: Alignment.topCenter,
+              child: _WindowsTitleBar(
+                title: widget.title,
+                hoveredButton: _hoveredButton,
+                pressedButton: _pressedButton,
+                maximized: _maximized,
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

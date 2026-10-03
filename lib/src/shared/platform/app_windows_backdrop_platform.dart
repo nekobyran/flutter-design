@@ -7,7 +7,13 @@ abstract interface class AppWindowsBackdropPlatform {
 
   Future<bool> isSupported();
 
-  Future<bool> setEnabled(bool enabled);
+  /// Arms the native window material.
+  ///
+  /// [dark] is the *application's* effective brightness. The native tint and the
+  /// caption glyph theme are derived from it, so it must not be replaced by the
+  /// system preference: a light app on a dark desktop would otherwise get a dark
+  /// material tint, which reads as a black filter over light content.
+  Future<bool> setEnabled(bool enabled, {bool dark = false});
 
   /// Absolute path of the active desktop wallpaper, or null when the desktop
   /// does not expose one.
@@ -38,9 +44,10 @@ final class MethodChannelAppWindowsBackdropPlatform
   }
 
   @override
-  Future<bool> setEnabled(bool enabled) async {
+  Future<bool> setEnabled(bool enabled, {bool dark = false}) async {
     return await _channel.invokeMethod<bool>('setEnabled', <String, Object?>{
           'enabled': enabled,
+          'dark': dark,
         }) ??
         false;
   }
