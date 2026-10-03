@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -26,7 +26,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,10 +36,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -47,20 +59,30 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 val DefaultAppDropdownCornerRadius: Dp = 3.dp
 val MaxAppDropdownCornerRadius: Dp = 4.dp
-val DefaultAppDropdownVerticalOffset: Dp = 4.dp
+
+val LocalAppCardMorphProgress = compositionLocalOf { 1f }
+val LocalAppStaggeredFadeInteractive = compositionLocalOf { true }
 
 /**
- * Reusable transition that animates opacity (fade) and vertical expansion/collapse.
- *
- * On entry, the content expands downward from its top anchor and fades in.
- * On exit, the content fades out and collapses upward towards its top anchor.
- * Under reduced motion settings, animations are bypassed and settle immediately.
- *
- * @param animateOnMount Starts an initially visible transition from collapsed state.
+ * Linearly interpolate between two [Rect] instances by [fraction].
+ */
+fun lerpRect(start: Rect, end: Rect, fraction: Float): Rect {
+    return Rect(
+        left = start.left + (end.left - start.left) * fraction,
+        top = start.top + (end.top - start.top) * fraction,
+        right = start.right + (end.right - start.right) * fraction,
+        bottom = start.bottom + (end.bottom - start.bottom) * fraction,
+    )
+}
+
+/**
+ * Transition that animates opacity (fade) and vertical expansion/collapse.
+ * Kept for backward compatibility.
  */
 @Composable
 fun AppFadeExpandTransition(
@@ -131,12 +153,247 @@ fun AppFadeExpandTransition(
 }
 
 /**
+ * Public transition that morphs seamlessly from a trigger card's source rectangle [sourceRect]
+ * to the final menu rectangle [targetRect] (or the measured layout bounds) using [lerpRect].
+ *
+ * Corner radius defaults to 3dp and is strictly capped at 4dp ([cornerRadius]), remaining constant
+ * throughout the entire animation. Content is laid out at its final size without text scaling;
+ * the geometric reveal is achieved strictly via clip, translation, and rounded path.
+ * Under reduced motion, it settles immediately at the target state. On dismissal, it plays an
+ * isomorphic reverse frame animation back to [sourceRect].
+ */
+@Composable
+fun AppCardMorphRevealTransition(
+    visible: Boolean,
+    sourceRect: Rect,
+    modifier: Modifier = Modifier,
+    targetRect: Rect? = null,
+    cornerRadius: Dp = DefaultAppDropdownCornerRadius,
+    animateOnMount: Boolean = false,
+    enterDurationMillis: Int = 200,
+    exitDurationMillis: Int = 180,
+    onDismissFinished: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val reducedMotion = flutterDesignReducedMotion()
+    val progress = remember {
+        Animatable(if (visible && !animateOnMount) 1f else 0f)
+    }
+    var mounted by remember { mutableStateOf(visible) }
+
+    LaunchedEffect(visible, reducedMotion) {
+        if (reducedMotion) {
+            progress.snapTo(if (visible) 1f else 0f)
+            mounted = visible
+            if (!visible) {
+                onDismissFinished?.invoke()
+            }
+            return@LaunchedEffect
+        }
+        if (visible) {
+            mounted = true
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = enterDurationMillis,
+                    easing = FlutterDesignMotion.EaseOutCubic,
+                ),
+            )
+        } else if (mounted) {
+            progress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(
+                    durationMillis = exitDurationMillis,
+                    easing = FlutterDesignMotion.EaseInCubic,
+                ),
+            )
+            mounted = false
+            onDismissFinished?.invoke()
+        }
+    }
+
+    if (!mounted && progress.value == 0f) return
+
+    val currentProgress = progress.value.coerceIn(0f, 1f)
+    val effectiveRadius = cornerRadius.coerceIn(0.dp, MaxAppDropdownCornerRadius)
+
+    Box(
+        modifier = modifier
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                val fullWidth = placeable.width.toFloat()
+                val fullHeight = placeable.height.toFloat()
+                val resolvedTarget = targetRect ?: Rect(0f, 0f, fullWidth, fullHeight)
+                val resolvedSource = if (sourceRect == Rect.Zero) {
+                    Rect(0f, 0f, fullWidth, 40.dp.toPx().coerceAtMost(fullHeight))
+                } else {
+                    sourceRect
+                }
+                val currentRect = lerpRect(resolvedSource, resolvedTarget, currentProgress)
+
+                layout(placeable.width, placeable.height) {
+                    placeable.placeWithLayer(0, 0) {
+                        clip = true
+                        shape = object : Shape {
+                            override fun createOutline(
+                                size: Size,
+                                layoutDirection: LayoutDirection,
+                                density: Density,
+                            ): Outline {
+                                val rPx = with(density) { effectiveRadius.toPx() }
+                                val path = Path().apply {
+                                    addRoundRect(
+                                        RoundRect(
+                                            rect = currentRect,
+                                            cornerRadius = CornerRadius(rPx, rPx),
+                                        ),
+                                    )
+                                }
+                                return Outline.Generic(path)
+                            }
+                        }
+                    }
+                }
+            },
+    ) {
+        CompositionLocalProvider(LocalAppCardMorphProgress provides currentProgress) {
+            content()
+        }
+    }
+}
+
+/**
+ * Calculates the staggered opacity of a menu item based on its index distance from [selectedIndex].
+ * The selected item ([index] == [selectedIndex]) has an alpha of 1.0 throughout.
+ * Other items fade in progressively with closer items appearing first.
+ */
+fun calculateStaggeredAlpha(
+    progress: Float,
+    index: Int,
+    selectedIndex: Int,
+    totalItems: Int = 1,
+): Float {
+    val clampedProgress = progress.coerceIn(0f, 1f)
+    if (clampedProgress <= 0f) return if (index == selectedIndex) 1f else 0f
+    if (clampedProgress >= 1f) return 1f
+
+    val distance = abs(index - selectedIndex)
+    if (distance == 0) return 1f
+
+    val maxPossibleDistance = maxOf(1, totalItems - 1)
+    val delayStep = 0.45f / maxPossibleDistance.toFloat()
+    val start = ((distance - 1) * delayStep).coerceAtMost(0.6f)
+    val window = 0.4f
+    val end = (start + window).coerceAtMost(1f)
+
+    if (clampedProgress <= start) return 0f
+    if (clampedProgress >= end) return 1f
+    return (clampedProgress - start) / (end - start)
+}
+
+/**
+ * Public staggered fade reveal component for menu items.
+ *
+ * Items fade in/out based on distance from [selectedIndex], with the closest items
+ * appearing first. The selected item remains fully opaque.
+ * Supports explicit [progress] or reads [LocalAppCardMorphProgress] automatically.
+ * Under reduced motion, items immediately snap to full opacity.
+ */
+@Composable
+fun AppStaggeredFadeReveal(
+    index: Int,
+    selectedIndex: Int,
+    modifier: Modifier = Modifier,
+    totalItems: Int = 1,
+    progress: Float? = null,
+    content: @Composable () -> Unit,
+) {
+    val morphProgress = progress ?: LocalAppCardMorphProgress.current
+    val reducedMotion = flutterDesignReducedMotion()
+
+    val itemAlpha = if (reducedMotion) {
+        if (morphProgress > 0f) 1f else 0f
+    } else {
+        calculateStaggeredAlpha(
+            progress = morphProgress,
+            index = index,
+            selectedIndex = selectedIndex,
+            totalItems = totalItems,
+        )
+    }
+
+    Box(
+        modifier = modifier.graphicsLayer {
+            alpha = itemAlpha
+        },
+    ) {
+        CompositionLocalProvider(
+            LocalAppStaggeredFadeInteractive provides (itemAlpha > 0f),
+        ) {
+            content()
+        }
+    }
+}
+
+/**
+ * Overload of [AppStaggeredFadeReveal] driven by a [visible] boolean state.
+ */
+@Composable
+fun AppStaggeredFadeReveal(
+    visible: Boolean,
+    index: Int,
+    selectedIndex: Int,
+    modifier: Modifier = Modifier,
+    totalItems: Int = 1,
+    enterDurationMillis: Int = 200,
+    exitDurationMillis: Int = 180,
+    content: @Composable () -> Unit,
+) {
+    val reducedMotion = flutterDesignReducedMotion()
+    val progress = remember { Animatable(if (visible) 1f else 0f) }
+
+    LaunchedEffect(visible, reducedMotion) {
+        if (reducedMotion) {
+            progress.snapTo(if (visible) 1f else 0f)
+            return@LaunchedEffect
+        }
+        if (visible) {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = enterDurationMillis,
+                    easing = FlutterDesignMotion.EaseOutCubic,
+                ),
+            )
+        } else {
+            progress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(
+                    durationMillis = exitDurationMillis,
+                    easing = FlutterDesignMotion.EaseInCubic,
+                ),
+            )
+        }
+    }
+
+    AppStaggeredFadeReveal(
+        progress = progress.value,
+        index = index,
+        selectedIndex = selectedIndex,
+        modifier = modifier,
+        totalItems = totalItems,
+        content = content,
+    )
+}
+
+/**
  * Custom [PopupPositionProvider] that aligns the menu's left edge in-place with the trigger's left edge
- * and places the menu's top edge approximately 4dp below the trigger's bottom edge.
+ * and places the menu's top edge at:
+ * `anchor.top - menuPadding - selectedIndex * rowHeight`
+ * so that the selected menu item's screen position and size match the trigger card exactly.
  */
 class AppAnchoredDropdownPositionProvider(
-    private val verticalOffsetPx: Int,
-    private val edgeMarginPx: Int = 8,
+    private val selectedOffsetPx: Int = 0,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -144,20 +401,10 @@ class AppAnchoredDropdownPositionProvider(
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset {
-        // 原位对齐左边缘: Align left edge of menu with left edge of trigger
         val rawX = anchorBounds.left
-        val maxX = (windowSize.width - popupContentSize.width - edgeMarginPx).coerceAtLeast(edgeMarginPx)
-        val x = rawX.coerceIn(edgeMarginPx, maxX)
-
-        // 顶边贴触发器下方约 4dp
-        val belowY = anchorBounds.bottom + verticalOffsetPx
-        val maxY = (windowSize.height - popupContentSize.height - edgeMarginPx).coerceAtLeast(edgeMarginPx)
-        val y = if (belowY <= maxY) {
-            belowY
-        } else {
-            val aboveY = anchorBounds.top - verticalOffsetPx - popupContentSize.height
-            if (aboveY >= edgeMarginPx) aboveY else belowY.coerceIn(edgeMarginPx, maxY)
-        }
+        val maxX = (windowSize.width - popupContentSize.width).coerceAtLeast(0)
+        val x = rawX.coerceIn(0, maxX)
+        val y = anchorBounds.top - selectedOffsetPx
 
         return IntOffset(x, y)
     }
@@ -175,7 +422,10 @@ fun AppAnchoredDropdownItem(
     trailingIcon: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    minHeight: Dp = 40.dp,
 ) {
+    val interactive = LocalAppStaggeredFadeInteractive.current
+    val canInteract = enabled && interactive
     val contentColor = if (enabled) {
         MaterialTheme.colorScheme.onSurface
     } else {
@@ -185,8 +435,8 @@ fun AppAnchoredDropdownItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 40.dp)
-            .clickable(enabled = enabled, onClick = onClick)
+            .heightIn(min = minHeight)
+            .clickable(enabled = canInteract, onClick = onClick)
             .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -220,18 +470,25 @@ fun AppAnchoredDropdownItem(
 }
 
 /**
- * Reusable dropdown menu surface container using custom [Popup] and [AppAnchoredDropdownPositionProvider].
+ * Reusable dropdown menu surface container using custom [Popup], [AppCardMorphRevealTransition],
+ * and [AppAnchoredDropdownPositionProvider].
  */
 @Composable
 fun AppAnchoredDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    itemCount: Int = 1,
+    selectedIndex: Int = 0,
     triggerWidth: Dp = 0.dp,
+    triggerHeight: Dp = 0.dp,
     cornerRadius: Dp = DefaultAppDropdownCornerRadius,
-    verticalOffset: Dp = DefaultAppDropdownVerticalOffset,
+    menuPadding: Dp = 4.dp,
     elevation: Dp = 3.dp,
-    maxHeight: Dp = 280.dp,
+    maxHeight: Dp = 320.dp,
+    menuColor: Color? = null,
+    enterDurationMillis: Int = 200,
+    exitDurationMillis: Int = 180,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var popupMounted by remember { mutableStateOf(expanded) }
@@ -245,12 +502,25 @@ fun AppAnchoredDropdownMenu(
 
     if (!popupMounted) return
 
-    val verticalOffsetPx = with(density) { verticalOffset.roundToPx() }
-    val edgeMarginPx = with(density) { 8.dp.roundToPx() }
-    val positionProvider = remember(verticalOffsetPx, edgeMarginPx) {
+    val triggerHeightPx = with(density) { triggerHeight.roundToPx() }
+    val rowHeightPx = if (triggerHeightPx > 0) triggerHeightPx else with(density) { 40.dp.roundToPx() }
+    val menuPaddingPx = with(density) { menuPadding.roundToPx() }
+    val maxHeightPx = with(density) { maxHeight.roundToPx() }
+    val resolvedItemCount = itemCount.coerceAtLeast(1)
+    val contentHeightPx = resolvedItemCount * rowHeightPx + menuPaddingPx * 2
+    val viewportHeightPx = maxOf(rowHeightPx, minOf(maxHeightPx, contentHeightPx))
+    val clampedSelectedIndex = selectedIndex.coerceIn(0, resolvedItemCount - 1)
+    val contentTopPx = menuPaddingPx + clampedSelectedIndex * rowHeightPx
+    val selectedOffsetPx = contentTopPx.coerceIn(
+        0,
+        maxOf(0, viewportHeightPx - rowHeightPx),
+    )
+    val scrollOffsetPx = contentTopPx - selectedOffsetPx
+    val viewportHeightDp = with(density) { viewportHeightPx.toDp() }
+
+    val positionProvider = remember(selectedOffsetPx) {
         AppAnchoredDropdownPositionProvider(
-            verticalOffsetPx = verticalOffsetPx,
-            edgeMarginPx = edgeMarginPx,
+            selectedOffsetPx = selectedOffsetPx,
         )
     }
 
@@ -258,11 +528,19 @@ fun AppAnchoredDropdownMenu(
     val dropdownShape = RoundedCornerShape(effectiveRadius)
 
     val resolvedWidth = triggerWidth
-
     val widthModifier = if (resolvedWidth > 0.dp) {
         Modifier.width(resolvedWidth)
     } else {
         Modifier
+    }
+
+    val sourceTop = selectedOffsetPx
+    val sourceRect = if (triggerWidth > 0.dp && triggerHeight > 0.dp) {
+        val widthPx = with(density) { triggerWidth.toPx() }
+        val heightPx = with(density) { triggerHeight.toPx() }
+        Rect(0f, sourceTop.toFloat(), widthPx, (sourceTop + heightPx).toFloat())
+    } else {
+        Rect.Zero
     }
 
     Popup(
@@ -274,9 +552,13 @@ fun AppAnchoredDropdownMenu(
             dismissOnClickOutside = true,
         ),
     ) {
-        AppFadeExpandTransition(
+        AppCardMorphRevealTransition(
             visible = expanded,
+            sourceRect = sourceRect,
+            cornerRadius = effectiveRadius,
             animateOnMount = true,
+            enterDurationMillis = enterDurationMillis,
+            exitDurationMillis = exitDurationMillis,
             onDismissFinished = { popupMounted = false },
         ) {
             Surface(
@@ -285,7 +567,7 @@ fun AppAnchoredDropdownMenu(
                     .clip(dropdownShape)
                     .clipToBounds(),
                 shape = dropdownShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = menuColor ?: MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = elevation,
                 shadowElevation = elevation,
                 border = BorderStroke(
@@ -295,9 +577,9 @@ fun AppAnchoredDropdownMenu(
             ) {
                 Column(
                     modifier = Modifier
-                        .heightIn(max = maxHeight)
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = 4.dp),
+                        .height(viewportHeightDp)
+                        .verticalScroll(rememberScrollState(initial = scrollOffsetPx))
+                        .padding(vertical = menuPadding),
                     content = content,
                 )
             }
@@ -309,11 +591,17 @@ fun AppAnchoredDropdownMenu(
  * Generic anchored dropdown menu component.
  *
  * - Left edge of menu aligns in-place with trigger left edge.
- * - Top edge sits ~4dp below trigger bottom edge.
- * - Menu width is always exactly the trigger width.
+ * - Top edge is positioned at `anchor.top - menuPadding - selectedIndex * rowHeight`.
+ * - Menu width is always exactly equal to the trigger width.
+ * - Trigger height is obtained via [onSizeChanged], and rowHeight = max(40dp, triggerHeight).
+ * - Selected item screen position and size match the trigger card exactly.
+ * - Menu morphs from trigger card source rectangle to the final menu rectangle via [lerpRect].
+ * - Subtle corner radius defaults to 3dp, capped at 4dp, remaining constant throughout the morph.
+ * - Other items stagger alpha based on distance from selectedIndex, closest items appearing first.
+ * - Reduced motion settles immediately at final state.
+ * - Dismissal retains isomorphic reverse frames back to the trigger card.
+ * - Content is laid out at final size without text scaling; geometric reveal uses clip, translation, and rounded path.
  * - Dismisses on outside click or Back key press.
- * - Plays fade-out + upward collapse animation on close, terminating immediately when reduced motion is requested.
- * - Subtle corner radius defaults to 3dp and is strictly capped at 4dp.
  * - Independent of Material3 DropdownMenu / DropdownMenuItem.
  */
 @Composable
@@ -323,113 +611,78 @@ fun <T> AppAnchoredDropdown(
     items: List<T>,
     onItemSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
+    selectedIndex: Int = 0,
     cornerRadius: Dp = DefaultAppDropdownCornerRadius,
-    verticalOffset: Dp = DefaultAppDropdownVerticalOffset,
+    menuPadding: Dp = 4.dp,
     elevation: Dp = 3.dp,
-    maxHeight: Dp = 280.dp,
+    maxHeight: Dp = 320.dp,
     itemLeadingIcon: (@Composable (T) -> Unit)? = null,
     itemTrailingIcon: (@Composable (T) -> Unit)? = null,
     itemLabel: (@Composable (T) -> Unit)? = null,
     itemContent: (@Composable (item: T) -> Unit)? = null,
     trigger: @Composable () -> Unit,
 ) {
-    var triggerWidthDp by remember { mutableStateOf(0.dp) }
-    var popupMounted by remember { mutableStateOf(expanded) }
+    var triggerWidthPx by remember { mutableIntStateOf(0) }
+    var triggerHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
 
-    LaunchedEffect(expanded) {
-        if (expanded) {
-            popupMounted = true
-        }
-    }
-
     val effectiveRadius = cornerRadius.coerceIn(0.dp, MaxAppDropdownCornerRadius)
-    val dropdownShape = RoundedCornerShape(effectiveRadius)
 
     Box(
         modifier = modifier.onSizeChanged { size ->
-            triggerWidthDp = with(density) { size.width.toDp() }
+            triggerWidthPx = size.width
+            triggerHeightPx = size.height
         },
     ) {
         trigger()
 
-        if (popupMounted) {
-            val verticalOffsetPx = with(density) { verticalOffset.roundToPx() }
-            val edgeMarginPx = with(density) { 8.dp.roundToPx() }
-            val positionProvider = remember(verticalOffsetPx, edgeMarginPx) {
-                AppAnchoredDropdownPositionProvider(
-                    verticalOffsetPx = verticalOffsetPx,
-                    edgeMarginPx = edgeMarginPx,
-                )
-            }
+        val triggerWidthDp = with(density) { triggerWidthPx.toDp() }
+        val triggerHeightDp = with(density) { triggerHeightPx.toDp() }
+        val rowHeightDp = maxOf(40.dp, triggerHeightDp)
+        val clampedSelectedIndex = selectedIndex.coerceIn(0, maxOf(0, items.size - 1))
 
-            val resolvedWidth = triggerWidthDp
-
-            val widthModifier = if (resolvedWidth > 0.dp) {
-                Modifier.width(resolvedWidth)
-            } else {
-                Modifier
-            }
-
-            Popup(
-                popupPositionProvider = positionProvider,
-                onDismissRequest = onDismissRequest,
-                properties = PopupProperties(
-                    focusable = true,
-                    dismissOnBackPress = true,
-                    dismissOnClickOutside = true,
-                ),
-            ) {
-                AppFadeExpandTransition(
-                    visible = expanded,
-                    animateOnMount = true,
-                    onDismissFinished = { popupMounted = false },
+        AppAnchoredDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            itemCount = items.size,
+            selectedIndex = clampedSelectedIndex,
+            triggerWidth = triggerWidthDp,
+            triggerHeight = triggerHeightDp,
+            cornerRadius = effectiveRadius,
+            menuPadding = menuPadding,
+            elevation = elevation,
+            maxHeight = maxHeight,
+        ) {
+            items.forEachIndexed { index, item ->
+                AppStaggeredFadeReveal(
+                    index = index,
+                    selectedIndex = clampedSelectedIndex,
+                    totalItems = items.size,
                 ) {
-                    Surface(
-                        modifier = widthModifier
-                            .clip(dropdownShape)
-                            .clipToBounds(),
-                        shape = dropdownShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        tonalElevation = elevation,
-                        shadowElevation = elevation,
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        ),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .heightIn(max = maxHeight)
-                                .verticalScroll(rememberScrollState())
-                                .padding(vertical = 4.dp),
-                        ) {
-                            items.forEach { item ->
-                                if (itemContent != null) {
-                                    itemContent(item)
-                                } else {
-                                    AppAnchoredDropdownItem(
-                                        text = {
-                                            if (itemLabel != null) {
-                                                itemLabel(item)
-                                            } else {
-                                                Text(
-                                                    text = item.toString(),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                )
-                                            }
-                                        },
-                                        leadingIcon = itemLeadingIcon?.let { icon -> { icon(item) } },
-                                        trailingIcon = itemTrailingIcon?.let { icon -> { icon(item) } },
-                                        onClick = {
-                                            onItemSelected(item)
-                                            onDismissRequest()
-                                        },
-                                    )
-                                }
-                            }
+                    Box(modifier = Modifier.height(rowHeightDp)) {
+                        if (itemContent != null) {
+                            itemContent(item)
+                        } else {
+                            AppAnchoredDropdownItem(
+                                text = {
+                                    if (itemLabel != null) {
+                                        itemLabel(item)
+                                    } else {
+                                        Text(
+                                            text = item.toString(),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                        )
+                                    }
+                                },
+                                leadingIcon = itemLeadingIcon?.let { icon -> { icon(item) } },
+                                trailingIcon = itemTrailingIcon?.let { icon -> { icon(item) } },
+                                onClick = {
+                                    onItemSelected(item)
+                                    onDismissRequest()
+                                },
+                            )
                         }
                     }
                 }

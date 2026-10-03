@@ -45,7 +45,7 @@ void main() {
       final menuRect = tester.getRect(menu);
       expect(menuRect.left, closeTo(triggerRect.left, 0.5));
       expect(menuRect.width, closeTo(triggerRect.width, 0.5));
-      expect(menuRect.top, closeTo(triggerRect.bottom + 4, 0.5));
+      expect(menuRect.top, closeTo(triggerRect.top - 4, 0.5));
 
       final material = tester.widget<Material>(menu);
       final shape = material.shape! as RoundedRectangleBorder;

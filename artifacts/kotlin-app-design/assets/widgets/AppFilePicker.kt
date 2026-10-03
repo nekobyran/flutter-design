@@ -372,6 +372,7 @@ private fun FilePickerToolbar(
                 expanded = rootsMenuOpen,
                 onDismissRequest = { rootsMenuOpen = false },
                 items = roots,
+                selectedIndex = roots.indexOfFirst { it.absolutePath == currentDirectory.absolutePath }.coerceAtLeast(0),
                 onItemSelected = { root ->
                     rootsMenuOpen = false
                     onRootSelected(root)
@@ -398,6 +399,7 @@ private fun FilePickerToolbar(
                 expanded = filterMenuOpen,
                 onDismissRequest = { filterMenuOpen = false },
                 items = filters,
+                selectedIndex = filterIndex,
                 onItemSelected = { filter ->
                     filterMenuOpen = false
                     onFilterChanged(filters.indexOf(filter))

@@ -374,7 +374,6 @@ class _AppFilePickerDialogState extends State<_AppFilePickerDialog> {
       return AppAnchoredDropdown<int>(
         key: const ValueKey('app-file-picker-filter-menu'),
         value: _filterIndex,
-        menuSpacing: 4,
         menuBorderRadius: 3,
         onSelected: (value) => setState(() {
           _filterIndex = value;
@@ -411,7 +410,6 @@ class _AppFilePickerDialogState extends State<_AppFilePickerDialog> {
       return AppAnchoredDropdown<String>(
         key: const ValueKey('app-file-picker-root-menu'),
         value: _currentPath,
-        menuSpacing: 4,
         menuBorderRadius: 3,
         onSelected: _openDirectory,
         items: [
