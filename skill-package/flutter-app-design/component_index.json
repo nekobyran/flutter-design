@@ -1,5 +1,5 @@
 {
-  "version": "1.2.8+33",
+  "version": "1.2.9+34",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -79,7 +79,13 @@
       "name": "AppCategoryBar",
       "asset": "assets/shared/widgets/app_category_bar.dart",
       "category": "navigation",
-      "notes": "一级分类栏。"
+      "notes": "一级分类栏；右侧操作槽固定在标签滚动区外。"
+    },
+    {
+      "name": "AppSettingsPage",
+      "asset": "assets/shared/widgets/app_settings_page.dart",
+      "category": "page",
+      "notes": "标准设置页面 2；一级分类、固定保存/恢复默认操作、无分割线分区与高亮总标题。"
     },
     {
       "name": "AppContentPageSwitcher",
@@ -260,6 +266,6 @@
   ],
   "standardTemplateAutoUpdate": {
     "manifest": "standard_template_manifest.json",
-    "releaseTag": "v1.2.8"
+    "releaseTag": "v1.2.9"
   }
 }

@@ -1,3 +1,10 @@
+## 1.2.9+34
+
+- Moved the standard settings page 2 into the “Pages” showcase area. It uses a first-level category bar, fixed save and restore-default actions, divider-free sections, and a highlighted section title.
+- Reorganized the showcase so the control catalog only keeps real controls; page-level and animation demos live in their own card grids, and all top-level catalogs share the same responsive card presentation.
+- Added the “Plugins / Solutions” area with cards and detail pages for Acrylic/Mica, the custom desktop title bar, Windows fonts and DPI, Material surface hierarchy, dynamic color, mobile Web gestures, Web FastStart, liquid glass, and standard-template propagation.
+- Added the reusable `AppSettingsPage`, `AppSettingsCategory`, and `AppSettingsSection` package APIs, mirrored them into the Flutter skill assets and initialized template, and synchronized the Kotlin Design showcase.
+
 ## 1.2.8+33
 
 - Added the public `AppAnchoredDropdown` and `AppDropdownItem` APIs for app-owned anchored selection menus.

@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 14
+    "version": 15
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.2.8",
-    "updateAsset": "flutter-app-design-standard-template-v1.2.8.zip"
+    "releaseTag": "v1.2.9",
+    "updateAsset": "flutter-app-design-standard-template-v1.2.9.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -231,6 +231,11 @@
       "kind": "widget"
     },
     {
+      "source": "assets/shared/widgets/app_settings_page.dart",
+      "target": "lib/src/shared/widgets/app_settings_page.dart",
+      "kind": "widget"
+    },
+    {
       "source": "assets/shared/widgets/app_sidebar_layout.dart",
       "target": "lib/src/shared/widgets/app_sidebar_layout.dart",
       "kind": "widget"
@@ -283,6 +288,16 @@
     {
       "source": "references/basic-troubleshooting.md",
       "target": "skill-package/flutter-app-design/references/basic-troubleshooting.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/controls-navigation.md",
+      "target": "skill-package/flutter-app-design/references/controls-navigation.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/pages-layout.md",
+      "target": "skill-package/flutter-app-design/references/pages-layout.md",
       "kind": "skill-reference"
     },
     {
