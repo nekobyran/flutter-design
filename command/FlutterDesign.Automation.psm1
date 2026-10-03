@@ -62,7 +62,7 @@ function Assert-Directory {
 function Get-AutomationContext {
     param([string]$ProjectRoot)
     $resolvedProject = (Resolve-Path -LiteralPath $ProjectRoot).Path
-    $workspaceRoot = Split-Path -Parent (Split-Path -Parent $resolvedProject)
+    $workspaceRoot = [regex]::Match($resolvedProject, '(?i)^[DH]:\\vibecoding(?=\\project\\)').Value
     $sdkRoot = Join-Path $workspaceRoot 'sdk'
     [pscustomobject]@{ ProjectRoot = $resolvedProject; WorkspaceRoot = $workspaceRoot; SdkRoot = $sdkRoot; Flutter = Join-Path $sdkRoot 'flutter\bin\flutter.bat' }
 }

@@ -14,7 +14,7 @@ ColorScheme、默认 Scaffold/canvas、卡片、输入框、按钮、导航选�
 
 Windows 原生客户区材质参考 flutter_acrylic 的 SetWindowCompositionAttribute Acrylic blur-behind 实现：先清除 DWM 系统背景刷，再启用 ACCENT_ENABLE_ACRYLICBLURBEHIND，避免两套刷子叠加成实色。保留默认 Flutter 渲染器，未固化无改善的 Skia 对照设置。
 
-首页标题区与窗口顶栏都不另外涂层级底色，底色由唯一根背景承担，文字、图标和交互状态继续从 Material 主题派生。窗口顶栏安全区（`windowsTitleBarHeight`）只归根背景所有：导航侧栏的底色从该安全区之下开始，紧凑与纯图标形态同样如此。否则导航底色会盖住顶栏左半边、右半边仍露出根背景，顶栏就会读成第二层 Material 表面。
+窗口顶栏是透明覆盖，不单独绘制层级背景。桌面导航栏保留 Material navigationSurface 层级色，其背景从窗口 y=0 延伸到底部；标准设置页横屏的各 pane 背景也延伸到顶栏，顶栏自然继承其下方的背景。只有导航文字、按钮与 pane header 在内部消费 32dp 顶部安全区，不能给整个导航或 pane 增加顶部占位。
 
 Windows 原生 backdrop 成功后，只有根窗口背景 micaSurface（alpha .42）和导航材质 navigationSurface（alpha .72）使用透明度。NavigationBar、NavigationRail、应用主导航和分类导航遵循主题；Windows 自绘顶栏始终透明且不绘制可见标题或图标，内容侧栏不使用这些透明 token。系统 backdrop 不可用时这些面恢复不透明。液态玻璃控件属于导航栏，它的 blur 只裁剪到栏区域，内部选中指示器不透明；弹窗只用普通 Material 表面与遮罩。
 
@@ -34,4 +34,4 @@ Windows 原生 backdrop 成功后，只有根窗口背景 micaSurface（alpha .4
 - https://github.com/material-foundation/flutter-packages/tree/main/packages/dynamic_color
 - https://developer.android.com/develop/ui/compose/designsystems/material3#dynamic_color
 
-组件展示与所有推入路由的 caption 背景由 WindowChrome 全局拥有：唯一根背景铺满窗口，组件内容视口从 caption 下方开始并裁剪，顶部安全区消费一次。组件自己的 Scaffold/AppBar/Material 背景与页面转场不能进入该区域，避免切换组件时顶栏重新出现层级色。
+组件展示与推入路由的背景始终从窗口 y=0 绘制，WindowChrome 不裁剪顶部绘制，也不下移 Navigator。透明 caption overlay 继承当前导航或页面背景；AppBar、AppPageHeader、AppMasterDetailPaneHeader 负责让文字和按钮避开顶部安全区。禁止独立标题栏色带、顶部占位与分割线。

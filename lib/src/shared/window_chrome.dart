@@ -78,22 +78,19 @@ class _WindowChromeState extends State<WindowChrome> {
   Widget build(BuildContext context) {
     if (!_isWindows) return widget.child;
 
-    // Only the window root paints the caption strip. Route Scaffolds, AppBars
-    // and component surfaces start below it, so pushing a showcase component
-    // cannot replace part of the title bar with its own Material surface tier.
-    // Consume the inset here once; descendants must not reserve it again.
+    // Pane backgrounds fill the entire window. Headers and controls consume
+    // the caption inset inside their surfaces; the caption only overlays them.
     final mediaQuery = MediaQuery.of(context);
-    final captionInset = AppUiTokens.windowsTitleBarHeight;
     final contentMediaQuery = mediaQuery.copyWith(
       padding: EdgeInsets.fromLTRB(
         mediaQuery.padding.left,
-        0,
+        AppUiTokens.windowsTitleBarHeight,
         mediaQuery.padding.right,
         mediaQuery.padding.bottom,
       ),
       viewPadding: EdgeInsets.fromLTRB(
         mediaQuery.viewPadding.left,
-        0,
+        AppUiTokens.windowsTitleBarHeight,
         mediaQuery.viewPadding.right,
         mediaQuery.viewPadding.bottom,
       ),
@@ -124,12 +121,10 @@ class _WindowChromeState extends State<WindowChrome> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Positioned.fill(
-              top: captionInset,
-              child: ClipRect(
-                key: const ValueKey('app-window-content-viewport'),
-                child: MediaQuery(data: contentMediaQuery, child: widget.child),
-              ),
+            MediaQuery(
+              key: const ValueKey('app-window-content-viewport'),
+              data: contentMediaQuery,
+              child: widget.child,
             ),
             Align(
               alignment: Alignment.topCenter,

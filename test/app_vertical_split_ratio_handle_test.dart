@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/flutter_design.dart';
 
@@ -8,6 +9,10 @@ void main() {
   testWidgets(
     'public vertical split ratio handle animates hover and follows drag 1:1',
     (tester) async {
+      final oldStrategy = FocusManager.instance.highlightStrategy;
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(() => FocusManager.instance.highlightStrategy = oldStrategy);
       tester.view.physicalSize = const Size(800, 600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -71,7 +76,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getSize(bar).width, appVerticalSplitRatioHandleHoverWidth);
 
-      final drag = await tester.startGesture(tester.getCenter(handle));
+      final drag = mouse;
+      await drag.down(tester.getCenter(handle));
       await drag.moveBy(const Offset(24, 0));
       await tester.pump();
       final ratioAfterRecognition = ratio;
@@ -86,18 +92,32 @@ void main() {
       // Letting go shrinks the bar straight away even while the cursor still
       // rests on it: pointer-driven focus stays reachable for the keyboard,
       // but it must not pin the bar in its wide drag state.
-      expect(tester.getSize(bar).width, appVerticalSplitRatioHandleHoverWidth);
+      expect(tester.getSize(bar).width, appVerticalSplitRatioHandleIdleWidth);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(bar).width, appVerticalSplitRatioHandleActiveWidth);
+      expect(endCount, 2);
+      await drag.down(tester.getCenter(handle));
+      await drag.moveBy(const Offset(24, 0));
+      await tester.pump();
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(tester.getSize(bar).width, appVerticalSplitRatioHandleIdleWidth);
 
       await mouse.moveTo(const Offset(0, 0));
       await tester.pumpAndSettle();
       expect(tester.getSize(bar).width, appVerticalSplitRatioHandleIdleWidth);
+      await mouse.moveTo(tester.getCenter(handle));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(bar).width, appVerticalSplitRatioHandleHoverWidth);
 
       await tester.tap(handle);
       await tester.pump(const Duration(milliseconds: 80));
       await tester.tap(handle);
       await tester.pumpAndSettle();
       expect(ratio, closeTo(0.30, 0.0001));
-      expect(endCount, 2);
+      expect(endCount, 4);
       expect(tester.takeException(), isNull);
     },
   );
