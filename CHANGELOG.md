@@ -1,3 +1,8 @@
+## 1.2.7+32
+
+- Windows caption background is now owned globally by WindowChrome. All component showcase Scaffolds, AppBars, navigation surfaces and route transitions start in a clipped content viewport below the caption, so switching components cannot paint a second Material surface tier in the title bar. The shell consumes the top inset once.
+- Independent routes share the existing acrylic root throughout their transition. Removed the opaque underlay that only disappeared after 260ms and made acrylic look as if it loaded separately on every page. Navigation neither recreates the root nor re-enables the native material or reads the wallpaper.
+- Regression coverage includes five real full-page showcase components, pixel checks with acrylic on/off across push/pop, and root-identity/native-call checks during page travel. Runtime, package assets and initialized-template mirrors carry the same shell and transition code.
 ## 1.2.6+31
 
 - Fixed the split ratio handle so letting go of the drag shrinks the bar back to its resting shape instead of leaving it pinned wide. A pointer drag still keeps the handle keyboard reachable, but only keyboard-driven focus now keeps the highlight, and hovering shows a lighter bar than an active grab.

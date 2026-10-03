@@ -15,7 +15,7 @@ import 'package:flutter_design/src/theme/app_ui_tokens.dart';
 
 void main() {
   testWidgets(
-    'Windows chrome overlays content and injects a caption safe area',
+    'Windows chrome owns the caption background and consumes its safe area',
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       try {
@@ -64,20 +64,22 @@ void main() {
         );
         expect(titleRect.top, 0);
         expect(titleRect.height, AppUiTokens.windowsTitleBarHeight);
-        expect(contentRect.top, 0);
-        // Background paint still starts at y=0, while readable/interactive
-        // descendants see the injected caption safe area through MediaQuery.
+        expect(contentRect.top, AppUiTokens.windowsTitleBarHeight);
+        expect(
+          tester
+              .getRect(
+                find.byKey(const ValueKey('app-window-acrylic-background')),
+              )
+              .top,
+          0,
+        );
+        // The root background covers y=0; component surfaces start below the
+        // caption and inherit an already-consumed safe area.
         final contentContext = tester.element(
           find.byKey(const ValueKey('window-content')),
         );
-        expect(
-          MediaQuery.paddingOf(contentContext).top,
-          AppUiTokens.windowsTitleBarHeight,
-        );
-        expect(
-          MediaQuery.viewPaddingOf(contentContext).top,
-          AppUiTokens.windowsTitleBarHeight,
-        );
+        expect(MediaQuery.paddingOf(contentContext).top, 0);
+        expect(MediaQuery.viewPaddingOf(contentContext).top, 0);
         expect(captionRect.width, AppUiTokens.windowsCaptionButtonsWidth);
         for (var id = 1; id <= 3; id++) {
           expect(
@@ -337,7 +339,9 @@ void main() {
 
     for (final token in [
       'StackFit.expand',
-      'MediaQuery(data: contentMediaQuery, child: widget.child)',
+      "key: const ValueKey('app-window-content-viewport')",
+      'top: captionInset',
+      'data: contentMediaQuery',
       'color: Colors.transparent',
     ]) {
       expect(

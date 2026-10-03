@@ -129,55 +129,24 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
     );
   }
 
-  /// Resolves the background painted under a transitioning route.
-  ///
-  /// A live acrylic window keeps every settled page background transparent so
-  /// the native material remains visible on independent routes too. While a
-  /// pushed route is actively entering or leaving, its underlay stays opaque so
-  /// the page beneath cannot bleed through the shared-axis motion.
-  Color _routeSurface(BuildContext context, Animation<double>? routeAnimation) {
+  /// Routes share the already armed window material throughout navigation.
+  /// Painting an opaque underlay until the route settled hid that material for
+  /// the whole transition, making every page look as if it loaded acrylic late.
+  /// Actual content surfaces own their opaque Material fill inside the moving
+  /// page; the route itself must not add another background over the root.
+  Color _routeSurface(BuildContext context) {
     final theme = Theme.of(context);
     if (!AppAcrylicMaterial.isVisible(context)) {
       return theme.scaffoldBackgroundColor;
     }
-    final route = ModalRoute.of(context);
-    if (route == null || route.isFirst) return Colors.transparent;
-    // The route's own animation is the authority on whether this page is still
-    // moving. The caller-supplied animation can belong to the route above it
-    // when this underlay is built through a delegated transition, and reading
-    // that one settled page as "already finished" was what left the entering
-    // page transparent for the whole push.
-    //
-    // An offstage route is excluded on purpose: while the Navigator is still
-    // measuring a freshly pushed route, its animation proxy reports
-    // `kAlwaysCompleteAnimation`, so trusting the status alone painted the
-    // entering page transparent until the first animation tick.
-    final entering = route.animation ?? routeAnimation;
-    return !route.offstage && entering?.status == AnimationStatus.completed
-        ? Colors.transparent
-        : theme.colorScheme.surface;
-  }
-
-  Widget _routeUnderlay(
-    BuildContext context,
-    Animation<double>? routeAnimation,
-  ) {
-    if (routeAnimation == null) {
-      return ColoredBox(color: _routeSurface(context, null));
-    }
-    return AnimatedBuilder(
-      animation: routeAnimation,
-      builder: (context, _) =>
-          ColoredBox(color: _routeSurface(context, routeAnimation)),
-    );
+    return Colors.transparent;
   }
 
   Widget buildOutgoingTransition(
     BuildContext context,
     Animation<double> secondaryAnimation,
-    Widget child, {
-    Animation<double>? routeAnimation,
-  }) {
+    Widget child,
+  ) {
     if (MediaQuery.maybeOf(context)?.disableAnimations == true) {
       return child;
     }
@@ -186,7 +155,7 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
       children: [
         Positioned.fill(
           key: const ValueKey('independent-page-surface-underlay'),
-          child: _routeUnderlay(context, routeAnimation),
+          child: ColoredBox(color: _routeSurface(context)),
         ),
         FadeTransition(
           key: const ValueKey('independent-page-old-fade'),
@@ -216,12 +185,7 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
       child: AppPixelSnappedSlideTransition(
         key: const ValueKey('independent-page-incoming-cover'),
         position: _incoming.animate(_incomingMotion(animation)),
-        child: buildOutgoingTransition(
-          context,
-          secondaryAnimation,
-          child,
-          routeAnimation: animation,
-        ),
+        child: buildOutgoingTransition(context, secondaryAnimation, child),
       ),
     );
   }
@@ -252,12 +216,7 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
         Widget? child,
       ) {
         if (child == null) return null;
-        return buildOutgoingTransition(
-          context,
-          secondaryAnimation,
-          child,
-          routeAnimation: animation,
-        );
+        return buildOutgoingTransition(context, secondaryAnimation, child);
       };
 }
 

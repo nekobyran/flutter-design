@@ -555,70 +555,84 @@ class _NavigationSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      key: const ValueKey('app-adaptive-navigation-sidebar'),
-      color: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topRight: Radius.circular(AppAdaptiveNavigationBar.sidebarRadius),
-          bottomRight: Radius.circular(AppAdaptiveNavigationBar.sidebarRadius),
+    // The window caption strip belongs to the window root alone. `0` keeps the
+    // sidebar flush with the top edge on every surface that has no caption
+    // inset; on Windows the injected inset is the title bar height, so the
+    // navigation tier starts below the title bar. Without this the navigation
+    // fill painted the left half of the caption strip while the right half
+    // showed the root fill, and the title bar read as a second surface level
+    // instead of the one window background.
+    final captionInset = MediaQuery.of(context).padding.top;
+    return Padding(
+      padding: EdgeInsets.only(top: captionInset),
+      child: Material(
+        key: const ValueKey('app-adaptive-navigation-sidebar'),
+        color: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.only(
+            topRight: Radius.circular(AppAdaptiveNavigationBar.sidebarRadius),
+            bottomRight: Radius.circular(
+              AppAdaptiveNavigationBar.sidebarRadius,
+            ),
+          ),
         ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: ColoredBox(
-        key: const ValueKey('app-navigation-acrylic-tint'),
-        color: surface,
-        child: SizedBox(
-          width: width,
-          height: double.infinity,
-          child: SafeArea(
-            right: false,
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppAdaptiveNavigationBar.sidebarHorizontalInset,
-                AppAdaptiveNavigationBar.sidebarVerticalInset,
-                AppAdaptiveNavigationBar.sidebarHorizontalInset,
-                AppAdaptiveNavigationBar.sidebarVerticalInset + 2,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _SidebarHeader(
-                    title: title,
-                    appIcon: appIcon,
-                    showTitle: showTitle,
-                  ),
-                  if (quickActions.isNotEmpty) ...[
+        clipBehavior: Clip.antiAlias,
+        child: ColoredBox(
+          key: const ValueKey('app-navigation-acrylic-tint'),
+          color: surface,
+          child: SizedBox(
+            width: width,
+            height: double.infinity,
+            child: SafeArea(
+              top: false,
+              right: false,
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppAdaptiveNavigationBar.sidebarHorizontalInset,
+                  AppAdaptiveNavigationBar.sidebarVerticalInset,
+                  AppAdaptiveNavigationBar.sidebarHorizontalInset,
+                  AppAdaptiveNavigationBar.sidebarVerticalInset + 2,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SidebarHeader(
+                      title: title,
+                      appIcon: appIcon,
+                      showTitle: showTitle,
+                    ),
+                    if (quickActions.isNotEmpty) ...[
+                      const SizedBox(
+                        height: AppAdaptiveNavigationBar.sidebarBlockGap,
+                      ),
+                      for (final action in quickActions) ...[
+                        _QuickActionCapsule(
+                          action: action,
+                          selectionSurface: selectionSurface,
+                          selectionForeground: selectionForeground,
+                          compact: compact,
+                        ),
+                        const SizedBox(
+                          height: AppAdaptiveNavigationBar.sidebarCapsuleGap,
+                        ),
+                      ],
+                    ],
                     const SizedBox(
                       height: AppAdaptiveNavigationBar.sidebarBlockGap,
                     ),
-                    for (final action in quickActions) ...[
-                      _QuickActionCapsule(
-                        action: action,
+                    Expanded(
+                      child: _SidebarDestinations(
+                        destinations: destinations,
+                        selectedIndex: selectedIndex,
+                        onSelected: onSelected,
                         selectionSurface: selectionSurface,
                         selectionForeground: selectionForeground,
-                        compact: compact,
+                        iconOnly: compact,
                       ),
-                      const SizedBox(
-                        height: AppAdaptiveNavigationBar.sidebarCapsuleGap,
-                      ),
-                    ],
-                  ],
-                  const SizedBox(
-                    height: AppAdaptiveNavigationBar.sidebarBlockGap,
-                  ),
-                  Expanded(
-                    child: _SidebarDestinations(
-                      destinations: destinations,
-                      selectedIndex: selectedIndex,
-                      onSelected: onSelected,
-                      selectionSurface: selectionSurface,
-                      selectionForeground: selectionForeground,
-                      iconOnly: compact,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

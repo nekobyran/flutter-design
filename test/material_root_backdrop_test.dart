@@ -16,7 +16,9 @@ void main() {
       const channel = MethodChannel('app/windows_backdrop');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final nativeCalls = <String>[];
       messenger.setMockMethodCallHandler(channel, (call) async {
+        nativeCalls.add(call.method);
         // The material layer decodes the wallpaper path, so the host answers
         // that probe with a string the way the Windows runner does.
         if (call.method == 'wallpaperPath') {
@@ -77,6 +79,8 @@ void main() {
         const ValueKey('app-window-acrylic-background'),
       );
       expect(windowSurface, findsOneWidget);
+      final rootElement = tester.element(windowSurface);
+      final callsBeforeNavigation = List<String>.of(nativeCalls);
       final windowBackground = tester.widget<ColoredBox>(
         find
             .descendant(of: windowSurface, matching: find.byType(ColoredBox))
@@ -111,7 +115,12 @@ void main() {
       );
       await tester.pump();
       expect(underlays(root: false), isNotEmpty);
-      expect(underlays(root: false).every((box) => box.color.a == 1), isTrue);
+      expect(underlays(root: false).every((box) => box.color.a == 0), isTrue);
+      for (var frame = 0; frame < 3; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(underlays(root: false).every((box) => box.color.a == 0), isTrue);
+        expect(tester.element(windowSurface), same(rootElement));
+      }
       await tester.pumpAndSettle();
       expect(underlays(root: false).every((box) => box.color.a == 0), isTrue);
       navigator.pop();
@@ -119,6 +128,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(underlays(root: true).every((box) => box.color.a == 0), isTrue);
       expect(find.byType(AppAdaptiveNavigationBar), findsOneWidget);
+      expect(tester.element(windowSurface), same(rootElement));
+      expect(
+        nativeCalls,
+        callsBeforeNavigation,
+        reason: 'Navigating must reuse the already armed window material.',
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       debugDefaultTargetPlatformOverride = null;

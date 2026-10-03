@@ -6,7 +6,6 @@ import 'shared/platform/app_windows_backdrop_platform.dart';
 import 'package:flutter/material.dart';
 
 import 'pages/home/home_page.dart';
-import 'shared/widgets/windows_backdrop_material.dart';
 import 'shared/windows_app_shell.dart';
 import 'theme/app_theme.dart';
 
@@ -26,7 +25,6 @@ class _AppState extends State<App> {
       MethodChannelAppWindowsBackdropPlatform();
   StreamSubscription<bool>? _windowsBackdropSubscription;
   bool _windowsBackdropEnabled = false;
-  String? _wallpaperPath;
 
   static const int _backdropRegistrationAttempts = 20;
   static const Duration _backdropRegistrationRetryDelay = Duration(
@@ -64,18 +62,15 @@ class _AppState extends State<App> {
       if (!mounted) return;
       try {
         if (!await _windowsBackdropPlatform.isSupported()) return;
-                final enabled = await _windowsBackdropPlatform.setEnabled(
+        final enabled = await _windowsBackdropPlatform.setEnabled(
           true,
           dark:
               WidgetsBinding.instance.platformDispatcher.platformBrightness ==
               Brightness.dark,
         );
         if (!mounted || !enabled) return;
-        final wallpaperPath = await _windowsBackdropPlatform.wallpaperPath();
-        if (!mounted) return;
         setState(() {
           _windowsBackdropEnabled = true;
-          _wallpaperPath = wallpaperPath;
         });
         return;
       } on MissingPluginException {
@@ -94,6 +89,7 @@ class _AppState extends State<App> {
         navigatorKey: _navigatorKey,
         title: _title,
         debugShowCheckedModeBanner: false,
+        color: _windowsBackdropEnabled ? Colors.transparent : null,
         themeMode: ThemeMode.system,
         theme: AppTheme.create(
           seedColor: _seedColor,
@@ -117,15 +113,9 @@ class _AppState extends State<App> {
             navigatorKey: _navigatorKey,
             title: _title,
             closeTopTransientLayer: () => false,
-            // The desktop material is painted under the shell's translucent
-            // background layers, so cards, menus, dialogs and pushed pages
-            // stay opaque above it.
-            child: _windowsBackdropEnabled
-                ? WindowsBackdropMaterial(
-                    wallpaperPath: _wallpaperPath,
-                    child: content,
-                  )
-                : content,
+            // One window root owns the live native material across every page.
+            nativeMaterialVisible: _windowsBackdropEnabled,
+            child: content,
           );
         },
         home: const HomePage(),

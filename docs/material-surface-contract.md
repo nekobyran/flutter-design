@@ -10,11 +10,11 @@
 
 ColorScheme、默认 Scaffold/canvas、卡片、输入框、按钮、导航选中指示器、菜单、弹窗、侧页与侧边内容保持不透明。卡片使用 surfaceContainerLow，输入填充使用 surfaceContainerHighest，弹窗与菜单使用 surfaceContainerHigh，导航选中和 FAB 使用 secondaryContainer/onSecondaryContainer。
 
-首页 Navigator 的页面动画 underlay 必须透明；原先这里永久绘制不透明底层，使系统已启用的 Acrylic 完全不可见。根 Scaffold 只涂一次材质色，普通独立路由仍用不透明 underlay 防止动画闪底。
+首页及独立页面 Navigator 的动画 underlay 在原生材质激活时始终透明，共用 WindowChrome 的唯一根背景。原先独立路由在260ms转场结束后才去掉opaque underlay，制造了每次进入页面都在加载材质的观感；路由切换不重建根材质、不重新调用原生启用或读取壁纸。内容卡片、按钮、弹窗与侧页内容自己的Material表面保持不透明。
 
 Windows 原生客户区材质参考 flutter_acrylic 的 SetWindowCompositionAttribute Acrylic blur-behind 实现：先清除 DWM 系统背景刷，再启用 ACCENT_ENABLE_ACRYLICBLURBEHIND，避免两套刷子叠加成实色。保留默认 Flutter 渲染器，未固化无改善的 Skia 对照设置。
 
-首页标题区与窗口顶栏都不另外涂层级底色，底色由唯一根背景承担，文字、图标和交互状态继续从 Material 主题派生。
+首页标题区与窗口顶栏都不另外涂层级底色，底色由唯一根背景承担，文字、图标和交互状态继续从 Material 主题派生。窗口顶栏安全区（`windowsTitleBarHeight`）只归根背景所有：导航侧栏的底色从该安全区之下开始，紧凑与纯图标形态同样如此。否则导航底色会盖住顶栏左半边、右半边仍露出根背景，顶栏就会读成第二层 Material 表面。
 
 Windows 原生 backdrop 成功后，只有根窗口背景 micaSurface（alpha .42）和导航材质 navigationSurface（alpha .72）使用透明度。NavigationBar、NavigationRail、应用主导航和分类导航遵循主题；Windows 自绘顶栏始终透明且不绘制可见标题或图标，内容侧栏不使用这些透明 token。系统 backdrop 不可用时这些面恢复不透明。液态玻璃控件属于导航栏，它的 blur 只裁剪到栏区域，内部选中指示器不透明；弹窗只用普通 Material 表面与遮罩。
 
@@ -33,3 +33,5 @@ Windows 原生 backdrop 成功后，只有根窗口背景 micaSurface（alpha .4
 - https://pub.dev/packages/dynamic_color/changelog
 - https://github.com/material-foundation/flutter-packages/tree/main/packages/dynamic_color
 - https://developer.android.com/develop/ui/compose/designsystems/material3#dynamic_color
+
+组件展示与所有推入路由的 caption 背景由 WindowChrome 全局拥有：唯一根背景铺满窗口，组件内容视口从 caption 下方开始并裁剪，顶部安全区消费一次。组件自己的 Scaffold/AppBar/Material 背景与页面转场不能进入该区域，避免切换组件时顶栏重新出现层级色。
