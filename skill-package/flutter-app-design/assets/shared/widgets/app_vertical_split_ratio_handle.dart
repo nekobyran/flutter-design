@@ -6,8 +6,10 @@ import 'package:flutter/services.dart';
 
 const appVerticalSplitRatioHandleHitWidth = 24.0;
 const appVerticalSplitRatioHandleIdleWidth = 4.0;
+const appVerticalSplitRatioHandleHoverWidth = 8.0;
 const appVerticalSplitRatioHandleActiveWidth = 12.0;
 const appVerticalSplitRatioHandleIdleHeight = 60.0;
+const appVerticalSplitRatioHandleHoverHeight = 62.0;
 const appVerticalSplitRatioHandleActiveHeight = 64.0;
 const appVerticalSplitRatioHandleStateDuration = Duration(milliseconds: 120);
 
@@ -54,6 +56,7 @@ class _AppVerticalSplitRatioHandleState
   late final AnimationController _overscrollController;
   bool _hovered = false;
   bool _focused = false;
+  bool _focusHighlighted = false;
   bool _dragging = false;
   double _dragStartRatio = 0;
   double _dragDelta = 0;
@@ -66,6 +69,9 @@ class _AppVerticalSplitRatioHandleState
   void initState() {
     super.initState();
     _focusNode = FocusNode(debugLabel: 'AppVerticalSplitRatioHandle');
+    FocusManager.instance.addHighlightModeListener(
+      _handleFocusHighlightModeChange,
+    );
     _overscrollController = AnimationController.unbounded(vsync: this)
       ..addListener(() {
         if (mounted) setState(() {});
@@ -74,10 +80,26 @@ class _AppVerticalSplitRatioHandleState
 
   @override
   void dispose() {
+    FocusManager.instance.removeHighlightModeListener(
+      _handleFocusHighlightModeChange,
+    );
     _focusNode.dispose();
     _overscrollController.dispose();
     super.dispose();
   }
+
+  /// Only keyboard-driven focus keeps the bar in its active shape. A pointer
+  /// drag also requests focus so the bar stays keyboard reachable afterwards,
+  /// but that focus must not pin the bar wide once the drag ends.
+  void _handleFocusHighlightModeChange(FocusHighlightMode mode) {
+    final highlighted = _focused && mode == FocusHighlightMode.traditional;
+    if (!mounted || highlighted == _focusHighlighted) return;
+    setState(() => _focusHighlighted = highlighted);
+  }
+
+  bool _shouldHighlightFocus() =>
+      _focused &&
+      FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
 
   void _commit(double value, {bool end = false}) {
     widget.onRatioChanged(
@@ -160,7 +182,11 @@ class _AppVerticalSplitRatioHandleState
     final scheme = Theme.of(context).colorScheme;
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final active = _hovered || _focused || _dragging;
+    // Dragging or a keyboard highlight is the only "grabbed" state. Hovering
+    // stays a lighter invitation, so letting go of the pointer visibly shrinks
+    // the bar even while the cursor is still on it.
+    final grabbed = _dragging || _focusHighlighted;
+    final hovering = _hovered && !grabbed;
     final percent = (_ratio * 100).round();
 
     return MouseRegion(
@@ -169,7 +195,10 @@ class _AppVerticalSplitRatioHandleState
       onExit: (_) => setState(() => _hovered = false),
       child: Focus(
         focusNode: _focusNode,
-        onFocusChange: (value) => setState(() => _focused = value),
+        onFocusChange: (value) => setState(() {
+          _focused = value;
+          _focusHighlighted = value && _shouldHighlightFocus();
+        }),
         onKeyEvent: _onKeyEvent,
         child: Semantics(
           label: widget.semanticsLabel,
@@ -201,15 +230,27 @@ class _AppVerticalSplitRatioHandleState
                           ? Duration.zero
                           : appVerticalSplitRatioHandleStateDuration,
                       curve: Curves.easeOutCubic,
-                      width: active
+                      width: grabbed
                           ? appVerticalSplitRatioHandleActiveWidth
+                          : hovering
+                          ? appVerticalSplitRatioHandleHoverWidth
                           : appVerticalSplitRatioHandleIdleWidth,
-                      height: active
+                      height: grabbed
                           ? appVerticalSplitRatioHandleActiveHeight
+                          : hovering
+                          ? appVerticalSplitRatioHandleHoverHeight
                           : appVerticalSplitRatioHandleIdleHeight,
                       decoration: BoxDecoration(
-                        color: active ? scheme.primary : scheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(active ? 6 : 2),
+                        color: grabbed || hovering
+                            ? scheme.primary
+                            : scheme.outlineVariant,
+                        borderRadius: BorderRadius.circular(
+                          grabbed
+                              ? 6
+                              : hovering
+                              ? 4
+                              : 2,
+                        ),
                       ),
                     ),
                   ),

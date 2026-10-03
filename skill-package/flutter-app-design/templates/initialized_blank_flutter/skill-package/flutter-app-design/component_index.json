@@ -1,5 +1,5 @@
 {
-  "version": "1.2.5+30",
+  "version": "1.2.6+31",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [

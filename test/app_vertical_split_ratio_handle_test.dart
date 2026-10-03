@@ -65,22 +65,32 @@ void main() {
         midWidth,
         inExclusiveRange(
           appVerticalSplitRatioHandleIdleWidth,
-          appVerticalSplitRatioHandleActiveWidth,
+          appVerticalSplitRatioHandleHoverWidth,
         ),
       );
       await tester.pumpAndSettle();
-      expect(tester.getSize(bar).width, appVerticalSplitRatioHandleActiveWidth);
+      expect(tester.getSize(bar).width, appVerticalSplitRatioHandleHoverWidth);
 
       final drag = await tester.startGesture(tester.getCenter(handle));
       await drag.moveBy(const Offset(24, 0));
       await tester.pump();
       final ratioAfterRecognition = ratio;
       await drag.moveBy(const Offset(80, 0));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.getSize(bar).width, appVerticalSplitRatioHandleActiveWidth);
       await drag.up();
       await tester.pumpAndSettle();
       expect(ratio - ratioAfterRecognition, closeTo(0.10, 0.005));
       expect(endCount, 1);
+
+      // Letting go shrinks the bar straight away even while the cursor still
+      // rests on it: pointer-driven focus stays reachable for the keyboard,
+      // but it must not pin the bar in its wide drag state.
+      expect(tester.getSize(bar).width, appVerticalSplitRatioHandleHoverWidth);
+
+      await mouse.moveTo(const Offset(0, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(bar).width, appVerticalSplitRatioHandleIdleWidth);
 
       await tester.tap(handle);
       await tester.pump(const Duration(milliseconds: 80));

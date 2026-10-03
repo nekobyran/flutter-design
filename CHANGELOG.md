@@ -1,3 +1,8 @@
+## 1.2.6+31
+
+- Fixed the split ratio handle so letting go of the drag shrinks the bar back to its resting shape instead of leaving it pinned wide. A pointer drag still keeps the handle keyboard reachable, but only keyboard-driven focus now keeps the highlight, and hovering shows a lighter bar than an active grab.
+- Added a regression test that releases the drag with the cursor still resting on the handle and asserts the bar returns to the hover and idle widths.
+
 ## 1.2.5+30
 
 - Material hierarchy colours now follow the injected OS/brand palette verbatim: `surface` and its container tiers match the Android/Kotlin Material 3 hierarchy, and seeded colours stay reserved for selection, buttons and emphasis instead of tinting every surface tier.
