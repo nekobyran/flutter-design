@@ -64,7 +64,7 @@ void main() {
         );
         expect(titleRect.top, 0);
         expect(titleRect.height, AppUiTokens.windowsTitleBarHeight);
-        expect(contentRect.top, AppUiTokens.windowsTitleBarHeight);
+        expect(contentRect.top, 0);
         expect(
           tester
               .getRect(
@@ -78,8 +78,14 @@ void main() {
         final contentContext = tester.element(
           find.byKey(const ValueKey('window-content')),
         );
-        expect(MediaQuery.paddingOf(contentContext).top, 0);
-        expect(MediaQuery.viewPaddingOf(contentContext).top, 0);
+        expect(
+          MediaQuery.paddingOf(contentContext).top,
+          AppUiTokens.windowsTitleBarHeight,
+        );
+        expect(
+          MediaQuery.viewPaddingOf(contentContext).top,
+          AppUiTokens.windowsTitleBarHeight,
+        );
         expect(captionRect.width, AppUiTokens.windowsCaptionButtonsWidth);
         for (var id = 1; id <= 3; id++) {
           expect(
@@ -340,7 +346,6 @@ void main() {
     for (final token in [
       'StackFit.expand',
       "key: const ValueKey('app-window-content-viewport')",
-      'top: captionInset',
       'data: contentMediaQuery',
       'color: Colors.transparent',
     ]) {

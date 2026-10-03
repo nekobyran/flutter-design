@@ -57,6 +57,8 @@ class _AppVerticalSplitRatioHandleState
   bool _hovered = false;
   bool _focused = false;
   bool _focusHighlighted = false;
+  bool _pointerFocused = false;
+  bool _hoverSuppressed = false;
   bool _dragging = false;
   double _dragStartRatio = 0;
   double _dragDelta = 0;
@@ -92,14 +94,23 @@ class _AppVerticalSplitRatioHandleState
   /// drag also requests focus so the bar stays keyboard reachable afterwards,
   /// but that focus must not pin the bar wide once the drag ends.
   void _handleFocusHighlightModeChange(FocusHighlightMode mode) {
-    final highlighted = _focused && mode == FocusHighlightMode.traditional;
+    final highlighted =
+        _focused && !_pointerFocused && mode == FocusHighlightMode.traditional;
     if (!mounted || highlighted == _focusHighlighted) return;
     setState(() => _focusHighlighted = highlighted);
   }
 
   bool _shouldHighlightFocus() =>
       _focused &&
+      !_pointerFocused &&
       FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+
+  void _onPointerDown() {
+    setState(() {
+      _pointerFocused = true;
+      _focusHighlighted = false;
+    });
+  }
 
   void _commit(double value, {bool end = false}) {
     widget.onRatioChanged(
@@ -123,6 +134,9 @@ class _AppVerticalSplitRatioHandleState
     _overscrollController.value = 0;
     setState(() {
       _dragging = true;
+      _pointerFocused = true;
+      _focusHighlighted = false;
+      _hoverSuppressed = false;
       _dragStartRatio = _ratio;
       _dragDelta = 0;
     });
@@ -140,7 +154,12 @@ class _AppVerticalSplitRatioHandleState
 
   void _onDragEnd() {
     if (!_dragging) return;
-    setState(() => _dragging = false);
+    setState(() {
+      _dragging = false;
+      _pointerFocused = true;
+      _focusHighlighted = false;
+      _hoverSuppressed = true;
+    });
     widget.onChangeEnd?.call();
     if (MediaQuery.maybeOf(context)?.disableAnimations == true) {
       _overscrollController.value = 0;
@@ -158,6 +177,11 @@ class _AppVerticalSplitRatioHandleState
 
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    setState(() {
+      _pointerFocused = false;
+      _hoverSuppressed = false;
+      _focusHighlighted = _focused;
+    });
     final large = HardwareKeyboard.instance.isShiftPressed;
     final step = large ? 32.0 : 8.0;
     switch (event.logicalKey) {
@@ -186,70 +210,80 @@ class _AppVerticalSplitRatioHandleState
     // stays a lighter invitation, so letting go of the pointer visibly shrinks
     // the bar even while the cursor is still on it.
     final grabbed = _dragging || _focusHighlighted;
-    final hovering = _hovered && !grabbed;
+    final hovering = _hovered && !_hoverSuppressed && !grabbed;
     final percent = (_ratio * 100).round();
 
     return MouseRegion(
       cursor: SystemMouseCursors.resizeColumn,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: Focus(
-        focusNode: _focusNode,
-        onFocusChange: (value) => setState(() {
-          _focused = value;
-          _focusHighlighted = value && _shouldHighlightFocus();
-        }),
-        onKeyEvent: _onKeyEvent,
-        child: Semantics(
-          label: widget.semanticsLabel,
-          value: '$percent%',
-          increasedValue:
-              '${((_ratio + 8 / _extent).clamp(widget.minRatio, widget.maxRatio) * 100).round()}%',
-          decreasedValue:
-              '${((_ratio - 8 / _extent).clamp(widget.minRatio, widget.maxRatio) * 100).round()}%',
-          onIncrease: () => _commitPixelDelta(8),
-          onDecrease: () => _commitPixelDelta(-8),
-          child: GestureDetector(
-            key: const ValueKey('app-vertical-split-ratio-handle'),
-            behavior: HitTestBehavior.translucent,
-            onDoubleTap: _reset,
-            onHorizontalDragStart: _onDragStart,
-            onHorizontalDragUpdate: _onDragUpdate,
-            onHorizontalDragEnd: (_) => _onDragEnd(),
-            onHorizontalDragCancel: _onDragEnd,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 96),
-              child: SizedBox(
-                width: appVerticalSplitRatioHandleHitWidth,
-                child: Center(
-                  child: Transform.translate(
-                    offset: Offset(_overscrollController.value, 0),
-                    child: AnimatedContainer(
-                      key: const ValueKey('app-vertical-split-ratio-bar'),
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : appVerticalSplitRatioHandleStateDuration,
-                      curve: Curves.easeOutCubic,
-                      width: grabbed
-                          ? appVerticalSplitRatioHandleActiveWidth
-                          : hovering
-                          ? appVerticalSplitRatioHandleHoverWidth
-                          : appVerticalSplitRatioHandleIdleWidth,
-                      height: grabbed
-                          ? appVerticalSplitRatioHandleActiveHeight
-                          : hovering
-                          ? appVerticalSplitRatioHandleHoverHeight
-                          : appVerticalSplitRatioHandleIdleHeight,
-                      decoration: BoxDecoration(
-                        color: grabbed || hovering
-                            ? scheme.primary
-                            : scheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(
-                          grabbed
-                              ? 6
-                              : hovering
-                              ? 4
-                              : 2,
+      onEnter: (_) => setState(() {
+        _hovered = true;
+        _hoverSuppressed = false;
+      }),
+      onExit: (_) => setState(() {
+        _hovered = false;
+        _hoverSuppressed = false;
+      }),
+      child: Listener(
+        onPointerDown: (_) => _onPointerDown(),
+        child: Focus(
+          focusNode: _focusNode,
+          onFocusChange: (value) => setState(() {
+            _focused = value;
+            if (!value) _pointerFocused = false;
+            _focusHighlighted = value && _shouldHighlightFocus();
+          }),
+          onKeyEvent: _onKeyEvent,
+          child: Semantics(
+            label: widget.semanticsLabel,
+            value: '$percent%',
+            increasedValue:
+                '${((_ratio + 8 / _extent).clamp(widget.minRatio, widget.maxRatio) * 100).round()}%',
+            decreasedValue:
+                '${((_ratio - 8 / _extent).clamp(widget.minRatio, widget.maxRatio) * 100).round()}%',
+            onIncrease: () => _commitPixelDelta(8),
+            onDecrease: () => _commitPixelDelta(-8),
+            child: GestureDetector(
+              key: const ValueKey('app-vertical-split-ratio-handle'),
+              behavior: HitTestBehavior.translucent,
+              onDoubleTap: _reset,
+              onHorizontalDragStart: _onDragStart,
+              onHorizontalDragUpdate: _onDragUpdate,
+              onHorizontalDragEnd: (_) => _onDragEnd(),
+              onHorizontalDragCancel: _onDragEnd,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 96),
+                child: SizedBox(
+                  width: appVerticalSplitRatioHandleHitWidth,
+                  child: Center(
+                    child: Transform.translate(
+                      offset: Offset(_overscrollController.value, 0),
+                      child: AnimatedContainer(
+                        key: const ValueKey('app-vertical-split-ratio-bar'),
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : appVerticalSplitRatioHandleStateDuration,
+                        curve: Curves.easeOutCubic,
+                        width: grabbed
+                            ? appVerticalSplitRatioHandleActiveWidth
+                            : hovering
+                            ? appVerticalSplitRatioHandleHoverWidth
+                            : appVerticalSplitRatioHandleIdleWidth,
+                        height: grabbed
+                            ? appVerticalSplitRatioHandleActiveHeight
+                            : hovering
+                            ? appVerticalSplitRatioHandleHoverHeight
+                            : appVerticalSplitRatioHandleIdleHeight,
+                        decoration: BoxDecoration(
+                          color: grabbed || hovering
+                              ? scheme.primary
+                              : scheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(
+                            grabbed
+                                ? 6
+                                : hovering
+                                ? 4
+                                : 2,
+                          ),
                         ),
                       ),
                     ),

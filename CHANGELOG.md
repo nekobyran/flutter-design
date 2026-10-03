@@ -1,8 +1,14 @@
+## 1.2.10+35
+
+- Fixed `AppAnchoredDropdown` so its menu surface is always exactly the same width as its trigger; the removed `minWidth` escape hatch could let the right edge drift past the trigger and break in-place alignment.
+- Removed the same `minWidth` escape hatch from the Kotlin `AppAnchoredDropdown` and from both file-picker dropdowns, and gave the compact root-location trigger an explicit 180dp anchored width so its menu stays readable without widening the surface.
+- Kept the 3dp micro corner radius capped at 4dp and preserved the owned fade-expand open/close motion.
+
 ## 1.2.9+34
 
-- Fixed `AppAnchoredDropdown` so its menu surface is always exactly the same width as its trigger; the removed `minWidth` escape hatch could make the right edge drift past the trigger.
-- Kept the 3dp micro corner radius capped at 4dp and preserved the owned fade-expand open/close motion.
-- Gave the compact file-picker root-location trigger an explicit 180dp anchored width so its menu remains readable without breaking exact width alignment.
+- Corrected the 1.2.7 navigation regression: background layout again fills the window from y=0, and caption-safe content uses MediaQuery/SafeArea. Pane backgrounds paint through the transparent caption overlay without clipping or moving the Navigator. Desktop navigation retains its Material hierarchy surface; wide settings panes extend to y=0 with square top corners.
+- Added working public ratio-handle wiring to both standard and sidebar master/detail showcase pages. AppSidebarMasterDetailLayout now exposes controlled width, bounds, and resize callbacks through the reusable package.
+- Pointer release now returns the split handle to its 4dp idle width even with the mouse still over it and traditional desktop focus enabled. Actual keyboard input restores the keyboard highlight. Kotlin's shared split-handle feedback follows the same release/hover distinction.
 
 ## 1.2.8+33
 

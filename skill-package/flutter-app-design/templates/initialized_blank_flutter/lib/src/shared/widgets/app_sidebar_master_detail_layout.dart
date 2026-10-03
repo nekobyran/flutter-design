@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'app_acrylic_material.dart';
 import 'app_sidebar_layout.dart';
+import 'app_vertical_split_ratio_handle.dart';
 
 /// Persistent-context master/detail layout.
 ///
@@ -21,6 +24,10 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
     this.detailKey,
     this.breakpoint = 840,
     this.sidebarWidth = 288,
+    this.sidebarMinWidth = 216,
+    this.sidebarMaxWidth = 520,
+    this.onSidebarWidthChanged,
+    this.onSidebarResizeEnd,
     this.sidebarColor,
     this.detailColor,
     this.scrimColor,
@@ -39,6 +46,10 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
   final Key? detailKey;
   final double breakpoint;
   final double sidebarWidth;
+  final double sidebarMinWidth;
+  final double sidebarMaxWidth;
+  final ValueChanged<double>? onSidebarWidthChanged;
+  final VoidCallback? onSidebarResizeEnd;
   final Color? sidebarColor;
   final Color? detailColor;
   final Color? scrimColor;
@@ -69,7 +80,14 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
                 ? Curves.easeOutCubic
                 : Curves.easeInCubic,
             builder: (context, progress, _) {
-              final width = sidebarWidth;
+              final maxWidth = math.min(
+                sidebarMaxWidth,
+                constraints.maxWidth - 360,
+              );
+              final width = sidebarWidth
+                  .clamp(sidebarMinWidth, maxWidth)
+                  .toDouble();
+              final resize = onSidebarWidthChanged != null && progress >= .98;
               final sidebarOffset =
                   -width * appSidebarParallaxFactor * (1 - progress);
               return ClipRect(
@@ -107,6 +125,27 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
                         child: detail,
                       ),
                     ),
+                    if (resize)
+                      Positioned(
+                        left: width - appVerticalSplitRatioHandleHitWidth / 2,
+                        top: 0,
+                        bottom: 0,
+                        width: appVerticalSplitRatioHandleHitWidth,
+                        child: AppVerticalSplitRatioHandle(
+                          ratio: width / constraints.maxWidth,
+                          availableExtent: constraints.maxWidth,
+                          minRatio: sidebarMinWidth / constraints.maxWidth,
+                          maxRatio: maxWidth / constraints.maxWidth,
+                          resetRatio:
+                              288.0.clamp(sidebarMinWidth, maxWidth) /
+                              constraints.maxWidth,
+                          semanticsLabel: '调整主列表与详情比例',
+                          onRatioChanged: (ratio) => onSidebarWidthChanged!(
+                            ratio * constraints.maxWidth,
+                          ),
+                          onChangeEnd: onSidebarResizeEnd,
+                        ),
+                      ),
                   ],
                 ),
               );

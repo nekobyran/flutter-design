@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,16 +73,25 @@ fun AdaptiveSplitHandle(
     val hovered by interactionSource.collectIsHoveredAsState()
     val focused by interactionSource.collectIsFocusedAsState()
     var dragging by remember { mutableStateOf(false) }
+    var pointerFocused by remember { mutableStateOf(false) }
+    var hoverSuppressed by remember { mutableStateOf(false) }
+    LaunchedEffect(focused) {
+        if (focused) pointerFocused = false
+    }
+    LaunchedEffect(hovered) {
+        if (!hovered) hoverSuppressed = false
+    }
     var overscrollPx by remember { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
     val latestRatio by rememberUpdatedState(ratio)
     val latestOnRatioChange by rememberUpdatedState(onRatioChange)
     val latestExtentProvider by rememberUpdatedState(availableExtentPx)
     val scheme = MaterialTheme.colorScheme
-    val active = hovered || focused || dragging
+    val active = dragging || (focused && !pointerFocused)
+    val hovering = hovered && !hoverSuppressed && !active
 
     val visualWidth by animateDpAsState(
-        targetValue = if (active) 12.dp else 4.dp,
+        targetValue = if (active) 12.dp else if (hovering) 8.dp else 4.dp,
         animationSpec = tween(
             durationMillis = if (reduced) 0 else 120,
             easing = FlutterDesignMotion.EaseOutCubic,
@@ -89,7 +99,7 @@ fun AdaptiveSplitHandle(
         label = "adaptive-split-handle-width",
     )
     val visualHeight by animateDpAsState(
-        targetValue = if (active) 64.dp else 60.dp,
+        targetValue = if (active) 64.dp else if (hovering) 62.dp else 60.dp,
         animationSpec = tween(
             durationMillis = if (reduced) 0 else 120,
             easing = FlutterDesignMotion.EaseOutCubic,
@@ -97,7 +107,7 @@ fun AdaptiveSplitHandle(
         label = "adaptive-split-handle-height",
     )
     val visualColor by animateColorAsState(
-        targetValue = if (active) scheme.primary else scheme.outlineVariant,
+        targetValue = if (active || hovering) scheme.primary else scheme.outlineVariant,
         animationSpec = tween(
             durationMillis = if (reduced) 0 else 120,
             easing = FlutterDesignMotion.EaseOutCubic,
@@ -153,6 +163,8 @@ fun AdaptiveSplitHandle(
             }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                pointerFocused = false
+                hoverSuppressed = false
                 val stepPx = if (event.isShiftPressed) 32f else 8f
                 when (event.key) {
                     Key.DirectionLeft -> {
@@ -185,16 +197,20 @@ fun AdaptiveSplitHandle(
                 var dragRatio = latestRatio.coerceIn(minRatio, maxRatio)
                 detectHorizontalDragGestures(
                     onDragStart = {
+                        pointerFocused = true
+                        hoverSuppressed = false
                         dragging = true
                         dragRatio = latestRatio.coerceIn(minRatio, maxRatio)
                         overscrollPx = 0f
                     },
                     onDragCancel = {
                         dragging = false
+                        hoverSuppressed = true
                         releaseOverscroll()
                     },
                     onDragEnd = {
                         dragging = false
+                        hoverSuppressed = true
                         releaseOverscroll()
                     },
                     onHorizontalDrag = { _, dragAmount ->
