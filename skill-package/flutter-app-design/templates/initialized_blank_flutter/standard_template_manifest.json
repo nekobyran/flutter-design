@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 13
+    "version": 14
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.2.7",
-    "updateAsset": "flutter-app-design-standard-template-v1.2.7.zip"
+    "releaseTag": "v1.2.8",
+    "updateAsset": "flutter-app-design-standard-template-v1.2.8.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -133,6 +133,16 @@
     {
       "source": "assets/shared/widgets/app_acrylic_material.dart",
       "target": "lib/src/shared/widgets/app_acrylic_material.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_anchored_dropdown.dart",
+      "target": "lib/src/shared/widgets/app_anchored_dropdown.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_fade_expand_transition.dart",
+      "target": "lib/src/shared/widgets/app_fade_expand_transition.dart",
       "kind": "widget"
     },
     {

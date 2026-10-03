@@ -1,3 +1,10 @@
+## 1.2.8+33
+
+- Added the public `AppAnchoredDropdown` and `AppDropdownItem` APIs for app-owned anchored selection menus.
+- Replaced the file picker filter and root-location `DropdownButton`/`PopupMenuButton` controls with `AppAnchoredDropdown` in both Flutter and Kotlin.
+- Added `AppFadeExpandTransition`, a reusable downward expand/fade-in and fade-out/collapse transition used by the dropdown overlay.
+- Kept the menu left edge and width aligned in place with its trigger, with a 4dp vertical gap and a 3dp micro corner radius capped at 4dp.
+
 ## 1.2.7+32
 
 - Windows caption background is now owned globally by WindowChrome. All component showcase Scaffolds, AppBars, navigation surfaces and route transitions start in a clipped content viewport below the caption, so switching components cannot paint a second Material surface tier in the title bar. The shell consumes the top inset once.

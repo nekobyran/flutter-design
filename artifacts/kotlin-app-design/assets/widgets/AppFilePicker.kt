@@ -31,8 +31,6 @@ import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -188,7 +186,7 @@ fun AppFilePickerDialog(
     }
 
     Dialog(
-        onDismissRequest = {},
+        onDismissRequest = onDismiss,
         properties = DialogProperties(
             dismissOnBackPress = true,
             dismissOnClickOutside = false,
@@ -370,40 +368,44 @@ private fun FilePickerToolbar(
         }
         if (roots.isNotEmpty()) {
             Spacer(Modifier.width(8.dp))
-            Box {
-                IconButton(onClick = { rootsMenuOpen = true }) {
-                    Icon(Icons.Outlined.Storage, contentDescription = "位置")
-                }
-                DropdownMenu(expanded = rootsMenuOpen, onDismissRequest = { rootsMenuOpen = false }) {
-                    roots.forEach { root ->
-                        DropdownMenuItem(
-                            text = { Text(root.path, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            leadingIcon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
-                            onClick = {
-                                rootsMenuOpen = false
-                                onRootSelected(root)
-                            },
-                        )
+            AppAnchoredDropdown(
+                expanded = rootsMenuOpen,
+                onDismissRequest = { rootsMenuOpen = false },
+                items = roots,
+                onItemSelected = { root ->
+                    rootsMenuOpen = false
+                    onRootSelected(root)
+                },
+                minWidth = 200.dp,
+                itemLeadingIcon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
+                itemLabel = { root ->
+                    Text(root.path, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
+                trigger = {
+                    IconButton(onClick = { rootsMenuOpen = true }) {
+                        Icon(Icons.Outlined.Storage, contentDescription = "位置")
                     }
-                }
-            }
+                },
+            )
         }
         if (filters.isNotEmpty()) {
             Spacer(Modifier.width(8.dp))
-            Box {
-                TextButton(onClick = { filterMenuOpen = true }) { Text(filters[filterIndex].label) }
-                DropdownMenu(expanded = filterMenuOpen, onDismissRequest = { filterMenuOpen = false }) {
-                    filters.forEachIndexed { index, filter ->
-                        DropdownMenuItem(
-                            text = { Text(filter.label) },
-                            onClick = {
-                                filterMenuOpen = false
-                                onFilterChanged(index)
-                            },
-                        )
-                    }
-                }
-            }
+            AppAnchoredDropdown(
+                expanded = filterMenuOpen,
+                onDismissRequest = { filterMenuOpen = false },
+                items = filters,
+                onItemSelected = { filter ->
+                    filterMenuOpen = false
+                    onFilterChanged(filters.indexOf(filter))
+                },
+                minWidth = 140.dp,
+                itemLabel = { filter ->
+                    Text(filter.label)
+                },
+                trigger = {
+                    TextButton(onClick = { filterMenuOpen = true }) { Text(filters[filterIndex].label) }
+                },
+            )
         }
     }
 }
