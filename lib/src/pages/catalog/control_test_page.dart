@@ -20,10 +20,12 @@ import '../../shared/widgets/app_material_dialog.dart';
 import '../../shared/widgets/app_image_viewer_editor.dart';
 import '../../shared/widgets/app_liquid_glass_bottom_bar.dart';
 import '../../shared/widgets/app_wavy_progress_indicator.dart';
+import '../../shared/widgets/app_master_detail_page_route.dart';
 import '../../shared/widgets/app_master_detail_pane_header.dart';
 import '../../shared/widgets/app_music_player.dart';
 import '../../shared/widgets/app_open_with.dart';
 import '../../shared/widgets/app_page_header.dart';
+import '../../shared/widgets/app_responsive_grid.dart';
 import '../../shared/widgets/app_seamless_card.dart';
 import '../../shared/widgets/app_sidebar_layout.dart';
 import '../../shared/widgets/app_sidebar_master_detail_layout.dart';
@@ -168,78 +170,24 @@ class _ControlTestPageState extends State<ControlTestPage> {
       if (!mounted) return;
     }
 
-    final collapseToWide = ValueNotifier<bool>(false);
-    late final AppIndependentPageRoute<void> route;
-    route = AppIndependentPageRoute<void>(
+    late final AppMasterDetailPageRoute<void> route;
+    route = AppMasterDetailPageRoute<void>(
       settings: const RouteSettings(name: 'catalog-standard-master-detail'),
-      transitionDuration: orientationOriginLeft == null
-          ? appIndependentPageTransitionDuration
-          : const Duration(milliseconds: 240),
-      reverseTransitionDuration: appIndependentPageReverseTransitionDuration,
+      entryOriginLeft: orientationOriginLeft,
+      targetPaneRect: _standardDetailPaneRect,
       pageBuilder: (routeContext, animation, secondaryAnimation) {
         return _StandardCompactDetailHost(
           breakpoint: AppAdaptiveMasterDetailLayout.expandedBreakpoint,
-          onBecameWide: () {
-            if (!collapseToWide.value) collapseToWide.value = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (route.isActive && routeContext.mounted) {
-                Navigator.of(routeContext).pop();
-              }
-            });
-          },
+          onBecameWide: () => route.collapseToPane(routeContext),
           child: _StandardDetailPane(
             selectedIndex: index,
             onBack: () => Navigator.of(routeContext).pop(),
           ),
         );
       },
-      transitionsBuilder: (routeContext, animation, secondaryAnimation, child) {
-        return ValueListenableBuilder<bool>(
-          valueListenable: collapseToWide,
-          builder: (context, collapse, _) {
-            final orientationEntry =
-                orientationOriginLeft != null &&
-                animation.status != AnimationStatus.reverse;
-            if (collapse || orientationEntry) {
-              return ValueListenableBuilder<Rect?>(
-                valueListenable: _standardDetailPaneRect,
-                builder: (context, targetRect, _) {
-                  final originLeft = collapse
-                      ? targetRect?.left ?? orientationOriginLeft ?? 0
-                      : orientationOriginLeft ?? 0;
-                  return AnimatedBuilder(
-                    animation: animation,
-                    child: child,
-                    builder: (context, child) {
-                      final progress = Curves.easeInOutCubicEmphasized
-                          .transform(animation.value);
-                      return Transform.translate(
-                        key: const ValueKey(
-                          'catalog-standard-master-detail-orientation-translate',
-                        ),
-                        offset: Offset(originLeft * (1 - progress), 0),
-                        child: child,
-                      );
-                    },
-                  );
-                },
-              );
-            }
-            return const AppIndependentPageTransitionsBuilder()
-                .buildTransitions(
-                  route,
-                  routeContext,
-                  animation,
-                  secondaryAnimation,
-                  child,
-                );
-          },
-        );
-      },
     );
 
     await Navigator.of(context).push<void>(route);
-    collapseToWide.dispose();
     if (mounted) {
       setState(() => _standardCompactDetailRouteOpen = false);
     }
@@ -539,6 +487,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
             ],
             selectedIndex: selectedIndex,
             onDestinationSelected: (value) => setState(() => _index = value),
+            sidebarResizable: true,
             child: SafeArea(
               child: Column(
                 children: [
@@ -1417,6 +1366,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
       ControlDemoKind.sidebarMasterDetail => const SizedBox.shrink(),
       ControlDemoKind.adaptiveMasterDetail => const SizedBox.shrink(),
       ControlDemoKind.independentPageTransition => const SizedBox.shrink(),
+      ControlDemoKind.responsiveGrid => const _ResponsiveGridDemo(),
       ControlDemoKind.dynamicIslandMessage => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2048,6 +1998,47 @@ class _DemoPanel extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Align(alignment: Alignment.topLeft, child: child),
+      ),
+    );
+  }
+}
+
+class _ResponsiveGridDemo extends StatelessWidget {
+  const _ResponsiveGridDemo();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 420,
+      child: AppResponsiveGrid(
+        itemCount: 8,
+        itemExtent: 112,
+        padding: const EdgeInsets.all(8),
+        itemBuilder: (context, index) {
+          return Card(
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: colors.primaryContainer,
+                    foregroundColor: colors.onPrimaryContainer,
+                    child: Text((index + 1).toString()),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '响应式项目 ',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

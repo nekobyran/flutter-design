@@ -4,13 +4,21 @@ import 'package:flutter/material.dart';
 
 import '../../motion/app_motion.dart';
 import '../../theme/app_theme.dart';
+import 'app_acrylic_material.dart';
 
 const appSidebarOpenDuration = AppMotionTokens.navigationSidebarOpenDuration;
 const appSidebarCloseDuration = AppMotionTokens.navigationSidebarCloseDuration;
 const appSidebarParallaxFactor = 0.5;
-const appSidebarViewportFraction = 0.28;
-const appSidebarMinWidth = 248.0;
-const appSidebarMaxWidth = 428.0;
+
+/// Sidebar width as a share of the window, clamped to the desktop band.
+///
+/// The band was 248..428 while the shell navigation rail still used a 48 dp
+/// row rhythm; both were trimmed together so every desktop sidebar in the app
+/// reads at the same density instead of the demo panes looking oversized next
+/// to the 224 wide shell sidebar.
+const appSidebarViewportFraction = 0.26;
+const appSidebarMinWidth = 220.0;
+const appSidebarMaxWidth = 384.0;
 
 /// Video-calibrated parallax left-sidebar layout.
 ///
@@ -95,12 +103,16 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final materialSurfaces = theme.extension<AppMaterialSurfaceTokens>();
+    final materialVisible = AppAcrylicMaterial.isVisible(context);
     final contentSurface =
-        widget.contentColor ?? materialSurfaces?.micaSurface ?? scheme.surface;
+        widget.contentColor ??
+        (materialVisible ? Colors.transparent : scheme.surface);
     final sidebarSurface =
         widget.sidebarColor ??
-        materialSurfaces?.acrylicOverlay ??
-        scheme.surfaceContainerLow;
+        (materialVisible
+            ? materialSurfaces?.acrylicOverlay ??
+                  scheme.surfaceContainerLow.withValues(alpha: .58)
+            : scheme.surfaceContainerLow);
     return Column(
       children: [
         SizedBox(

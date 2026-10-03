@@ -21,9 +21,6 @@ constexpr UINT kShowWindowFallbackDelayMs = 350;
 
 // Returns the active desktop wallpaper file path, or an empty string when the
 // desktop does not expose one (solid colour backgrounds, managed desktops).
-// The Flutter client rebuilds the window material from this image, because the
-// Windows embedder composites its view opaquely and cannot expose a DWM
-// backdrop.
 std::string DesktopWallpaperPath() {
   wchar_t path[MAX_PATH * 4] = {};
   if (!SystemParametersInfoW(SPI_GETDESKWALLPAPER, std::size(path), path, 0)) {
@@ -55,11 +52,14 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
 
-    RegisterPlugins(flutter_controller_->engine());
+      RegisterPlugins(flutter_controller_->engine());
+  dynamic_island_message_bridge_ =
+      std::make_unique<DynamicIslandMessageBridge>(
+          flutter_controller_->engine()->messenger(), GetHandle());
+
   open_with_bridge_ = std::make_unique<OpenWithBridge>(
       flutter_controller_->engine()->messenger());
-  caption_visual_channel_ =
-
+    caption_visual_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(),
           windows_shell::kCaptionVisualChannel,
@@ -78,7 +78,8 @@ bool FlutterWindow::OnCreate() {
           return;
         }
         if (call.method_name() == "wallpaperPath") {
-          result->Success(flutter::EncodableValue(DesktopWallpaperPath()));
+          const std::string wallpaper = DesktopWallpaperPath();
+          result->Success(flutter::EncodableValue(wallpaper));
           return;
         }
         if (call.method_name() == "setEnabled") {
@@ -88,29 +89,44 @@ bool FlutterWindow::OnCreate() {
             result->Error("INVALID_ARGUMENT", "arguments must be a map");
             return;
           }
-          const auto it = arguments->find(flutter::EncodableValue("enabled"));
-          if (it == arguments->end()) {
+          const auto enabled_it =
+              arguments->find(flutter::EncodableValue("enabled"));
+          if (enabled_it == arguments->end()) {
             result->Error("INVALID_ARGUMENT", "enabled is required");
             return;
           }
-          const auto* enabled = std::get_if<bool>(&it->second);
+          const auto* enabled = std::get_if<bool>(&enabled_it->second);
           if (!enabled) {
             result->Error("INVALID_ARGUMENT", "enabled must be a boolean");
             return;
           }
-          result->Success(
-              flutter::EncodableValue(SetSystemBackdropEnabled(*enabled)));
+          // The application's brightness, not the system's. The tint and the
+          // caption glyph theme are derived from it, so a light app on a dark
+          // desktop does not get a dark material tint over light content.
+          const auto dark_it = arguments->find(flutter::EncodableValue("dark"));
+          if (dark_it == arguments->end()) {
+            result->Error("INVALID_ARGUMENT", "dark is required");
+            return;
+          }
+          const auto* dark = std::get_if<bool>(&dark_it->second);
+          if (!dark) {
+            result->Error("INVALID_ARGUMENT", "dark must be a boolean");
+            return;
+          }
+          result->Success(flutter::EncodableValue(
+              SetSystemBackdropEnabled(*enabled, *dark)));
           return;
         }
         result->NotImplemented();
       });
 
-    SetChildContent(flutter_controller_->view()->GetNativeWindow());
-  flutter_controller_->engine()->SetNextFrameCallback([this]() {
+  SetChildContent(flutter_controller_->view()->GetNativeWindow());
+
+    flutter_controller_->engine()->SetNextFrameCallback([this]() {
     KillTimer(GetHandle(), kShowWindowFallbackTimer);
     Show();
   });
-    SetTimer(GetHandle(), kShowWindowFallbackTimer, kShowWindowFallbackDelayMs,
+  SetTimer(GetHandle(), kShowWindowFallbackTimer, kShowWindowFallbackDelayMs,
            nullptr);
   flutter_controller_->ForceRedraw();
   Show();
@@ -122,9 +138,11 @@ bool FlutterWindow::OnCreate() {
 void FlutterWindow::OnDestroy() {
   backdrop_channel_ = nullptr;
   caption_visual_channel_ = nullptr;
+
+  dynamic_island_message_bridge_ = nullptr;
+
   open_with_bridge_ = nullptr;
   flutter_controller_ = nullptr;
-
   Win32Window::OnDestroy();
 }
 

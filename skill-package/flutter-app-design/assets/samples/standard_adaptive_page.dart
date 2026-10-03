@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../widgets/adaptive_action_menu.dart';
-import '../widgets/adaptive_master_detail_layout.dart';
-import '../widgets/adaptive_navigation_bar.dart';
-import '../widgets/app_master_detail_pane_header.dart';
+import '../shared/widgets/adaptive_action_menu.dart';
+import '../shared/widgets/adaptive_master_detail_layout.dart';
+import '../shared/widgets/adaptive_navigation_bar.dart';
+import '../shared/widgets/app_master_detail_pane_header.dart';
 
 /// Copy this sample into a Flutter project and replace labels, callbacks and the
 /// detail builder with real product data.

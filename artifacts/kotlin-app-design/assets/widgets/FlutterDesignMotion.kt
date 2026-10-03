@@ -29,7 +29,7 @@ object FlutterDesignMotion {
 
         const val NavigationIndicatorMillis = 280
     const val NavigationIndicatorReverseMillis = 240
-        const val NavigationContentMillis = 180
+                const val NavigationContentMillis = 180
     const val NavigationContentTravelDp = 12f
     const val ContentPageSwitcherMillis = 220
 
@@ -74,7 +74,7 @@ object FlutterDesignMotion {
     const val SplitSpringStiffness = 420f
     const val SplitSpringDamping = 30f
 
-            val NavigationIndicatorEasing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+                        val NavigationIndicatorEasing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val NavigationContentEasing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val NavigationIndicatorReverseEasing: Easing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 

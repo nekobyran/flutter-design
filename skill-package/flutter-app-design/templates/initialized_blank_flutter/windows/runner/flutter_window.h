@@ -7,9 +7,9 @@
 
 #include <memory>
 
+#include "dynamic_island_message_bridge.h"
 #include "open_with_bridge.h"
 #include "win32_window.h"
-
 
 class FlutterWindow : public Win32Window {
  public:
@@ -19,17 +19,19 @@ class FlutterWindow : public Win32Window {
  protected:
   bool OnCreate() override;
   void OnDestroy() override;
-  void OnCaptionButtonVisualState(int hovered_button,
+    void OnCaptionButtonVisualState(int hovered_button,
                                   int pressed_button) override;
   void OnSystemBackdropActiveChanged(bool active) override;
   LRESULT MessageHandler(HWND window, UINT const message, WPARAM const wparam,
+
                          LPARAM const lparam) noexcept override;
 
  private:
-  flutter::DartProject project_;
-    std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+      flutter::DartProject project_;
+  std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+      std::unique_ptr<DynamicIslandMessageBridge> dynamic_island_message_bridge_;
   std::unique_ptr<OpenWithBridge> open_with_bridge_;
-  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+    std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       caption_visual_channel_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       backdrop_channel_;

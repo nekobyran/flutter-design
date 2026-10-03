@@ -91,21 +91,21 @@ void main() {
     final wideToggle = find.byKey(const ValueKey('sidebar-master-detail-menu'));
 
     expect(wideToggle, findsOneWidget);
-    expect(tester.getTopLeft(sidebarDetail).dx, closeTo(320, 0.01));
+    expect(tester.getTopLeft(sidebarDetail).dx, closeTo(288, 0.01));
 
     await tester.tap(wideToggle);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
     final midDetailLeft = tester.getTopLeft(sidebarDetail).dx;
     expect(midDetailLeft, greaterThan(0));
-    expect(midDetailLeft, lessThan(320));
+    expect(midDetailLeft, lessThan(288));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(sidebarDetail).dx, closeTo(0, 0.01));
     expect(find.byTooltip('展开侧边栏'), findsOneWidget);
 
     await tester.tap(find.byTooltip('展开侧边栏'));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(sidebarDetail).dx, closeTo(320, 0.01));
+    expect(tester.getTopLeft(sidebarDetail).dx, closeTo(288, 0.01));
     expect(
       find.byKey(const ValueKey('sidebar-master-detail-top-rule')),
       findsOneWidget,
@@ -145,6 +145,26 @@ void main() {
       expect(
         tester.widget<AppMasterDetailSelectionTile>(item).selected,
         isTrue,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 70));
+      final routeFade = find.byKey(
+        const ValueKey('app-master-detail-route-surface-fade'),
+        skipOffstage: false,
+      );
+      final routeSlide = find.byKey(
+        const ValueKey('app-master-detail-route-translate'),
+        skipOffstage: false,
+      );
+      expect(routeFade, findsOneWidget);
+      expect(routeSlide, findsOneWidget);
+      expect(
+        tester.widget<FadeTransition>(routeFade).opacity.value,
+        inExclusiveRange(0, 1),
+      );
+      expect(
+        tester.widget<Transform>(routeSlide).transform.getTranslation().x,
+        greaterThan(0),
       );
       await tester.pumpAndSettle();
 

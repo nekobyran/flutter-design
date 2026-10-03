@@ -13,14 +13,6 @@ namespace {
 #define DWMWA_USE_IMMERSIVE_DARK_MODE 20
 #endif
 
-#ifndef DWMWA_SYSTEMBACKDROP_TYPE
-#define DWMWA_SYSTEMBACKDROP_TYPE 38
-#endif
-
-#ifndef DWMWA_CAPTION_COLOR
-#define DWMWA_CAPTION_COLOR 35
-#endif
-
 #ifndef WM_NCUAHDRAWCAPTION
 #define WM_NCUAHDRAWCAPTION 0x00AE
 #endif
@@ -30,7 +22,14 @@ namespace {
 #endif
 
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
-constexpr DWORD kCustomFrameWindowStyle = WS_OVERLAPPEDWINDOW & ~WS_CAPTION;
+// v1.1.10 created the window with a plain WS_OVERLAPPEDWINDOW, i.e. WITH
+// WS_CAPTION, and its caption buttons behaved correctly. Windows adds
+// WS_CAPTION back to a requested style anyway, so masking it out never actually
+// produced a caption-less window -- it only made the intent differ from the
+// live style. Requesting it explicitly keeps the code honest about the state
+// the window is really in. The caption band itself is collapsed by
+// WM_NCCALCSIZE returning 0 after DWM has had first refusal.
+constexpr DWORD kCustomFrameWindowStyle = WS_OVERLAPPEDWINDOW;
 constexpr const wchar_t kChildWindowProperty[] = L"FlutterWin32Window";
 constexpr const wchar_t kGetPreferredBrightnessRegKey[] =
     L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
@@ -148,33 +147,44 @@ bool IsBackdropEnvironmentAvailable() {
          !IsHighContrastEnabled();
 }
 
-void ExtendFrameIntoClientArea(HWND hwnd, bool full_window) {
-  // System backdrop requires the DWM frame across the full client area.
-  // The opaque/high-contrast fallback is entirely Flutter-painted, so do not
-  // keep a legacy glass/title-bar margin alive underneath it.
-  MARGINS margins =
-      full_window ? MARGINS{-1, -1, -1, -1} : MARGINS{0, 0, 0, 0};
-  DwmExtendFrameIntoClientArea(hwnd, &margins);
+// The apps-use-light-theme preference drives both the DWM immersive dark mode
+// flag and the acrylic tint, so they always agree.
+bool IsSystemDarkModeActive() {
+  DWORD light_mode = 1;
+  DWORD light_mode_size = sizeof(light_mode);
+  if (RegGetValue(HKEY_CURRENT_USER, kGetPreferredBrightnessRegKey,
+                  kGetPreferredBrightnessRegValue, RRF_RT_REG_DWORD, nullptr,
+                  &light_mode, &light_mode_size) != ERROR_SUCCESS) {
+    return false;
+  }
+  return light_mode == 0;
 }
 
-// DWMSBT_* backdrop types and DWMWA_COLOR_NONE.
-//
-// The system material is the primary path: it is the only one that follows the
-// desktop wallpaper with a real blur. The accent brush below is the secondary
-// path for hosts whose DWM rejects the backdrop attribute; it paints a flat
-// tint instead of a blur there, so it must never stay armed underneath a live
-// system material.
-constexpr int kDwmSystemBackdropNone = 1;
-constexpr int kDwmSystemBackdropMica = 2;
-constexpr int kDwmSystemBackdropAcrylic = 3;
-
-// DWMWA_COLOR_NONE -- keeps the DWM caption band fully transparent so the
-// Flutter-drawn 32dp title bar stays the only caption surface.
-constexpr COLORREF kDwmColorNone = 0xFFFFFFFE;
-
-bool SetSystemBackdropType(HWND hwnd, int type) {
-  return SUCCEEDED(DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, &type,
-                                         sizeof(type)));
+void ExtendFrameIntoClientArea(HWND hwnd) {
+  // WM_NCCALCSIZE collapses the whole non-client band, which also drops the
+  // DWM drop shadow because DWM stops composing a frame for the window. One
+  // single extended pixel on the top edge asks DWM back in for the shadow and
+  // nothing else. This matches the two working hosts this runner follows
+  // (`flutter_acrylic` and `bitsdojo_window`, both `MARGINS{0, 0, 1, 0}`):
+  //
+  //   * {-1, -1, -1, -1} hands DWM the entire client area as glass, which is
+  //     what let its classic caption glyphs draw over the Flutter-painted
+  //     cluster.
+  //   * A title-bar-high top strip confines the frame to the top 32dp, so the
+  //     surface below it never participates in the DWM frame at all.
+  //
+  // The material itself is owned by the accent brush armed through
+  // SetWindowCompositionAttribute; this call only restores the frame DWM needs
+  // to keep the window shadow.
+  MARGINS margins = MARGINS{0, 0, 1, 0};
+  DwmExtendFrameIntoClientArea(hwnd, &margins);
+  // The frame extension only takes effect on the next non-client layout pass.
+  // Without SWP_FRAMECHANGED the compositor keeps the previous margins until
+  // something else forces a recalc, which is why the material could be armed
+  // in DWM and still not appear: the window never re-laid out its frame.
+  SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+               SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOMOVE | SWP_NOSIZE |
+                   SWP_FRAMECHANGED);
 }
 
 enum ACCENT_STATE {
@@ -198,10 +208,24 @@ struct WINDOW_COMPOSITION_ATTRIBUTE_DATA {
 // WCA_ACCENT_POLICY -- undocumented but stable since Windows 10 1803.
 constexpr int kWindowCompositionAttributeAccentPolicy = 19;
 
+// The accent brush carries the material tint in its gradient alpha. Two
+// failure modes matter here and they sit on opposite sides:
+//
+//   * alpha ~= 0 -- the compositor allocates the acrylic layer but has nothing
+//     to blur through it, which reads as a flat, unchanging background.
+//   * alpha too high -- the tint stops being a tint and becomes a veil over the
+//     blur, so the desktop behind the window is no longer recognisable. An
+//     0xCC (80%) dark tint collapses the material into a black filter.
+//
+// These values keep the blur legible while leaving the surface readable in both
+// system themes.
+constexpr int kAcrylicTintDark = 0x33161419;
+constexpr int kAcrylicTintLight = 0x33F2F0F6;
+
 using SetWindowCompositionAttributeFn =
     BOOL(WINAPI*)(HWND, WINDOW_COMPOSITION_ATTRIBUTE_DATA*);
 
-bool SetClientAreaAcrylic(HWND hwnd, bool enabled) {
+bool SetClientAreaAcrylic(HWND hwnd, bool enabled, int gradient_color) {
   const HMODULE user32_module = GetModuleHandleW(L"user32.dll");
   if (!user32_module) return false;
   const auto set_window_composition_attribute =
@@ -212,10 +236,11 @@ bool SetClientAreaAcrylic(HWND hwnd, bool enabled) {
   ACCENT_POLICY policy{};
   policy.accent_state =
       enabled ? kAccentEnableAcrylicBlurBehind : kAccentDisabled;
-  // flags=2 is the documented acrylic recipe; the gradient is kept almost
-  // fully transparent so Flutter's own surface tint stays in control.
-  policy.flags = enabled ? 2 : 0;
-  policy.gradient_color = enabled ? 0x01000000 : 0;
+  // flags=2 is the acrylic recipe every working host uses, including the
+  // disable pass: writing ACCENT_DISABLED with flags=0 left the previous
+  // gradient partially armed instead of clearing it.
+  policy.flags = 2;
+  policy.gradient_color = enabled ? gradient_color : 0;
   policy.animation_id = 0;
 
   WINDOW_COMPOSITION_ATTRIBUTE_DATA data{};
@@ -307,8 +332,7 @@ bool Win32Window::Create(const std::wstring& title, const Point& origin,
   destroy_notified_ = false;
   system_backdrop_active_ = false;
   system_backdrop_configured_ = false;
-    frame_extension_configured_ = false;
-  frame_extension_full_window_ = false;
+  frame_extension_configured_ = false;
   window_maximized_state_configured_ = false;
 
 
@@ -329,11 +353,10 @@ bool Win32Window::Create(const std::wstring& title, const Point& origin,
     return false;
   }
 
-        UpdateTheme(window);
+  // Before Flutter reports the application's brightness, the system preference
+  // is the only available guess; the first setEnabled call corrects it.
+  UpdateTheme(window, IsSystemDarkModeActive());
   UpdateFrameExtension();
-
-
-
 
   if (!OnCreate()) {
     Destroy();
@@ -388,34 +411,24 @@ LRESULT Win32Window::ChildMessageHandler(HWND window, UINT const message,
 LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
                                     WPARAM const wparam,
                                     LPARAM const lparam) noexcept {
-  switch (message) {
-            case WM_NCCALCSIZE:
-      return 0;
-    case WM_NCACTIVATE:
-      // Suppress Windows' default non-client activation repaint. Without this,
-      // DWM/DefWindowProc can briefly draw the legacy resize frame before the
-      // Flutter client surface presents, which looks like a Windows 98 border
-      // flash during startup, focus changes, or Snap transitions.
-      return TRUE;
-    case WM_NCPAINT:
-    case WM_NCUAHDRAWCAPTION:
-    case WM_NCUAHDRAWFRAME:
-      return 0;
-  }
-
+  // Let DWM see every non-client message *before* this handler decides to
+  // swallow it. v1.1.10 ordered it this way and its caption buttons behaved
+  // correctly; moving WM_NCCALCSIZE/WM_NCACTIVATE/WM_NCPAINT ahead of the
+  // DwmDefWindowProc call is what made DWM paint its own classic caption
+  // button over the Flutter-drawn one.
   if (message == WM_NCHITTEST) {
     return HitTestWindowFrame(hwnd, lparam);
   }
 
-  // The caption buttons stay owned by Windows. This block only mirrors the
-  // highlight the frame paints, and every message falls through to
-  // DwmDefWindowProc/DefWindowProc so the system still runs the press loop,
-  // the click command and the Snap flyout itself.
+  // The caption buttons are painted by Flutter, so this handler -- not
+  // DefWindowProc -- owns the click. Swallowing the press keeps the system out
+  // of the caption entirely: no modal non-client press loop runs, so no second,
+  // system-painted glyph is drawn over the Flutter cluster.
   //
-  // Do not "route" the command here: a hand-rolled SetCapture is silently
-  // dropped when the message arrives from a thread that does not own the
-  // foreground window, which latched the pressed state with no capture and no
-  // matching release -- the probabilistic dead click.
+  // This is the reference NekoStar runner's split -- "DefWindowProc no longer
+  // executes these commands. Run the matching window action directly on the
+  // native hit target." -- with the command moved from press to release, so
+  // holding a button down does not fire it.
   const int caption_button = CaptionButtonIdFromHit(wparam);
   switch (message) {
     case WM_NCMOUSEMOVE:
@@ -423,6 +436,12 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
       TRACKMOUSEEVENT tracking{sizeof(TRACKMOUSEEVENT), TME_NONCLIENT | TME_LEAVE,
                                hwnd, HOVER_DEFAULT};
       TrackMouseEvent(&tracking);
+      // Dragging off the pressed button cancels the pending click, the way the
+      // system's own caption does.
+      if (caption_pressed_button_ != 0 &&
+          caption_button != caption_pressed_button_) {
+        caption_pressed_button_ = 0;
+      }
       SetCaptionButtonVisualState(caption_button, caption_pressed_button_);
       break;
     }
@@ -430,12 +449,32 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
       if (caption_button != 0) {
         caption_pressed_button_ = caption_button;
         SetCaptionButtonVisualState(caption_button, caption_button);
+        return 0;
       }
       break;
-    case WM_NCLBUTTONUP:
+    case WM_NCLBUTTONUP: {
+      const int pressed = caption_pressed_button_;
+      caption_pressed_button_ = 0;
       SetCaptionButtonVisualState(caption_button, 0);
+      // Only a release on the button that was pressed counts as a click.
+      if (pressed != 0 && pressed == caption_button) {
+        switch (pressed) {
+          case 1:
+            ShowWindow(hwnd, SW_MINIMIZE);
+            break;
+          case 2:
+            ShowWindow(hwnd, IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE);
+            break;
+          case 3:
+            PostMessage(hwnd, WM_CLOSE, 0, 0);
+            break;
+        }
+        return 0;
+      }
       break;
+    }
     case WM_NCMOUSELEAVE:
+      caption_pressed_button_ = 0;
       SetCaptionButtonVisualState(0, 0);
       break;
     case WM_NCRBUTTONUP:
@@ -451,7 +490,23 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
     return dwm_result;
   }
 
+  // Reached only when DWM declined the message. v1.1.10 kept WM_NCCALCSIZE
+  // here rather than ahead of the DwmDefWindowProc call, and that ordering is
+  // load-bearing: DWM needs first refusal so it can blank the non-client band
+  // itself, and only then does the window collapse the band to zero height.
   switch (message) {
+    case WM_NCCALCSIZE:
+      return 0;
+    case WM_NCACTIVATE:
+      // Suppress Windows' default non-client activation repaint. Without this,
+      // DWM/DefWindowProc can briefly draw the legacy resize frame before the
+      // Flutter client surface presents, which looks like a Windows 98 border
+      // flash during startup, focus changes, or Snap transitions.
+      return TRUE;
+    case WM_NCPAINT:
+    case WM_NCUAHDRAWCAPTION:
+    case WM_NCUAHDRAWFRAME:
+      return 0;
     case WM_ERASEBKGND:
       return 1;
     case WM_GETMINMAXINFO: {
@@ -493,11 +548,16 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
     case WM_SIZE: {
       const RECT rect = GetClientArea();
       if (child_content_) {
-                SetWindowPos(
+        SetWindowPos(
             child_content_, nullptr, rect.left, rect.top,
             rect.right - rect.left, rect.bottom - rect.top,
             SWP_NOZORDER | SWP_NOACTIVATE);
-
+      }
+      // A resize re-runs the non-client layout, and DWM drops the extended
+      // frame margin when it does, which takes the window shadow with it.
+      // Re-arm it so the frame DWM composes keeps matching the resized surface.
+      if (system_backdrop_active_) {
+        ExtendFrameIntoClientArea(hwnd);
       }
       const bool maximized = IsZoomed(hwnd) != FALSE;
       if (!window_maximized_state_configured_ ||
@@ -518,32 +578,33 @@ LRESULT Win32Window::MessageHandler(HWND hwnd, UINT const message,
         SetFocus(child_content_);
       }
       return 0;
-            case WM_THEMECHANGED:
+    case WM_THEMECHANGED:
       // Theme paints can arrive while DWM is already presenting the current
       // backdrop. Refresh caption colors only; do not renegotiate the backdrop
       // or frame extension unless composition/high-contrast actually changes.
-      UpdateTheme(hwnd);
+      UpdateTheme(hwnd, material_dark_mode_);
       return 0;
 
     case WM_SETTINGCHANGE:
 
       if (wparam == SPI_SETHIGHCONTRAST) {
-        UpdateTheme(hwnd);
+        UpdateTheme(hwnd, material_dark_mode_);
         ReapplySystemBackdrop();
         return 0;
       }
       if (lparam != 0 &&
           wcscmp(reinterpret_cast<LPCWSTR>(lparam), L"ImmersiveColorSet") == 0) {
         // Color-scheme changes repaint caption visuals but do not require a
-        // backdrop renegotiation or DWM frame reset.
-        UpdateTheme(hwnd);
+        // backdrop renegotiation or DWM frame reset. The app's own brightness
+        // owns the tint, so a system colour change must not restyle the window.
+        UpdateTheme(hwnd, material_dark_mode_);
         return 0;
       }
       break;
     case WM_DWMCOLORIZATIONCOLORCHANGED:
-      UpdateTheme(hwnd);
+      UpdateTheme(hwnd, material_dark_mode_);
       return 0;
-        case WM_DWMCOMPOSITIONCHANGED:
+    case WM_DWMCOMPOSITIONCHANGED:
       // Composition availability genuinely changed, so this is one of the
       // few messages that is allowed to renegotiate Acrylic/backdrop state.
       system_backdrop_configured_ = false;
@@ -597,7 +658,7 @@ void Win32Window::SetChildContent(HWND content) {
       SetWindowLongPtr(content, GWLP_WNDPROC,
                        reinterpret_cast<LONG_PTR>(Win32Window::ChildWndProc)));
   const RECT frame = GetClientArea();
-    SetWindowPos(
+  SetWindowPos(
       content, nullptr, frame.left, frame.top, frame.right - frame.left,
       frame.bottom - frame.top, SWP_NOZORDER | SWP_NOACTIVATE);
 
@@ -616,8 +677,15 @@ bool Win32Window::IsSystemBackdropSupported() const {
   return window_handle_ && IsBackdropEnvironmentAvailable();
 }
 
-bool Win32Window::SetSystemBackdropEnabled(bool enabled) {
+bool Win32Window::SetSystemBackdropEnabled(bool enabled, bool dark) {
   system_backdrop_requested_ = enabled;
+  // A brightness change alone has to re-arm the material: the tint is baked
+  // into the accent brush, so a stale tint survives every later message. Forcing
+  // the configured flag down makes ReapplySystemBackdrop repaint.
+  if (material_dark_mode_ != dark) {
+    material_dark_mode_ = dark;
+    system_backdrop_configured_ = false;
+  }
   return ReapplySystemBackdrop();
 }
 
@@ -642,71 +710,60 @@ bool Win32Window::ReapplySystemBackdrop() {
 
   const bool previous_active = system_backdrop_active_;
 
-  // The DWM frame has to span the client area before the backdrop attribute is
-  // set, otherwise the material is confined to the (zero-height) caption band.
-  // The window draws its own 32dp title bar, so the DWM caption band is
-  // suppressed and the immersive dark-mode flag is re-synchronised with the
-  // system preference in the same order the compositor expects.
+  // The DWM frame has to span the client area before any material is armed,
+  // otherwise the material is confined to the (zero-height) caption band. The
+  // window draws its own 32dp title bar, so the DWM caption band is suppressed
+  // and the immersive dark-mode flag is re-synchronised in the same order the
+  // compositor expects.
   //
-  // The composition accent policy is cleared *first*. It is the legacy way to
-  // paint the window, and arming it after the backdrop silently replaces the
-  // system material with a flat, almost opaque tint.
-  if (should_enable) {
-    SetClientAreaAcrylic(window_handle_, false);
-    ExtendFrameIntoClientArea(window_handle_, true);
-    UpdateTheme(window_handle_);
-    COLORREF caption_color = kDwmColorNone;
-    DwmSetWindowAttribute(window_handle_, DWMWA_CAPTION_COLOR, &caption_color,
-                          sizeof(caption_color));
-  } else {
-    SetClientAreaAcrylic(window_handle_, false);
-    SetSystemBackdropType(window_handle_, kDwmSystemBackdropNone);
-    ExtendFrameIntoClientArea(window_handle_, false);
-  }
-  frame_extension_configured_ = true;
-  frame_extension_full_window_ = should_enable;
+  // The accent policy is cleared *first* and re-armed with the acrylic brush:
+  // that brush is the material that resolves to a live blur on a window whose
+  // entire surface is client area. Requesting DWMWA_SYSTEMBACKDROP_TYPE here
+  // only reaches the non-client band this window does not have, and writing it
+  // also cleared the brush, which removed the material entirely.
+  //
+  // The tint and the caption glyph theme follow the application's brightness.
+  // Reading the system preference here instead is what produced a dark veil
+  // under light app content: the app can be forced to light while Windows stays
+  // in its dark theme, so the two must not be conflated.
+  const int tint = material_dark_mode_ ? kAcrylicTintDark : kAcrylicTintLight;
 
-  bool material_applied = false;
-  if (should_enable) {
-    material_applied =
-        SetSystemBackdropType(window_handle_, kDwmSystemBackdropAcrylic) ||
-        SetSystemBackdropType(window_handle_, kDwmSystemBackdropMica);
-    if (!material_applied) {
-      // Hosts whose DWM rejects the backdrop attribute keep the flat accent
-      // brush instead of falling back to a fully opaque window.
-      material_applied = SetClientAreaAcrylic(window_handle_, true);
-    }
-  }
+  SetClientAreaAcrylic(window_handle_, false, 0);
+  ExtendFrameIntoClientArea(window_handle_);
+  UpdateTheme(window_handle_, material_dark_mode_);
+  // DWMWA_CAPTION_COLOR is deliberately NOT set. v1.1.10 never touched it, and
+  // arming it here made DWM treat the caption band as its own surface and paint
+  // a classic bevelled button over the Flutter-drawn cluster. The band is
+  // already collapsed by WM_NCCALCSIZE, so it needs no colour of its own.
+
+  frame_extension_configured_ = true;
+
+  const bool material_applied =
+      should_enable && SetClientAreaAcrylic(window_handle_, true, tint);
+
   system_backdrop_active_ = should_enable && material_applied;
   system_backdrop_configured_ = true;
 
   if (should_enable && !system_backdrop_active_) {
     // No usable material on this host: collapse back to the fully
     // Flutter-painted opaque surface instead of an unblurred transparent hole.
-    ExtendFrameIntoClientArea(window_handle_, false);
-    frame_extension_full_window_ = false;
+    SetClientAreaAcrylic(window_handle_, false, 0);
   }
 
   if (system_backdrop_active_ != previous_active) {
     OnSystemBackdropActiveChanged(system_backdrop_active_);
   }
-    return system_backdrop_requested_ ? system_backdrop_active_ : true;
+  return system_backdrop_requested_ ? system_backdrop_active_ : true;
 }
 
 
 void Win32Window::UpdateFrameExtension(bool force) {
   if (!window_handle_) return;
 
-    const bool full_window = system_backdrop_active_;
-  if (!force && frame_extension_configured_ &&
-      frame_extension_full_window_ == full_window) {
-    return;
-  }
+  if (!force && frame_extension_configured_) return;
 
-  ExtendFrameIntoClientArea(window_handle_, full_window);
+  ExtendFrameIntoClientArea(window_handle_);
   frame_extension_configured_ = true;
-  frame_extension_full_window_ = full_window;
-
 }
 
 void Win32Window::SetQuitOnClose(bool quit_on_close) {
@@ -734,15 +791,9 @@ void Win32Window::SetCaptionButtonVisualState(int hovered_button,
   OnCaptionButtonVisualState(hovered_button, pressed_button);
 }
 
-void Win32Window::UpdateTheme(HWND const window) {
+void Win32Window::UpdateTheme(HWND const window, bool dark) {
   windows_shell::UpdateRoundedCornerPreference(window);
-  DWORD light_mode = 1;
-  DWORD light_mode_size = sizeof(light_mode);
-  if (RegGetValue(HKEY_CURRENT_USER, kGetPreferredBrightnessRegKey,
-                  kGetPreferredBrightnessRegValue, RRF_RT_REG_DWORD, nullptr,
-                  &light_mode, &light_mode_size) == ERROR_SUCCESS) {
-    BOOL enable_dark_mode = light_mode == 0;
-    DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE,
-                          &enable_dark_mode, sizeof(enable_dark_mode));
-  }
+  BOOL enable_dark_mode = dark ? TRUE : FALSE;
+  DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE, &enable_dark_mode,
+                        sizeof(enable_dark_mode));
 }

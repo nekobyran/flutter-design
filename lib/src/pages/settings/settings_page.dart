@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/adaptive_master_detail_layout.dart';
+
 import '../../shared/widgets/app_content_page_switcher.dart';
 import '../../shared/widgets/app_master_detail_pane_header.dart';
-import '../../theme/app_page_transitions.dart';
+import '../../shared/widgets/app_master_detail_page_route.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
@@ -155,28 +156,19 @@ class _SettingsPageState extends State<SettingsPage> {
       if (!mounted) return;
     }
 
-    final collapseToWide = ValueNotifier<bool>(false);
-    late final AppIndependentPageRoute<void> route;
-    route = AppIndependentPageRoute<void>(
+    late final AppMasterDetailPageRoute<void> route;
+    route = AppMasterDetailPageRoute<void>(
       settings: const RouteSettings(name: 'settings-detail'),
-      transitionDuration: orientationOriginLeft == null
-          ? appIndependentPageTransitionDuration
-          : const Duration(milliseconds: 240),
-      reverseTransitionDuration: appIndependentPageReverseTransitionDuration,
+      entryOriginLeft: orientationOriginLeft,
+      targetPaneRect: _detailPaneRect,
       pageBuilder: (routeContext, animation, secondaryAnimation) {
         return _SettingsCompactDetailHost(
           breakpoint: _masterDetailBreakpoint,
-          onBecameWide: () {
-            if (!collapseToWide.value) collapseToWide.value = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (route.isActive && routeContext.mounted) {
-                Navigator.of(routeContext).pop();
-              }
-            });
-          },
+          onBecameWide: () => route.collapseToPane(routeContext),
           child: StatefulBuilder(
             builder: (routeContext, setRouteState) {
               return Scaffold(
+                backgroundColor: Colors.transparent,
                 body: Material(
                   color: Theme.of(routeContext).colorScheme.surface,
                   child: Column(
@@ -210,53 +202,9 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         );
       },
-      transitionsBuilder: (routeContext, animation, secondaryAnimation, child) {
-        return ValueListenableBuilder<bool>(
-          valueListenable: collapseToWide,
-          builder: (context, collapse, _) {
-            final orientationEntry =
-                orientationOriginLeft != null &&
-                animation.status != AnimationStatus.reverse;
-            if (collapse || orientationEntry) {
-              return ValueListenableBuilder<Rect?>(
-                valueListenable: _detailPaneRect,
-                builder: (context, targetRect, _) {
-                  final originLeft = collapse
-                      ? targetRect?.left ?? orientationOriginLeft ?? 0
-                      : orientationOriginLeft ?? 0;
-                  return AnimatedBuilder(
-                    animation: animation,
-                    child: child,
-                    builder: (context, child) {
-                      final progress = Curves.easeInOutCubicEmphasized
-                          .transform(animation.value);
-                      return Transform.translate(
-                        key: const ValueKey(
-                          'settings-master-detail-orientation-translate',
-                        ),
-                        offset: Offset(originLeft * (1 - progress), 0),
-                        child: child,
-                      );
-                    },
-                  );
-                },
-              );
-            }
-            return const AppIndependentPageTransitionsBuilder()
-                .buildTransitions(
-                  route,
-                  routeContext,
-                  animation,
-                  secondaryAnimation,
-                  child,
-                );
-          },
-        );
-      },
     );
 
     await Navigator.of(context).push<void>(route);
-    collapseToWide.dispose();
     if (mounted) {
       setState(() => _compactDetailRouteOpen = false);
     }
@@ -284,8 +232,6 @@ class _SettingsPageState extends State<SettingsPage> {
         _settingsMasterWidth = _settingsMasterWidth.clamp(304.0, 500.0);
         _rememberedSettingsMasterWidth = _settingsMasterWidth;
       }),
-      masterColor: Theme.of(context).colorScheme.surface,
-      detailColor: Theme.of(context).colorScheme.surfaceContainerLow,
       masterKey: const ValueKey('settings-wide-master'),
       detailKey: const ValueKey('settings-wide-detail'),
       master: Column(

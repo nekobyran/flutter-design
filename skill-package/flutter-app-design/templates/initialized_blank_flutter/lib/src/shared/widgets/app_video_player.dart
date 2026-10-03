@@ -85,6 +85,35 @@ class AppVideoPlayer extends StatelessWidget {
   final String? title;
   final bool showAdjustments;
 
+  void _openFullscreen(BuildContext context) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => Scaffold(
+          backgroundColor: Colors.black,
+          body: SafeArea(
+            child: Center(
+              child: AppVideoPlayer(
+                state: state,
+                preview: preview,
+                onPlayPause: onPlayPause,
+                onSeek: onSeek,
+                onVolumeChanged: onVolumeChanged,
+                onMuteChanged: onMuteChanged,
+                onPlaybackSpeedChanged: onPlaybackSpeedChanged,
+                onBrightnessChanged: onBrightnessChanged,
+                onContrastChanged: onContrastChanged,
+                onSaturationChanged: onSaturationChanged,
+                onFullscreen: () => Navigator.of(routeContext).pop(),
+                title: title,
+                showAdjustments: showAdjustments,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -97,8 +126,7 @@ class AppVideoPlayer extends StatelessWidget {
       label: title == null ? '视频播放器' : '视频播放器：$title',
       child: Material(
         clipBehavior: Clip.antiAlias,
-        color: colors.surfaceContainerLow,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        color: Colors.transparent,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -133,6 +161,115 @@ class AppVideoPlayer extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (showAdjustments)
+                    Positioned(
+                      right: 10,
+                      top: 10,
+                      child: IconButton.filledTonal(
+                        key: const ValueKey(
+                          'app-video-adjustment-panel-button',
+                        ),
+                        tooltip: '画面调整',
+                        onPressed: () => showGeneralDialog<void>(
+                          context: context,
+                          barrierDismissible: true,
+                          barrierLabel: '画面调整',
+                          barrierColor: Colors.black.withValues(alpha: .22),
+                          transitionDuration: const Duration(milliseconds: 220),
+                          pageBuilder: (context, _, _) => Align(
+                            alignment: Alignment.centerRight,
+                            child: Material(
+                              key: const ValueKey(
+                                'app-video-adjustment-side-panel',
+                              ),
+                              color: Theme.of(context).colorScheme.surface,
+                              borderRadius: const BorderRadius.horizontal(
+                                left: Radius.circular(24),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: SafeArea(
+                                child: SizedBox(
+                                  width: 320,
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      16,
+                                      20,
+                                      24,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                '画面调整',
+                                                style: Theme.of(
+                                                  context,
+                                                ).textTheme.titleMedium,
+                                              ),
+                                            ),
+                                            IconButton(
+                                              onPressed: () =>
+                                                  Navigator.of(context).pop(),
+                                              icon: const Icon(
+                                                Icons.close_rounded,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        _AdjustmentSlider(
+                                          label: '亮度',
+                                          value: state.brightness,
+                                          min: -1,
+                                          max: 1,
+                                          centerValue: 0,
+                                          onChanged: onBrightnessChanged,
+                                        ),
+                                        _AdjustmentSlider(
+                                          label: '对比度',
+                                          value: state.contrast,
+                                          min: 0,
+                                          max: 2,
+                                          centerValue: 1,
+                                          onChanged: onContrastChanged,
+                                        ),
+                                        _AdjustmentSlider(
+                                          label: '饱和度',
+                                          value: state.saturation,
+                                          min: 0,
+                                          max: 2,
+                                          centerValue: 1,
+                                          onChanged: onSaturationChanged,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          transitionBuilder: (context, animation, _, child) =>
+                              SlideTransition(
+                                position:
+                                    Tween<Offset>(
+                                      begin: const Offset(1, 0),
+                                      end: Offset.zero,
+                                    ).animate(
+                                      CurvedAnimation(
+                                        parent: animation,
+                                        curve: Curves.easeOutCubic,
+                                      ),
+                                    ),
+                                child: child,
+                              ),
+                        ),
+                        icon: const Icon(Icons.tune_rounded),
+                      ),
+                    ),
                   if (title != null)
                     Positioned(
                       left: 16,
@@ -239,13 +376,13 @@ class AppVideoPlayer extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (onFullscreen != null)
-                        IconButton(
-                          key: const ValueKey('app-video-fullscreen'),
-                          tooltip: '全屏',
-                          onPressed: onFullscreen,
-                          icon: const Icon(Icons.fullscreen_rounded),
-                        ),
+                      IconButton(
+                        key: const ValueKey('app-video-fullscreen'),
+                        tooltip: '全屏',
+                        onPressed:
+                            onFullscreen ?? () => _openFullscreen(context),
+                        icon: const Icon(Icons.fullscreen_rounded),
+                      ),
                     ],
                   ),
                   if (showAdjustments) ...[

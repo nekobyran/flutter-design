@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 9
+    "version": 11
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.2.4",
-    "updateAsset": "flutter-app-design-standard-template-v1.2.4.zip"
+    "releaseTag": "v1.2.5",
+    "updateAsset": "flutter-app-design-standard-template-v1.2.5.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -17,6 +17,8 @@
       "**/*.jks",
       "**/*.keystore",
       "**/release.properties",
+      "android/local.properties",
+      ".flutter-plugins-dependencies",
       ".dart_tool/**",
       "build/**"
     ],
@@ -24,54 +26,244 @@
   },
   "files": [
     {
+      "source": "assets/motion/app_motion_scene.dart",
+      "target": "lib/src/motion/app_motion_scene.dart",
+      "kind": "motion"
+    },
+    {
+      "source": "assets/motion/app_motion.dart",
+      "target": "lib/src/motion/app_motion.dart",
+      "kind": "motion"
+    },
+    {
+      "source": "assets/package/app_detachable_session.dart",
+      "target": "lib/src/package/app_detachable_session.dart",
+      "kind": "package"
+    },
+    {
+      "source": "assets/package/app_tabbed_workspace.dart",
+      "target": "lib/src/package/app_tabbed_workspace.dart",
+      "kind": "package"
+    },
+    {
+      "source": "assets/theme/app_page_transitions.dart",
+      "target": "lib/src/theme/app_page_transitions.dart",
+      "kind": "theme"
+    },
+    {
       "source": "assets/theme/app_theme.dart",
       "target": "lib/src/theme/app_theme.dart",
       "kind": "theme"
     },
     {
-      "source": "assets/widgets/adaptive_navigation_bar.dart",
-      "target": "lib/src/shared/widgets/adaptive_navigation_bar.dart",
+      "source": "assets/theme/app_ui_tokens.dart",
+      "target": "lib/src/theme/app_ui_tokens.dart",
+      "kind": "theme"
+    },
+    {
+      "source": "assets/shared/app_escape_dispatcher.dart",
+      "target": "lib/src/shared/app_escape_dispatcher.dart",
+      "kind": "shell"
+    },
+    {
+      "source": "assets/shared/platform/app_dynamic_island_message_platform.dart",
+      "target": "lib/src/shared/platform/app_dynamic_island_message_platform.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/app_file_picker_platform.dart",
+      "target": "lib/src/shared/platform/app_file_picker_platform.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/app_open_with_platform.dart",
+      "target": "lib/src/shared/platform/app_open_with_platform.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/app_platform_profile.dart",
+      "target": "lib/src/shared/platform/app_platform_profile.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/app_windows_backdrop_platform.dart",
+      "target": "lib/src/shared/platform/app_windows_backdrop_platform.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/windows_wallpaper_bytes_io.dart",
+      "target": "lib/src/shared/platform/windows_wallpaper_bytes_io.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/windows_wallpaper_bytes_stub.dart",
+      "target": "lib/src/shared/platform/windows_wallpaper_bytes_stub.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/web_user_agent_stub.dart",
+      "target": "lib/src/shared/platform/web_user_agent_stub.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/web_user_agent_web.dart",
+      "target": "lib/src/shared/platform/web_user_agent_web.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/widgets/adaptive_action_menu.dart",
+      "target": "lib/src/shared/widgets/adaptive_action_menu.dart",
       "kind": "widget"
     },
     {
-      "source": "assets/widgets/adaptive_master_detail_layout.dart",
+      "source": "assets/shared/widgets/adaptive_master_detail_layout.dart",
       "target": "lib/src/shared/widgets/adaptive_master_detail_layout.dart",
       "kind": "widget"
     },
     {
-      "source": "assets/widgets/app_material_dialog.dart",
-      "target": "lib/src/shared/widgets/app_material_dialog.dart",
+      "source": "assets/shared/widgets/adaptive_multi_select_action_bar.dart",
+      "target": "lib/src/shared/widgets/adaptive_multi_select_action_bar.dart",
       "kind": "widget"
     },
     {
-      "source": "assets/widgets/app_file_picker.dart",
+      "source": "assets/shared/widgets/adaptive_navigation_bar.dart",
+      "target": "lib/src/shared/widgets/adaptive_navigation_bar.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_acrylic_material.dart",
+      "target": "lib/src/shared/widgets/app_acrylic_material.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_adaptive_conversation_sidebar.dart",
+      "target": "lib/src/shared/widgets/app_adaptive_conversation_sidebar.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_category_bar.dart",
+      "target": "lib/src/shared/widgets/app_category_bar.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_content_page_switcher.dart",
+      "target": "lib/src/shared/widgets/app_content_page_switcher.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_master_detail_page_route.dart",
+      "target": "lib/src/shared/widgets/app_master_detail_page_route.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_vertical_split_ratio_handle.dart",
+      "target": "lib/src/shared/widgets/app_vertical_split_ratio_handle.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_custom_painted_control.dart",
+      "target": "lib/src/shared/widgets/app_custom_painted_control.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_dynamic_island_message.dart",
+      "target": "lib/src/shared/widgets/app_dynamic_island_message.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_file_picker.dart",
       "target": "lib/src/shared/widgets/app_file_picker.dart",
       "kind": "widget"
     },
     {
-      "source": "assets/widgets/app_open_with.dart",
-      "target": "lib/src/shared/widgets/app_open_with.dart",
-      "kind": "widget"
-    },
-    {
-      "source": "assets/widgets/app_video_player.dart",
-      "target": "lib/src/shared/widgets/app_video_player.dart",
-      "kind": "widget"
-    },
-    {
-      "source": "assets/widgets/app_image_viewer_editor.dart",
+      "source": "assets/shared/widgets/app_image_viewer_editor.dart",
       "target": "lib/src/shared/widgets/app_image_viewer_editor.dart",
       "kind": "widget"
     },
     {
-      "source": "assets/widgets/app_text_editor.dart",
+      "source": "assets/shared/widgets/app_liquid_glass_bottom_bar.dart",
+      "target": "lib/src/shared/widgets/app_liquid_glass_bottom_bar.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_master_detail_pane_header.dart",
+      "target": "lib/src/shared/widgets/app_master_detail_pane_header.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_material_dialog.dart",
+      "target": "lib/src/shared/widgets/app_material_dialog.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_music_player.dart",
+      "target": "lib/src/shared/widgets/app_music_player.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_open_with.dart",
+      "target": "lib/src/shared/widgets/app_open_with.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_page_header.dart",
+      "target": "lib/src/shared/widgets/app_page_header.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_responsive_grid.dart",
+      "target": "lib/src/shared/widgets/app_responsive_grid.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_seamless_card.dart",
+      "target": "lib/src/shared/widgets/app_seamless_card.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_sidebar_layout.dart",
+      "target": "lib/src/shared/widgets/app_sidebar_layout.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_sidebar_master_detail_layout.dart",
+      "target": "lib/src/shared/widgets/app_sidebar_master_detail_layout.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_text_editor.dart",
       "target": "lib/src/shared/widgets/app_text_editor.dart",
       "kind": "widget"
     },
     {
-      "source": "assets/widgets/app_liquid_glass_bottom_bar.dart",
-      "target": "lib/src/shared/widgets/app_liquid_glass_bottom_bar.dart",
+      "source": "assets/shared/widgets/app_toast.dart",
+      "target": "lib/src/shared/widgets/app_toast.dart",
       "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_video_player.dart",
+      "target": "lib/src/shared/widgets/app_video_player.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_wavy_progress_indicator.dart",
+      "target": "lib/src/shared/widgets/app_wavy_progress_indicator.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/windows_backdrop_material.dart",
+      "target": "lib/src/shared/widgets/windows_backdrop_material.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/window_chrome.dart",
+      "target": "lib/src/shared/window_chrome.dart",
+      "kind": "shell"
+    },
+    {
+      "source": "assets/shared/windows_app_shell.dart",
+      "target": "lib/src/shared/windows_app_shell.dart",
+      "kind": "shell"
     },
     {
       "source": "component_index.json",
@@ -84,29 +276,54 @@
       "kind": "skill-reference"
     },
     {
-      "source": "assets/widgets/app_page_header.dart",
-      "target": "lib/src/shared/widgets/app_page_header.dart",
-      "kind": "widget"
+      "source": "assets/windows/runner/CMakeLists.txt",
+      "target": "windows/runner/CMakeLists.txt",
+      "kind": "windows-runner"
     },
     {
-      "source": "assets/widgets/app_master_detail_pane_header.dart",
-      "target": "lib/src/shared/widgets/app_master_detail_pane_header.dart",
-      "kind": "widget"
+      "source": "assets/windows/runner/dynamic_island_message_bridge.cpp",
+      "target": "windows/runner/dynamic_island_message_bridge.cpp",
+      "kind": "windows-runner"
     },
     {
-      "source": "assets/widgets/app_adaptive_conversation_sidebar.dart",
-      "target": "lib/src/shared/widgets/app_adaptive_conversation_sidebar.dart",
-      "kind": "widget"
+      "source": "assets/windows/runner/dynamic_island_message_bridge.h",
+      "target": "windows/runner/dynamic_island_message_bridge.h",
+      "kind": "windows-runner"
     },
     {
-      "source": "assets/widgets/windows_backdrop_material.dart",
-      "target": "lib/src/shared/widgets/windows_backdrop_material.dart",
-      "kind": "widget"
+      "source": "assets/windows/runner/open_with_bridge.cpp",
+      "target": "windows/runner/open_with_bridge.cpp",
+      "kind": "windows-runner"
     },
     {
-      "source": "assets/widgets/app_wavy_progress_indicator.dart",
-      "target": "lib/src/shared/widgets/app_wavy_progress_indicator.dart",
-      "kind": "widget"
+      "source": "assets/windows/runner/open_with_bridge.h",
+      "target": "windows/runner/open_with_bridge.h",
+      "kind": "windows-runner"
+    },
+    {
+      "source": "assets/windows/runner/flutter_window.cpp",
+      "target": "windows/runner/flutter_window.cpp",
+      "kind": "windows-runner"
+    },
+    {
+      "source": "assets/windows/runner/flutter_window.h",
+      "target": "windows/runner/flutter_window.h",
+      "kind": "windows-runner"
+    },
+    {
+      "source": "assets/windows/runner/win32_window.cpp",
+      "target": "windows/runner/win32_window.cpp",
+      "kind": "windows-runner"
+    },
+    {
+      "source": "assets/windows/runner/win32_window.h",
+      "target": "windows/runner/win32_window.h",
+      "kind": "windows-runner"
+    },
+    {
+      "source": "assets/windows/runner/windows_shell_contract.h",
+      "target": "windows/runner/windows_shell_contract.h",
+      "kind": "windows-runner"
     }
   ]
 }

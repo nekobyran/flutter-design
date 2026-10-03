@@ -13,7 +13,10 @@ class _RuleSource {
 }
 
 const _ruleSources = <_RuleSource>[
-  _RuleSource('总则', 'skill-package/flutter-app-design/SKILL.md'),
+  _RuleSource(
+    '总则',
+    'skill-package/flutter-app-design/references/SKILL.zh-CN.md',
+  ),
   _RuleSource(
     '架构',
     'skill-package/flutter-app-design/references/architecture-theme.md',
@@ -55,6 +58,10 @@ const _ruleSources = <_RuleSource>[
     'skill-package/flutter-app-design/references/desktop.md',
   ),
   _RuleSource(
+    '故障排查',
+    'skill-package/flutter-app-design/references/basic-troubleshooting.md',
+  ),
+  _RuleSource(
     '初始化',
     'skill-package/flutter-app-design/references/initialization.md',
   ),
@@ -79,7 +86,7 @@ class _RulesPageState extends State<RulesPage> {
         children: [
           const AppPageHeader(
             title: '规则',
-            subtitle: '顶部标签按 Flutter Design 原始分区切换；正文直接显示仓库中的原始 Markdown。',
+            subtitle: '顶部标签按 FlutterDesign 技能分区切换；正文直接显示仓库中的中文技能说明。',
           ),
           Material(
             // The source tab strip belongs to the page's background layer, so

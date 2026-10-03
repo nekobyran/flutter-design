@@ -19,6 +19,7 @@ inline constexpr int kCaptionButtonCount = 3;
 inline constexpr char kCaptionVisualChannel[] = "app/windows_caption_visuals";
 inline constexpr char kBackdropChannel[] = "app/windows_backdrop";
 
+
 enum DwmWindowCornerPreference {
   kDwmWindowCornerPreferenceDoNotRound = 1,
   kDwmWindowCornerPreferenceRound = 2,

@@ -140,10 +140,14 @@ import kotlin.math.sqrt
 
 
 const val APP_ADAPTIVE_BREAKPOINT_DP = 840
-const val APP_NAV_SIDEBAR_COMPACT_WIDTH_DP = 232
-const val APP_NAV_SIDEBAR_EXPANDED_WIDTH_DP = 264
-const val APP_NAV_SIDEBAR_RADIUS_DP = 12
-const val APP_NAV_ITEM_HEIGHT_DP = 48
+const val APP_NAV_SIDEBAR_COMPACT_WIDTH_DP = 196
+const val APP_NAV_SIDEBAR_EXPANDED_WIDTH_DP = 224
+const val APP_NAV_SIDEBAR_RADIUS_DP = 10
+const val APP_NAV_ITEM_HEIGHT_DP = 36
+const val APP_NAV_ICON_DP = 18
+const val APP_NAV_ITEM_RADIUS_DP = 10
+const val APP_NAV_HEADER_ICON_DP = 22
+const val APP_NAV_QUICK_ACTION_ICON_DP = 18
 const val APP_NAV_BOTTOM_HEIGHT_DP = 72
 
 const val APP_MASTER_DETAIL_LARGE_BREAKPOINT_DP = 1200
@@ -175,7 +179,7 @@ fun AppNavigationPageStack(
     require(selectedIndex in pages.indices) { "selectedIndex must be in pages.indices" }
 
     val reduced = flutterDesignReducedMotion()
-    val stateHolder = rememberSaveableStateHolder()
+            val stateHolder = rememberSaveableStateHolder()
     val travelPx = with(LocalDensity.current) {
         FlutterDesignMotion.NavigationContentTravelDp.dp.roundToPx()
     }
@@ -185,7 +189,7 @@ fun AppNavigationPageStack(
         transitionSpec = {
             if (reduced) {
                 EnterTransition.None togetherWith ExitTransition.None
-            } else {
+                        } else {
                 val forward = targetState > initialState
                 val enterSlide = if (vertical) {
                     slideInVertically(
@@ -229,7 +233,7 @@ fun AppNavigationPageStack(
                     (exitSlide + fadeOut(animationSpec = fadeSpec))
             }
         },
-        label = "app-navigation-page-directional-fade",
+                label = "app-navigation-page-crossfade",
     ) { pageIndex ->
         stateHolder.SaveableStateProvider(pageIndex) {
             pages[pageIndex]()
@@ -250,7 +254,7 @@ fun AppAdaptiveNavigationBar(
     quickActionIcon: ImageVector = Icons.Outlined.Search,
     onQuickAction: (() -> Unit)? = null,
 ) {
-    require(pages.size == destinations.size) {
+        require(pages.size == destinations.size) {
         "pages must match destinations size"
     }
     val vertical =
@@ -267,13 +271,14 @@ fun AppAdaptiveNavigationBar(
         onQuickAction = onQuickAction,
         child = {
             AppNavigationPageStack(
-                selectedIndex = selectedIndex,
+                                selectedIndex = selectedIndex,
                 pages = pages,
                 vertical = vertical,
             )
         },
     )
 }
+
 @Composable
 fun AppAdaptiveNavigationBar(
     destinations: List<AppDestination>,
@@ -319,7 +324,7 @@ fun AppAdaptiveNavigationBar(
                         Modifier
                             .fillMaxSize()
                             .safeDrawingPadding()
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -329,9 +334,9 @@ fun AppAdaptiveNavigationBar(
                                 appIcon ?: destinations.firstOrNull()?.selectedIcon ?: quickActionIcon,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(APP_NAV_HEADER_ICON_DP.dp),
                             )
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(8.dp))
                             Text(
                                 appTitle,
                                 style = MaterialTheme.typography.titleMedium,
@@ -341,14 +346,14 @@ fun AppAdaptiveNavigationBar(
                         }
 
                         if (quickActionLabel != null && onQuickAction != null) {
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(8.dp))
                             FilledTonalButton(
                                 onClick = onQuickAction,
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(999.dp),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
                             ) {
-                                Icon(quickActionIcon, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Icon(quickActionIcon, contentDescription = null, modifier = Modifier.size(APP_NAV_QUICK_ACTION_ICON_DP.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(quickActionLabel, maxLines = 1, fontWeight = FontWeight.SemiBold)
                             }
@@ -370,10 +375,10 @@ fun AppAdaptiveNavigationBar(
                                     .fillMaxWidth()
                                     .height(APP_NAV_ITEM_HEIGHT_DP.dp)
                                     .offset(y = indicatorOffset)
-                                    .padding(vertical = 3.dp)
+                                    .padding(vertical = 2.dp)
                                     .background(
                                         MaterialTheme.colorScheme.secondaryContainer,
-                                        RoundedCornerShape(14.dp),
+                                        RoundedCornerShape(APP_NAV_ITEM_RADIUS_DP.dp),
                                     ),
                             )
                             Column {
@@ -383,13 +388,13 @@ fun AppAdaptiveNavigationBar(
                                         Modifier
                                             .fillMaxWidth()
                                             .height(APP_NAV_ITEM_HEIGHT_DP.dp)
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(RoundedCornerShape(APP_NAV_ITEM_RADIUS_DP.dp))
                                             .semantics {
                                                 contentDescription = destination.label
                                                 stateDescription = if (selected) "selected" else "not selected"
                                             }
                                             .clickable { onDestinationSelected(index) }
-                                            .padding(horizontal = 14.dp),
+                                            .padding(horizontal = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Icon(
@@ -400,9 +405,9 @@ fun AppAdaptiveNavigationBar(
                                             } else {
                                                 MaterialTheme.colorScheme.onSurfaceVariant
                                             },
-                                            modifier = Modifier.size(22.dp),
+                                            modifier = Modifier.size(APP_NAV_ICON_DP.dp),
                                         )
-                                        Spacer(Modifier.width(12.dp))
+                                        Spacer(Modifier.width(10.dp))
                                         Text(
                                             destination.label,
                                             style = MaterialTheme.typography.labelLarge,
@@ -476,7 +481,7 @@ fun AppAdaptiveNavigationBar(
                                             } else {
                                                 MaterialTheme.colorScheme.onSurfaceVariant
                                             },
-                                            modifier = Modifier.size(22.dp),
+                                            modifier = Modifier.size(APP_NAV_ICON_DP.dp),
                                         )
                                         Spacer(Modifier.height(3.dp))
                                         Text(
@@ -1064,7 +1069,7 @@ fun AppMasterDetailSelectionItem(
         ) {
             if (leading != null) {
                 leading()
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
                 title()
@@ -1146,7 +1151,7 @@ fun AppPageHeader(
                     modifier = Modifier.size(48.dp),
                     contentAlignment = Alignment.Center,
                 ) { leading() }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.headlineMedium)
@@ -1972,7 +1977,7 @@ fun AppConversationSidebarRow(
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (item.icon != null) {
                 Icon(item.icon, contentDescription = null, modifier = Modifier.size(24.dp))
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

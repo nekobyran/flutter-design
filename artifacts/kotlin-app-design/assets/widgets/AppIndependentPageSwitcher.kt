@@ -32,13 +32,9 @@ fun <T : Any> AppIndependentPageSwitcher(
     page: @Composable (T) -> Unit,
 ) {
     val reducedMotion = flutterDesignReducedMotion()
-    Surface(
-        modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.surface,
-    ) {
         AnimatedContent(
-            targetState = target,
-            modifier = Modifier.fillMaxSize(),
+        targetState = target,
+        modifier = modifier.fillMaxSize(),
             transitionSpec = {
                 if (reducedMotion) {
                     (EnterTransition.None togetherWith ExitTransition.None)
@@ -123,8 +119,15 @@ fun <T : Any> AppIndependentPageSwitcher(
                                 }
 
             },
-            label = "flutter-design-independent-page",
-        ) { state ->
+                    label = "flutter-design-independent-page",
+    ) { state ->
+        // The route surface belongs to the animated child. This makes the
+        // incoming detail background fade while it is still moving instead of
+        // painting an always-opaque Surface behind the transition.
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface,
+        ) {
             if (state == null) root() else page(state)
         }
     }

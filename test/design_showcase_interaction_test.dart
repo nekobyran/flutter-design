@@ -62,8 +62,8 @@ void main() {
       expect(appSidebarOpenDuration, const Duration(milliseconds: 192));
       expect(appSidebarCloseDuration, const Duration(milliseconds: 160));
       expect(appSidebarParallaxFactor, 0.5);
-      expect(appSidebarViewportFraction, 0.28);
-      expect(AppSidebarLayout.resolveSidebarWidth(1528), closeTo(427.84, 0.01));
+      expect(appSidebarViewportFraction, 0.26);
+      expect(AppSidebarLayout.resolveSidebarWidth(1528), closeTo(384, 0.01));
 
       tester.view.physicalSize = const Size(900, 540);
       tester.view.devicePixelRatio = 1;

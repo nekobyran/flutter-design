@@ -1,3 +1,15 @@
+## 1.2.5+30
+
+- Material hierarchy colours now follow the injected OS/brand palette verbatim: `surface` and its container tiers match the Android/Kotlin Material 3 hierarchy, and seeded colours stay reserved for selection, buttons and emphasis instead of tinting every surface tier.
+- Acrylic is owned by the platform again: the window root hands the whole window to the compositor material (`ExtendFrameIntoClientArea` margins `{0, 0, 1, 0}`), the 32dp title bar is a transparent overlay without a second tonal band, and the window-level fallback paints `colorScheme.surface` whenever the material is not armed.
+- Material scope is now a single inherited contract (`AppAcrylicMaterial` / `AppAcrylicSurface`): only the window background, the navigation surfaces and the title bar may paint nothing; dialogs, cards, buttons, text fields, floating layers and pushed pages stay opaque.
+- Adaptive navigation reads the hierarchy tokens (`navigationSurface` / `navigationOutline`) directly instead of re-deriving alpha from the material state, so navigation level colours match the shared Kotlin baseline.
+- Added the package-owned `AppMasterDetailPageRoute` and `AppVerticalSplitRatioHandle`: master list to detail keeps the detail surface inside the moving animation subtree, and the split handle ships hover/focus/drag states, 1:1 dragging, 20% over-drag damping, a 24dp clamp and spring return.
+- Made the desktop navigation sidebar resizable through the same handle: dragging the sidebar edge resizes it live between 196dp and 320dp while the content area keeps at least 360dp, and a double-click or keyboard activation returns to the default width.
+- Independent page transitions resolve their underlay from the route's own animation and skip offstage routes, so a freshly pushed page never paints a transparent first frame.
+- Web device class is resolved from the browser user agent through a narrow `dart:js_interop` adapter: desktop user agents get the desktop navigation plus desktop density, mobile/tablet user agents keep the touch layout.
+- Synchronized Kotlin Design, the reusable skill assets, and the `initialized-blank-flutter` template (template version 11) with the new public exports, manifest entries and regenerated template archive.
+
 ## 1.2.4+29
 
 - Added the package-owned `AppWavyProgressIndicator.linear` and `.circular` controls with determinate/indeterminate states, RTL-aware linear geometry, accessibility progress values, and reduced-motion behavior while Flutter Material 3 Expressive wavy progress remains unimplemented upstream.

@@ -2,12 +2,13 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 8
+    "version": 11
   },
   "skillMarker": "flutter-app-design@init-1",
   "platforms": [
     "windows",
-    "android"
+    "android",
+    "web"
   ],
   "baselineProvided": [
     "android-edge-to-edge",
@@ -16,19 +17,26 @@
     "android-release-signing-fail-closed",
     "material3-theme",
     "shared-escape-dispatcher",
+    "standard-acrylic-root-material",
     "standard-adaptive-conversation-sidebar",
     "standard-auto-page-back-button",
     "standard-basic-troubleshooting-docs",
     "standard-file-picker",
     "standard-image-viewer-editor",
     "standard-liquid-glass-bottom-bar",
+    "standard-master-detail-page-route",
+    "standard-material-hierarchy-colors",
     "standard-music-player",
     "standard-open-with-handler-discovery",
     "standard-programmatic-top-safe-area",
     "standard-template-auto-update-manifest",
     "standard-text-editor",
+    "standard-vertical-split-ratio-handle",
     "standard-video-player",
+    "standard-windows-acrylic-title-bar",
     "thin-dart-platform-adapters",
+    "web-ua-adaptive-presentation",
+    "web-desktop-density",
     "windows-custom-shell",
     "windows-default-1301x855",
     "windows-dpi-minimum-size",
@@ -46,6 +54,6 @@
   "standardTemplateAutoUpdate": {
     "enabled": true,
     "manifest": "standard_template_manifest.json",
-    "sourceReleaseTag": "v1.2.3"
+    "sourceReleaseTag": "v1.2.5"
   }
 }

@@ -1,32 +1,29 @@
-# Initialization
+# 初始化
 
-> Rule class: **initialization-only** unless a rule explicitly says **conditional/migration**.  
-> Initialization schema: `1`. Skill marker: `flutter-app-design@init-1`. Template marker: `initialized-blank-flutter@8`.
+> 规则类型：**仅初始化**；除非某条规则明确标记为**条件/迁移**。  
+> 初始化 schema：`1`。技能标记：`flutter-app-design@init-1`。模板标记：`initialized-blank-flutter@11`。
 
+## 新项目强制规则
 
-## Mandatory first-project rule
+每个新建 Flutter 项目都必须完整读取本文件，并在功能开发前执行所有适用检查。预初始化模板只能覆盖可复用结构工作，不能跳过真实项目初始化。模板已提供的项目只需验证其结构，然后物化项目唯一身份与 Android Release 签名状态，全部通过后才能写入有效项目回执。
 
-For every newly created Flutter project, read this file completely and execute **every** applicable check before feature work. A preinitialized template only satisfies reusable structural work; it never permits skipping this pass. Mark template-provided items as verified, then materialize the project-unique identity and Android release signing state before issuing a valid project receipt.
+每次执行初始化、项目创建/引导或初始化负责的迁移前，使用执行时最新的 Flutter stable，并来自批准的非 C 盘 SDK 根目录。若当前 SDK 过旧或位于 beta/dev/master，先切换/升级到最新 stable；记录 `flutter --version` 与 `flutter channel` 作为初始化证据。
 
-Before any Initialization run, project creation/bootstrap, or initialization-owned migration, use the newest Flutter stable release available at execution time from an approved non-C SDK root. If the active SDK is older or on beta/dev/master, switch/update to latest stable before feature work; record `flutter --version` and `flutter channel` as Initialization evidence.
+成功完成后写入 `.flutter-app-design-init.json`。后续常规任务只读取根 `SKILL.md`、这个小型回执以及实际需要的最小领域分区。回执有效且当前任务不涉及初始化负责文件时，不重新加载本文件。
 
+以下任一情况成立时重新执行初始化：回执缺失/无效；`schemaVersion != 1`；`skillMarker` 不一致；请求平台不在 `platforms`；初始化负责的文件/检查缺失或发生实质变化；项目身份或签名状态无效；用户明确要求 bootstrap、migration 或 reinitialization。
 
-After a successful pass write `.flutter-app-design-init.json`. On later iterations the normal read path is root `SKILL.md` + this tiny receipt + only the relevant domain partition(s). Do **not** reread this file when the receipt is current and the task does not affect initialization-owned files.
+## 项目回执契约
 
-Reload and rerun Initialization when any of these is true: receipt missing/invalid; `schemaVersion != 1`; `skillMarker` differs; a requested platform is absent from `platforms`; an initialization-owned file/check is missing or materially changed; project identity or signing state is invalid; or the user explicitly requests bootstrap/migration/reinitialization.
-
-## Project receipt contract
-
-A valid receipt is UTF-8 JSON at project root with this minimum shape:
+项目根目录中的 UTF-8 JSON 至少包含：
 
 ```json
 {
   "schemaVersion": 1,
   "skillMarker": "flutter-app-design@init-1",
   "state": "complete",
-  "platforms": ["windows", "android"],
-  "template": {"id": "initialized-blank-flutter", "version": 8},
-
+  "platforms": ["windows", "android", "web"],
+  "template": {"id": "initialized-blank-flutter", "version": 11},
   "completedChecks": [],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
@@ -34,49 +31,52 @@ A valid receipt is UTF-8 JSON at project root with this minimum shape:
 }
 ```
 
-`state` must equal `complete`; checks may contain only verified items. A template baseline marker is not a valid project receipt.
+`state` 必须为 `complete`；`completedChecks` 只能记录已验证项目。模板自身的 baseline 标记不能代替真实项目回执。
 
-## Initialization checklist
+## 初始化检查表
 
-### 1. Shared Flutter shell and architecture
-- Establish the normal directories and ownership split: pages under `lib/pages/<page>/`, shared UI under `lib/shared/<capability>/`, platform/FFI/MethodChannel adapters under `lib/shared/platform/` (or the project's existing `lib/src/...` equivalent), and theme/motion tokens under `lib/theme/`. Dart pages/widgets own rendering, navigation, motion, accessibility, input wiring and view-only transient state; deterministic protocol/network/parse/authorization/business-validation/retry/storage/file/process/crypto/model-conversion/algorithm work belongs in Rust shared core, while genuine OS capability calls stay isolated in narrow platform adapters.
-- Install Material 3 theme plumbing based on `ColorScheme`, an opaque route/surface baseline, and the shared independent-page transition implementation. Set `debugShowCheckedModeBanner: false`.
-- Install the shared `AppEscapeDispatcher`; wire the app/window shell once. Ongoing Escape semantics are owned by `architecture-theme.md` and `desktop.md`.
-- Establish a stable adaptive shell that can reuse one Widget Tree/state/destination model across portrait/landscape and desktop/mobile. Do not preload every optional showcase widget into a blank project.
+### 1. Flutter 共享壳与架构
+- 建立正常目录与职责边界：页面位于 `lib/pages/<page>/`，共享 UI 位于 `lib/shared/<capability>/`，平台/FFI/MethodChannel adapter 位于 `lib/shared/platform/`（或项目既有的 `lib/src/... ` 等价结构），主题/动效 token 位于 `lib/theme/`。Dart 页面和 Widget 只负责渲染、导航、动效、可访问性、输入接线与视图瞬时状态；确定性的协议/网络/解析/授权/业务校验/重试/存储/文件/进程/密码学/模型转换/算法逻辑放 Rust shared core；真正依赖 OS 的能力保持在窄 platform adapter。
+- 接入 Material 3 主题、`ColorScheme`、不透明 route/surface 基线和共享独立页面转场，并关闭 debug banner。
+- 接入共享 `AppEscapeDispatcher`；应用/窗口壳只接线一次。后续 Esc 行为由 `architecture-theme.md` 与 `desktop.md` 管理。
+- 建立稳定自适应 shell，在横/竖屏、桌面/移动之间复用同一 Widget Tree、状态、目的地模型和回调。空白工程不要预加载所有可选展示控件。
 
-### 2. Windows structural bootstrap
-- Provision `AppWindowsShell`, `WindowChrome`, `AppUiTokens`, `windows/runner/windows_shell_contract.h`, and the matching native runner integration once. Dart/native title-bar geometry and caption channel tokens must match.
-- Provision the client-area custom title bar with DPI-aware native minimum tracking size `720×560dp`, resize border `8dp`, title bar `32dp`, three `46dp` caption hit regions, native system menu/Snap/double-click maximize/drag/resize semantics, and DWM rounded-corner updates. The Win32 style must explicitly exclude `WS_CAPTION` and suppress native non-client caption/frame painting. Flutter `WindowChrome` must be an overlay rather than a layout row: the page root paints from `y=0`, the 32dp title layer is transparent, and the same 32dp is injected into `MediaQuery` top padding/viewPadding so backgrounds extend under the title bar while interactive content stays below the drag strip.
-- Provision the default Windows window at `1301×855dp`, center it in the work area, and clamp each axis to the available work area on smaller displays.
-- Link `dwmapi.lib`, keep the Flutter/native caption method channel aligned, and verify normal/maximized corner behavior plus DPI changes. Ongoing desktop interaction/material/font/acrylic rules then come from `desktop.md`.
+### 2. Windows 结构初始化
+- 优先直接使用标准模板中已经维护的 `AppWindowsShell`、`WindowChrome`、`AppUiTokens`、`windows_shell_contract.h` 与匹配的 native runner 接线；这些共享壳的标题栏几何、caption 命中区、最小/默认窗口尺寸、DPI、Snap、系统菜单、DWM 圆角及安全区均以模板/package 源码和测试为唯一事实源，技能文本不复制具体数值或内部参数。
+- 若项目不是从当前标准模板生成，只复制/同步标准模板 manifest 管理的壳层文件，再验证 Dart/native 契约一致；不要在业务页面手写标题栏尺寸、caption 参数、resize border、窗口默认值或安全区常量。
+- 保持所需 Windows 原生链接、caption MethodChannel 与共享壳契约一致，并验证普通/最大化窗口、DPI 变化和系统窗口交互。后续桌面行为由 `desktop.md` 管理。
 
-### 3. Android structural bootstrap
-- Establish edge-to-edge system UI once: the page/surface background may extend behind the status bar while interactive content remains SafeArea-bounded; bottom interactive content must stop above system navigation insets. Ongoing behavior is owned by `mobile.md`.
-- Establish high-refresh selection/request logic that follows the active display/window and requests a supported 90/120Hz-class mode when available without hard-locking the app to 60Hz. Re-evaluate on relevant lifecycle/display changes; power/thermal/device capability may lower the result.
-- Establish release build hardening (code/resource shrink, obfuscation/symbol split where the project release pipeline supports it) and a **release-only, fail-closed signing path**. Debug/profile work must remain possible before project release identity is materialized.
+### 3. Android 结构初始化
+- 一次性建立 edge-to-edge：页面/surface 背景可以延伸到状态栏后方，但交互内容仍受 SafeArea 约束；底部交互内容必须停在系统导航 inset 上方。后续规则由 `mobile.md` 管理。
+- 建立高刷新模式选择/请求逻辑，跟随活动 display/window，在设备支持时请求合适的高刷新模式，不把应用硬锁到 60Hz；生命周期/显示器变化时重新评估，允许电源、温控与设备能力降低结果。
+- 建立 Release 构建强化与**仅 Release、失败即停止**的签名路径。项目 Release 身份尚未物化前，Debug/Profile 开发仍应可用。
 
-### 4. Project-unique identity and release signing
-- **Never copy a private keystore, signing password, release.properties, existing certificate fingerprint, production credential, or other secret from the skill/template into a new project.** The reusable template contains none.
-- Materialize the new project's application/package/binary/display identity before completion; remove template placeholder identifiers from user-visible/package metadata.
-- For Android, create a new project-unique persistent Release keystore at the project's fixed signing path, or restore that same project's established key from its secure backup. Generate local credentials only into gitignored files. Export the matching public X.509 certificate to `android/app/signing/release.cer` and keep that public certificate in Git as the continuity anchor. Configure `buildTypes.release` only to the dedicated release signing config; never fall back to debug signing.
-- Enforce direct byte-for-byte comparison between the active keystore certificate and the tracked public certificate. Once established, a missing/mismatched key or certificate must fail Release rather than silently generating a replacement.
+### 4. Web 结构初始化
+- Web 自适应设备类别只读取浏览器 User-Agent，并集中由 `lib/src/shared/platform/app_platform_profile.dart` 解析；禁止在导航、页面或主题中各自复制 UA 正则/字符串判断。
+- 电脑 UA 必须使用桌面导航语义，并复用与 Windows/Linux/macOS 相同的紧凑桌面密度/type ramp；手机/平板 UA 必须保持移动端导航和标准触控密度。Web 的 Flutter `TargetPlatform` 只作为渲染平台信息，不得覆盖 UA 设备类别。
+- 浏览器 User-Agent 通过 `dart:js_interop` 的窄 Web adapter 获取，并用 `dart.library.js_interop` 条件导入隔离非 Web 构建；标准模板自动传播不得因此要求业务工程新增第三方依赖。
 
-### 5. Template materialization
-- Preferred reusable baseline: `templates/initialized_blank_flutter/` or `templates/initialized_blank_flutter.zip`.
-- Standard-template files listed in `standard_template_manifest.json` are auto-update owned. Projects created from this template should keep business code outside those files or intentionally fork them and remove them from the local auto-update manifest.
-- The baseline must contain only non-secret initialized shell/theme/escape/window/platform scaffolding, maintained standard reusable controls, an empty page, and template metadata. Standard controls may include their required public Flutter plugins and native bridge source, but must stay business-agnostic and unused by the blank home page. It must not contain showcase/business pages, build caches, `.dart_tool`, Gradle caches, keystores, passwords, release properties, or a valid completed project receipt.
+### 5. 项目唯一身份与 Release 签名
+- **绝不从技能/模板复制私有 keystore、签名密码、release.properties、现有证书指纹、生产凭据或其他 secret。**可复用模板不包含这些内容。
+- 初始化完成前物化新项目自己的 application/package/binary/display identity，并移除模板占位标识。
+- Android 为项目创建新的持久 Release keystore，或从安全备份恢复同一项目既有 key。凭据只写入 gitignored 本地文件；导出匹配的公开 X.509 证书到 `android/app/signing/release.cer` 并提交该公开证书作为连续性锚点。Release 只能使用专用 signing config，禁止回退 debug signing。
+- 已建立签名后，活动 keystore 证书必须与仓库中的公开证书做直接字节一致性检查；缺失或不匹配时 Release 必须失败，禁止静默生成替代 key。
 
-- The baseline includes `.flutter-app-design-template.json`; use its structural checklist as evidence, but still execute this entire Initialization file and create the real project receipt only after project-unique steps pass.
+### 6. 模板物化
+- 推荐基线：`templates/initialized_blank_flutter/` 或 `templates/initialized_blank_flutter.zip`。
+- `standard_template_manifest.json` 列出的文件由标准模板自动更新器管理。业务代码应放在这些文件之外；若确需 fork，先从本地自动更新 manifest 中移除对应文件。
+- 基线只包含非 secret 的 shell/theme/escape/window/platform 脚手架、维护中的标准复用控件、空白页面和模板 metadata；不得包含展示/业务页面、build cache、`.dart_tool`、keystore、密码、release properties 或有效完成回执。
+- 基线包含 `.flutter-app-design-template.json`；可以把其中结构检查作为证据，但仍必须完整执行本初始化并在项目唯一步骤通过后创建真实回执。
 
-## First-run verification gate
+## 首次运行验证门
 
-Before writing a `state=complete` receipt, run and record all applicable checks:
-- `dart format`/`flutter analyze`/`flutter test`.
-- Thin-Dart boundary source check: ordinary pages/widgets contain no direct `MethodChannel`/`EventChannel`, `dart:ffi`, `dart:io`, protocol parsing, persistence, retry/authorization state machines, or other core/platform side effects; genuine OS calls are isolated behind typed `shared/platform` or shell adapters, and raw platform/core payloads do not reach page/widget code.
-- Windows debug build and source checks for custom title bar, DPI minimum, `1301×855`, DWM corners, caption channel, Escape shell, Material 3 theme, route underlay/motion plumbing, and every baseline Windows standard-control bridge with its declared Shell/COM link dependencies.
-- Android Verification must not invoke any Debug APK/AAB packaging task. Use source checks for edge-to-edge, high-refresh request, release signing separation, and every baseline Android standard-control bridge such as file open-with discovery; after the new project's unique Release key exists, build Android Release for package verification. If signing materialization or the Release build fails, Initialization fails and the receipt stays incomplete; never substitute Debug packaging.
+写入 `state=complete` 前执行并记录所有适用检查：
+- `dart format` / `flutter analyze` / `flutter test`。
+- 薄 Dart 边界源码检查：普通页面/Widget 不直接出现 `MethodChannel` / `EventChannel`、`dart:ffi`、`dart:io`、协议解析、持久化、重试/授权状态机或其他 core/platform 副作用；真正 OS 调用只位于类型化 `shared/platform` 或 shell adapter，raw platform/core payload 不进入页面/Widget。
+- Windows Debug 构建与共享壳 contract 测试；验证自绘标题栏、DPI、窗口约束、DWM、caption channel、Escape shell、Material 3、route underlay/motion 以及模板声明的 Windows 标准控件 bridge。具体壳层几何参数由源码/测试验证，不在技能文本重复。
+- Web 验证至少覆盖桌面 UA 与手机 UA 的平台分类、导航形态与桌面密度，并执行 `flutter build web --release`，确保 `dart:js_interop` 浏览器分支真实编译通过。
+- Android 验证禁止主动生成 Debug APK/AAB。使用源码检查验证 edge-to-edge、高刷新、Release 签名隔离及标准 Android bridge；项目唯一 Release key 物化后再构建 Android Release。签名物化或 Release 构建失败时初始化失败，回执保持 incomplete，禁止用 Debug 包替代。
+- secret scan 证明可复用模板不包含 keystore/password/release properties；验证 receipt/template JSON schema 与 UTF-8。
+- 若来自打包模板，直接比较归档 entry 集合与 `templates/initialized_blank_flutter/` 文件字节；无需 checksum sidecar。
 
-- Secret scan proving no keystore/password/release properties are present in the reusable template; validate receipt/template JSON schema and UTF-8.
-- If generated from the packaged template, compare the archive entry set and file bytes directly against `templates/initialized_blank_flutter/`; no checksum sidecar is required.
-
-Only then write/update `.flutter-app-design-init.json` with non-empty `completedChecks` and the actual verification timestamp.
+全部通过后，才写入/更新 `.flutter-app-design-init.json`，确保 `completedChecks` 非空并记录真实验证时间。

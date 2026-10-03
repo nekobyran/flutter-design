@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../shared/platform/app_platform_profile.dart';
+
 abstract final class AppUiTokens {
   static const double windowsTitleBarHeight = 32;
   static const double windowsCaptionButtonWidth = 46;
@@ -17,10 +19,8 @@ abstract final class AppUiTokens {
   /// role while keeping the ramp's internal ratios intact.
   static const double desktopDensityScale = 0.875;
 
-  /// Platforms that get the compact desktop density.
-  static const Set<TargetPlatform> desktopPlatforms = <TargetPlatform>{
-    TargetPlatform.windows,
-    TargetPlatform.linux,
-    TargetPlatform.macOS,
-  };
+  /// Native platforms that get the compact desktop density. Web desktop/mobile
+  /// classification is owned by [AppPlatformProfile].
+  static const Set<TargetPlatform> desktopPlatforms =
+      AppPlatformProfile.nativeDesktopPlatforms;
 }

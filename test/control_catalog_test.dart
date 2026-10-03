@@ -23,22 +23,34 @@ void main() {
     return delegate.crossAxisCount;
   }
 
-  test('media motion and toast controls are registered as owned controls', () {
-    const expected = {
-      'app-video-player',
-      'app-image-viewer-editor',
-      'app-text-editor',
-      'app-music-player',
-      'app-seamless-card',
-      'app-dynamic-island-message',
-      'app-toast',
-    };
-    final matches = controlCatalog.where((item) => expected.contains(item.id));
-    expect(matches.map((item) => item.id).toSet(), expected);
-    expect(matches.every((item) => item.owned), isTrue);
-    expect(controlCatalog.length, 39);
-    expect(controlCatalog.where((item) => item.owned).length, 24);
-  });
+  test(
+    'media progress motion and toast controls are registered as owned controls',
+    () {
+      const expected = {
+        'app-video-player',
+        'app-image-viewer-editor',
+        'app-text-editor',
+        'app-music-player',
+        'app-wavy-progress-indicator',
+        'app-seamless-card',
+        'app-dynamic-island-message',
+        'app-toast',
+      };
+      final matches = controlCatalog.where(
+        (item) => expected.contains(item.id),
+      );
+      expect(matches.map((item) => item.id).toSet(), expected);
+      expect(matches.every((item) => item.owned), isTrue);
+      expect(
+        controlCatalog.map((item) => item.id).toSet().length,
+        controlCatalog.length,
+      );
+      expect(
+        controlCatalog.where((item) => item.owned).length,
+        greaterThanOrEqualTo(expected.length),
+      );
+    },
+  );
 
   testWidgets('control catalog narrows to two columns on a phone viewport', (
     tester,

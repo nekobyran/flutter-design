@@ -109,6 +109,31 @@ void main() {
     }
   });
 
+  test('web desktop UA gets desktop density while mobile UA does not', () {
+    const desktopUa =
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+        'AppleWebKit/537.36 Chrome/140.0 Safari/537.36';
+    const mobileUa =
+        'Mozilla/5.0 (Linux; Android 15; Pixel 9) '
+        'AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36';
+
+    expect(
+      AppTheme.usesDesktopDensity(
+        isWeb: true,
+        platform: TargetPlatform.android,
+        webUserAgent: desktopUa,
+      ),
+      isTrue,
+    );
+    expect(
+      AppTheme.usesDesktopDensity(
+        isWeb: true,
+        platform: TargetPlatform.windows,
+        webUserAgent: mobileUa,
+      ),
+      isFalse,
+    );
+  });
   test('touch platforms keep standard density and the default text theme', () {
     for (final platform in _touchPlatforms) {
       debugDefaultTargetPlatformOverride = platform;

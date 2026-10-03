@@ -41,6 +41,7 @@ enum ControlDemoKind {
   contentPageSwitcher,
   pageHeader,
   seamlessCard,
+  responsiveGrid,
   dynamicIslandMessage,
   toast,
 }
@@ -93,6 +94,14 @@ const controlCatalog = <ControlDefinition>[
     kind: ControlDemoKind.sidebarLayout,
     owned: true,
     presentation: ControlDemoPresentation.fullPage,
+  ),
+  ControlDefinition(
+    id: 'app-responsive-grid',
+    title: 'AppResponsiveGrid',
+    subtitle: '桌面端智能列数：按可用宽度解析每行卡片个数，滞回带防边界抖动，列数变化时卡片动画重排',
+    icon: Icons.grid_view_rounded,
+    kind: ControlDemoKind.responsiveGrid,
+    owned: true,
   ),
   ControlDefinition(
     id: 'file-picker',

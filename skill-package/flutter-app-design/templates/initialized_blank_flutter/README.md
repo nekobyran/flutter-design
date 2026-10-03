@@ -1,13 +1,13 @@
 # Initialized Blank Flutter Template
 
-Reusable Flutter/Material 3 baseline for Windows and Android. It intentionally contains no business/showcase UI and no project secret.
+Reusable Flutter/Material 3 baseline for Windows, Android, and Web. It intentionally contains no business/showcase UI and no project secret.
 
 ## What is already provisioned
 
 - Material 3 `ColorScheme` theme, opaque surfaces, shared page-transition baseline, and `debugShowCheckedModeBanner: false`.
 - Material hierarchy parity with Android/Kotlin: an injected OS dynamic palette is adopted verbatim (no seed re-derivation, no re-alpha), and the desktop material is confined to the root background, the navigation bars, and the transparent title-bar overlay (`windows_backdrop_material.dart` plus `micaSurface .42` / `acrylicOverlay .58` / `navigationSurface .72`) while dialogs, menus, cards, buttons, inputs, and pushed pages stay opaque.
 - Shared layered Escape dispatcher and reusable Windows app shell.
-- Windows custom title bar with `WS_CAPTION` removed, native non-client caption painting suppressed, native resize/caption hit testing and Snap/system-menu semantics preserved, DPI-aware 720x560dp minimum size, a transparent 32dp Flutter title-bar overlay, 46dp caption buttons, page/surface backgrounds painted from y=0 with a matching MediaQuery safe-area inset, DWM corner updates, and centered/clamped 1301x855dp default size.
+- Windows custom title bar keeps the standard `WS_OVERLAPPEDWINDOW` style for native window semantics while suppressing visible non-client caption/frame painting after DWM first refusal; native resize/caption hit testing and Snap/system-menu semantics stay intact, page/surface backgrounds paint from y=0, and the transparent Flutter title-bar overlay injects the matching MediaQuery safe-area inset so interactive content stays below the drag strip.
 - Android edge-to-edge startup, SafeArea content baseline, high-refresh display-mode request, and release-only fail-closed signing configuration.
 - Thin-Dart presentation boundary: normal pages/widgets stay UI-only, while Flutter/native side effects live in typed `lib/src/shared/platform/` adapters or shell adapters; the template includes a boundary regression test.
 - Application-owned `AppFilePickerButton`: Flutter draws and owns the complete file-browser window while `IoAppFileBrowserPlatform` uses only `dart:io` to enumerate locations the app can actually access; there is no `file_selector`, SAF/OpenDocument, Windows Common Item Dialog, or system picker fallback.
@@ -39,6 +39,7 @@ dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
 flutter build windows --debug
+flutter build web --release
 flutter run -d <android-device>
 ```
 
@@ -48,7 +49,7 @@ flutter run -d <android-device>
 
 ## Standard template auto-update
 
-This template is marked as `initialized-blank-flutter@8`. Standard reusable files listed in `standard_template_manifest.json` can be refreshed by the FlutterDesign skill updater without touching project identity, signing files, receipts, business pages, build caches, or `.dart_tool`. Keep business code out of listed standard files or intentionally fork them before removing them from the local manifest.
+This template is marked as `initialized-blank-flutter@11`. Standard reusable files listed in `standard_template_manifest.json` can be refreshed by the FlutterDesign skill updater without touching project identity, signing files, receipts, business pages, build caches, or `.dart_tool`. Keep business code out of listed standard files or intentionally fork them before removing them from the local manifest.
 
 
 ## Standard adaptive conversation sidebar

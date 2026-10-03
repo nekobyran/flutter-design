@@ -3,13 +3,19 @@ export 'src/motion/app_motion_scene.dart';
 
 export 'src/package/app_detachable_session.dart';
 export 'src/package/app_tabbed_workspace.dart';
+export 'src/runtime/flutter_web_faststart_runtime.dart';
+
 export 'src/shared/platform/app_dynamic_island_message_platform.dart';
 export 'src/shared/platform/app_file_picker_platform.dart';
 export 'src/shared/platform/app_open_with_platform.dart';
+export 'src/shared/platform/app_platform_profile.dart';
+export 'src/shared/app_escape_dispatcher.dart';
+
 export 'src/shared/widgets/adaptive_action_menu.dart';
 export 'src/shared/widgets/adaptive_master_detail_layout.dart';
 export 'src/shared/widgets/adaptive_multi_select_action_bar.dart';
 export 'src/shared/widgets/adaptive_navigation_bar.dart';
+export 'src/shared/widgets/app_acrylic_material.dart';
 export 'src/shared/widgets/app_adaptive_conversation_sidebar.dart';
 export 'src/shared/widgets/app_category_bar.dart';
 export 'src/shared/widgets/app_content_page_switcher.dart';
@@ -19,6 +25,8 @@ export 'src/shared/widgets/app_file_picker.dart';
 export 'src/shared/widgets/app_image_viewer_editor.dart';
 export 'src/shared/widgets/app_liquid_glass_bottom_bar.dart';
 export 'src/shared/widgets/app_wavy_progress_indicator.dart';
+export 'src/shared/widgets/app_master_detail_page_route.dart';
+export 'src/shared/widgets/app_vertical_split_ratio_handle.dart';
 
 export 'src/shared/widgets/app_master_detail_pane_header.dart';
 export 'src/shared/widgets/app_material_dialog.dart';
@@ -32,6 +40,11 @@ export 'src/shared/widgets/app_sidebar_master_detail_layout.dart';
 export 'src/shared/widgets/app_text_editor.dart';
 export 'src/shared/widgets/app_toast.dart';
 export 'src/shared/widgets/app_video_player.dart';
+export 'src/shared/widgets/windows_backdrop_material.dart';
+
+export 'src/shared/window_chrome.dart';
+export 'src/shared/windows_app_shell.dart';
 export 'src/theme/app_page_transitions.dart';
+
 export 'src/theme/app_theme.dart';
 export 'src/theme/app_ui_tokens.dart';

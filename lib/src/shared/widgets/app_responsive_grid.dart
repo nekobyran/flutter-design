@@ -183,6 +183,24 @@ double resolveAdaptiveItemWidth({
   return total / columns;
 }
 
+/// The layout [AppResponsiveGrid] settled on for the width it was given.
+///
+/// [columns] is the column count after hysteresis, so it can differ from a
+/// fresh [resolveAdaptiveColumnCount] call: inside the dead band the grid keeps
+/// the count it already had. Consumers that want to show or react to "how many
+/// cards per row" must read this rather than re-resolving, otherwise they
+/// re-implement the sticky rule and can disagree with what is on screen.
+typedef AppResponsiveGridLayout = ({int columns, double itemWidth});
+
+/// Wraps the grid after its layout is known, for consumers that need to render
+/// something around or above it based on the resolved column count.
+typedef AppResponsiveGridLayoutBuilder =
+    Widget Function(
+      BuildContext context,
+      AppResponsiveGridLayout layout,
+      Widget grid,
+    );
+
 /// A grid that picks its own column count from the width it is actually given.
 ///
 /// Wrap this in shells whose side navigation can expand or collapse: because
@@ -208,6 +226,7 @@ class AppResponsiveGrid extends StatefulWidget {
     super.key,
     required this.itemCount,
     required this.itemBuilder,
+    this.layoutBuilder,
     this.minItemWidth = 260,
     this.maxItemWidth = 320,
     this.hysteresis = 48,
@@ -225,6 +244,11 @@ class AppResponsiveGrid extends StatefulWidget {
 
   final int itemCount;
   final NullableIndexedWidgetBuilder itemBuilder;
+
+  /// Receives the resolved [AppResponsiveGridLayout] and the built grid, so a
+  /// caller can render a readout, toolbar, or alternate chrome that matches the
+  /// column count actually on screen.
+  final AppResponsiveGridLayoutBuilder? layoutBuilder;
 
   /// Smallest card width that still reads well. Drives the initial column fit.
   final double minItemWidth;
@@ -282,10 +306,10 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
   );
 
   /// The layout the cards are currently animating *away from*.
-  ({int columns, double itemWidth})? _activeFrom;
+  AppResponsiveGridLayout? _activeFrom;
 
   /// The layout the cards are settled on (or animating toward).
-  ({int columns, double itemWidth})? _activeTo;
+  AppResponsiveGridLayout? _activeTo;
 
   @override
   void didUpdateWidget(AppResponsiveGrid oldWidget) {
@@ -336,7 +360,10 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
           columns: columns,
           spacing: widget.crossAxisSpacing,
         );
-        final layout = (columns: columns, itemWidth: itemWidth);
+        final AppResponsiveGridLayout layout = (
+          columns: columns,
+          itemWidth: itemWidth,
+        );
 
         if (settled == null) {
           _activeTo = layout;
@@ -359,7 +386,7 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
           _activeTo = layout;
         }
 
-        return GridView.builder(
+        final grid = GridView.builder(
           padding: widget.padding,
           controller: widget.controller,
           shrinkWrap: widget.shrinkWrap,
@@ -373,6 +400,10 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
           itemCount: widget.itemCount,
           itemBuilder: (context, index) => _buildItem(context, index, layout),
         );
+
+        final layoutBuilder = widget.layoutBuilder;
+        if (layoutBuilder == null) return grid;
+        return layoutBuilder(context, layout, grid);
       },
     );
   }
@@ -381,7 +412,7 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
   ///
   /// Mid-slide this is the interpolated width, so a re-target starts from the
   /// visible state instead of jumping back to the previous settled slot.
-  ({int columns, double itemWidth}) _currentLayout() {
+  AppResponsiveGridLayout _currentLayout() {
     final from = _activeFrom;
     final to = _activeTo;
     if (from == null || to == null || _reflow.isCompleted) {
@@ -400,7 +431,7 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
   Widget _buildItem(
     BuildContext context,
     int index,
-    ({int columns, double itemWidth}) layout,
+    AppResponsiveGridLayout layout,
   ) {
     final child = widget.itemBuilder(context, index);
     if (child == null) return const SizedBox.shrink();
@@ -450,8 +481,8 @@ class _ReflowingItem extends StatelessWidget {
     required this.child,
   });
 
-  final ({int columns, double itemWidth}) from;
-  final ({int columns, double itemWidth}) to;
+  final AppResponsiveGridLayout from;
+  final AppResponsiveGridLayout to;
   final int index;
   final double extent;
   final double crossAxisSpacing;
@@ -460,7 +491,7 @@ class _ReflowingItem extends StatelessWidget {
   final Widget child;
 
   /// Slot origin for [index] inside a layout given by [layout].
-  Offset _slotOf(({int columns, double itemWidth}) layout) {
+  Offset _slotOf(AppResponsiveGridLayout layout) {
     final columns = layout.columns;
     final column = index % columns;
     final row = index ~/ columns;

@@ -35,7 +35,7 @@ void main() {
       isNot(contains('ActivityResultContracts.OpenDocument')),
     );
     expect(kotlinPicker, isNot(contains('rememberLauncherForActivityResult')));
-    expect(rules, contains('不得调用 `file_selector`'));
-    expect(rules, contains('禁止调用 Android `Intent.createChooser`'));
+    expect(rules, contains('不得静默回退系统 picker'));
+    expect(rules, contains('禁止用系统 chooser 冒充应用自绘列表'));
   });
 }

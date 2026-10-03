@@ -64,7 +64,12 @@ class _AppState extends State<App> {
       if (!mounted) return;
       try {
         if (!await _windowsBackdropPlatform.isSupported()) return;
-        final enabled = await _windowsBackdropPlatform.setEnabled(true);
+                final enabled = await _windowsBackdropPlatform.setEnabled(
+          true,
+          dark:
+              WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+              Brightness.dark,
+        );
         if (!mounted || !enabled) return;
         final wallpaperPath = await _windowsBackdropPlatform.wallpaperPath();
         if (!mounted) return;

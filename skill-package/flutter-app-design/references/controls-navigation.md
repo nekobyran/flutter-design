@@ -1,43 +1,46 @@
+# 控件与导航
 
-- **自适应聊天/工程侧栏：** 使用 `AppAdaptiveConversationSidebar`，不要拆成多个相似组件。`chat` 形态一项即一个聊天界面，左圆形图标、右标题与副文本；`project` 形态允许项目组和项目都没有图标，项目组用内置展开/收起动画展示内部项目。横屏/宽屏必须由组件自身呈现主从页面，竖屏由组件自身 push 独立详情页并通过标准页面头自动返回。
-- **程序性页面安全区：** 页面标题、返回按钮和 action 必须通过 `AppPageHeader` 或 `AppMasterDetailPaneHeader` 渲染；组件会自动把可读/可点内容放到系统/桌面顶栏安全区以下。标题栏/状态栏 underlay 区域只能绘制背景，不要求模型或业务页面自觉留白。
-- **组件索引优先：** 生成或选型前先读取 `component_index.json`；被自有组件替换的 Material 弹窗、旧底栏、文件选择器入口不要作为并列推荐。
-# Controls and Navigation
+> 规则类型：**持续适用**。首次结构配置属于 `initialization.md`。
 
-> Rule class: **ongoing**. Structural first-run provisioning belongs to initialization.md.
+## Package 优先规则
+- 生成或选型前先读取 `component_index.json` 和 `package:flutter_design/flutter_design.dart` 的公共导出。已经由 FlutterDesign package 提供的自有组件必须直接使用公共 API；业务页面只提供业务模型、受控状态、回调和宿主能力，不复制 `assets/` 源码，不重新实现组件内部布局、动画、断点、默认尺寸或其他实现参数。
+- 只有组件本身尚未覆盖的产品语义才写在业务层。需要改变 package 组件视觉/动效/几何时，应修改组件本身及其测试，而不是在技能文本或某个页面里覆盖一套参数。
+- 被自有组件替换的 Material 弹窗、旧底栏、文件选择器入口不得作为并列推荐；Material 标准控件仍用于未被替换的普通表单、列表、Slider、Chip、Menu、TextField 等场景。
 
-## 控件使用规范
-- **规范展示 APK：**顶层固定为“控件 / 页面 / 动画 / 规则”四个入口，不再把设置模板、页面样板或完整动画演示塞回控件目录。“控件”只展示可点击控件目录卡片：竖屏固定每行 2 个，横屏固定每行 4 个；每张卡片点击后进入该控件自己的独立测试页，测试页只承载该控件的真实交互状态。“页面”集中展示标准页面骨架，至少包含可实际进入的标准设置页、列表页和详情页；“动画”集中展示独立页面转场、同路由替换、侧边栏运动、无缝卡片与 Toast 等完整动效；“规则”顶部使用可横向滚动标签栏按 canonical skill 分区切换，正文直接读取并显示对应 `SKILL.md` / `references/*.md` 的原始 Markdown 文本，不复制、摘要或重写。按钮、输入、Chip、菜单、弹窗、文件选择器等控件型 demo 可放在测试页普通 demo surface 中；`NavigationBar`、`NavigationRail`、`AppAdaptiveNavigationBar`、`AppSidebarMasterDetailLayout`、`AppAdaptiveMasterDetailLayout`、`AppPinnedMultiSelectLayout`、Toast host、页面级 FAB 等会拥有/改变页面骨架的控件必须让测试 route 本身成为真实全屏页面并直接使用完整可用 viewport，禁止再套固定高度 `SizedBox`、横向滚动 920×420 画布、maxWidth demo card 或其他“缩小版页面预览”。Flutter Design 自有封装控件必须在目录卡片和测试页使用醒目的“自有”高亮标签，Material/平台标准控件不得冒充自有。
+## 展示应用规范
+- 顶层固定为“控件 / 页面 / 动画 / 规则”四个入口。“控件”只展示可点击控件目录卡片；每张卡片进入该控件独立测试页并使用真实交互状态。“页面”集中展示标准页面骨架；“动画”展示独立页面转场、同路由替换、侧边栏运动、无缝卡片与 Toast 等完整动效；“规则”按 canonical skill 分区切换并直接显示对应中文技能说明。
+- 会拥有或改变页面骨架的控件必须让测试 route 本身成为真实全屏页面并直接使用完整 viewport，禁止再套固定高度画布、横向滚动画布、maxWidth demo card 或其他“缩小版页面预览”。
+- FlutterDesign 自有封装控件必须在目录卡片和测试页显示醒目的“自有”标签；Material/平台标准控件不得冒充自有。
 
-- **导航栏：**`AppAdaptiveNavigationBar`。移动竖屏使用底栏，移动横屏保留完整旧式侧栏；Windows/macOS/Linux 始终使用侧栏，不随桌面方向切换到底栏。桌面竖屏或窗口宽度小于 1200dp 时侧栏使用 72dp 图标态，应用名称缩为应用图标，目的地和快捷动作保留 Tooltip/Semantics 名称；横屏且宽度达到 1200dp 后恢复完整侧栏。各呈现复用相同 destinations、选中索引、回调和稳定 `Scaffold/Row/Expanded` 内容槽父路径；禁止断点变化时卸载页面或重建路由状态，否则会丢失页面 State、主从 explicit selection、表单、滚动与焦点。侧栏与内容区之间禁止额外 `VerticalDivider`、边框或其他纵向分割线，依靠 surface 与留白表达层级。主导航 destinations 必须在可用高度内垂直居中（`groupAlignment: 0`）；搜索按钮属于顶置全局操作，保持在 Rail 顶部 leading 区（`leadingAtTop: true`），使用 56×56dp 居中点击面与约 28dp 搜索图标，不得因为 destinations 居中而把搜索按钮一起移到中部。
+## 导航与页面头
+- **主导航：**直接使用 `AppAdaptiveNavigationBar`。移动竖屏、移动横屏和桌面端的导航呈现由 package 统一负责；业务只保持同一导航语义与页面状态。技能文本不再列出该组件的构造参数或默认值。侧栏与内容区之间不额外画 `VerticalDivider`、边框或伪分割线。桌面侧栏需要用户调整宽度时打开组件的 `sidebarResizable`，拖动条、hover/focus/drag 状态、最小/最大宽度与键盘步进都由 package 提供，业务不得自造分割条或宽度状态。
+- **液态玻璃底栏：**产品需要 FlutterDesign 自有液态玻璃底栏时使用 `AppLiquidGlassBottomBar`，不要复制其材质、形变或内部动效参数。
+- **聊天/工程侧栏：**直接使用 `AppAdaptiveConversationSidebar`，不要拆成多个相似组件。`chat` 与 `project` 两种形态、宽屏主从和窄屏独立详情均由 package 组件统一负责；技能文本不再列出其构造参数。
+- **标准路由型主从：**使用 `AppAdaptiveMasterDetailLayout` 作为并列几何容器，独立详情 route 使用 `AppMasterDetailPageRoute`；主从业务选择语义与路由协调遵循 `pages-layout.md`。可调整双栏比例时直接使用布局内置的 `AppVerticalSplitRatioHandle`，业务页面不得再造拖动条、状态动画或边界回弹。
+- **侧边栏上下文型主从：**直接使用 `AppSidebarMasterDetailLayout`。左侧是持续存在的列表/目录/工作区上下文，右侧是主要详情或工作区；紧凑布局下的呈现方式由 package 组件负责。不要在业务页面重写组件内部宽度、展开动效或视差参数，也不要在技能文本列出其构造参数。
+- **标题与安全区：**页面标题、返回按钮和 actions 使用 `AppPageHeader` 或 `AppMasterDetailPaneHeader`。组件负责顶部安全区与自动返回按钮，业务页不得复制 leading/back/SafeArea 逻辑。
+- **同页内容切换：**使用 `AppContentPageSwitcher`，不要为设置分区、顶层导航 destination、主从详情替换等稳定 shell 内的内容切换再造另一套 AnimatedSwitcher 参数。
 
-- **侧边栏上下文型主从：**`AppSidebarMasterDetailLayout` 负责完整第二种主从几何与紧凑态上下文侧栏，页面语义遵循 `pages-layout.md`：左侧持续列表/目录/工作区上下文，右侧主要详细内容；宽屏左右 pane 背景都从窗口顶部延伸到底部，左侧 pane 必须允许显式展开/收起，展开约 192ms、收起约 160ms，并保持 sidebar 0.5W / 主要内容 1.0W 的既有视差关系；紧凑宽度下右侧详情仍是当前主页面，左侧上下文只通过应用自己的 sidebar/drawer/pane 入口呼出。`AppSidebarLayout` 仍是相同视差关系的低层运动 primitive：稳定 header + sidebar motion layer + page-content motion layer；其宽度按可用宽度的 28% 解析并限制在 248–428dp，sidebar surface 与内容 surface 之间同样禁止 1dp 边线、渐变边缘或其他伪分割线，只用层级色与留白表达边界；禁止用其运动结构替代 `AppSidebarMasterDetailLayout` 的主从语义，也禁止把 pane header 放到一个跨全宽公共标题层。
+## 操作与菜单
+- **页面主操作：**添加、上传等单一页面主操作优先 Material `FloatingActionButton(.extended)`；其余页面级操作放标题 actions，内容局部操作留在所属内容旁。
+- **图标优先：**返回、搜索、添加、编辑、删除、刷新、分享、下载/上传、复制/移动、播放控制、排序/筛选、更多操作等常见动作优先 Material `Icons.*` + `IconButton` 或带图标菜单项。icon-only 操作必须提供本地化 tooltip/Semantics；陌生、业务专有、高风险或仅凭图标有歧义的操作保留文字。
+- **菜单：**直接使用 `AppAdaptiveActionMenu`、`AppActionMenuItem`、`AppActionSubmenu`、`AppActionMenuDivider`。菜单呈现、测量、层级、屏幕适配、关闭动画和 reduced-motion 由 package 负责；技能文本不列出构造参数或内部实现参数。
+- **菜单类型：**同一类型/方式/来源的选择，桌面优先菜单，移动优先 Material 选择弹窗；桌面内容菜单支持右键、Menu/Shift+F10，移动端对应长按，并调用同一业务 action。
+- **弹窗：**FlutterDesign 自有模态流程直接使用 `showAppMaterialDialog` / `AppMaterialDialogRoute` / `AppMaterialNameDialog`。技能文本不列出其调用参数，也不复制 package 内部 transition 参数。
+- **多选功能栏：**直接使用 `AppPinnedMultiSelectLayout` / `AppAdaptiveMultiSelectActionBar`。多选功能栏的拥挤处理、滚动和布局由 package 组件负责；技能文本不列出其构造参数。
+- **分类栏：**一级分类使用 `AppCategoryBar`。第二级使用语义匹配的筛选或页面标签；超过两级时更深层进入 Material 选择弹窗并显示当前路径。
 
+## 自有复合控件
+- **自绘信号控件：**标准 Material 控件没有等价几何/语义时使用 `AppCustomPaintedSignalControl`。业务层只提供值和语义；画布、弧线、刻度、旋钮和重绘范围由 package 组件负责。不得用它替代 `Slider`、`ProgressIndicator` 等已有 Material 控件。
+- **文件选择器：**直接使用 `AppFilePickerButton` + `AppFileBrowserPlatform`。选择 UI 必须属于应用自身 Flutter 窗口，平台/文件系统 adapter 只负责真实文件能力；不得静默回退系统 picker。技能文本不列出组件调用参数，也不重写目录列表 UI 或内部交互。
+- **更多方式打开：**直接使用 `AppMoreWaysToOpenButton` + `AppOpenWithPlatform`。平台层只枚举真实 handler 并定向启动用户选择的 handler；业务层不得硬编码应用名单、猜可执行文件或直接解析 raw platform map。技能文本不列出组件调用参数，禁止用系统 chooser 冒充应用自绘列表。
+- **媒体与编辑：**直接使用 `AppVideoPlayer`、`AppImageViewerEditor`、`AppTextEditor`、`AppMusicPlayer`。Material 控制层与组件交互由 package 负责，解码、媒体 I/O、像素导出、文件写入等宿主能力由 adapter/core 提供。技能文本不列出组件构造参数；展示页必须使用真实交互，不用静态截图伪造功能。
+- **无缝卡片：**直接使用 `AppSeamlessCard`。来源几何捕获、连续变形、内容交接、反向关闭和 reduced-motion 由 package 组件负责；技能文本不列出调用参数，也不在页面重新实现插值与时序。
+- **灵动岛消息：**直接使用 `AppDynamicIslandMessage` + `AppDynamicIslandMessagePlatform`。组件内部几何、spring、正文交接和动画由 package 负责；技能文本不列出调用参数。应用外显示只通过 `shared/platform` adapter 管理平台授权、窗口层级、命中和生命周期。
+- **Toast：**直接使用 `AppToastHost` + `AppToastController`。堆叠、生命周期、手势清除、详情展开、进退场和 reduced-motion 由 package 统一负责；技能文本不列出调用参数。
 
-- **横屏设置主导航：**`AppAdaptiveMasterDetailLayout`。
-- **标题：**`AppPageHeader`。
-- **返回按钮：**icon-only Material `IconButton`，命中区至少 48×48dp；桌面 hover/focus 只显示固定 state layer，禁止显示 `Back/back` 文本；可访问名称使用本地化“返回”。
-- **页面按钮：**添加、上传等单一页面主操作使用 Material `FloatingActionButton(.extended)` 固定右下，距右/底安全边 24dp（存在底栏时从底栏上沿计算）；颜色固定为比栏色更深的 `secondaryContainer/onSecondaryContainer`，与导航选中指示层同级。其余页面级操作放标题栏 actions；内容局部操作留在所属内容旁，禁止再造悬浮按钮。
-- **图标优先：**当一个页面的大部分独立交互项都是按钮/工具动作，或同一操作区出现多项并列动作时，常见且可由 Material 图标明确表达的动作必须优先使用 Material `Icons.*` + `IconButton`、带图标菜单项或控件内图标，替代重复堆叠的文字按钮；如返回、搜索、添加、编辑、删除、刷新、分享、下载/上传、复制/移动、播放控制、排序/筛选、更多操作等。方向相关图标必须使用会随 `TextDirection` 正确镜像的 Material 图标/实现。仅在主确认/提交、陌生或业务专有动作、仅凭图标会产生歧义、以及高风险/不可逆确认时保留显式文字；不得用自造字符、Emoji 或无统一语义的自绘小图标代替 Material 图标。每个 icon-only 操作必须提供本地化 `tooltip`/`Semantics` 名称，普通交互命中区至少 48×48dp。
-
-- **菜单：**`AppAdaptiveActionMenu`、`AppActionMenuItem`、`AppActionSubmenu`、`AppActionMenuDivider`。截图或 2K 参考尺寸只能作为视觉标定，禁止把 448/264/312dp 等参考值写成固定运行时宽度；根菜单与每级子菜单分别按自身图标、文本、shortcut 和 text scale 测量内容宽度，viewport 只作为上限并保留最小可用宽度，普通大屏不得因分辨率变大而同比放大菜单。当前内容驱动基线与 Kotlin Design 同步：行高 36–48dp，水平 padding 以 28dp 为基线并限制在 24–32dp，垂直 padding 以 8dp 为基线并限制在 6–10dp，菜单圆角 12–18dp（14dp 基线）、item 圆角 10–16dp（12dp 基线）、图标 17–20dp（18dp 基线）、图标间距 16–24dp（20dp 基线）、shortcut 间距 12–20dp（16dp 基线），最小宽度最多 176dp，普通最大 360dp，wide 最大 420dp。菜单 surface 四角必须使用同一半径并以抗锯齿裁剪保证左右/上下视觉一致；子菜单必须与父菜单边缘贴合（允许约 1px 重叠消除抗锯齿缝），纵向默认与触发该子菜单的父菜单项顶部对齐，同时保留 Material 的屏幕边缘自动翻转与至少 8dp 安全距。嵌套 popup 的局部 anchor 坐标必须先转换到屏幕/窗口坐标，禁止把父 popup 内的局部 `y` 直接当成全局位置而导致子菜单上漂。根菜单与子菜单使用 Material `MenuAnchor/SubmenuButton` 原生渐显—渐隐动画，关闭也必须保留淡出帧；reduced-motion 时关闭菜单动画并立即达到同一最终状态。
-- **菜单类型：**同一类型/方式/来源的选择，桌面用菜单，移动用 Material `AlertDialog`；不同类型功能操作栏两端都用菜单。桌面内容菜单右键、移动长按，并支持 Menu/Shift+F10 与无障碍动作；按钮菜单仍可单击。
-- **弹窗：**`showAppMaterialDialog`、`AppMaterialDialogRoute`、`AppMaterialNameDialog`。交互/控件契约在此；顶层“动画”页必须保留可交互的自有 Material 弹窗示例，避免在展示重组时把已实现的 transition 隐去；仅当任务修改其动画时再加载 `motion-recipes.md` 的精确 Material Dialog transition。
-- **多选功能栏：**`AppPinnedMultiSelectLayout`、`AppAdaptiveMultiSelectActionBar`。移动 64dp 底栏的“全选/取消全选”和“已选 N 项”组成左侧固定信息区；复制、移动、删除等其余动作全部作为右侧操作区自动贴右对齐。动作较少时不得紧跟计数文本；动作过多时右侧区域可横向滚动/分页提示，但不得挤压或覆盖左侧信息区。
-- **自绘信号控件：**`AppCustomPaintedSignalControl` 仅在标准 Material 控件没有等价几何/语义时允许使用，并与 Kotlin Design 保持同一契约。画布固定为 176×112dp，外轮廓为内缩 1dp 的 28dp 圆角矩形；9dp 圆头弧线半径 42dp，起始角 `pi*0.78`、扫过 `pi*1.44`，半径 47/52dp 之间绘制 6 个等分刻度，旋钮半径 5.5/3.2dp。中央百分比使用 `headlineSmall` + 700 字重，下方 4dp 间距接 `labelMedium`；必须提供 `Semantics` 的 label/value，并用 `RepaintBoundary` 约束重绘范围。不得把它当作替代 `Slider`、`ProgressIndicator` 等现成 Material 控件的通用模板。
-
-- **自绘文件选择器：**`AppFilePickerButton` + `AppFileBrowserPlatform`。文件选择流程必须完全由应用自己的 Flutter UI 绘制和管理：目录位置、上一级、刷新、根位置、文件/文件夹列表、类型筛选、选中状态、确认/取消均属于应用窗口；默认 `IoAppFileBrowserPlatform` 只通过 `dart:io` 枚举应用当前有权访问的真实文件系统，不得调用 `file_selector`、系统文件选择器、Android SAF / `OpenDocument`、Windows Common Item Dialog 或任何会把选择 UI 交给系统的 API。选择结果使用类型化 `AppFileEntry`，业务层受控持有；目录权限/沙盒仍服从操作系统安全边界，访问失败必须在自绘窗口内显示并允许切换到其他可访问位置，不得偷偷回退到系统 picker。该控件属于 Flutter Design 自有控件，展示 APK 必须显示“自有”标签。
-- **自绘更多方式打开：**`AppMoreWaysToOpenButton` + `AppOpenWithPlatform`。候选应用窗口必须完全由 Flutter/Compose Material UI 自绘，禁止调用 Android `Intent.createChooser`、系统 Open With、Windows 系统“打开方式”窗口或等价系统 chooser。平台层只允许枚举真实可处理目标并返回类型化 handler 数据；用户在应用自绘窗口选中后，平台层直接定向启动该明确 handler。`MethodChannel`、平台 raw map 解析与 `PlatformException` 转换必须位于 `shared/platform` adapter；handler `id` 只作平台不透明标识，业务层不得硬编码应用名单、猜测可执行文件或把“默认应用”冒充完整列表。
-- **媒体与编辑复合控件：**使用 `AppVideoPlayer`、`AppImageViewerEditor`、`AppTextEditor`、`AppMusicPlayer` 作为 Flutter Design 自有 Material 复合控件。视频播放器必须提供播放/暂停、可拖动时间轴、音量/静音、倍速、全屏入口与亮度/对比度/饱和度画面调整；音乐播放器必须提供曲目信息、上一首/下一首、时间轴、音量、随机、循环和播放列表入口；两者只拥有 Material 控制层和类型化状态/回调，解码、音视频同步、字幕、硬件加速、音轨及实际媒体 I/O 必须由宿主通过 adapter 接入 mpv、media_kit、平台媒体栈或现有引擎，禁止把某个解码库写死为设计系统依赖。图片查看器必须实时呈现缩放、90° 旋转、裁剪比例/范围、亮度、对比度、饱和度和重置/应用状态，实际像素导出与文件写入由宿主执行；文本编辑器必须使用 Material 文本输入，至少支持多行编辑、本地撤销/重做、行/字符状态与显式保存回调。四类控件的复杂编辑/播放器页面可以使用普通独立测试页，但不得用静态截图伪造功能；展示页必须实际改变受控状态并验证回调。
-- **无缝卡片：**`AppSeamlessCard` 用于低频、可点击的来源卡片连续变成目标 Material Surface。目标不限定为弹窗：既可以是带 scrim/blur 的模态详情，也可以是当前页面中的另一张卡片；后者必须使用非模态 card presentation，不阻塞背景交互，也不添加 scrim/blur。必须从来源卡片真实屏幕 `Rect` 连续插值到实际目标 `Rect` 并同步圆角；来源内容全程按来源尺寸排版、目标内容全程按最终目标尺寸排版，文字禁止随容器缩放或在动画中反复重排，内容交接使用渐隐/渐显与最多轻微位移。关闭严格反向回到同一来源。禁止用一个无来源关系的普通 Dialog scale/fade 冒充该效果；reduced-motion 直接到最终几何或只保留短淡入淡出。
-- **灵动岛消息：**`AppDynamicIslandMessage` + `AppDynamicIslandMessagePlatform` 用于应用拥有的紧凑态消息面与可选应用外浮窗。共享几何固定为 120×27dp 紧凑态 → 330×82dp 消息态，宽/高/圆角共用可重定向 spring：stiffness `.10`、damping `.68`、反向动量保留 `.35`、剩余距离速度上限 `.20`；正文 220ms ease-out + 7dp 轻位移进入，280ms 淡出。正文从一开始就按最终 330×82dp 排版，仅通过 clip/opacity/translation 揭示，禁止跟随容器缩放 glyph。顶层“动画”页必须保留可见的紧凑态控件和可交互展开示例，不能只在控件目录或平台桥接代码中存在。应用外显示必须通过 `shared/platform` adapter 请求/检查平台授权并创建应用自有浮窗；平台原生实现只负责窗口层级、命中和生命周期，业务不得直接持有 raw WindowManager/Win32 句柄。
-- **Toast：**`AppToastHost` + `AppToastController` 提供底部、右上、上方三类自有通知。底部 Toast 使用圆角胶囊，入场为底部渐显上移并先放大再回到 1.0，多个通知自动上移，最多三条高度可见后滚动；右滑清除，底边生命周期进度，点击通过 `AppSeamlessCard` 展开可选择文本的详情，支持一键复制，详情打开时生命周期暂停、关闭后续跑。右上 Toast 从略大卡片缩回正常体积，正文约 10° 复位并渐显，底边显示倒计时/进度，退出只渐隐；上方 Toast 从中心向左右展开、反向收拢，支持业务自定义点击动作并保留底边进度。所有 Toast 必须可中断/可移除并遵循 reduced-motion。
-- **卡片：**仅用于一个独立、需将图文/状态/动作综合突出显示的内容单元；明显包含多项、列表、设置组、导航组或可由分区/间距表达层级的内容禁止套卡片背景，改用普通 surface、分隔线与留白。
-
-
-- **分类切换栏：**`AppCategoryBar`。
-- **分类层级：**一个页面有两级分类时，第一级用分类切换栏，第二级紧贴其下使用与语义匹配的筛选/页面标签栏；超过两级时不继续堆栏，第三层及更深层统一进入 Material 选择弹窗，并显示当前路径和确认/取消。
-- **筛选标签栏：**用于同一结果集的筛选，横向 `ListView` 高 54dp，padding `horizontal 12dp, vertical 8dp`，间距 8dp；单选用 `ChoiceChip`，多选用 `FilterChip`，可带 17dp 图标。标签宽随内容，不换行；支持触控、鼠标拖拽、触控板、Shift+滚轮、Left/Right/Home/End，选中后 220ms `easeOutCubic` 滚至完整可见并留 12dp 边距，保存滚动位置。
-- **页面标签栏：**用于多个同类型页面。栏高 48dp，标签高 40dp、宽 120–240dp、水平内边距 16dp；图标/关闭按钮 18dp、间距 12dp，顶部圆角 12dp。选中标签下半部必须以同色 surface 和连续轮廓连接下方页面/工具栏：底边无分隔线，左右用 12dp 肩部圆角过渡；未选标签透明，仅 hover 显示 8% state layer。标签过多时横向滚动，交互和 220ms 自动可见沿用筛选标签栏；拖动只改顺序，不改变当前页面状态。
-- **垂直滚动条：**`contentExtent = maxScrollExtent + viewportDimension`；内容不超过 3 倍视口时不显示或预留 scrollbar，超过时桌面显示可交互 Material `Scrollbar`，移动使用平台指示；跨阈值不得横移或闪烁。
-- **左右比例拖动条：**默认 30:70，左/右最小 320/480dp，间隔 16dp，不满足则单栏。命中区至少 24×96dp；闲置条 4×60dp/r2，hover/focus/drag 为 12×64dp/r6，120ms ease-out。宽度 clamp；越界显示 `clamp(delta×.20, -24, 24)` 阻尼，松开用 `SpringDescription(mass:1, stiffness:420, damping:30)` 在约 220–280ms 回边界。方向键 8dp、Shift 32dp、Home/End 到边界、双击复位并播报比例。
+## 普通 Material 结构
+- **卡片：**只用于独立且需要把图文/状态/动作综合突出显示的内容单元。明显包含多项、列表、设置组、导航组或可由分区/间距表达层级的内容不要套卡片背景。
+- **筛选标签栏：**用于同一结果集筛选；单选用 `ChoiceChip`，多选用 `FilterChip`。标签按内容自适应，不换行；支持触控、鼠标、触控板和键盘可达性，并让当前选择完整可见。
+- **页面标签栏：**用于多个同类型页面；选中标签与下方页面 surface 连续连接，未选标签保持轻量状态层。标签过多时横向滚动；拖动只改顺序，不改变当前页面状态。
+- **左右比例拖动：**仅在没有现成 FlutterDesign package 控件覆盖时自行实现；必须满足最小 pane 尺寸、键盘可操作、越界阻尼和可访问比例播报。若后续被 package 组件接管，应删除这里的实现参数并改为直接使用该组件。

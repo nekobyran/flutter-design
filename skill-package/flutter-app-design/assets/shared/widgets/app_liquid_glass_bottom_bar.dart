@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import '../motion/app_motion.dart';
+import '../../motion/app_motion.dart';
 import 'adaptive_navigation_bar.dart';
 
 class AppLiquidGlassBottomBar extends StatelessWidget {

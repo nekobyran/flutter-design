@@ -21,18 +21,24 @@ class AppShell extends StatefulWidget {
     required this.themeMode,
     required this.seedColor,
     required this.showNavigationTitle,
+    this.acrylicMaterialEnabled = true,
+    this.acrylicMaterialAvailable = false,
     required this.onThemeModeChanged,
     required this.onSeedColorChanged,
     required this.onShowNavigationTitleChanged,
+    this.onAcrylicMaterialChanged,
   });
 
   final AppShellController controller;
   final ThemeMode themeMode;
   final Color seedColor;
   final bool showNavigationTitle;
+  final bool acrylicMaterialEnabled;
+  final bool acrylicMaterialAvailable;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<Color> onSeedColorChanged;
   final ValueChanged<bool> onShowNavigationTitleChanged;
+  final ValueChanged<bool>? onAcrylicMaterialChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -82,8 +88,11 @@ class _AppShellState extends State<AppShell> {
       PagesPage(
         themeMode: widget.themeMode,
         showNavigationTitle: widget.showNavigationTitle,
+        acrylicMaterialEnabled: widget.acrylicMaterialEnabled,
+        acrylicMaterialAvailable: widget.acrylicMaterialAvailable,
         onThemeModeChanged: widget.onThemeModeChanged,
         onShowNavigationTitleChanged: widget.onShowNavigationTitleChanged,
+        onAcrylicMaterialChanged: widget.onAcrylicMaterialChanged,
       ),
 
       const AnimationPage(),
@@ -97,6 +106,7 @@ class _AppShellState extends State<AppShell> {
       appTitle: 'Luma UI Lab',
       appIcon: Icons.auto_awesome_rounded,
       showTitle: widget.showNavigationTitle,
+      sidebarResizable: true,
       surfaceColor: surfaces?.navigationSurface,
       outlineColor: surfaces?.navigationOutline,
       quickActions: [

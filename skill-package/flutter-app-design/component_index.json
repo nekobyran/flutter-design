@@ -1,5 +1,5 @@
 {
-  "version": "1.2.4",
+  "version": "1.2.5+30",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -22,56 +22,228 @@
   },
   "app_owned_components": [
     {
-      "name": "AppAdaptiveNavigationBar",
-      "asset": "assets/widgets/adaptive_navigation_bar.dart",
-      "notes": "移动端竖屏内部使用 Material NavigationBar"
-    },
-    {
-      "name": "AppLiquidGlassBottomBar",
-      "asset": "assets/widgets/app_liquid_glass_bottom_bar.dart"
-    },
-    {
-      "name": "showAppMaterialDialog",
-      "asset": "assets/widgets/app_material_dialog.dart",
-      "replaces": [
-        "showDialog for owned modal flows"
-      ]
-    },
-    {
-      "name": "AppFilePickerButton",
-      "asset": "assets/widgets/app_file_picker.dart"
-    },
-    {
-      "name": "AppMoreWaysToOpenButton",
-      "asset": "assets/widgets/app_open_with.dart"
+      "name": "AppAdaptiveActionMenu",
+      "asset": "assets/shared/widgets/adaptive_action_menu.dart",
+      "category": "actions",
+      "notes": "自有自适应动作菜单；业务直接使用公共 API。"
     },
     {
       "name": "AppAdaptiveMasterDetailLayout",
-      "asset": "assets/widgets/adaptive_master_detail_layout.dart"
+      "asset": "assets/shared/widgets/adaptive_master_detail_layout.dart",
+      "category": "layout",
+      "notes": "标准路由型主从并列布局。"
     },
     {
-      "name": "AppVideoPlayer",
-      "asset": "assets/widgets/app_video_player.dart"
+      "name": "AppPinnedMultiSelectLayout",
+      "asset": "assets/shared/widgets/adaptive_multi_select_action_bar.dart",
+      "category": "selection",
+      "notes": "固定多选操作栏宿主布局。"
     },
     {
-      "name": "AppImageViewerEditor",
-      "asset": "assets/widgets/app_image_viewer_editor.dart"
+      "name": "AppAdaptiveMultiSelectActionBar",
+      "asset": "assets/shared/widgets/adaptive_multi_select_action_bar.dart",
+      "category": "selection",
+      "notes": "跨桌面与移动端的多选操作栏。"
     },
     {
-      "name": "AppTextEditor",
-      "asset": "assets/widgets/app_text_editor.dart"
+      "name": "AppAdaptiveNavigationBar",
+      "asset": "assets/shared/widgets/adaptive_navigation_bar.dart",
+      "category": "navigation",
+      "notes": "移动端与桌面端共用的自适应主导航。"
+    },
+    {
+      "name": "AppAcrylicMaterial",
+      "asset": "assets/shared/widgets/app_acrylic_material.dart",
+      "category": "material",
+      "notes": "向子树传递原生材质是否真实可见的共享状态。"
     },
     {
       "name": "AppAdaptiveConversationSidebar",
-      "asset": "assets/widgets/app_adaptive_conversation_sidebar.dart",
+      "asset": "assets/shared/widgets/app_adaptive_conversation_sidebar.dart",
       "category": "navigation",
-      "notes": "一个组件覆盖聊天与工程侧栏形态；竖屏进入独立详情页，横屏显示主从布局。"
+      "notes": "一个组件覆盖聊天与工程侧栏形态；横竖屏自适应由 package 负责。"
+    },
+    {
+      "name": "AppCategoryBar",
+      "asset": "assets/shared/widgets/app_category_bar.dart",
+      "category": "navigation",
+      "notes": "一级分类栏。"
+    },
+    {
+      "name": "AppContentPageSwitcher",
+      "asset": "assets/shared/widgets/app_content_page_switcher.dart",
+      "category": "navigation",
+      "notes": "稳定页面壳内的内容替换。"
+    },
+    {
+      "name": "AppMasterDetailPageRoute",
+      "asset": "assets/shared/widgets/app_master_detail_page_route.dart",
+      "category": "navigation",
+      "notes": "标准路由型主从页面转场；空间移动过程中 detail surface 同步渐显，并统一 compact/wide 几何迁移。"
+    },
+    {
+      "name": "AppVerticalSplitRatioHandle",
+      "asset": "assets/shared/widgets/app_vertical_split_ratio_handle.dart",
+      "category": "layout",
+      "notes": "可复用竖向比例拖动栏；包含 hover/focus/drag 状态动画、1:1 直接拖动、边界阻尼与弹簧回位。"
+    },
+    {
+      "name": "AppCustomPaintedSignalControl",
+      "asset": "assets/shared/widgets/app_custom_painted_control.dart",
+      "category": "control",
+      "notes": "仅用于 Material 没有等价语义的自绘信号控件。"
+    },
+    {
+      "name": "AppDynamicIslandMessage",
+      "asset": "assets/shared/widgets/app_dynamic_island_message.dart",
+      "category": "notification",
+      "notes": "应用内与平台浮窗共用的灵动岛消息组件。"
+    },
+    {
+      "name": "AppFilePickerButton",
+      "asset": "assets/shared/widgets/app_file_picker.dart",
+      "category": "file",
+      "notes": "应用自绘文件选择入口。"
+    },
+    {
+      "name": "AppImageViewerEditor",
+      "asset": "assets/shared/widgets/app_image_viewer_editor.dart",
+      "category": "media",
+      "notes": "图片查看与编辑控制层。"
+    },
+    {
+      "name": "AppLiquidGlassBottomBar",
+      "asset": "assets/shared/widgets/app_liquid_glass_bottom_bar.dart",
+      "category": "navigation",
+      "notes": "FlutterDesign 自有液态玻璃底部导航。"
+    },
+    {
+      "name": "AppMasterDetailPaneHeader",
+      "asset": "assets/shared/widgets/app_master_detail_pane_header.dart",
+      "category": "page",
+      "notes": "主从 pane 的标准页面头。"
+    },
+    {
+      "name": "showAppMaterialDialog",
+      "asset": "assets/shared/widgets/app_material_dialog.dart",
+      "category": "dialog",
+      "replaces": [
+        "自有模态流程中的 showDialog"
+      ]
+    },
+    {
+      "name": "AppMaterialNameDialog",
+      "asset": "assets/shared/widgets/app_material_dialog.dart",
+      "category": "dialog",
+      "notes": "标准命名输入模态。"
+    },
+    {
+      "name": "AppMusicPlayer",
+      "asset": "assets/shared/widgets/app_music_player.dart",
+      "category": "media",
+      "notes": "音乐播放控制层。"
+    },
+    {
+      "name": "AppMoreWaysToOpenButton",
+      "asset": "assets/shared/widgets/app_open_with.dart",
+      "category": "file",
+      "notes": "应用自绘的更多方式打开入口。"
+    },
+    {
+      "name": "AppPageHeader",
+      "asset": "assets/shared/widgets/app_page_header.dart",
+      "category": "page",
+      "notes": "标准页面标题、安全区与自动返回入口。"
+    },
+    {
+      "name": "AppResponsiveGrid",
+      "asset": "assets/shared/widgets/app_responsive_grid.dart",
+      "category": "layout",
+      "notes": "按可用内容宽度解析桌面内容密度与网格布局。"
+    },
+    {
+      "name": "AppSeamlessCard",
+      "asset": "assets/shared/widgets/app_seamless_card.dart",
+      "category": "surface",
+      "notes": "连续几何交接的无缝卡片。"
+    },
+    {
+      "name": "AppSidebarLayout",
+      "asset": "assets/shared/widgets/app_sidebar_layout.dart",
+      "category": "navigation",
+      "notes": "桌面侧边栏与正文的自适应布局。"
+    },
+    {
+      "name": "AppSidebarMasterDetailLayout",
+      "asset": "assets/shared/widgets/app_sidebar_master_detail_layout.dart",
+      "category": "navigation",
+      "notes": "持续上下文型主从布局。"
+    },
+    {
+      "name": "AppTextEditor",
+      "asset": "assets/shared/widgets/app_text_editor.dart",
+      "category": "editor",
+      "notes": "文本编辑控制层。"
+    },
+    {
+      "name": "AppToastHost",
+      "asset": "assets/shared/widgets/app_toast.dart",
+      "category": "notification",
+      "notes": "统一管理 Toast 堆叠、生命周期与交互。"
+    },
+    {
+      "name": "AppVideoPlayer",
+      "asset": "assets/shared/widgets/app_video_player.dart",
+      "category": "media",
+      "notes": "视频播放控制层。"
     },
     {
       "name": "AppWavyProgressIndicator",
-      "asset": "assets/widgets/app_wavy_progress_indicator.dart",
+      "asset": "assets/shared/widgets/app_wavy_progress_indicator.dart",
       "category": "progress",
-      "notes": "FlutterDesign 自有的 Material 3 Expressive 风格线性/环形波浪进度实现。"
+      "notes": "FlutterDesign 自有的 Material 3 Expressive 风格线性与环形波浪进度。"
+    },
+    {
+      "name": "WindowsBackdropMaterial",
+      "asset": "assets/shared/widgets/windows_backdrop_material.dart",
+      "category": "material",
+      "notes": "Windows 根背景材质层；非 IO 平台安全退化。"
+    },
+    {
+      "name": "WindowChrome",
+      "asset": "assets/shared/window_chrome.dart",
+      "category": "shell",
+      "notes": "Windows 自绘标题栏、caption 视觉状态与顶部安全区。"
+    },
+    {
+      "name": "AppWindowsShell",
+      "asset": "assets/shared/windows_app_shell.dart",
+      "category": "shell",
+      "notes": "复用 WindowChrome 与分层 Esc 策略的桌面应用壳。"
+    },
+    {
+      "name": "AppDetachableSessionRegistry",
+      "asset": "assets/package/app_detachable_session.dart",
+      "category": "workspace",
+      "notes": "与具体窗口插件解耦的可拆分会话生命周期。"
+    },
+    {
+      "name": "AppTabbedWorkspaceController",
+      "asset": "assets/package/app_tabbed_workspace.dart",
+      "category": "workspace",
+      "notes": "标签页与宿主窗口 ownership 控制器。"
+    },
+    {
+      "name": "AppIndependentPageTransitionsBuilder",
+      "asset": "assets/theme/app_page_transitions.dart",
+      "category": "motion",
+      "notes": "独立页面共享转场实现。"
+    },
+    {
+      "name": "AppTheme",
+      "asset": "assets/theme/app_theme.dart",
+      "category": "theme",
+      "notes": "FlutterDesign Material 3 主题与 surface 层级入口。"
     }
   ],
   "standardTemplateAutoUpdate": {

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'app_theme.dart';
+import '../shared/widgets/app_acrylic_material.dart';
 
 /// Google Play independent-page motion calibrated from the user supplied video.
 ///
@@ -129,30 +129,55 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
     );
   }
 
-  /// Resolves the surface painted under a transitioning route.
+  /// Resolves the background painted under a transitioning route.
   ///
-  /// Backdrop mode is signalled by the theme's mica layer carrying alpha: a
-  /// transparent window asks the OS to paint the desktop behind the app, so
-  /// the first route must paint nothing and let that layer show through. Every
-  /// pushed route still needs an opaque surface, otherwise the page it covers
-  /// would bleed through during the shared-axis slide.
-  ///
-  /// Outside backdrop mode the theme owns an opaque scaffold color and every
-  /// underlay reproduces it, including the first route.
-  Color _routeSurface(BuildContext context) {
+  /// A live acrylic window keeps every settled page background transparent so
+  /// the native material remains visible on independent routes too. While a
+  /// pushed route is actively entering or leaving, its underlay stays opaque so
+  /// the page beneath cannot bleed through the shared-axis motion.
+  Color _routeSurface(BuildContext context, Animation<double>? routeAnimation) {
     final theme = Theme.of(context);
-    final mica = theme.extension<AppMaterialSurfaceTokens>()?.micaSurface;
-    final backdropMode = mica != null && mica.a < 1;
-    if (!backdropMode) return theme.scaffoldBackgroundColor;
-    final isRootRoute = ModalRoute.of(context)?.isFirst ?? false;
-    return isRootRoute ? Colors.transparent : theme.colorScheme.surface;
+    if (!AppAcrylicMaterial.isVisible(context)) {
+      return theme.scaffoldBackgroundColor;
+    }
+    final route = ModalRoute.of(context);
+    if (route == null || route.isFirst) return Colors.transparent;
+    // The route's own animation is the authority on whether this page is still
+    // moving. The caller-supplied animation can belong to the route above it
+    // when this underlay is built through a delegated transition, and reading
+    // that one settled page as "already finished" was what left the entering
+    // page transparent for the whole push.
+    //
+    // An offstage route is excluded on purpose: while the Navigator is still
+    // measuring a freshly pushed route, its animation proxy reports
+    // `kAlwaysCompleteAnimation`, so trusting the status alone painted the
+    // entering page transparent until the first animation tick.
+    final entering = route.animation ?? routeAnimation;
+    return !route.offstage && entering?.status == AnimationStatus.completed
+        ? Colors.transparent
+        : theme.colorScheme.surface;
+  }
+
+  Widget _routeUnderlay(
+    BuildContext context,
+    Animation<double>? routeAnimation,
+  ) {
+    if (routeAnimation == null) {
+      return ColoredBox(color: _routeSurface(context, null));
+    }
+    return AnimatedBuilder(
+      animation: routeAnimation,
+      builder: (context, _) =>
+          ColoredBox(color: _routeSurface(context, routeAnimation)),
+    );
   }
 
   Widget buildOutgoingTransition(
     BuildContext context,
     Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
+    Widget child, {
+    Animation<double>? routeAnimation,
+  }) {
     if (MediaQuery.maybeOf(context)?.disableAnimations == true) {
       return child;
     }
@@ -161,7 +186,7 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
       children: [
         Positioned.fill(
           key: const ValueKey('independent-page-surface-underlay'),
-          child: ColoredBox(color: _routeSurface(context)),
+          child: _routeUnderlay(context, routeAnimation),
         ),
         FadeTransition(
           key: const ValueKey('independent-page-old-fade'),
@@ -191,7 +216,12 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
       child: AppPixelSnappedSlideTransition(
         key: const ValueKey('independent-page-incoming-cover'),
         position: _incoming.animate(_incomingMotion(animation)),
-        child: buildOutgoingTransition(context, secondaryAnimation, child),
+        child: buildOutgoingTransition(
+          context,
+          secondaryAnimation,
+          child,
+          routeAnimation: animation,
+        ),
       ),
     );
   }
@@ -222,7 +252,12 @@ class AppIndependentPageTransitionsBuilder extends PageTransitionsBuilder {
         Widget? child,
       ) {
         if (child == null) return null;
-        return buildOutgoingTransition(context, secondaryAnimation, child);
+        return buildOutgoingTransition(
+          context,
+          secondaryAnimation,
+          child,
+          routeAnimation: animation,
+        );
       };
 }
 

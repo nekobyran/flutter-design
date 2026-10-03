@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_acrylic_material.dart';
 import 'app_sidebar_layout.dart';
 
 /// Persistent-context master/detail layout.
@@ -19,7 +20,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
     this.sidebarKey,
     this.detailKey,
     this.breakpoint = 840,
-    this.sidebarWidth = 320,
+    this.sidebarWidth = 288,
     this.sidebarColor,
     this.detailColor,
     this.scrimColor,
@@ -46,6 +47,11 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final wideSidebarSurface =
+        sidebarColor ??
+        AppAcrylicMaterial.layerFill(context, scheme.surfaceContainerLow);
+    final detailSurface =
+        detailColor ?? AppAcrylicMaterial.layerFill(context, scheme.surface);
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= breakpoint) {
@@ -84,7 +90,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
                           ignoring: progress < .98,
                           child: Material(
                             key: sidebarKey,
-                            color: sidebarColor ?? scheme.surfaceContainerLow,
+                            color: wideSidebarSurface,
                             child: sidebar,
                           ),
                         ),
@@ -97,7 +103,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
                       bottom: 0,
                       child: Material(
                         key: detailKey,
-                        color: detailColor ?? scheme.surface,
+                        color: detailSurface,
                         child: detail,
                       ),
                     ),
@@ -109,7 +115,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
         }
 
         final resolvedSidebarWidth = sidebarWidth.clamp(
-          240.0,
+          216.0,
           constraints.maxWidth * 0.88,
         );
         final reducedMotion = MediaQuery.disableAnimationsOf(context);
@@ -118,11 +124,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
           key: const ValueKey('app-sidebar-master-detail-compact'),
           fit: StackFit.expand,
           children: [
-            Material(
-              key: detailKey,
-              color: detailColor ?? scheme.surface,
-              child: detail,
-            ),
+            Material(key: detailKey, color: detailSurface, child: detail),
             IgnorePointer(
               ignoring: !compactSidebarOpen,
               child: AnimatedOpacity(
@@ -148,7 +150,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
               width: resolvedSidebarWidth,
               child: Material(
                 key: sidebarKey,
-                color: sidebarColor ?? scheme.surfaceContainerLow,
+                color: wideSidebarSurface,
                 elevation: compactSidebarOpen ? 8 : 0,
                 child: sidebar,
               ),
