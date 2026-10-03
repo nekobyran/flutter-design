@@ -10,7 +10,7 @@ Finder navigationDestination(String label) => find.byWidgetPredicate(
 
 void main() {
   testWidgets(
-    'showcase shell exposes controls pages animation and rules on wide layouts',
+    'showcase shell exposes controls pages animation plugins and rules on wide layouts',
 
     (tester) async {
       tester.view.physicalSize = const Size(1440, 900);
@@ -24,6 +24,7 @@ void main() {
       expect(navigationDestination('控件'), findsOneWidget);
       expect(navigationDestination('页面'), findsOneWidget);
       expect(navigationDestination('动画'), findsOneWidget);
+      expect(navigationDestination('插件'), findsOneWidget);
       expect(navigationDestination('规则'), findsOneWidget);
       expect(find.text('概览'), findsNothing);
       expect(find.text('主题'), findsNothing);
@@ -80,6 +81,7 @@ void main() {
     expect(navigationDestination('控件'), findsOneWidget);
     expect(navigationDestination('页面'), findsOneWidget);
     expect(navigationDestination('动画'), findsOneWidget);
+    expect(navigationDestination('插件'), findsOneWidget);
     expect(navigationDestination('规则'), findsOneWidget);
   });
 }
