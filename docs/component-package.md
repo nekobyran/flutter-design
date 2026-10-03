@@ -1,6 +1,6 @@
 # FlutterDesign component package contract
 
-Package integration version: `1.2.9+34`.
+Package integration version: `1.2.10+35`.
 
 Consumers import only:
 
