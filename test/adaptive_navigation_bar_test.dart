@@ -1155,61 +1155,62 @@ void main() {
     );
   });
 
-  testWidgets('navigation tier stops below the window caption strip', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'navigation background extends through the window caption strip',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    final controller = AppAdaptiveNavigationController();
-    addTearDown(controller.dispose);
+      final controller = AppAdaptiveNavigationController();
+      addTearDown(controller.dispose);
 
-    Widget build({required double captionInset}) => MaterialApp(
-      theme: AppTheme.create(
-        seedColor: const Color(0xFF6750A4),
-        brightness: Brightness.dark,
-        transparentWindow: true,
-      ),
-      home: Builder(
-        builder: (context) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            padding: EdgeInsets.only(top: captionInset),
-            viewPadding: EdgeInsets.only(top: captionInset),
-          ),
-          child: AppAdaptiveNavigationBar(
-            controller: controller,
-            destinations: _destinations,
-            appTitle: 'Luma UI Lab',
-            appIcon: Icons.auto_awesome_rounded,
-            child: const SizedBox.expand(),
+      Widget build({required double captionInset}) => MaterialApp(
+        theme: AppTheme.create(
+          seedColor: const Color(0xFF6750A4),
+          brightness: Brightness.dark,
+          transparentWindow: true,
+        ),
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              padding: EdgeInsets.only(top: captionInset),
+              viewPadding: EdgeInsets.only(top: captionInset),
+            ),
+            child: AppAdaptiveNavigationBar(
+              controller: controller,
+              destinations: _destinations,
+              appTitle: 'Luma UI Lab',
+              appIcon: Icons.auto_awesome_rounded,
+              child: const SizedBox.expand(),
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    const tint = ValueKey('app-navigation-acrylic-tint');
+      const tint = ValueKey('app-navigation-acrylic-tint');
 
-    // Without a caption the navigation tier still reaches the window top.
-    await tester.pumpWidget(build(captionInset: 0));
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byKey(tint)).dy, 0);
+      // Without a caption the navigation tier still reaches the window top.
+      await tester.pumpWidget(build(captionInset: 0));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byKey(tint)).dy, 0);
 
-    // The injected Windows caption inset belongs to the window root alone:
-    // painting the navigation tier over it left the title bar reading as a
-    // second surface level beside the root background.
-    await tester.pumpWidget(build(captionInset: 32));
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byKey(tint)).dy, 32);
-    expect(
-      tester
-          .getTopLeft(
-            find.byKey(const ValueKey('app-adaptive-navigation-sidebar')),
-          )
-          .dy,
-      32,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      // The injected Windows caption inset belongs to the window root alone:
+      // painting the navigation tier over it left the title bar reading as a
+      // second surface level beside the root background.
+      await tester.pumpWidget(build(captionInset: 32));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byKey(tint)).dy, 0);
+      expect(
+        tester
+            .getTopLeft(
+              find.byKey(const ValueKey('app-adaptive-navigation-sidebar')),
+            )
+            .dy,
+        0,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

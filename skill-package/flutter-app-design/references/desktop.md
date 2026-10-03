@@ -2,7 +2,7 @@
 
 > 规则类型：**持续适用**。原生窗口壳、标题栏、DPI 与默认窗口的一次性配置由 `initialization.md` 完成；以下契约在后续所有桌面端修改中持续有效。
 
-- **窗口/顶栏持续契约：**已初始化工程统一复用 `AppWindowsShell` + `WindowChrome` + 原生 `windows_shell_contract.h`，业务 App 只接入标题/图标、顶层 transient 关闭处理和最终业务 `onRootEscape`，禁止每个页面重写窗口壳。Windows 保持标准 `WS_OVERLAPPEDWINDOW` 样式以保留系统窗口语义，并在 DWM 首次处理后通过 `WM_NCCALCSIZE`、`WM_NCACTIVATE`、`WM_NCPAINT`、`WM_NCUAHDRAWCAPTION`、`WM_NCUAHDRAWFRAME` 抑制可见系统 caption/frame；`WindowChrome` 的唯一根背景从窗口顶部真实铺满，透明 caption overlay 直接继承该背景。窗口壳统一将 Navigator 内容视口放在 caption 下方并裁剪，顶部安全区由壳消费一次；组件测试页自己的 Scaffold、AppBar、Material、页面转场和弹窗不能涂入窗口 caption 区域。页面不得再添加 caption 高度占位、另涂标题栏层级色或横向分割线。
+- **窗口/顶栏持续契约：**已初始化工程统一复用 `AppWindowsShell` + `WindowChrome` + 原生 `windows_shell_contract.h`，业务 App 只接入标题/图标、顶层 transient 关闭处理和最终业务 `onRootEscape`，禁止每个页面重写窗口壳。Windows 保持标准 `WS_OVERLAPPEDWINDOW` 样式以保留系统窗口语义，并在 DWM 首次处理后通过 `WM_NCCALCSIZE`、`WM_NCACTIVATE`、`WM_NCPAINT`、`WM_NCUAHDRAWCAPTION`、`WM_NCUAHDRAWFRAME` 抑制可见系统 caption/frame；`WindowChrome` 的唯一根背景从窗口顶部真实铺满，透明 caption overlay 直接继承该背景。导航与页面背景从窗口 y=0 铺满，窗口壳不裁剪顶部背景也不下移 Navigator；MediaQuery 注入顶部安全区，由导航内部 SafeArea、AppBar 或页面头只给文字和交互消费一次。桌面导航保留 Material navigationSurface 层级色，标准设置页和主从页面的各 pane 背景均延伸到顶栏；透明 caption 自然继承下方表面，禁止给整页或整个 pane 包顶部 SafeArea。页面不得再添加 caption 高度占位、另涂标题栏层级色或横向分割线。
 - **原生窗口几何：**标题栏、caption hit region、resize border、默认/最小窗口尺寸等属于初始化后的原生 shell token；业务页面不得自行复制。若修改这些 token，必须同时更新 Dart/native 契约和对应测试。
 - **命中顺序：**缩放边缘 → 系统 caption 按钮 → Flutter 交互区 → 空白可拖动区 → 普通客户区；视觉区与命中区保持一致，并保留系统菜单、Snap、双击最大化、拖拽和缩放边缘语义。
 - **键鼠等价：**主键单击等同移动端轻触；桌面右键、`Menu` 与 `Shift+F10` 等同移动端长按，并调用同一个业务 Intent/Action。只对声明了上下文动作的控件启用，不覆盖文本选择、拖动、窗口缩放或系统菜单；hover 只显示状态，不触发动作。

@@ -75,6 +75,8 @@ class _ControlTestPageState extends State<ControlTestPage> {
 
   bool _compactSidebarOpen = false;
   bool _sidebarMasterDetailExpanded = true;
+  double? _standardMasterWidth;
+  double _sidebarMasterWidth = 288;
   bool _sidebarExpanded = false;
   int _selectedCount = 2;
   final AppToastController _toastController = AppToastController();
@@ -613,6 +615,9 @@ class _ControlTestPageState extends State<ControlTestPage> {
                 onCompactSidebarChanged: (value) =>
                     setState(() => _compactSidebarOpen = value),
                 wideSidebarExpanded: _sidebarMasterDetailExpanded,
+                sidebarWidth: _sidebarMasterWidth,
+                onSidebarWidthChanged: (value) =>
+                    setState(() => _sidebarMasterWidth = value),
                 sidebarKey: const ValueKey('sidebar-master-detail-pane'),
                 detailKey: const ValueKey('sidebar-master-detail-detail-pane'),
                 sidebar: _SidebarContextPane(
@@ -667,6 +672,9 @@ class _ControlTestPageState extends State<ControlTestPage> {
               }
               _scheduleStandardDetailPaneCapture();
               return AppAdaptiveMasterDetailLayout(
+                masterWidth: _standardMasterWidth,
+                onMasterWidthChanged: (value) =>
+                    setState(() => _standardMasterWidth = value),
                 outerPadding: EdgeInsets.zero,
                 gap: 0,
                 detailRadius: 0,

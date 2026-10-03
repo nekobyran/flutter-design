@@ -119,7 +119,10 @@ class _AppShellState extends State<AppShell> {
           onPressed: () => _navigationController.select(0),
         ),
       ],
-      pages: [for (final page in pages) SafeArea(bottom: false, child: page)],
+      pages: [
+        for (final page in pages)
+          SafeArea(top: false, bottom: false, child: page),
+      ],
     );
   }
 }

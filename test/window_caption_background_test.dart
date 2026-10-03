@@ -7,9 +7,133 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_design/flutter_design.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
 import 'package:flutter_design/src/pages/catalog/control_test_page.dart';
+import 'package:flutter_design/src/pages/settings/settings_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('wide settings pane backgrounds extend through the caption', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final capture = GlobalKey();
+    final theme = AppTheme.create(
+      seedColor: Colors.blue,
+      brightness: Brightness.dark,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        builder: (_, child) => RepaintBoundary(
+          key: capture,
+          child: WindowChrome(title: 'Settings', child: child!),
+        ),
+        home: SettingsPage(
+          themeMode: ThemeMode.dark,
+          onThemeModeChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final master = find.byKey(const ValueKey('settings-wide-master'));
+    final detail = find.byKey(const ValueKey('settings-wide-detail'));
+    expect(tester.getRect(master).top, 0);
+    expect(tester.getRect(detail).top, 0);
+    expect(tester.widget<Material>(detail).borderRadius, BorderRadius.zero);
+    for (final title in ['设置', '外观']) {
+      expect(
+        tester.getTopLeft(find.text(title).first).dy,
+        greaterThanOrEqualTo(AppUiTokens.windowsTitleBarHeight),
+      );
+    }
+    final boundary =
+        capture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await tester.runAsync(() => boundary.toImage());
+    final data = await tester.runAsync(
+      () => image!.toByteData(format: ui.ImageByteFormat.rawRgba),
+    );
+    final bytes = data!.buffer.asUint8List();
+    Color pixel(int x, int y) {
+      final offset = (y * image!.width + x) * 4;
+      return Color.fromARGB(
+        bytes[offset + 3],
+        bytes[offset],
+        bytes[offset + 1],
+        bytes[offset + 2],
+      );
+    }
+
+    expect(pixel(8, 12), tester.widget<Material>(master).color);
+    final detailLeft = tester.getRect(detail).left.round();
+    expect(pixel(detailLeft + 1, 1), tester.widget<Material>(detail).color);
+    expect(pixel(detailLeft + 8, 12), tester.widget<Material>(detail).color);
+    image!.dispose();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  for (final acrylic in [false, true]) {
+    testWidgets(
+      'navigation extends under the caption with Material navigation hierarchy acrylic=$acrylic',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.create(
+              seedColor: Colors.blue,
+              brightness: Brightness.dark,
+              transparentWindow: acrylic,
+            ),
+            home: WindowChrome(
+              title: 'Shared window background',
+              nativeMaterialVisible: acrylic,
+              child: AppAdaptiveNavigationBar(
+                selectedIndex: 0,
+                onDestinationSelected: (_) {},
+                appTitle: 'Navigation title',
+                destinations: const [
+                  AppDestination('Home', Icons.home_outlined, Icons.home),
+                ],
+                child: const AppPageHeader(title: 'Page title'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final navigation = find.byKey(
+          const ValueKey('app-navigation-acrylic-tint'),
+        );
+        expect(tester.getRect(navigation).top, 0);
+        expect(tester.getRect(navigation).height, 900);
+        final theme = Theme.of(tester.element(navigation));
+        expect(
+          tester.widget<ColoredBox>(navigation).color,
+          theme.extension<AppSurfaceHierarchy>()!.navigationSurface,
+        );
+        expect(
+          tester.getTopLeft(find.text('Navigation title')).dy,
+          greaterThanOrEqualTo(AppUiTokens.windowsTitleBarHeight),
+        );
+        expect(
+          tester.getTopLeft(find.text('Page title')).dy,
+          greaterThanOrEqualTo(AppUiTokens.windowsTitleBarHeight),
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+  }
+
   test('blank template forwards native material to its single shared root', () {
     final app = File(
       'skill-package/flutter-app-design/templates/initialized_blank_flutter/lib/src/app.dart',
@@ -57,7 +181,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.getTopLeft(find.byType(ControlTestPage)).dy,
-        AppUiTokens.windowsTitleBarHeight,
+        0,
         reason: definition.id,
       );
       expect(
@@ -69,7 +193,7 @@ void main() {
       );
       expect(
         MediaQuery.paddingOf(tester.element(find.byType(ControlTestPage))).top,
-        0,
+        AppUiTokens.windowsTitleBarHeight,
         reason: definition.id,
       );
       expect(tester.takeException(), isNull, reason: definition.id);
@@ -81,95 +205,95 @@ void main() {
   });
 
   for (final acrylic in [false, true]) {
-    testWidgets('caption belongs to root with acrylic=$acrylic across routes', (
-      tester,
-    ) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      final navigator = GlobalKey<NavigatorState>();
-      final capture = GlobalKey();
-      final theme = AppTheme.create(
-        seedColor: Colors.blue,
-        brightness: Brightness.dark,
-        transparentWindow: acrylic,
-      );
+    testWidgets(
+      'caption inherits page background with acrylic=$acrylic across routes',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final navigator = GlobalKey<NavigatorState>();
+        final capture = GlobalKey();
+        final theme = AppTheme.create(
+          seedColor: Colors.blue,
+          brightness: Brightness.dark,
+          transparentWindow: acrylic,
+        );
 
-      Widget page(String id, Color fill) => Scaffold(
-        key: ValueKey(id),
-        backgroundColor: fill,
-        appBar: AppBar(title: Text(id), backgroundColor: fill),
-        body: const SizedBox.expand(),
-      );
+        Widget page(String id, Color fill) => Scaffold(
+          key: ValueKey(id),
+          backgroundColor: fill,
+          appBar: AppBar(title: Text(id), backgroundColor: fill),
+          body: const SizedBox.expand(),
+        );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorKey: navigator,
-          theme: theme,
-          builder: (_, child) => RepaintBoundary(
-            key: capture,
-            child: WindowChrome(
-              title: 'Caption background regression',
-              nativeMaterialVisible: acrylic,
-              child: child!,
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: navigator,
+            theme: theme,
+            builder: (_, child) => RepaintBoundary(
+              key: capture,
+              child: WindowChrome(
+                title: 'Caption background regression',
+                nativeMaterialVisible: acrylic,
+                child: child!,
+              ),
             ),
+            home: page('first-component', Colors.orange),
           ),
-          home: page('first-component', Colors.orange),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      Future<void> verify(String id) async {
-        final caption = tester.getRect(
-          find.byKey(const ValueKey('windows-custom-titlebar')),
-        );
-        final pageRect = tester.getRect(find.byKey(ValueKey(id)));
-        expect(caption.top, 0);
-        expect(pageRect.top, caption.bottom);
-        expect(
-          MediaQuery.paddingOf(tester.element(find.byKey(ValueKey(id)))).top,
-          0,
-          reason: 'The shell consumes the caption inset once.',
-        );
-        final boundary =
-            capture.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary;
-        final image = await tester.runAsync(() => boundary.toImage());
-        final data = await tester.runAsync(
-          () => image!.toByteData(format: ui.ImageByteFormat.rawRgba),
-        );
-        final bytes = data!.buffer.asUint8List();
-        Color pixel(int x, int y) {
-          final offset = (y * image!.width + x) * 4;
-          return Color.fromARGB(
-            bytes[offset + 3],
-            bytes[offset],
-            bytes[offset + 1],
-            bytes[offset + 2],
+        Future<void> verify(String id, Color fill) async {
+          final caption = tester.getRect(
+            find.byKey(const ValueKey('windows-custom-titlebar')),
           );
+          final pageRect = tester.getRect(find.byKey(ValueKey(id)));
+          expect(caption.top, 0);
+          expect(pageRect.top, 0);
+          expect(
+            MediaQuery.paddingOf(tester.element(find.byKey(ValueKey(id)))).top,
+            AppUiTokens.windowsTitleBarHeight,
+            reason:
+                'Content consumes the caption safe area without moving its background.',
+          );
+          final boundary =
+              capture.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final image = await tester.runAsync(() => boundary.toImage());
+          final data = await tester.runAsync(
+            () => image!.toByteData(format: ui.ImageByteFormat.rawRgba),
+          );
+          final bytes = data!.buffer.asUint8List();
+          Color pixel(int x, int y) {
+            final offset = (y * image!.width + x) * 4;
+            return Color.fromARGB(
+              bytes[offset + 3],
+              bytes[offset],
+              bytes[offset + 1],
+              bytes[offset + 2],
+            );
+          }
+
+          final expected = fill;
+          expect(pixel(8, 12).toARGB32(), expected.toARGB32());
+          expect(pixel(300, 12).toARGB32(), expected.toARGB32());
+          image!.dispose();
         }
 
-        final expected = acrylic
-            ? Colors.transparent
-            : theme.colorScheme.surface;
-        expect(pixel(8, 12), expected);
-        expect(pixel(300, 12), expected);
-        image!.dispose();
-      }
-
-      await verify('first-component');
-      navigator.currentState!.push<void>(
-        MaterialPageRoute(
-          builder: (_) => page('second-component', Colors.green),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await verify('second-component');
-      navigator.currentState!.pop();
-      await tester.pumpAndSettle();
-      await verify('first-component');
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-      debugDefaultTargetPlatformOverride = null;
-    });
+        await verify('first-component', Colors.orange);
+        navigator.currentState!.push<void>(
+          MaterialPageRoute(
+            builder: (_) => page('second-component', Colors.green),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await verify('second-component', Colors.green);
+        navigator.currentState!.pop();
+        await tester.pumpAndSettle();
+        await verify('first-component', Colors.orange);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
   }
 }
