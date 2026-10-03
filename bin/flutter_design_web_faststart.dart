@@ -1,7 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_design/web_faststart.dart';
+// `web_faststart.dart` is a barrel that also exports the Flutter-dependent
+// runtime helper, so importing it would pull `dart:ui` into this pure Dart
+// CLI. Import the tooling library directly so
+// `dart run flutter_design:flutter_design_web_faststart` works without Flutter.
+import 'package:flutter_design/src/tooling/flutter_web_faststart_optimizer.dart';
 
 Future<void> main(List<String> arguments) async {
   try {
