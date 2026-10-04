@@ -938,8 +938,7 @@ void main() {
 
   test('Kotlin Design keeps the shared adaptive navigation contract', () {
     final source = File(
-      '../kotlin-design-template/project/kotlin-design-showcase/app/src/main/java/'
-      'cc/nkbr/kotlindesign/showcase/ui/widgets/AppDesignControls.kt',
+      'artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt',
     ).readAsStringSync();
 
     for (final token in <String>[

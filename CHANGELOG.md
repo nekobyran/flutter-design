@@ -1,10 +1,20 @@
-## 1.3.1+36
+## 1.3.1+38
 
-- Rebuilt `AppAnchoredDropdown` as a seamless card morph: the trigger card frame grows in place, keeping the trigger origin, width, and 3dp micro corner radius (capped at 4dp) instead of mounting a separate Material menu.
-- The trigger card hides while the morph card covers its rectangle, so trigger and menu share one surface color, one 1dp outlineVariant border, and an elevation ramp from 0dp to the final elevation without a visible seam.
-- The selected row keeps the trigger card rectangle, and it starts as the resting trigger card: highlight, label color, weight, and check icon ramp with the morph progress while the remaining rows stagger fade in above and below.
-- Menu fitting now respects the real window bounds: the viewport shrinks so the card stays on screen while the selected row keeps the trigger rect.
-- Mirrored the redesign into the Kotlin `AppAnchoredDropdown` / `AppFilePicker` assets and added the shared `AppAnchoredDropdownTriggerCard` surface.
+- Rebuilt `AppAnchoredDropdown` as a seamless card morph: the trigger card now grows in place while keeping the same origin, exact width, and micro corner radius, instead of mounting a separate menu surface.
+- The trigger card hides only while the morph card covers its rectangle, so trigger and menu share one surface color, one 1dp `outlineVariant` border, and an elevation ramp from 0dp to the final elevation without a visible seam.
+- The selected row keeps the trigger card rectangle and starts as the resting trigger card: its highlight, label color, weight, and check icon ramp with the morph progress while the rows above and below stagger in by distance from the selection.
+- Menu fitting respects real window bounds while preserving the selected row's trigger-screen rect, and the Kotlin `AppAnchoredDropdown` / `AppFilePicker` assets carry the same trigger-card and morph contract.
+
+## 1.3.1+37
+
+- Restored the wide settings detail pane's 24dp corners and opaque Material surface, so its shape remains visible with Acrylic enabled. The pane still paints from y=0 beneath the transparent caption.
+- Replaced every shared component-test AppBar and the independent detail header with AppPageHeader, inheriting the page background while retaining Scaffold FAB and bottom-navigation slots.
+- Added the public AppWindowsBackdropController: native material stays armed during the 240ms background fade-out, then releases after opacity reaches 1. Enabling arms native material before fading the opaque background away.
+- Quick reversals keep current progress; an in-flight native release keeps the cover opaque until re-enable is confirmed. Rejected or inactive composition stays opaque; reduced motion settles immediately.
+- AppAcrylicMaterial publishes a shared animation to participating paint layers. Material hue and opaque content stay stable. The showcase and blank template consume the same controller.
+
+- Split handles reset to 4dp after route return; stationary pointer re-entry and restored focus stay idle. Only handled adjustment keys activate keyboard feedback.
+- Resizable standard and sidebar master/detail panes now support actual 1:6 through 6:1 ratios. Settings preserve committed widths and use a public narrow-content viewport. Flutter assets, templates and Kotlin split-handle contracts are synchronized.
 
 ## 1.3.0+35
 

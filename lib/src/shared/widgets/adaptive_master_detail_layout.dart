@@ -13,8 +13,8 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
     this.masterKey,
     this.detailKey,
     this.masterWidth,
-    this.masterMinWidth = 300,
-    this.masterMaxWidth = 520,
+    this.masterMinWidth,
+    this.masterMaxWidth,
     this.onMasterWidthChanged,
     this.onMasterResizeEnd,
     this.gap = 0,
@@ -29,8 +29,8 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
   final Key? masterKey;
   final Key? detailKey;
   final double? masterWidth;
-  final double masterMinWidth;
-  final double masterMaxWidth;
+  final double? masterMinWidth;
+  final double? masterMaxWidth;
   final ValueChanged<double>? onMasterWidthChanged;
   final VoidCallback? onMasterResizeEnd;
   final double gap;
@@ -67,11 +67,13 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
         final resize = onMasterWidthChanged != null;
         final handleWidth = resize ? appVerticalSplitRatioHandleHitWidth : gap;
         final resizableExtent = math.max(1.0, contentWidth - handleWidth);
-        final maxAllowed = math.min(
-          masterMaxWidth,
-          math.max(masterMinWidth, resizableExtent - 360),
-        );
-        final minAllowed = math.min(masterMinWidth, maxAllowed);
+        final minAllowed =
+            masterMinWidth ?? (resize ? resizableExtent / 7 : 300.0);
+        final maxAllowed =
+            masterMaxWidth ??
+            (resize
+                ? resizableExtent * 6 / 7
+                : math.min(520.0, math.max(minAllowed, resizableExtent - 360)));
         final raw = masterWidth ?? defaultMasterWidthFor(constraints.maxWidth);
         final target = raw.clamp(minAllowed, maxAllowed).toDouble();
 
@@ -144,4 +146,30 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
       },
     );
   }
+}
+
+/// Keeps narrow resizable panes usable without limiting their split ratio.
+/// Content wider than the pane can be scrolled horizontally; vertical scrolling
+/// remains owned by the child, and its state stays mounted during resizing.
+class AppMasterDetailContentViewport extends StatelessWidget {
+  const AppMasterDetailContentViewport({
+    super.key,
+    required this.child,
+    required this.minContentWidth,
+  });
+
+  final Widget child;
+  final double minContentWidth;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: math.max(minContentWidth, constraints.maxWidth),
+        height: constraints.maxHeight,
+        child: child,
+      ),
+    ),
+  );
 }

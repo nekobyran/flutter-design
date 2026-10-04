@@ -51,3 +51,5 @@ export 'src/theme/app_page_transitions.dart';
 
 export 'src/theme/app_theme.dart';
 export 'src/theme/app_ui_tokens.dart';
+export 'src/shared/platform/app_windows_backdrop_controller.dart';
+export 'src/shared/platform/app_windows_backdrop_platform.dart';

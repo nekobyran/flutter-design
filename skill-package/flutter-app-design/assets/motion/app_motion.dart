@@ -38,6 +38,12 @@ class AppMotionSpec {
 }
 
 abstract final class AppMotionTokens {
+  /// Reveals or covers native material without fading page content.
+  static const desktopMaterial = AppMotionSpec(
+    duration: Duration(milliseconds: 240),
+    curve: Cubic(0.2, 0, 0, 1),
+  );
+
   /// Bounded ease-out used by navigation travel. It starts immediately,
   /// decelerates toward the target, and never overshoots.
   static const navigationMoveCurve = Cubic(0.33, 1, 0.68, 1);

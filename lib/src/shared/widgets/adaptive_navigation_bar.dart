@@ -275,10 +275,12 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
     // alone. That keeps one source of truth: the theme already drops the fill to
     // a translucent tint only while the window is in backdrop mode, and the
     // root fill is what decides whether the material is revealed at all.
-    final surface =
-        surfaceColor ??
-        hierarchy?.navigationSurface ??
-        scheme.surfaceContainerLow;
+    final surface = AppAcrylicMaterial.navigationFill(
+      context,
+      surfaceColor ??
+          hierarchy?.navigationSurface ??
+          scheme.surfaceContainerLow,
+    );
     final outline =
         outlineColor ?? hierarchy?.navigationOutline ?? scheme.outlineVariant;
     final selectionForeground =

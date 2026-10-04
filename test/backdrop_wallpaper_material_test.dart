@@ -144,7 +144,11 @@ void main() {
       // may differ: the runtime app carries the material preference and the
       // blank template does not.
       for (final source in [runtime, templateApp]) {
-        expect(source, contains('setEnabled('));
+        expect(source, contains('AppWindowsBackdropController('));
+        expect(
+          source,
+          contains('materialAnimation: _windowsBackdrop.progress'),
+        );
         expect(source, contains('transparentWindow: _'));
       }
 
@@ -152,14 +156,14 @@ void main() {
       // actually showing: the native tint is baked into the accent brush, so it
       // does not follow a Flutter-side theme change on its own.
       expect(runtime, contains('dark: _effectiveDark'));
-      expect(runtime, contains('_applyBackdropState'));
+      expect(runtime, contains('setDark(_effectiveDark)'));
 
       // Transparency is gated on the published scope, so no layer can stand
       // down while the platform material is not armed. The scope is provided by
       // the window chrome and consumed by the navigation shell.
       expect(
         runtime,
-        contains('nativeMaterialVisible: _nativeMaterialVisible'),
+        contains('nativeMaterialVisible: _windowsBackdrop.nativeActive'),
       );
       for (final source in [runtimeChrome, runtimeNavigation]) {
         expect(source, contains('AppAcrylicMaterial'));

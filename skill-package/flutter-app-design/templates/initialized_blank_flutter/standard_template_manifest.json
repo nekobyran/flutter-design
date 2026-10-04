@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 17
+    "version": 19
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
@@ -231,11 +231,6 @@
       "kind": "widget"
     },
     {
-      "source": "assets/shared/widgets/app_settings_page.dart",
-      "target": "lib/src/shared/widgets/app_settings_page.dart",
-      "kind": "widget"
-    },
-    {
       "source": "assets/shared/widgets/app_sidebar_layout.dart",
       "target": "lib/src/shared/widgets/app_sidebar_layout.dart",
       "kind": "widget"
@@ -291,16 +286,6 @@
       "kind": "skill-reference"
     },
     {
-      "source": "references/controls-navigation.md",
-      "target": "skill-package/flutter-app-design/references/controls-navigation.md",
-      "kind": "skill-reference"
-    },
-    {
-      "source": "references/pages-layout.md",
-      "target": "skill-package/flutter-app-design/references/pages-layout.md",
-      "kind": "skill-reference"
-    },
-    {
       "source": "assets/windows/runner/CMakeLists.txt",
       "target": "windows/runner/CMakeLists.txt",
       "kind": "windows-runner"
@@ -349,6 +334,26 @@
       "source": "assets/windows/runner/windows_shell_contract.h",
       "target": "windows/runner/windows_shell_contract.h",
       "kind": "windows-runner"
+    },
+    {
+      "source": "assets/shared/platform/app_windows_backdrop_controller.dart",
+      "target": "lib/src/shared/platform/app_windows_backdrop_controller.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/widgets/app_settings_page.dart",
+      "target": "lib/src/shared/widgets/app_settings_page.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "references/controls-navigation.md",
+      "target": "skill-package/flutter-app-design/references/controls-navigation.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/pages-layout.md",
+      "target": "skill-package/flutter-app-design/references/pages-layout.md",
+      "kind": "skill-reference"
     }
   ]
 }

@@ -119,13 +119,12 @@ void main() {
     }
   });
 
-  test('Kotlin root tabs retain saveable destination state', () {
+  test('Kotlin public page stack retains saveable destination state', () {
     final source = File(
-      '../kotlin-design-template/project/kotlin-design-showcase/app/src/main/java/'
-      'cc/nkbr/kotlindesign/showcase/ui/KotlinDesignShowcaseApp.kt',
+      'artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt',
     ).readAsStringSync();
 
     expect(source, contains('rememberSaveableStateHolder()'));
-    expect(source, contains('tabStateHolder.SaveableStateProvider(tab)'));
+    expect(source, contains('stateHolder.SaveableStateProvider(pageIndex)'));
   });
 }

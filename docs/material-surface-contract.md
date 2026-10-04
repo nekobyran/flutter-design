@@ -35,3 +35,11 @@ Windows 原生 backdrop 成功后，只有根窗口背景 micaSurface（alpha .4
 - https://developer.android.com/develop/ui/compose/designsystems/material3#dynamic_color
 
 组件展示与推入路由的背景始终从窗口 y=0 绘制，WindowChrome 不裁剪顶部绘制，也不下移 Navigator。透明 caption overlay 继承当前导航或页面背景；AppBar、AppPageHeader、AppMasterDetailPaneHeader 负责让文字和按钮避开顶部安全区。禁止独立标题栏色带、顶部占位与分割线。
+
+## 亚克力切换渐变
+
+`AppWindowsBackdropController` 同时管理原生生命周期和 240ms 共享渐变。开启先确认原生材质，再逐渐降低背景覆盖；关闭先使背景完全不透明，再关闭原生刷子。快速反向切换从当前进度继续；原生关闭请求尚未完成时保持不透明，重新启用确认后再渐显。原生拒绝/合成不可用时恢复不透明，减少动效时立即达到同一最终状态。`AppAcrylicMaterial` 只通知读取材质的绘制层，页面状态与普通内容不会整体淡出；透明度插值保留 Material 底色的色相。展示 App 和空白模板仅接入该公共控制器。
+
+## 标准页面头与设置详情圆角
+
+所有组件测试页的公共标题入口消费 `AppPageHeader`，独立详情页也使用同一组件；标题区继承当前页面背景，不使用导航层级色，不单独增加 elevation/surfaceTint。Scaffold 的 FAB 和底栏槽位保持真实可交互。横屏设置的右侧详情为不透明 `surfaceContainerLow`，左侧保留24dp上下圆角；圆角外由共享根背景覆盖，页面仍从窗口y=0开始绘制，标题仅在内部避开caption安全区。

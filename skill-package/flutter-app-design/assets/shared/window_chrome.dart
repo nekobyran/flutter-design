@@ -16,6 +16,7 @@ class WindowChrome extends StatefulWidget {
     required this.child,
     required this.title,
     this.nativeMaterialVisible = false,
+    this.materialAnimation,
   });
 
   final Widget child;
@@ -25,6 +26,7 @@ class WindowChrome extends StatefulWidget {
   /// root fill be cleared: clearing it before the platform material is armed
   /// would expose an unblurred transparent hole instead of a backdrop.
   final bool nativeMaterialVisible;
+  final Animation<double>? materialAnimation;
 
   @override
   State<WindowChrome> createState() => _WindowChromeState();
@@ -115,6 +117,7 @@ class _WindowChromeState extends State<WindowChrome> {
 
     return AppAcrylicMaterial(
       visible: widget.nativeMaterialVisible,
+      progress: widget.materialAnimation,
       child: AppAcrylicSurface(
         key: const ValueKey('app-window-acrylic-background'),
         opaqueColor: opaqueWindowFill,

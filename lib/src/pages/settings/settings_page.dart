@@ -222,14 +222,12 @@ class _SettingsPageState extends State<SettingsPage> {
     return AppAdaptiveMasterDetailLayout(
       outerPadding: EdgeInsets.zero,
       gap: 0,
-      detailRadius: 0,
+      detailRadius: 24,
+      detailColor: Theme.of(context).colorScheme.surfaceContainerLow,
       masterWidth: _settingsMasterWidth,
-      masterMinWidth: 304,
-      masterMaxWidth: 500,
       onMasterWidthChanged: (value) =>
           setState(() => _settingsMasterWidth = value),
       onMasterResizeEnd: () => setState(() {
-        _settingsMasterWidth = _settingsMasterWidth.clamp(304.0, 500.0);
         _rememberedSettingsMasterWidth = _settingsMasterWidth;
       }),
       masterKey: const ValueKey('settings-wide-master'),
@@ -490,26 +488,29 @@ class _SettingsMaster extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        itemCount: _SettingsPageState._sections.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 4),
-        itemBuilder: (context, index) {
-          final section = _SettingsPageState._sections[index];
-          return AppMasterDetailSelectionTile(
-            key: ValueKey('settings-master-item-$index'),
-            selected: selected == index,
-            leading: Icon(section.icon),
-            title: Text(section.title),
-            subtitle: Text(section.subtitle),
-            trailing: selected < 0
-                ? const Icon(Icons.chevron_right_rounded)
-                : null,
-            onTap: () => onSelected(index),
-          );
-        },
+    return AppMasterDetailContentViewport(
+      minContentWidth: 200,
+      child: Material(
+        color: Colors.transparent,
+        child: ListView.separated(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          itemCount: _SettingsPageState._sections.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 4),
+          itemBuilder: (context, index) {
+            final section = _SettingsPageState._sections[index];
+            return AppMasterDetailSelectionTile(
+              key: ValueKey('settings-master-item-$index'),
+              selected: selected == index,
+              leading: Icon(section.icon),
+              title: Text(section.title),
+              subtitle: Text(section.subtitle),
+              trailing: selected < 0
+                  ? const Icon(Icons.chevron_right_rounded)
+                  : null,
+              onTap: () => onSelected(index),
+            );
+          },
+        ),
       ),
     );
   }
@@ -523,10 +524,13 @@ class _SettingsDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      controller: controller,
-      padding: const EdgeInsets.fromLTRB(32, 28, 32, 48),
-      children: children,
+    return AppMasterDetailContentViewport(
+      minContentWidth: 320,
+      child: ListView(
+        controller: controller,
+        padding: const EdgeInsets.fromLTRB(32, 28, 32, 48),
+        children: children,
+      ),
     );
   }
 }

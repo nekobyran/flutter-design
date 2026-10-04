@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_design/flutter_design.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
 import 'package:flutter_design/src/pages/catalog/control_test_page.dart';
@@ -54,6 +55,27 @@ void main() {
       await mouse.up();
       await tester.pumpAndSettle();
       expect(tester.getSize(bar).width, appVerticalSplitRatioHandleIdleWidth);
+      expect(tester.takeException(), isNull);
+      final detail = find.byKey(
+        ValueKey(
+          kind == ControlDemoKind.adaptiveMasterDetail
+              ? 'standard-master-detail-detail-pane'
+              : 'sidebar-master-detail-detail-pane',
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(pane).width / tester.getSize(detail).width,
+        closeTo(1 / 6, .0001),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.sendKeyEvent(LogicalKeyboardKey.end);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSize(pane).width / tester.getSize(detail).width,
+        closeTo(6, .0001),
+      );
       expect(tester.takeException(), isNull);
     });
   }

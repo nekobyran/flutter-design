@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 17
+    "version": 19
   },
   "skillMarker": "flutter-app-design@init-1",
   "platforms": [
@@ -31,7 +31,6 @@
     "standard-music-player",
     "standard-open-with-handler-discovery",
     "standard-programmatic-top-safe-area",
-    "standard-settings-page-2",
     "standard-template-auto-update-manifest",
     "standard-text-editor",
     "standard-vertical-split-ratio-handle",
@@ -48,7 +47,11 @@
     "windows-material-dpi-text-troubleshooting",
     "windows-native-caption-disabled",
     "windows-native-caption-hit-testing",
-    "windows-titlebar-overlay-underlay"
+    "windows-titlebar-overlay-underlay",
+    "standard-settings-page-2",
+    "standard-route-return-idle-split",
+    "standard-one-six-pane-range",
+    "standard-narrow-content-viewport"
   ],
   "projectIdentityMaterialized": false,
   "androidReleaseSigningMaterialized": false,

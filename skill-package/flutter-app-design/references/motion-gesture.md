@@ -23,3 +23,10 @@
 ## 验证
 - 新 drag/swipe/sheet/spring 行为在真实触摸硬件上验证抓取偏移、反向、速度连续、边界阻力、重新抓取和 settle；模拟器结果仅作补充。
 - 高刷新手势至少检查 60Hz 与一个可用的 90/120Hz 级模式。Debug 卡顿不能作为 Release 结论；性能问题使用 profile/release 帧数据判断。
+
+## Split-ratio return and bounds
+
+- Both resizable master-detail layouts default to actual pane ratios 1:6 through 6:1 (1/7..6/7). The standard layout subtracts the handle hit width before calculating ratios; the overlay sidebar handle does not consume pane width. Fixed initial widths do not restrict user resizing. Explicit product pixel bounds remain opt-in.
+- Release and route cover/return clear active feedback to 4dp. A stationary pointer's synthetic re-entry and restored focus must not expand the handle. Real pointer movement resumes hover; only handled Left/Right/Home/End keys activate keyboard feedback.
+- `AppMasterDetailContentViewport` provides horizontal scrolling for content whose minimum readable width exceeds a narrow pane, without restricting the split range or replacing child state. Settings use 200dp master content and 320dp detail content.
+- Open-source reference: `toshiaki-h/split_view` uses grip-excluded available extent and normalized pane weights. Reuse that calculation with the package's existing direct manipulation and spring contract.
