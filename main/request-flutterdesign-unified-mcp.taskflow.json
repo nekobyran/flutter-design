@@ -1,0 +1,22 @@
+{
+  "format": "codexmax-taskflow-main",
+  "goalContext": [
+    {
+      "conflictsWith": [],
+      "createdAt": "2026-10-04 23:19:00 +08:00",
+      "createdBy": "agent-chatgpt-sol",
+      "id": "goal-flutterdesign-unified-mcp",
+            "status": "completed",
+      "supersedes": null,
+      "text": "升级 flutter-design 的 flutterdesign MCP：保留现有本地 CLI/MCP contract，同时聚合官方 Dart/Flutter MCP 与主流第三方 Flutter runtime MCP 能力，提供本地一键安装/更新、动态工具命名空间、运行时 Inspector/语义树/交互/截图/热重载等能力；不得依赖云端运行时，不覆盖并发改动。",
+      "updatedAt": "2026-10-04 23:19:00 +08:00",
+      "workingThreads": ["agent-chatgpt-sol"]
+    }
+  ],
+  "kind": "request",
+  "projectPath": "d:/vibecoding/project/flutter-design",
+  "rawRequest": "升级 flutterdesign 的 MCP，直接集合搜索到的各类第三方 MCP 能力，并提供可参考 MCP 的 GitHub 链接列表。\n关键进度(<=5):\n1. 已确认 CodexMax 项目注册中的 flutterdesign MCP enabled=true，但当前 ChatGPT 工具面未注入项目级 MCP；现有服务仅暴露 execute/capabilities。\n2. 已检索并选定 dart-lang/ai、Arenukvern/mcp_flutter、devstroop/flutter-devtools-mcp、flutter_maestro_mcp、marionette_mcp；另参考 flutter-cli/fdb。\n3. 已新增统一 Dart MCP 聚合服务、upstream 配置与本地一键安装脚本，保留 Invoke-FlutterDesignMcp.ps1 入口。\n4. 聚合层按 flutter_design.<prefix>.<tool> 动态暴露 upstream tools，并新增 upstreams/refresh 状态与刷新工具。\n5. DSH 快速子代理链已尝试；本地 DeepSeek/Gemini 路由均因额度/代理不可用而无法运行，继续由主模型前向完成。",
+  "taskId": "task-20261004231900-7314",
+  "updatedAt": "2026-10-04 23:19:00 +08:00",
+  "version": 1
+}

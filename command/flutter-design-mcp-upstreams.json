@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "serverVersion": "2.0.0",
+  "sdkRoot": "D:\\vibecoding\\sdk\\flutterdesign-mcp",
+  "upstreams": [
+    {
+      "id": "dart",
+      "prefix": "dart",
+      "displayName": "Official Dart & Flutter MCP",
+      "repository": "https://github.com/dart-lang/ai",
+            "command": "D:\\vibecoding\\sdk\\flutter\\bin\\dart.bat",
+      "arguments": ["mcp-server"],
+      "enabled": true
+    },
+    {
+      "id": "toolkit",
+      "prefix": "fmt",
+      "displayName": "Flutter MCP Toolkit",
+      "repository": "https://github.com/Arenukvern/mcp_flutter",
+      "command": "flutter-mcp-toolkit-server",
+      "localRelativeCommand": "bin\\flutter-mcp-toolkit-server.exe",
+            "arguments": ["--resources", "--images", "--dynamics"],
+      "enabled": true
+    },
+    {
+      "id": "devtools",
+      "prefix": "devtools",
+      "displayName": "Flutter Devtools MCP",
+      "repository": "https://github.com/devstroop/flutter-devtools-mcp",
+      "command": "fdtools_server",
+      "localRelativeCommand": "bin\\fdtools_server.exe",
+      "arguments": [],
+      "enabled": true
+    },
+    {
+      "id": "maestro",
+      "prefix": "maestro",
+      "displayName": "Flutter Maestro MCP",
+      "repository": "https://github.com/code-growers/flutter_maestro_mcp",
+      "command": "flutter_maestro_mcp",
+      "arguments": [],
+      "enabled": true
+    },
+    {
+      "id": "marionette",
+      "prefix": "marionette",
+      "displayName": "Marionette Flutter MCP",
+      "repository": "https://github.com/leancodepl/marionette_mcp",
+      "command": "marionette_mcp",
+      "arguments": [],
+      "enabled": true
+    }
+  ],
+  "implementationReferences": [
+    "https://github.com/Osso/flutter-cli",
+        "https://github.com/andrzejchm/fdb",
+    "https://github.com/FlutterFlow/flutter_mate",
+    "https://github.com/flutter/agent-plugins",
+    "https://github.com/dart-lang/skills"
+  ]
+}
