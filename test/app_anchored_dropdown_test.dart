@@ -490,6 +490,119 @@ void main() {
       final shape = material.shape! as RoundedRectangleBorder;
       expect(shape.borderRadius, equals(BorderRadius.circular(4.0)));
     });
+
+    testWidgets('trigger card keeps the same rect but stops painting while the '
+        'morph card covers it', (tester) async {
+      await tester.pumpWidget(buildDropdownApp(selectedValue: 'item1'));
+      await tester.pumpAndSettle();
+
+      const triggerKey = ValueKey('app_anchored_dropdown_trigger');
+      final triggerRect = tester.getRect(find.byKey(triggerKey));
+
+      Finder triggerFades() => find.descendant(
+        of: find.byKey(triggerKey),
+        matching: find.byType(Opacity),
+      );
+
+      expect(triggerFades(), findsNothing);
+
+      await tester.tap(find.byKey(triggerKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(triggerFades(), findsOneWidget);
+      expect(tester.widget<Opacity>(triggerFades()).opacity, equals(0.0));
+      expect(tester.getRect(find.byKey(triggerKey)), equals(triggerRect));
+
+      await tester.tapAt(const Offset(24, 24));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pump();
+
+      expect(triggerFades(), findsNothing);
+    });
+
+    testWidgets(
+      'trigger card and menu surface share color, border, and radius',
+      (tester) async {
+        await tester.pumpWidget(buildDropdownApp(selectedValue: 'item1'));
+        await tester.pumpAndSettle();
+
+        const triggerKey = ValueKey('app_anchored_dropdown_trigger');
+        const menuKey = ValueKey('app_anchored_dropdown_menu');
+
+        final triggerMaterial = tester.widget<Material>(
+          find
+              .descendant(
+                of: find.byKey(triggerKey),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+
+        await tester.tap(find.byKey(triggerKey));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 250));
+
+        final menuMaterial = tester.widget<Material>(find.byKey(menuKey));
+        final triggerShape = triggerMaterial.shape! as RoundedRectangleBorder;
+        final menuShape = menuMaterial.shape! as RoundedRectangleBorder;
+
+        expect(menuMaterial.color, equals(triggerMaterial.color));
+        expect(menuMaterial.surfaceTintColor, equals(Colors.transparent));
+        expect(menuShape.borderRadius, equals(triggerShape.borderRadius));
+        expect(menuShape.side.color, equals(triggerShape.side.color));
+        expect(menuShape.side.width, equals(triggerShape.side.width));
+      },
+    );
+
+    testWidgets('selected row highlight ramps in with the morph progress', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildDropdownApp(selectedValue: 'item1'));
+      await tester.pumpAndSettle();
+
+      const triggerKey = ValueKey('app_anchored_dropdown_trigger');
+      final anchorRow = ValueKey('app_anchored_dropdown_item_item1');
+
+      await tester.tap(find.byKey(triggerKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+
+      final midRowColor = tester.widget<Material>(find.byKey(anchorRow)).color!;
+      final midCheckOpacity = tester
+          .widget<Opacity>(
+            find
+                .ancestor(
+                  of: find.byIcon(Icons.check),
+                  matching: find.byType(Opacity),
+                )
+                .first,
+          )
+          .opacity;
+      expect(midRowColor.a, greaterThan(0.0));
+      expect(midRowColor.a, lessThan(0.35));
+      expect(midCheckOpacity, greaterThan(0.0));
+      expect(midCheckOpacity, lessThan(1.0));
+
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final openRowColor = tester
+          .widget<Material>(find.byKey(anchorRow))
+          .color!;
+      final openCheckOpacity = tester
+          .widget<Opacity>(
+            find
+                .ancestor(
+                  of: find.byIcon(Icons.check),
+                  matching: find.byType(Opacity),
+                )
+                .first,
+          )
+          .opacity;
+      expect(openRowColor.a, closeTo(0.35, 0.001));
+      expect(openCheckOpacity, equals(1.0));
+    });
   });
 
   group('AppStaggeredFadeReveal tests', () {

@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0+35",
+  "version": "1.3.1+36",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -31,13 +31,13 @@
       "name": "AppAnchoredDropdown",
       "asset": "assets/shared/widgets/app_anchored_dropdown.dart",
       "category": "selection",
-      "notes": "自有锚定下拉菜单；菜单与触发器左边缘原位对齐、默认同宽，向下淡出伸展并在关闭时保留淡出收起动画，微圆角默认3dp且上限4dp。"
+      "notes": "自有锚定下拉菜单；触发器卡片原位无缝放大成菜单，保持同起点同宽与 3dp 微圆角（上限4dp），选中项留在触发卡片原位，其余项逐个渐隐出现，关闭时反向收回。"
     },
     {
       "name": "AppFadeExpandTransition",
       "asset": "assets/shared/widgets/app_fade_expand_transition.dart",
       "category": "motion",
-      "notes": "可复用向下淡出伸展/收起组件，支持 reduced-motion。"
+      "notes": "可复用向下淡出伸展/收起组件；同文件还提供 AppCardMorphRevealTransition 原位卡片框变形与 AppStaggeredFadeReveal 逐个渐隐出现，均支持 reduced-motion。"
     },
     {
       "name": "AppAdaptiveMasterDetailLayout",
@@ -266,6 +266,6 @@
   ],
   "standardTemplateAutoUpdate": {
     "manifest": "standard_template_manifest.json",
-    "releaseTag": "v1.3.0"
+    "releaseTag": "v1.3.1"
   }
 }

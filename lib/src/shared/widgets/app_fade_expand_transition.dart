@@ -265,6 +265,7 @@ class AppCardMorphRevealTransition extends StatefulWidget {
     this.color,
     this.surfaceTintColor,
     this.elevation = 3.0,
+    this.elevationTween,
     this.border,
     this.borderRadius = 3.0,
     this.clipBehavior = Clip.antiAlias,
@@ -316,6 +317,14 @@ class AppCardMorphRevealTransition extends StatefulWidget {
 
   /// Elevation of the surface card.
   final double elevation;
+
+  /// Optional elevation ramp for the morph.
+  ///
+  /// When provided, the surface elevation follows the animation progress instead
+  /// of staying at [elevation]. This keeps the card visually identical to a
+  /// flat source card at the beginning of the expand and to the elevated
+  /// destination card at the end.
+  final Tween<double>? elevationTween;
 
   /// Optional border side for the card surface.
   final BorderSide? border;
@@ -479,7 +488,9 @@ class AppCardMorphRevealTransitionState
               key: widget.surfaceKey,
               color: widget.color,
               surfaceTintColor: widget.surfaceTintColor,
-              elevation: widget.elevation,
+              elevation:
+                  widget.elevationTween?.transform(progress) ??
+                  widget.elevation,
               clipBehavior: widget.clipBehavior,
               shape: RoundedRectangleBorder(
                 borderRadius: currentBorderRadius,

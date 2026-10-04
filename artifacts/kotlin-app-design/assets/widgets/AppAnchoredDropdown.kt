@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -46,8 +49,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -388,12 +394,11 @@ fun AppStaggeredFadeReveal(
 
 /**
  * Custom [PopupPositionProvider] that aligns the menu's left edge in-place with the trigger's left edge
- * and places the menu's top edge at:
- * `anchor.top - menuPadding - selectedIndex * rowHeight`
- * so that the selected menu item's screen position and size match the trigger card exactly.
+ * and places the menu's top edge at the resolved [menuTopPx] so that the selected menu item's screen
+ * position and size match the trigger card exactly while the card stays inside the window bounds.
  */
 class AppAnchoredDropdownPositionProvider(
-    private val selectedOffsetPx: Int = 0,
+    private val menuTopPx: Int = 0,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -404,9 +409,89 @@ class AppAnchoredDropdownPositionProvider(
         val rawX = anchorBounds.left
         val maxX = (windowSize.width - popupContentSize.width).coerceAtLeast(0)
         val x = rawX.coerceIn(0, maxX)
-        val y = anchorBounds.top - selectedOffsetPx
+        val y = menuTopPx.coerceAtLeast(0)
 
         return IntOffset(x, y)
+    }
+}
+
+/**
+ * Trigger card for [AppAnchoredDropdown].
+ *
+ * Renders exactly the same surface as the dropdown menu card: surfaceContainer fill, 1dp
+ * outlineVariant border, min height 40dp and the shared micro corner radius (default 3dp,
+ * capped at 4dp). Use it so the card can grow into the menu without any visible seam.
+ */
+@Composable
+fun AppAnchoredDropdownTriggerCard(
+    label: String,
+    expanded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+    cornerRadius: Dp = DefaultAppDropdownCornerRadius,
+) {
+    val effectiveRadius = cornerRadius.coerceIn(0.dp, MaxAppDropdownCornerRadius)
+    val shape = RoundedCornerShape(effectiveRadius)
+    val labelColor = if (enabled) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    }
+    val iconColor = if (enabled) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    }
+
+    Surface(
+        modifier = modifier
+            .clip(shape)
+            .clickable(enabled = enabled, onClick = onClick),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = 40.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leadingIcon != null) {
+                Box(
+                    modifier = Modifier.size(18.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    leadingIcon()
+                }
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                text = label,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium,
+                color = labelColor,
+            )
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .graphicsLayer {
+                        rotationZ = if (expanded) 180f else 0f
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ArrowDropDown,
+                    contentDescription = null,
+                    tint = iconColor,
+                )
+            }
+        }
     }
 }
 
@@ -482,6 +567,7 @@ fun AppAnchoredDropdownMenu(
     selectedIndex: Int = 0,
     triggerWidth: Dp = 0.dp,
     triggerHeight: Dp = 0.dp,
+    anchorTopPx: Int = 0,
     cornerRadius: Dp = DefaultAppDropdownCornerRadius,
     menuPadding: Dp = 4.dp,
     elevation: Dp = 3.dp,
@@ -489,38 +575,66 @@ fun AppAnchoredDropdownMenu(
     menuColor: Color? = null,
     enterDurationMillis: Int = 200,
     exitDurationMillis: Int = 180,
+    onDismissFinished: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    var popupMounted by remember { mutableStateOf(expanded) }
+    var surfaceMounted by remember { mutableStateOf(expanded) }
     val density = LocalDensity.current
 
     LaunchedEffect(expanded) {
         if (expanded) {
-            popupMounted = true
+            surfaceMounted = true
         }
     }
 
-    if (!popupMounted) return
+    if (!surfaceMounted) return
 
     val triggerHeightPx = with(density) { triggerHeight.roundToPx() }
     val rowHeightPx = if (triggerHeightPx > 0) triggerHeightPx else with(density) { 40.dp.roundToPx() }
     val menuPaddingPx = with(density) { menuPadding.roundToPx() }
     val maxHeightPx = with(density) { maxHeight.roundToPx() }
     val resolvedItemCount = itemCount.coerceAtLeast(1)
-    val contentHeightPx = resolvedItemCount * rowHeightPx + menuPaddingPx * 2
-    val viewportHeightPx = maxOf(rowHeightPx, minOf(maxHeightPx, contentHeightPx))
     val clampedSelectedIndex = selectedIndex.coerceIn(0, resolvedItemCount - 1)
+    val contentHeightPx = resolvedItemCount * rowHeightPx + menuPaddingPx * 2
     val contentTopPx = menuPaddingPx + clampedSelectedIndex * rowHeightPx
-    val selectedOffsetPx = contentTopPx.coerceIn(
-        0,
-        maxOf(0, viewportHeightPx - rowHeightPx),
+
+    // The selected row has to stay on the trigger card, so the viewport keeps the
+    // anchor content offset and only the menu bounds are fitted to the window.
+    val edgeInsetPx = with(density) { 8.dp.roundToPx() }
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+    val hasWindowBounds = windowHeightPx > 0
+    val topLimitPx = if (hasWindowBounds) {
+        minOf(edgeInsetPx, maxOf(0, windowHeightPx - rowHeightPx))
+    } else {
+        0
+    }
+    val bottomLimitPx = if (hasWindowBounds) {
+        maxOf(topLimitPx + rowHeightPx, windowHeightPx - edgeInsetPx)
+    } else {
+        Int.MAX_VALUE
+    }
+
+    val maxAnchorOffsetPx = maxOf(0, maxHeightPx - rowHeightPx)
+    var anchorOffsetPx = contentTopPx.coerceIn(0, maxAnchorOffsetPx)
+    var menuTopPx = anchorTopPx - anchorOffsetPx
+    if (menuTopPx < topLimitPx) {
+        menuTopPx = topLimitPx
+        anchorOffsetPx = maxOf(0, anchorTopPx - menuTopPx)
+    }
+    val availableHeightPx = maxOf(rowHeightPx, bottomLimitPx - menuTopPx)
+    val viewportHeightPx = minOf(
+        maxHeightPx,
+        maxOf(
+            anchorOffsetPx + rowHeightPx,
+            minOf(contentHeightPx, availableHeightPx),
+        ),
     )
-    val scrollOffsetPx = contentTopPx - selectedOffsetPx
+    val scrollOffsetPx = maxOf(0, contentTopPx - anchorOffsetPx)
     val viewportHeightDp = with(density) { viewportHeightPx.toDp() }
 
-    val positionProvider = remember(selectedOffsetPx) {
+    val positionProvider = remember(menuTopPx) {
         AppAnchoredDropdownPositionProvider(
-            selectedOffsetPx = selectedOffsetPx,
+            menuTopPx = menuTopPx,
         )
     }
 
@@ -534,7 +648,7 @@ fun AppAnchoredDropdownMenu(
         Modifier
     }
 
-    val sourceTop = selectedOffsetPx
+    val sourceTop = anchorOffsetPx
     val sourceRect = if (triggerWidth > 0.dp && triggerHeight > 0.dp) {
         val widthPx = with(density) { triggerWidth.toPx() }
         val heightPx = with(density) { triggerHeight.toPx() }
@@ -559,20 +673,25 @@ fun AppAnchoredDropdownMenu(
             animateOnMount = true,
             enterDurationMillis = enterDurationMillis,
             exitDurationMillis = exitDurationMillis,
-            onDismissFinished = { popupMounted = false },
+            onDismissFinished = {
+                surfaceMounted = false
+                onDismissFinished?.invoke()
+            },
         ) {
+            val morphProgress = LocalAppCardMorphProgress.current
+            val surfaceColor = menuColor ?: MaterialTheme.colorScheme.surfaceContainer
             Surface(
                 modifier = modifier
                     .then(widthModifier)
                     .clip(dropdownShape)
                     .clipToBounds(),
                 shape = dropdownShape,
-                color = menuColor ?: MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = elevation,
-                shadowElevation = elevation,
+                color = surfaceColor,
+                tonalElevation = elevation * morphProgress,
+                shadowElevation = elevation * morphProgress,
                 border = BorderStroke(
                     1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    MaterialTheme.colorScheme.outlineVariant,
                 ),
             ) {
                 Column(
@@ -590,13 +709,18 @@ fun AppAnchoredDropdownMenu(
 /**
  * Generic anchored dropdown menu component.
  *
- * - Left edge of menu aligns in-place with trigger left edge.
- * - Top edge is positioned at `anchor.top - menuPadding - selectedIndex * rowHeight`.
+ * - The trigger card frame grows in place: the menu keeps the trigger's left edge and width.
+ * - Trigger card and menu surface share one colour, one 1dp outlineVariant border and one
+ *   micro corner radius (default 3dp, capped at 4dp) kept constant throughout the morph.
+ * - The original trigger card hides while the popup card covers its rectangle, so the growing
+ *   card is the only visible surface and no seam appears.
+ * - The selected row keeps the trigger rectangle; the menu viewport is fitted to the window so
+ *   the card stays on screen without moving that row.
  * - Menu width is always exactly equal to the trigger width.
  * - Trigger height is obtained via [onSizeChanged], and rowHeight = max(40dp, triggerHeight).
  * - Selected item screen position and size match the trigger card exactly.
  * - Menu morphs from trigger card source rectangle to the final menu rectangle via [lerpRect].
- * - Subtle corner radius defaults to 3dp, capped at 4dp, remaining constant throughout the morph.
+ * - Surface elevation ramps from 0dp to [elevation] across the morph instead of popping in.
  * - Other items stagger alpha based on distance from selectedIndex, closest items appearing first.
  * - Reduced motion settles immediately at final state.
  * - Dismissal retains isomorphic reverse frames back to the trigger card.
@@ -624,17 +748,35 @@ fun <T> AppAnchoredDropdown(
 ) {
     var triggerWidthPx by remember { mutableIntStateOf(0) }
     var triggerHeightPx by remember { mutableIntStateOf(0) }
+    var triggerTopPx by remember { mutableIntStateOf(0) }
+    var popupMounted by remember { mutableStateOf(false) }
     val density = LocalDensity.current
+
+    LaunchedEffect(expanded) {
+        if (expanded) {
+            popupMounted = true
+        }
+    }
 
     val effectiveRadius = cornerRadius.coerceIn(0.dp, MaxAppDropdownCornerRadius)
 
     Box(
-        modifier = modifier.onSizeChanged { size ->
-            triggerWidthPx = size.width
-            triggerHeightPx = size.height
-        },
+        modifier = modifier
+            .onSizeChanged { size ->
+                triggerWidthPx = size.width
+                triggerHeightPx = size.height
+            }
+            .onGloballyPositioned { coordinates ->
+                triggerTopPx = coordinates.positionInWindow().y.roundToInt()
+            },
     ) {
-        trigger()
+        Box(
+            modifier = Modifier.graphicsLayer {
+                alpha = if (popupMounted) 0f else 1f
+            },
+        ) {
+            trigger()
+        }
 
         val triggerWidthDp = with(density) { triggerWidthPx.toDp() }
         val triggerHeightDp = with(density) { triggerHeightPx.toDp() }
@@ -648,10 +790,12 @@ fun <T> AppAnchoredDropdown(
             selectedIndex = clampedSelectedIndex,
             triggerWidth = triggerWidthDp,
             triggerHeight = triggerHeightDp,
+            anchorTopPx = triggerTopPx,
             cornerRadius = effectiveRadius,
             menuPadding = menuPadding,
             elevation = elevation,
             maxHeight = maxHeight,
+            onDismissFinished = { popupMounted = false },
         ) {
             items.forEachIndexed { index, item ->
                 AppStaggeredFadeReveal(

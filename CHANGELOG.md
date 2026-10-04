@@ -1,3 +1,11 @@
+## 1.3.1+36
+
+- Rebuilt `AppAnchoredDropdown` as a seamless card morph: the trigger card frame grows in place, keeping the trigger origin, width, and 3dp micro corner radius (capped at 4dp) instead of mounting a separate Material menu.
+- The trigger card hides while the morph card covers its rectangle, so trigger and menu share one surface color, one 1dp outlineVariant border, and an elevation ramp from 0dp to the final elevation without a visible seam.
+- The selected row keeps the trigger card rectangle, and it starts as the resting trigger card: highlight, label color, weight, and check icon ramp with the morph progress while the remaining rows stagger fade in above and below.
+- Menu fitting now respects the real window bounds: the viewport shrinks so the card stays on screen while the selected row keeps the trigger rect.
+- Mirrored the redesign into the Kotlin `AppAnchoredDropdown` / `AppFilePicker` assets and added the shared `AppAnchoredDropdownTriggerCard` surface.
+
 ## 1.3.0+35
 
 - Moved the standard settings page 2 into the “Pages” showcase area. It uses a first-level category bar, fixed save and restore-default actions, divider-free sections, and a highlighted section title.

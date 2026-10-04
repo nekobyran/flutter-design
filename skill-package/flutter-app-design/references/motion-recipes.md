@@ -21,6 +21,7 @@
 - **菜单：**`AppAdaptiveActionMenu` 及其 item/submenu/divider。
 - **Material 弹窗：**`AppMaterialDialogRoute` / `showAppMaterialDialog`。
 - **无缝卡片：**直接使用 `AppSeamlessCard`；技能文本不列出调用参数。
+- **锚定下拉卡片框：**直接使用 `AppAnchoredDropdown`；`AppCardMorphRevealTransition` 负责触发器矩形到菜单矩形的原位变形与重绘裁剪，`AppStaggeredFadeReveal` 负责选中项以外逐个渐隐出现。业务页面不重新实现插值、圆角或时序。
 - **灵动岛消息：**直接使用 `AppDynamicIslandMessage`；平台浮窗能力通过 `AppDynamicIslandMessagePlatform` 接入，技能文本不列出调用参数。
 - **Toast：**直接使用 `AppToastHost` / `AppToastController`；技能文本不列出调用参数。
 - **内容切换与页面过渡：**`AppContentPageSwitcher`、`AppIndependentPageTransitionsBuilder`、`AppIndependentPageRoute` 等共享实现直接复用，不在调用点重新声明一套动画参数。
