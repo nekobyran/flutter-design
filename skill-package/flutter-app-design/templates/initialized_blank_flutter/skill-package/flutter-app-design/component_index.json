@@ -28,6 +28,12 @@
       "notes": "自有自适应动作菜单；业务直接使用公共 API。"
     },
     {
+      "name": "AppMasterDetailContentViewport",
+      "asset": "assets/shared/widgets/adaptive_master_detail_layout.dart",
+      "category": "layout",
+      "notes": "公共窄 pane 横向内容视口；保留子树与纵向滚动状态，不限制 1:6～6:1 的真实 pane 比例。"
+    },
+    {
       "name": "AppAnchoredDropdown",
       "asset": "assets/shared/widgets/app_anchored_dropdown.dart",
       "category": "selection",

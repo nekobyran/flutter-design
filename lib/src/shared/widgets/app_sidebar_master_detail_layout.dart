@@ -24,8 +24,8 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
     this.detailKey,
     this.breakpoint = 840,
     this.sidebarWidth = 288,
-    this.sidebarMinWidth = 216,
-    this.sidebarMaxWidth = 520,
+    this.sidebarMinWidth,
+    this.sidebarMaxWidth,
     this.onSidebarWidthChanged,
     this.onSidebarResizeEnd,
     this.sidebarColor,
@@ -46,8 +46,8 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
   final Key? detailKey;
   final double breakpoint;
   final double sidebarWidth;
-  final double sidebarMinWidth;
-  final double sidebarMaxWidth;
+  final double? sidebarMinWidth;
+  final double? sidebarMaxWidth;
   final ValueChanged<double>? onSidebarWidthChanged;
   final VoidCallback? onSidebarResizeEnd;
   final Color? sidebarColor;
@@ -80,14 +80,17 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
                 ? Curves.easeOutCubic
                 : Curves.easeInCubic,
             builder: (context, progress, _) {
-              final maxWidth = math.min(
-                sidebarMaxWidth,
-                constraints.maxWidth - 360,
-              );
-              final width = sidebarWidth
-                  .clamp(sidebarMinWidth, maxWidth)
-                  .toDouble();
-              final resize = onSidebarWidthChanged != null && progress >= .98;
+              final adjustable = onSidebarWidthChanged != null;
+              final minWidth =
+                  sidebarMinWidth ??
+                  (adjustable ? constraints.maxWidth / 7 : 216.0);
+              final maxWidth =
+                  sidebarMaxWidth ??
+                  (adjustable
+                      ? constraints.maxWidth * 6 / 7
+                      : math.min(520.0, constraints.maxWidth - 360));
+              final width = sidebarWidth.clamp(minWidth, maxWidth).toDouble();
+              final resize = adjustable && progress >= .98;
               final sidebarOffset =
                   -width * appSidebarParallaxFactor * (1 - progress);
               return ClipRect(
@@ -134,10 +137,10 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
                         child: AppVerticalSplitRatioHandle(
                           ratio: width / constraints.maxWidth,
                           availableExtent: constraints.maxWidth,
-                          minRatio: sidebarMinWidth / constraints.maxWidth,
+                          minRatio: minWidth / constraints.maxWidth,
                           maxRatio: maxWidth / constraints.maxWidth,
                           resetRatio:
-                              288.0.clamp(sidebarMinWidth, maxWidth) /
+                              288.0.clamp(minWidth, maxWidth) /
                               constraints.maxWidth,
                           semanticsLabel: '调整主列表与详情比例',
                           onRatioChanged: (ratio) => onSidebarWidthChanged!(

@@ -18,3 +18,5 @@
 - **顶部背景：**宽屏左右 pane 的背景/surface 从物理窗口顶部延伸到底部，包括状态栏或桌面顶栏背后；每个 pane 的标题/header 位于自身 pane 内，只让可读/可交互内容消费安全区。禁止先放跨全宽标题再从标题下方开始 pane 背景，也禁止嵌套 Scaffold 重复消费顶部 inset。
 - **标题与分隔：**标准路由型、侧边栏上下文型和设置页使用同一 package 页面头体系；左右 pane 之间、pane header 与正文之间不额外画 `Divider` / `VerticalDivider` / 1px 边框，层级由 surface、选中状态和留白表达。
 - `AppAdaptiveMasterDetailLayout` 的断点、默认 pane 宽度、gap、圆角和 surface 默认值由 package 组件自身维护。业务层只在真实产品布局需求下通过公开 API 做必要覆盖，禁止从截图尺寸推导或在技能文本复制组件内部默认参数。
+
+- Resizable layouts support actual pane ratios 1:6 through 6:1. Use `AppMasterDetailContentViewport` for narrow-pane content; never replace this range with fixed pixel clamps in settings.

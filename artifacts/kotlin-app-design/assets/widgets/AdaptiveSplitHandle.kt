@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +40,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -61,8 +66,8 @@ fun AdaptiveSplitHandle(
     onRatioChange: (Float) -> Unit,
     availableExtentPx: () -> Float,
     modifier: Modifier = Modifier,
-    minRatio: Float = 0.20f,
-    maxRatio: Float = 0.80f,
+    minRatio: Float = 1f / 7f,
+    maxRatio: Float = 6f / 7f,
     resetRatio: Float = 0.30f,
     hitWidth: Dp = 48.dp,
 ) {
@@ -73,13 +78,22 @@ fun AdaptiveSplitHandle(
     val hovered by interactionSource.collectIsHoveredAsState()
     val focused by interactionSource.collectIsFocusedAsState()
     var dragging by remember { mutableStateOf(false) }
-    var pointerFocused by remember { mutableStateOf(false) }
+    var keyboardActive by remember { mutableStateOf(false) }
     var hoverSuppressed by remember { mutableStateOf(false) }
     LaunchedEffect(focused) {
-        if (focused) pointerFocused = false
+        if (!focused) keyboardActive = false
     }
-    LaunchedEffect(hovered) {
-        if (!hovered) hoverSuppressed = false
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_RESUME) {
+                dragging = false
+                keyboardActive = false
+                hoverSuppressed = true
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     var overscrollPx by remember { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
@@ -87,7 +101,7 @@ fun AdaptiveSplitHandle(
     val latestOnRatioChange by rememberUpdatedState(onRatioChange)
     val latestExtentProvider by rememberUpdatedState(availableExtentPx)
     val scheme = MaterialTheme.colorScheme
-    val active = dragging || (focused && !pointerFocused)
+    val active = dragging || (focused && keyboardActive)
     val hovering = hovered && !hoverSuppressed && !active
 
     val visualWidth by animateDpAsState(
@@ -163,7 +177,10 @@ fun AdaptiveSplitHandle(
             }
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                pointerFocused = false
+                if (event.key !in listOf(Key.DirectionLeft, Key.DirectionRight, Key.MoveHome, Key.MoveEnd)) {
+                    return@onPreviewKeyEvent false
+                }
+                keyboardActive = true
                 hoverSuppressed = false
                 val stepPx = if (event.isShiftPressed) 32f else 8f
                 when (event.key) {
@@ -186,6 +203,17 @@ fun AdaptiveSplitHandle(
                     else -> false
                 }
             }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type == PointerEventType.Move &&
+                            event.changes.any { it.position != it.previousPosition }) {
+                            hoverSuppressed = false
+                        }
+                    }
+                }
+            }
             .pointerInput(resetRatio, minRatio, maxRatio) {
                 detectTapGestures(
                     onDoubleTap = {
@@ -197,7 +225,7 @@ fun AdaptiveSplitHandle(
                 var dragRatio = latestRatio.coerceIn(minRatio, maxRatio)
                 detectHorizontalDragGestures(
                     onDragStart = {
-                        pointerFocused = true
+                        keyboardActive = false
                         hoverSuppressed = false
                         dragging = true
                         dragRatio = latestRatio.coerceIn(minRatio, maxRatio)

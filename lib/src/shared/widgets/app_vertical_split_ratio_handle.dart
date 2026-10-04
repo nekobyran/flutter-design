@@ -29,8 +29,8 @@ class AppVerticalSplitRatioHandle extends StatefulWidget {
     required this.availableExtent,
     required this.onRatioChanged,
     this.onChangeEnd,
-    this.minRatio = 0.2,
-    this.maxRatio = 0.8,
+    this.minRatio = 1 / 7,
+    this.maxRatio = 6 / 7,
     this.resetRatio = 0.3,
     this.semanticsLabel = '调整左右比例',
   }) : assert(minRatio >= 0 && minRatio < maxRatio && maxRatio <= 1);
@@ -60,6 +60,8 @@ class _AppVerticalSplitRatioHandleState
   bool _pointerFocused = false;
   bool _hoverSuppressed = false;
   bool _dragging = false;
+  bool _routeCurrent = true;
+  bool _routeHoverSuppressed = false;
   double _dragStartRatio = 0;
   double _dragDelta = 0;
 
@@ -78,6 +80,22 @@ class _AppVerticalSplitRatioHandleState
       ..addListener(() {
         if (mounted) setState(() {});
       });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final current = ModalRoute.isCurrentOf(context) ?? true;
+    if (current == _routeCurrent) return;
+    _routeCurrent = current;
+    _hovered = false;
+    _dragging = false;
+    _pointerFocused = true;
+    _focusHighlighted = false;
+    _hoverSuppressed = true;
+    _routeHoverSuppressed = true;
+    _overscrollController.stop();
+    _overscrollController.value = 0;
   }
 
   @override
@@ -177,6 +195,12 @@ class _AppVerticalSplitRatioHandleState
 
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event.logicalKey != LogicalKeyboardKey.arrowLeft &&
+        event.logicalKey != LogicalKeyboardKey.arrowRight &&
+        event.logicalKey != LogicalKeyboardKey.home &&
+        event.logicalKey != LogicalKeyboardKey.end) {
+      return KeyEventResult.ignored;
+    }
     setState(() {
       _pointerFocused = false;
       _hoverSuppressed = false;
@@ -217,11 +241,23 @@ class _AppVerticalSplitRatioHandleState
       cursor: SystemMouseCursors.resizeColumn,
       onEnter: (_) => setState(() {
         _hovered = true;
-        _hoverSuppressed = false;
+        if (!_routeHoverSuppressed) _hoverSuppressed = false;
       }),
+      onHover: (event) {
+        if (!_routeCurrent ||
+            event.delta == Offset.zero ||
+            !_routeHoverSuppressed) {
+          return;
+        }
+        setState(() {
+          _routeHoverSuppressed = false;
+          _hoverSuppressed = false;
+          _hovered = true;
+        });
+      },
       onExit: (_) => setState(() {
         _hovered = false;
-        _hoverSuppressed = false;
+        if (!_routeHoverSuppressed) _hoverSuppressed = false;
       }),
       child: Listener(
         onPointerDown: (_) => _onPointerDown(),
@@ -229,7 +265,8 @@ class _AppVerticalSplitRatioHandleState
           focusNode: _focusNode,
           onFocusChange: (value) => setState(() {
             _focused = value;
-            if (!value) _pointerFocused = false;
+            // Route restoration preserves pointer focus; only a handled key
+            // explicitly changes it to keyboard activation.
             _focusHighlighted = value && _shouldHighlightFocus();
           }),
           onKeyEvent: _onKeyEvent,

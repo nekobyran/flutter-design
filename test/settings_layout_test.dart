@@ -1,14 +1,55 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_design/flutter_design.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_design/src/pages/settings/settings_page.dart';
-import 'package:flutter_design/src/shared/widgets/adaptive_master_detail_layout.dart';
-import 'package:flutter_design/src/shared/widgets/app_acrylic_material.dart';
-
-import 'package:flutter_design/src/shared/widgets/app_content_page_switcher.dart';
-import 'package:flutter_design/src/shared/widgets/app_master_detail_pane_header.dart';
 
 void main() {
+  testWidgets('settings keeps real 1:6 and 6:1 panes after resize release', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(920, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsPage(
+            themeMode: ThemeMode.system,
+            onThemeModeChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final handle = find.byKey(
+      const ValueKey('app-vertical-split-ratio-handle'),
+    );
+    final drag = await tester.startGesture(tester.getCenter(handle));
+    await drag.moveBy(const Offset(24, 0));
+    await tester.pump();
+    await drag.moveBy(const Offset(-2000, 0));
+    await tester.pump();
+    await drag.up();
+    await tester.pumpAndSettle();
+    final master = find.byKey(const ValueKey('settings-wide-master'));
+    final detail = find.byKey(const ValueKey('settings-wide-detail'));
+    expect(
+      tester.getSize(master).width / tester.getSize(detail).width,
+      closeTo(1 / 6, .0001),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(master).width / tester.getSize(detail).width,
+      closeTo(6, .0001),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('desktop settings owns equal master and detail pane headers', (
     tester,
   ) async {
