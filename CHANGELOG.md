@@ -1,10 +1,20 @@
-## 1.2.11+36
+## 1.3.1+37
 
 - Restored the wide settings detail pane's 24dp corners and opaque Material surface, so its shape remains visible with Acrylic enabled. The pane still paints from y=0 beneath the transparent caption.
 - Replaced every shared component-test AppBar and the independent detail header with AppPageHeader, inheriting the page background while retaining Scaffold FAB and bottom-navigation slots.
 - Added the public AppWindowsBackdropController: native material stays armed during the 240ms background fade-out, then releases after opacity reaches 1. Enabling arms native material before fading the opaque background away.
 - Quick reversals keep current progress; an in-flight native release keeps the cover opaque until re-enable is confirmed. Rejected or inactive composition stays opaque; reduced motion settles immediately.
 - AppAcrylicMaterial publishes a shared animation to participating paint layers. Material hue and opaque content stay stable. The showcase and blank template consume the same controller.
+
+- Split handles reset to 4dp after route return; stationary pointer re-entry and restored focus stay idle. Only handled adjustment keys activate keyboard feedback.
+- Resizable standard and sidebar master/detail panes now support actual 1:6 through 6:1 ratios. Settings preserve committed widths and use a public narrow-content viewport. Flutter assets, templates and Kotlin split-handle contracts are synchronized.
+
+## 1.3.0+35
+
+- Moved the standard settings page 2 into the “Pages” showcase area. It uses a first-level category bar, fixed save and restore-default actions, divider-free sections, and a highlighted section title.
+- Reorganized the showcase so the control catalog only keeps real controls; page-level and animation demos live in their own card grids, and all top-level catalogs share the same responsive card presentation.
+- Added the “Plugins / Solutions” area with cards and detail pages for Acrylic/Mica, the custom desktop title bar, Windows fonts and DPI, Material surface hierarchy, dynamic color, mobile Web gestures, Web FastStart, liquid glass, and standard-template propagation.
+- Added the reusable `AppSettingsPage`, `AppSettingsCategory`, and `AppSettingsSection` package APIs, mirrored them into the Flutter skill assets and initialized template, and synchronized the Kotlin Design showcase.
 
 ## 1.2.10+35
 

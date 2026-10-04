@@ -8,7 +8,7 @@
 - 被自有组件替换的 Material 弹窗、旧底栏、文件选择器入口不得作为并列推荐；Material 标准控件仍用于未被替换的普通表单、列表、Slider、Chip、Menu、TextField 等场景。
 
 ## 展示应用规范
-- 顶层固定为“控件 / 页面 / 动画 / 规则”四个入口。“控件”只展示可点击控件目录卡片；每张卡片进入该控件独立测试页并使用真实交互状态。“页面”集中展示标准页面骨架；“动画”展示独立页面转场、同路由替换、侧边栏运动、无缝卡片与 Toast 等完整动效；“规则”按 canonical skill 分区切换并直接显示对应中文技能说明。
+- 顶层固定为“控件 / 页面 / 动画 / 插件 / 规则”五个入口。“控件”只展示可点击控件目录卡片；“页面”集中展示标准页面骨架和会拥有整页骨架的自有组件；“动画”集中展示独立页面转场、同路由替换、弹窗、侧边栏运动、无缝卡片、灵动岛与 Toast 等完整动效；“插件 / 解决办法”用同一卡片目录说明亚克力材质、自绘顶栏、Windows 字体与 DPI、Material 层级色、Web 启动、移动 Web 手势及相关插件；“规则”按 canonical skill 分区切换并直接显示对应中文技能说明。页面、动画和插件卡片必须复用同一响应式卡片网格与卡片视觉，不允许退回横向长列表或把完整页面预览塞回“控件”。
 - 会拥有或改变页面骨架的控件必须让测试 route 本身成为真实全屏页面并直接使用完整 viewport，禁止再套固定高度画布、横向滚动画布、maxWidth demo card 或其他“缩小版页面预览”。
 - FlutterDesign 自有封装控件必须在目录卡片和测试页显示醒目的“自有”标签；Material/平台标准控件不得冒充自有。
 
@@ -28,7 +28,8 @@
 - **菜单类型：**同一类型/方式/来源的选择，桌面优先菜单，移动优先 Material 选择弹窗；桌面内容菜单支持右键、Menu/Shift+F10，移动端对应长按，并调用同一业务 action。
 - **弹窗：**FlutterDesign 自有模态流程直接使用 `showAppMaterialDialog` / `AppMaterialDialogRoute` / `AppMaterialNameDialog`。技能文本不列出其调用参数，也不复制 package 内部 transition 参数。
 - **多选功能栏：**直接使用 `AppPinnedMultiSelectLayout` / `AppAdaptiveMultiSelectActionBar`。多选功能栏的拥挤处理、滚动和布局由 package 组件负责；技能文本不列出其构造参数。
-- **分类栏：**一级分类使用 `AppCategoryBar`。第二级使用语义匹配的筛选或页面标签；超过两级时更深层进入 Material 选择弹窗并显示当前路径。
+- **分类栏：**一级分类使用 `AppCategoryBar`。第二级使用语义匹配的筛选或页面标签；超过两级时更深层进入 Material 选择弹窗并显示当前路径。`AppCategoryBar.actions` 固定在最右侧，不进入标签滚动区；设置页的保存与恢复默认操作使用该槽位。
+- **标准设置页面 2：**使用 `AppSettingsPage` 组织分类设置。保存直接调用宿主回调；恢复默认先展示 `showAppMaterialDialog` 确认，确认后才调用宿主回调；每个设置区域显示高亮总标题，正文不画分割线。
 
 ## 自有复合控件
 - **自绘信号控件：**标准 Material 控件没有等价几何/语义时使用 `AppCustomPaintedSignalControl`。业务层只提供值和语义；画布、弧线、刻度、旋钮和重绘范围由 package 组件负责。不得用它替代 `Slider`、`ProgressIndicator` 等已有 Material 控件。

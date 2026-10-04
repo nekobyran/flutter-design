@@ -6,6 +6,7 @@
 - **自动返回按钮：**标准页面头默认启用 `automaticallyImplyLeading`；当前 Navigator 可返回时自动显示返回按钮。主页和一级页无需手写空 leading，非主页/非一级页也禁止各自复制返回按钮逻辑。
 - **顶部安全区程序化：**所有标准页面、主从 pane、聊天详情页使用 `AppPageHeader` / `AppMasterDetailPaneHeader`；组件内部负责顶部安全区，顶栏区域只绘制背景，不让业务按钮或文字侵入。
 - **设置页面：**根标题表达“设置”，子页只显示当前分区。主/从标题用 `onSurface`，分组/内部子标题用 `primary`，辅助说明用 `onSurfaceVariant`，主文用 `onSurface`，右侧值用 `primary`。枚举/多选关闭时只显示文本，不把 chip、勾选或输入框外观长期留在静态设置行。
+- **标准设置页面 2：**直接使用 `AppSettingsPage`、`AppSettingsCategory`、`AppSettingsSection`。一级分类由 `AppCategoryBar` 切换；分类栏右侧固定保存与恢复默认操作。子分区正文不画 `Divider`/`VerticalDivider`/1px 边框，只在每个区域顶部显示 `primary` 色的高亮总标题，以留白和 surface 表达层级。恢复默认必须先通过 `showAppMaterialDialog` 确认，取消时不得触发回调。
 - **新页面样本：**初始化或需要样板时从 `assets/samples/standard_adaptive_page.dart` 生成结构，再接入真实数据；样本文案不得进入业务代码。常规产品页面优先直接使用 `package:flutter_design/flutter_design.dart` 的公共组件，不复制样板中的组件实现。
 
 ## 主从结构

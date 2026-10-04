@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+enum ControlShowcaseArea { controls, pages, animation }
+
 enum ControlDemoPresentation { panel, fullPage }
 
 enum ControlDemoKind {
@@ -56,6 +58,7 @@ class ControlDefinition {
     required this.kind,
     this.owned = false,
     this.presentation = ControlDemoPresentation.panel,
+    this.area = ControlShowcaseArea.controls,
   });
 
   final String id;
@@ -65,6 +68,7 @@ class ControlDefinition {
   final ControlDemoKind kind;
   final bool owned;
   final ControlDemoPresentation presentation;
+  final ControlShowcaseArea area;
 }
 
 const controlCatalog = <ControlDefinition>[
@@ -76,6 +80,7 @@ const controlCatalog = <ControlDefinition>[
     kind: ControlDemoKind.adaptiveMasterDetail,
     owned: true,
     presentation: ControlDemoPresentation.fullPage,
+    area: ControlShowcaseArea.pages,
   ),
   ControlDefinition(
     id: 'app-sidebar-master-detail',
@@ -85,6 +90,7 @@ const controlCatalog = <ControlDefinition>[
     kind: ControlDemoKind.sidebarMasterDetail,
     owned: true,
     presentation: ControlDemoPresentation.fullPage,
+    area: ControlShowcaseArea.pages,
   ),
   ControlDefinition(
     id: 'app-sidebar-layout',
@@ -94,6 +100,7 @@ const controlCatalog = <ControlDefinition>[
     kind: ControlDemoKind.sidebarLayout,
     owned: true,
     presentation: ControlDemoPresentation.fullPage,
+    area: ControlShowcaseArea.pages,
   ),
   ControlDefinition(
     id: 'app-responsive-grid',
@@ -127,6 +134,7 @@ const controlCatalog = <ControlDefinition>[
     kind: ControlDemoKind.adaptiveConversationSidebar,
     owned: true,
     presentation: ControlDemoPresentation.fullPage,
+    area: ControlShowcaseArea.pages,
   ),
   ControlDefinition(
     id: 'app-liquid-glass-bottom-bar',
@@ -300,6 +308,7 @@ const controlCatalog = <ControlDefinition>[
     icon: Icons.web_asset_rounded,
     kind: ControlDemoKind.materialDialog,
     owned: true,
+    area: ControlShowcaseArea.animation,
   ),
   ControlDefinition(
     id: 'app-category-bar',
@@ -317,6 +326,7 @@ const controlCatalog = <ControlDefinition>[
     kind: ControlDemoKind.adaptiveNavigation,
     owned: true,
     presentation: ControlDemoPresentation.fullPage,
+    area: ControlShowcaseArea.pages,
   ),
   ControlDefinition(
     id: 'app-independent-page-transition',
@@ -326,6 +336,7 @@ const controlCatalog = <ControlDefinition>[
     kind: ControlDemoKind.independentPageTransition,
     owned: true,
     presentation: ControlDemoPresentation.fullPage,
+    area: ControlShowcaseArea.animation,
   ),
   ControlDefinition(
     id: 'app-multi-select-bar',
@@ -343,6 +354,7 @@ const controlCatalog = <ControlDefinition>[
     kind: ControlDemoKind.pinnedMultiSelectLayout,
     owned: true,
     presentation: ControlDemoPresentation.fullPage,
+    area: ControlShowcaseArea.pages,
   ),
   ControlDefinition(
     id: 'app-content-switcher',
@@ -351,6 +363,7 @@ const controlCatalog = <ControlDefinition>[
     icon: Icons.swap_horiz_rounded,
     kind: ControlDemoKind.contentPageSwitcher,
     owned: true,
+    area: ControlShowcaseArea.animation,
   ),
   ControlDefinition(
     id: 'app-page-header',
@@ -367,6 +380,7 @@ const controlCatalog = <ControlDefinition>[
     icon: Icons.auto_awesome_motion_rounded,
     kind: ControlDemoKind.seamlessCard,
     owned: true,
+    area: ControlShowcaseArea.animation,
   ),
   ControlDefinition(
     id: 'app-dynamic-island-message',
@@ -376,6 +390,7 @@ const controlCatalog = <ControlDefinition>[
     kind: ControlDemoKind.dynamicIslandMessage,
     owned: true,
     presentation: ControlDemoPresentation.fullPage,
+    area: ControlShowcaseArea.animation,
   ),
   ControlDefinition(
     id: 'app-toast',
@@ -385,6 +400,7 @@ const controlCatalog = <ControlDefinition>[
     kind: ControlDemoKind.toast,
     owned: true,
     presentation: ControlDemoPresentation.fullPage,
+    area: ControlShowcaseArea.animation,
   ),
   ControlDefinition(
     id: 'app-custom-painted-signal',
@@ -395,3 +411,10 @@ const controlCatalog = <ControlDefinition>[
     owned: true,
   ),
 ];
+
+List<ControlDefinition> controlCatalogForArea(ControlShowcaseArea area) {
+  return [
+    for (final definition in controlCatalog)
+      if (definition.area == area) definition,
+  ];
+}
