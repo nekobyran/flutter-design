@@ -27,4 +27,6 @@
 
 ## 交付状态
 
-候选版本 1.3.1+37，模板 v18。已经合并 origin/main 的 1.3.0 展示分类、插件方案区及公共标准设置组件，同时保留共享亚克力控制器和标准标题修复。Android 最终版本构建、Windows 实机视觉验证、GitHub 正式 Release 尚需最终确认；不把编译/Widget test 当作实机视觉证据。
+候选版本 1.3.1+37，模板 v18。已经合并 origin/main 的 1.3.0 展示分类、插件方案区及公共标准设置组件，同时保留共享亚克力控制器和标准标题修复。三个 ABI 的最终 APK 已构建并读出 versionName=1.3.1 / versionCode=2037。Windows 原生集成测试通过，包含 12dp 拖动、4dp 松手、连续两次路由返回保持 4dp、Esc 不激活和 1:6/6:1 两端实际几何；真实 Windows 引擎输出五张渲染图。正式 Release 待最终上传。
+
+复测命令：`pwsh -NoProfile -File command/Test-SplitRatioNative.ps1`。脚本编译独立测试入口，只在本次测试运行目录补入 SDK 的 Debug CRT；这些调试 DLL 不进入正式 Release。测试窗口自动化由 Flutter 测试绑定执行，不依赖前台鼠标，并输出本地 PASS/FAIL 与五张 PNG。
