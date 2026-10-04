@@ -97,6 +97,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -131,6 +132,7 @@ import kotlinx.coroutines.launch
 
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -1492,20 +1494,27 @@ private fun AppActionMenuPopup(
         ),
     ) {
         val shape = RoundedCornerShape(metrics.menuRadius)
+        val colors = MaterialTheme.colorScheme
+        val tintAlpha = ((4.5f * ln(6f + 1f)) + 2f) / 100f
+        val backgroundColor = colors.surfaceTint.copy(alpha = tintAlpha).compositeOver(colors.surfaceContainerHigh)
         Surface(
             modifier = Modifier
                 .width(width)
                 .height(animatedHeight)
-                .graphicsLayer { alpha = panelOpacity }
+                .graphicsLayer {
+                    alpha = panelOpacity
+                    ambientShadowColor = Color.Black.copy(alpha = 0.32f)
+                    spotShadowColor = Color.Black.copy(alpha = 0.32f)
+                }
                 .clip(shape)
                 .clipToBounds(),
             shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 0.dp,
-            shadowElevation = 8.dp,
+            color = backgroundColor,
+            tonalElevation = 6.dp,
+            shadowElevation = 6.dp,
             border = BorderStroke(
                 1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f),
+                colors.outlineVariant.copy(alpha = 0.36f),
             ),
         ) {
             Column(

@@ -29,6 +29,8 @@ Copy a file only when the target project has the same genuinely missing custom b
 - `AppToast.kt`: bottom, top-right, and top toast families with lifecycle progress, stacked/scrollable bottom notifications, right-swipe removal, seamless detail expansion, selectable/copyable text, and reduced-motion behavior.
 - `AppDynamicIslandMessage.kt`: application-owned Dynamic Island message surface with shared 120x27dp -> 330x82dp geometry, WinIsland-compatible spring constants, 220ms content entrance, 280ms exit, fixed final text layout, and an Android platform-adapter contract for TYPE_APPLICATION_OVERLAY external messages.
 - `AppAnchoredDropdown.kt`: application-owned anchored dropdown menu and morph reveal transitions; implements public `AppCardMorphRevealTransition`, `AppStaggeredFadeReveal`, and `AppFadeExpandTransition`. Morphs trigger card source rectangle to the final menu rectangle via Rect lerp, keeping corner radius constant (3dp default, 4dp max) without height collapse. The custom `PopupPositionProvider` aligns popup top at `anchor.top - menuPadding - selectedIndex * rowHeight` with `rowHeight = max(40dp, triggerHeight)`, so selected item screen position and size match the trigger card exactly, with menu width equal to the trigger. Other items stagger alpha by distance from `selectedIndex` (closest items appear first), respects reduced-motion settings, preserves isomorphic reverse frames on dismissal, lays out content at final size without text scaling, and reveals geometry strictly through clip, translation, and rounded paths.
+- `AppCircularCapacityIndicator.kt`: usage-only circular capacity arc with no full background track, transparent center by default, centered percentage/title, Material primary/secondary/tertiary tier colors, reduced-motion handling, and accessibility state.
+- `AppPagedProjectList.kt`: non-infinite project grid with a fixed configurable page size, responsive column count, empty/controlled/uncontrolled page handling, and 48dp first/previous/next/last navigation plus current/total page reporting.
 
 
 
@@ -43,4 +45,4 @@ Copy a file only when the target project has the same genuinely missing custom b
 
 ## Verification baseline
 
-The nineteen Kotlin source files in this directory are verified together by the packaged skill verifier and should be compile-checked in the target Android/Compose project after adaptation. Target projects still need their own behavior verification after package or API adaptation.
+The twenty-one Kotlin source files in this directory are verified together by the packaged skill verifier and should be compile-checked in the target Android/Compose project after adaptation. Target projects still need their own behavior verification after package or API adaptation.

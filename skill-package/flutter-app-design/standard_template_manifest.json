@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 19
+    "version": 20
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.3.1",
-    "updateAsset": "flutter-app-design-standard-template-v1.3.1.zip"
+    "releaseTag": "v1.3.2",
+    "updateAsset": "flutter-app-design-standard-template-v1.3.2.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -156,6 +156,11 @@
       "kind": "widget"
     },
     {
+      "source": "assets/shared/widgets/app_circular_capacity_indicator.dart",
+      "target": "lib/src/shared/widgets/app_circular_capacity_indicator.dart",
+      "kind": "widget"
+    },
+    {
       "source": "assets/shared/widgets/app_content_page_switcher.dart",
       "target": "lib/src/shared/widgets/app_content_page_switcher.dart",
       "kind": "widget"
@@ -223,6 +228,11 @@
     {
       "source": "assets/shared/widgets/app_responsive_grid.dart",
       "target": "lib/src/shared/widgets/app_responsive_grid.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_paged_project_list.dart",
+      "target": "lib/src/shared/widgets/app_paged_project_list.dart",
       "kind": "widget"
     },
     {

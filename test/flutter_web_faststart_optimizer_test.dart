@@ -63,6 +63,12 @@ void main() {
         );
         expect(index, contains('<script>{{flutter_bootstrap_js}}</script>'));
         expect(index, isNot(contains('src="flutter_bootstrap.js"')));
+        expect(index, contains('flutter-faststart-wave-track'));
+        expect(index, contains('flutter-faststart-wave'));
+        expect(index, contains('--flutter-faststart-surface'));
+        expect(index, contains('--flutter-faststart-on-surface'));
+        expect(index, contains('--flutter-faststart-primary'));
+        expect(index, contains('flutter-faststart-rotate'));
 
         expect(bootstrap, contains('flutter-design-faststart:bootstrap-v2'));
         expect(bootstrap, contains('"flutter-first-frame"'));

@@ -280,13 +280,13 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
     final colors = Theme.of(context).colorScheme;
     return MenuStyle(
       backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerHigh),
-      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+      surfaceTintColor: WidgetStatePropertyAll(colors.surfaceTint),
       shadowColor: WidgetStatePropertyAll(
-        colors.shadow.withValues(alpha: 0.28),
+        colors.shadow.withValues(alpha: 0.32),
       ),
-      elevation: const WidgetStatePropertyAll(8),
+      elevation: const WidgetStatePropertyAll(6),
       side: WidgetStatePropertyAll(
-        BorderSide(color: colors.outlineVariant.withValues(alpha: 0.22)),
+        BorderSide(color: colors.outlineVariant.withValues(alpha: 0.36)),
       ),
       padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(vertical: metrics.verticalPadding),
