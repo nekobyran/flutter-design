@@ -28,7 +28,11 @@ try {
         if ($name -notin $names) { throw "Missing MCP tool: $name" }
     }
     $status = Send-Mcp @{jsonrpc='2.0';id=3;method='tools/call';params=@{name='flutter_design.upstreams';arguments=@{}}}
-    if ($status.result.isError) { throw 'flutter_design.upstreams failed.' }
+        if ($status.result.isError) { throw 'flutter_design.upstreams failed.' }
+    $capabilities = Send-Mcp @{jsonrpc='2.0';id=4;method='tools/call';params=@{name='flutter_design.capabilities';arguments=@{}}}
+    if ($capabilities.result.isError) { throw 'flutter_design.capabilities failed.' }
+    $referenceLinks = @($capabilities.result.structuredContent.data.referenceLinks)
+    if ($referenceLinks.Count -lt 8 -or 'https://github.com/dart-lang/ai' -notin $referenceLinks) { throw 'FlutterDesign reference links are missing from code output.' }
         [pscustomobject]@{
         ok = $true
         serverVersion = $init.result.serverInfo.version

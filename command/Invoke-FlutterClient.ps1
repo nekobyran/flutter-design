@@ -31,12 +31,28 @@ $invoke = @{ Action = $Action; Arguments = $arguments; ProjectRoot = (Split-Path
 if (-not [string]::IsNullOrWhiteSpace($Model)) { $invoke.Model = $Model }
 if (-not [string]::IsNullOrWhiteSpace($Reasoning)) { $invoke.Reasoning = $Reasoning }
 $result = Invoke-FlutterDesignAction @invoke
+$referenceConfigPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'command/flutter-design-mcp-upstreams.json'
+$referenceConfig = Get-Content -LiteralPath $referenceConfigPath -Raw | ConvertFrom-Json -Depth 32
+$referenceLinks = [System.Collections.Generic.List[string]]::new()
+foreach ($upstream in @($referenceConfig.upstreams)) {
+    if (-not [string]::IsNullOrWhiteSpace([string]$upstream.repository)) { $referenceLinks.Add([string]$upstream.repository) }
+}
+foreach ($reference in @($referenceConfig.implementationReferences)) {
+    if (-not [string]::IsNullOrWhiteSpace([string]$reference)) { $referenceLinks.Add([string]$reference) }
+}
+if ($result.ok -and $null -ne $result.data) {
+    $result.data | Add-Member -MemberType NoteProperty -Name referenceLinks -Value @($referenceLinks | Select-Object -Unique) -Force
+}
 if ($Output -eq 'Json') {
     $result | ConvertTo-FlutterDesignJson
 } elseif ($result.ok) {
     Write-Host "FlutterDesign: $($result.action) succeeded"
     Write-Host "RequestId: $($result.requestId)"
-    if ($result.data.stdout) { Write-Output $result.data.stdout }
+        if ($result.data.stdout) { Write-Output $result.data.stdout }
+    if ($result.data.referenceLinks) {
+        Write-Host 'ReferenceLinks:'
+        foreach ($link in @($result.data.referenceLinks)) { Write-Output ([string]$link) }
+    }
     if ($result.data.stderr) { [Console]::Error.WriteLine($result.data.stderr) }
 } else {
     [Console]::Error.WriteLine("FlutterDesign $($result.category)/$($result.error.code): $($result.error.message)")
