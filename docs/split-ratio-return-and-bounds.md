@@ -32,3 +32,10 @@
 Windows 原生集成测试通过，包含 12dp 拖动、4dp 松手、连续两次路由返回保持 4dp、Esc 不激活和 1:6/6:1 两端实际几何；真实 Windows 引擎输出五张渲染图。本线程的构建证据不代表后续上游版本的产物验证。
 
 复测命令：`pwsh -NoProfile -File command/Test-SplitRatioNative.ps1`。脚本编译独立测试入口，只在本次测试运行目录补入 SDK 的 Debug CRT；这些调试 DLL 不进入正式 Release。测试窗口自动化由 Flutter 测试绑定执行，不依赖前台鼠标，并输出本地 PASS/FAIL 与五张 PNG。
+## 2026-10-08 交付复核
+
+- 已前向合并 origin/main 的 1.3.2+39 与 MCP 后续更新；比例代码保持不变。
+- 下载正式 v1.3.2 的 flutter_design-1.3.2+39.zip，直接逐字节比较比例条、两种主从布局、设置页四个文件，全部与当前源码相同。
+- 最新合并树 Windows 原生测试重新通过；证据目录为 build/native-ratio-runtime-20261008000134/evidence，包含 PASS、active/released/returned/one-six/six-one 五张真实引擎渲染图。
+- 四文件 Widget test 批次37项通过，比例条4项被宿主中断；比例条单独复跑5项全部通过。Flutter analyze 无问题。
+- DSH 快速模型只读审查120秒超时无产出，由主 agent 继续核查；总任务其他目标仍独立待办。
