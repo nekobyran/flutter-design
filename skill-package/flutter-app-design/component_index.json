@@ -1,5 +1,5 @@
 {
-  "version": "1.3.1+38",
+  "version": "1.3.2+39",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -86,6 +86,12 @@
       "asset": "assets/shared/widgets/app_category_bar.dart",
       "category": "navigation",
       "notes": "一级分类栏。"
+    },
+    {
+      "name": "AppCircularCapacityIndicator",
+      "asset": "assets/shared/widgets/app_circular_capacity_indicator.dart",
+      "category": "progress",
+      "notes": "仅绘制使用量高亮圆弧、无完整底轨的圆圈容量控件；中央显示占用百分比，进度变化平滑动画，颜色按 Material primary、secondary、tertiary 层级切换。"
     },
     {
       "name": "AppContentPageSwitcher",
@@ -178,6 +184,12 @@
       "asset": "assets/shared/widgets/app_responsive_grid.dart",
       "category": "layout",
       "notes": "按可用内容宽度解析桌面内容密度与网格布局。"
+    },
+    {
+      "name": "AppPagedProjectList",
+      "asset": "assets/shared/widgets/app_paged_project_list.dart",
+      "category": "list",
+      "notes": "固定每页数量并按实际可用宽度自适应列数的项目列表；底部提供第一页、上一页、下一页、最后一页和当前页/总页数。"
     },
     {
       "name": "AppSeamlessCard",
@@ -278,6 +290,6 @@
   ],
   "standardTemplateAutoUpdate": {
     "manifest": "standard_template_manifest.json",
-    "releaseTag": "v1.3.1"
+    "releaseTag": "v1.3.2"
   }
 }

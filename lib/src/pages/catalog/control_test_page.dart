@@ -12,6 +12,7 @@ import '../../shared/widgets/adaptive_multi_select_action_bar.dart';
 import '../../shared/widgets/adaptive_navigation_bar.dart';
 import '../../shared/widgets/app_adaptive_conversation_sidebar.dart';
 import '../../shared/widgets/app_category_bar.dart';
+import '../../shared/widgets/app_circular_capacity_indicator.dart';
 import '../../shared/widgets/app_content_page_switcher.dart';
 import '../../shared/widgets/app_custom_painted_control.dart';
 import '../../shared/widgets/app_dynamic_island_message.dart';
@@ -25,6 +26,7 @@ import '../../shared/widgets/app_master_detail_pane_header.dart';
 import '../../shared/widgets/app_music_player.dart';
 import '../../shared/widgets/app_open_with.dart';
 import '../../shared/widgets/app_page_header.dart';
+import '../../shared/widgets/app_paged_project_list.dart';
 import '../../shared/widgets/app_responsive_grid.dart';
 import '../../shared/widgets/app_seamless_card.dart';
 import '../../shared/widgets/app_sidebar_layout.dart';
@@ -40,6 +42,24 @@ const _demoMusicTracks = <(String, String, Duration)>[
   ('Material Night', 'Luma Sessions', Duration(minutes: 3, seconds: 46)),
   ('Soft Container', 'Adaptive Echo', Duration(minutes: 4, seconds: 8)),
   ('Shared Axis', 'Motion Lab', Duration(minutes: 2, seconds: 58)),
+];
+
+const _demoProjects = <(String, String, IconData)>[
+  ('Luma Player', '跨平台媒体工作区', Icons.play_circle_outline_rounded),
+  ('Neko Notes', '本地优先知识库', Icons.edit_note_rounded),
+  ('Material Files', '自适应文件管理', Icons.folder_copy_outlined),
+  ('Motion Lab', 'Material 动效实验台', Icons.animation_rounded),
+  ('Pixel Sync', '多设备状态同步', Icons.sync_rounded),
+  ('Canvas Deck', '演示与原型画布', Icons.dashboard_customize_outlined),
+  ('Orbit Tasks', '项目任务看板', Icons.view_kanban_outlined),
+  ('Acrylic Shell', 'Windows 材质窗口', Icons.window_rounded),
+  ('Color Studio', '动态配色编辑器', Icons.palette_outlined),
+  ('Type Scale', '桌面端字体预览', Icons.text_fields_rounded),
+  ('Window Chrome', '自绘标题栏工作区', Icons.web_asset_rounded),
+  ('Offline Vault', '离线资源索引', Icons.inventory_2_outlined),
+  ('Grid Composer', '响应式布局设计器', Icons.grid_view_rounded),
+  ('Signal Monitor', '设备容量监控', Icons.monitor_heart_outlined),
+  ('Release Center', '构建与发布管理', Icons.rocket_launch_outlined),
 ];
 
 Scaffold _componentPage({
@@ -105,6 +125,9 @@ class _ControlTestPageState extends State<ControlTestPage> {
   String _dynamicIslandExternalStatus = '尚未检查应用外浮窗能力';
 
   bool _alternateContent = false;
+  double _capacityProgress = .68;
+  int _projectPageSize = 6;
+  int _projectPage = 1;
   AppFileEntry? _selectedFile;
   Timer? _mediaTicker;
   AppVideoPlayerState _videoState = const AppVideoPlayerState(
@@ -1207,9 +1230,56 @@ class _ControlTestPageState extends State<ControlTestPage> {
         semanticLabel: '动作菜单测试',
         entries: [
           AppActionMenuItem(
+            label: '新建项目',
+            icon: Icons.add_rounded,
+            shortcut: 'Ctrl+N',
+            onPressed: () => _notify('新建项目'),
+          ),
+          AppActionMenuItem(
             label: '打开',
             icon: Icons.folder_open_rounded,
+            shortcut: 'Ctrl+O',
             onPressed: () => _notify('打开'),
+          ),
+          AppActionMenuItem(
+            label: '收藏',
+            icon: Icons.star_border_rounded,
+            shortcut: 'Ctrl+Shift+F',
+            onPressed: () => _notify('收藏'),
+          ),
+          AppActionMenuItem(
+            label: '重命名',
+            icon: Icons.drive_file_rename_outline_rounded,
+            shortcut: 'F2',
+            onPressed: () => _notify('重命名'),
+          ),
+          AppActionMenuItem(
+            label: '复制路径',
+            icon: Icons.content_copy_rounded,
+            shortcut: 'Ctrl+Shift+C',
+            onPressed: () => _notify('复制路径'),
+          ),
+          const AppActionMenuDivider(),
+          AppActionSubmenu(
+            label: '移动到',
+            icon: Icons.drive_file_move_outline,
+            entries: [
+              AppActionMenuItem(
+                label: '收藏夹',
+                icon: Icons.star_outline_rounded,
+                onPressed: () => _notify('移动到收藏夹'),
+              ),
+              AppActionMenuItem(
+                label: '项目资料',
+                icon: Icons.folder_outlined,
+                onPressed: () => _notify('移动到项目资料'),
+              ),
+              AppActionMenuItem(
+                label: '归档',
+                icon: Icons.archive_outlined,
+                onPressed: () => _notify('移动到归档'),
+              ),
+            ],
           ),
           AppActionSubmenu(
             itemKey: const ValueKey('catalog-action-submenu'),
@@ -1230,9 +1300,27 @@ class _ControlTestPageState extends State<ControlTestPage> {
               ),
             ],
           ),
+          AppActionSubmenu(
+            label: '分享',
+            icon: Icons.share_outlined,
+            entries: [
+              AppActionMenuItem(
+                label: '复制链接',
+                icon: Icons.link_rounded,
+                onPressed: () => _notify('复制分享链接'),
+              ),
+              AppActionMenuItem(
+                label: '生成二维码',
+                icon: Icons.qr_code_2_rounded,
+                onPressed: () => _notify('生成分享二维码'),
+              ),
+            ],
+          ),
+          const AppActionMenuDivider(),
           AppActionMenuItem(
             label: '删除',
             icon: Icons.delete_outline_rounded,
+            shortcut: 'Delete',
             destructive: true,
             onPressed: () => _notify('删除'),
           ),
@@ -1440,6 +1528,148 @@ class _ControlTestPageState extends State<ControlTestPage> {
           Text(
             '共享基线：120×27 → 330×82；窗口宽/高/圆角使用 WinIsland 同参数 spring，内容 220ms 进入、280ms 退出。文字固定按最终 330×82 排版，不随容器缩放。',
             style: Theme.of(context).textTheme.bodyMedium,
+          ),
+        ],
+      ),
+      ControlDemoKind.circularCapacityIndicator => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppCircularCapacityIndicator(
+            progress: _capacityProgress,
+            title: '存储空间',
+            semanticsLabel: '存储空间容量',
+            size: 184,
+            strokeWidth: 14,
+          ),
+          const SizedBox(height: 28),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Slider(
+                  key: const ValueKey('capacity-progress-slider'),
+                  value: _capacityProgress,
+                  label: '${(_capacityProgress * 100).round()}%',
+                  onChanged: (value) =>
+                      setState(() => _capacityProgress = value),
+                ),
+                Row(
+                  children: [
+                    Text(
+                      '已使用 ${(_capacityProgress * 100).round()}%',
+                      key: const ValueKey('capacity-progress-readout'),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${(128 * _capacityProgress).toStringAsFixed(1)} GB / 128 GB',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      ControlDemoKind.pagedProjectList => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 16,
+            runSpacing: 12,
+            children: [
+              Text(
+                '共 ${_demoProjects.length} 个项目',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              SegmentedButton<int>(
+                key: const ValueKey('paged-project-page-size'),
+                segments: const [
+                  ButtonSegment(value: 4, label: Text('每页 4')),
+                  ButtonSegment(value: 6, label: Text('每页 6')),
+                  ButtonSegment(value: 8, label: Text('每页 8')),
+                ],
+                selected: {_projectPageSize},
+                onSelectionChanged: (value) => setState(() {
+                  _projectPageSize = value.first;
+                  _projectPage = 1;
+                }),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 560,
+            child: AppPagedProjectList<(String, String, IconData)>(
+              key: const ValueKey('paged-project-list-demo'),
+              items: _demoProjects,
+              pageSize: _projectPageSize,
+              currentPage: _projectPage,
+              onPageChanged: (value) => setState(() => _projectPage = value),
+              itemExtent: 144,
+              minItemWidth: 220,
+              maxItemWidth: 300,
+              spacing: 14,
+              padding: const EdgeInsets.fromLTRB(0, 0, 0, 16),
+              itemBuilder: (context, project, index) {
+                final colors = Theme.of(context).colorScheme;
+                return Material(
+                  key: ValueKey('paged-project-item-$index'),
+                  color: colors.surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: colors.outlineVariant.withValues(alpha: .42),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _notify('打开 ${project.$1}'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(project.$3, color: colors.primary),
+                              const Spacer(),
+                              Text(
+                                '#${index + 1}',
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(color: colors.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          Text(
+                            project.$1,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            project.$2,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: colors.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),

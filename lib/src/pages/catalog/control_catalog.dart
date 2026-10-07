@@ -46,6 +46,8 @@ enum ControlDemoKind {
   responsiveGrid,
   dynamicIslandMessage,
   toast,
+  circularCapacityIndicator,
+  pagedProjectList,
 }
 
 @immutable
@@ -408,6 +410,22 @@ const controlCatalog = <ControlDefinition>[
     subtitle: '无 Material 等价几何时使用的自绘状态控件',
     icon: Icons.speed_rounded,
     kind: ControlDemoKind.customPaintedSignalControl,
+    owned: true,
+  ),
+  ControlDefinition(
+    id: 'app-circular-capacity-indicator',
+    title: 'AppCircularCapacityIndicator',
+    subtitle: '仅高亮使用量的圆圈容量指示器与中央占用百分比',
+    icon: Icons.pie_chart_outline_rounded,
+    kind: ControlDemoKind.circularCapacityIndicator,
+    owned: true,
+  ),
+  ControlDefinition(
+    id: 'app-paged-project-list',
+    title: 'AppPagedProjectList',
+    subtitle: '固定每页数与响应式列数的分页项目列表',
+    icon: Icons.auto_stories_outlined,
+    kind: ControlDemoKind.pagedProjectList,
     owned: true,
   ),
 ];

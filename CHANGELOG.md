@@ -1,3 +1,10 @@
+## 1.3.2+39
+
+- Added the public `AppCircularCapacityIndicator`: a usage-only Material 3 arc with no background track, centered percentage, tiered primary/secondary/tertiary color, and smooth value changes with reduced-motion support.
+- Updated `AppAdaptiveActionMenu` to use the Material surface-container hierarchy, surface tint, and a stronger outline, and expanded the interactive showcase with creation, organization, sharing, and destructive actions.
+- Added the public `AppPagedProjectList<T>` with a configurable fixed page size, responsive columns, first/previous/next/last controls, and current/total page reporting.
+- Replaced the Flutter Web FastStart shell spinner with a Material-colored rotating wave indicator and matching light/dark loading text, including a reduced-motion fallback.
+
 ## 1.3.1+38
 
 - Rebuilt `AppAnchoredDropdown` as a seamless card morph: the trigger card now grows in place while keeping the same origin, exact width, and micro corner radius, instead of mounting a separate menu surface.

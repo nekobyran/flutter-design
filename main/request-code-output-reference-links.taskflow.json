@@ -1,0 +1,23 @@
+{
+  "format": "codexmax-taskflow-main",
+  "goalContext": [
+    {
+      "conflictsWith": [],
+      "createdAt": "2026-10-05 22:54:00 +08:00",
+      "createdBy": "agent-chatgpt-sol",
+      "id": "goal-code-output-reference-links",
+            "status": "completed",
+      "supersedes": null,
+      "text": "让 FlutterDesign 的代码/组件输出链路固定输出已配置的 Flutter/MCP GitHub 参考链接；同时核对并报告当前 app-owned 组件清单、被排除的官方 Material 控件和仍允许使用的 Material 控件。不得覆盖并发线程改动。",
+      "updatedAt": "2026-10-05 22:54:00 +08:00",
+      "workingThreads": ["agent-chatgpt-sol"]
+    }
+  ],
+  "kind": "request",
+  "projectPath": "d:/vibecoding/project/flutter-design",
+  "rawRequest": "要求代码输出器输出这些链接，并告诉当前 flutterdesign 列出组件包括哪些组件、排除了哪些 Material 官方组件。\n关键进度(<=5):\n1. README 已复核：组件/插件/CLI/MCP 必须本地可复用；README 禁止修改。\n2. 当前 component_index.json 实测 41 个 app-owned 条目。\n3. selection_policy 当前隐藏 AlertDialog、DialogRoute、BottomNavigationBar、SnackBar 与 file_picker plugin dialogs；后者不是 Material 官方控件。\n4. GitHub 搜索未发现 mcp_flutter 中同名 implementationReferences 输出契约，采用项目现有 flutter-design-mcp-upstreams.json 作为链接单一来源。\n5. 快速 DSH subagent 已启动做独立定位分析，主线程继续前向实现。",
+    "completionSummary": "完成：Invoke-FlutterClient.ps1 现在从 flutter-design-mcp-upstreams.json 读取并在所有成功 JSON 结果中注入 referenceLinks，Text 输出同时打印 ReferenceLinks；Test-FlutterDesignMcp.ps1 新增 capabilities 链接断言。验证：MCP smoke 19 tools/14 aggregated，Components=41，referenceLinks=10。DSH 快速子代理因本地路由持续无输出已终止，主模型前向完成。",
+  "taskId": "task-20261005225400-4201",
+  "updatedAt": "2026-10-05 22:54:00 +08:00",
+  "version": 1
+}
