@@ -28,7 +28,7 @@ Named package APIs include:
 | Windows application shell | `AppWindowsShell`, `WindowChrome`, `WindowsBackdropMaterial`, `AppAcrylicMaterial` |
 | Adaptive navigation | `AppAdaptiveNavigationBar`, `AppDestination`, `AppNavigationQuickAction` |
 | Action menu | `AppAdaptiveActionMenu` and menu item/submenu/divider types |
-| Anchored dropdown / fade expand | `AppAnchoredDropdown`, `AppDropdownItem`, `AppFadeExpandTransition` |
+| Anchored dropdown / card morph | `AppAnchoredDropdown`, `AppDropdownItem`, `AppCardMorphRevealTransition`, `AppStaggeredFadeReveal`, `AppFadeExpandTransition` |
 | Master-detail and sidebar layouts | `AppAdaptiveMasterDetailLayout`, `AppSidebarLayout`, `AppSidebarMasterDetailLayout` |
 | Responsive content density | `AppResponsiveGrid` |
 | Conversation/project sidebar | `AppAdaptiveConversationSidebar` |

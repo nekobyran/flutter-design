@@ -372,6 +372,7 @@ private fun FilePickerToolbar(
                 expanded = rootsMenuOpen,
                 onDismissRequest = { rootsMenuOpen = false },
                 items = roots,
+                selectedIndex = roots.indexOfFirst { it.absolutePath == currentDirectory.absolutePath }.coerceAtLeast(0),
                 onItemSelected = { root ->
                     rootsMenuOpen = false
                     onRootSelected(root)
@@ -381,14 +382,19 @@ private fun FilePickerToolbar(
                     Text(root.path, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
                 trigger = {
-                    TextButton(
+                    AppAnchoredDropdownTriggerCard(
+                        label = "位置",
+                        expanded = rootsMenuOpen,
                         onClick = { rootsMenuOpen = true },
                         modifier = Modifier.width(180.dp),
-                    ) {
-                        Icon(Icons.Outlined.Storage, contentDescription = "位置")
-                        Spacer(Modifier.width(8.dp))
-                        Text("位置")
-                    }
+                        leadingIcon = {
+                            Icon(
+                                Icons.Outlined.Storage,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
+                    )
                 },
             )
         }
@@ -398,6 +404,7 @@ private fun FilePickerToolbar(
                 expanded = filterMenuOpen,
                 onDismissRequest = { filterMenuOpen = false },
                 items = filters,
+                selectedIndex = filterIndex,
                 onItemSelected = { filter ->
                     filterMenuOpen = false
                     onFilterChanged(filters.indexOf(filter))
@@ -406,7 +413,11 @@ private fun FilePickerToolbar(
                     Text(filter.label)
                 },
                 trigger = {
-                    TextButton(onClick = { filterMenuOpen = true }) { Text(filters[filterIndex].label) }
+                    AppAnchoredDropdownTriggerCard(
+                        label = filters[filterIndex].label,
+                        expanded = filterMenuOpen,
+                        onClick = { filterMenuOpen = true },
+                    )
                 },
             )
         }

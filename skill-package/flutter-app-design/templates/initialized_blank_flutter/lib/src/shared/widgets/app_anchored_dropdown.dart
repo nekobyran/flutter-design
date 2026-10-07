@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -37,16 +39,22 @@ class AppDropdownItem<T> {
   Widget? get leadingIcon => leading ?? icon;
 }
 
-/// An anchored dropdown menu implemented with [OverlayPortal], [LayerLink],
-/// and [CompositedTransformFollower].
+/// An anchored dropdown menu implemented with [OverlayPortal] and
+/// [AppCardMorphRevealTransition].
 ///
 /// Features:
-/// - In-place anchoring below the trigger with left-edge alignment and small spacing.
-/// - Menu width is always exactly the trigger width.
-/// - Closes on outside click or Escape key, using [AppFadeExpandTransition]
-///   so close uses the exact same fade + collapse animation as expand.
-/// - Subtle micro-rounded corners for the menu surface (default 3dp, maximum 4dp).
-/// - Supports label, leading icon, selection indicator, generic callback, and test keys.
+/// - The trigger card frame grows in place: the menu keeps the trigger [Rect]
+///   origin and width, so the dropdown reads as one continuous card.
+/// - Trigger card and menu surface share one color, border, and micro radius, and
+///   the trigger hides while the morph card covers it, so no seam is visible.
+/// - The currently selected item's screen position and size match the trigger card exactly.
+/// - The selected row's highlight, label color, and check icon ramp with the
+///   morph progress, so it starts as the resting trigger card and ends as the
+///   highlighted menu row.
+/// - Other items stagger fade in/out based on distance from the selected index.
+/// - Strictly reversible collapse animation retaining visible collapsing frames before dismissed.
+/// - Micro-rounded corners for the menu surface (default 3dp, maximum 4dp) kept constant throughout morph.
+/// - Reduced-motion settings snap directly to the final state.
 /// - Does not use [MenuAnchor], [DropdownButton], or [PopupMenuButton].
 class AppAnchoredDropdown<T> extends StatefulWidget {
   const AppAnchoredDropdown({
@@ -58,10 +66,9 @@ class AppAnchoredDropdown<T> extends StatefulWidget {
     this.placeholder = '请选择',
     this.label,
     this.leadingIcon,
-    this.menuSpacing = 4.0,
     this.menuBorderRadius = 3.0,
     this.maxMenuHeight = 320.0,
-    this.menuColor,
+    this.surfaceColor,
     this.elevation = 3.0,
     this.duration = const Duration(milliseconds: 200),
     this.reverseDuration = const Duration(milliseconds: 180),
@@ -96,17 +103,14 @@ class AppAnchoredDropdown<T> extends StatefulWidget {
   /// Optional leading icon displayed on the trigger.
   final Widget? leadingIcon;
 
-  /// Vertical spacing between the trigger bottom and menu top.
-  final double menuSpacing;
-
   /// Corner radius for the menu surface. Clamped to a maximum of 4dp, defaults to 3dp.
   final double menuBorderRadius;
 
   /// Maximum height of the dropdown menu before scrolling.
   final double maxMenuHeight;
 
-  /// Surface color for the dropdown menu.
-  final Color? menuColor;
+  /// Surface color shared by the trigger card and the dropdown menu.
+  final Color? surfaceColor;
 
   /// Elevation for the dropdown menu surface.
   final double elevation;
@@ -135,7 +139,7 @@ class AppAnchoredDropdown<T> extends StatefulWidget {
   /// Optional key for the outside dismiss barrier.
   final Key? barrierKey;
 
-  /// Optional key for the [AppFadeExpandTransition] widget.
+  /// Optional key for the [AppCardMorphRevealTransition] widget.
   final Key? transitionKey;
 
   @override
@@ -143,37 +147,50 @@ class AppAnchoredDropdown<T> extends StatefulWidget {
 }
 
 class AppAnchoredDropdownState<T> extends State<AppAnchoredDropdown<T>> {
-  final LayerLink _layerLink = LayerLink();
   final OverlayPortalController _overlayController = OverlayPortalController();
   final GlobalKey _triggerKey = GlobalKey();
 
   bool _isOpen = false;
   bool _menuVisible = false;
+  bool _overlayVisible = false;
+  int? _activeAnchorIndex;
   double _triggerWidth = 0.0;
+  double _triggerHeight = 0.0;
+  Rect _triggerRect = Rect.zero;
 
   bool get isOpen => _isOpen;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _updateTriggerWidth());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _updateTriggerGeometry(),
+    );
   }
 
   @override
   void didUpdateWidget(covariant AppAnchoredDropdown<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _updateTriggerWidth());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _updateTriggerGeometry(),
+    );
   }
 
-  void _updateTriggerWidth() {
+  void _updateTriggerGeometry() {
     if (!mounted) return;
     final renderBox =
         _triggerKey.currentContext?.findRenderObject() as RenderBox?;
     if (renderBox != null && renderBox.hasSize) {
-      final width = renderBox.size.width;
-      if (_triggerWidth != width) {
+      final size = renderBox.size;
+      final origin = renderBox.localToGlobal(Offset.zero);
+      final rect = origin & size;
+      if (_triggerRect != rect ||
+          _triggerWidth != size.width ||
+          _triggerHeight != size.height) {
         setState(() {
-          _triggerWidth = width;
+          _triggerRect = rect;
+          _triggerWidth = size.width;
+          _triggerHeight = size.height;
         });
       }
     }
@@ -189,12 +206,14 @@ class AppAnchoredDropdownState<T> extends State<AppAnchoredDropdown<T>> {
 
   void open() {
     if (!widget.enabled) return;
-    _updateTriggerWidth();
+    _updateTriggerGeometry();
     if (_isOpen) return;
 
     setState(() {
       _isOpen = true;
       _menuVisible = true;
+      _overlayVisible = true;
+      _activeAnchorIndex = _selectedIndexFor(widget.value);
     });
     if (!_overlayController.isShowing) {
       _overlayController.show();
@@ -215,14 +234,35 @@ class AppAnchoredDropdownState<T> extends State<AppAnchoredDropdown<T>> {
     close();
   }
 
+  int _selectedIndexFor(T? value) {
+    if (value == null) return 0;
+    final index = widget.items.indexWhere((item) => item.value == value);
+    return index >= 0 ? index : 0;
+  }
+
   void _handleDismissed() {
-    if (!_isOpen && _overlayController.isShowing) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !_isOpen && _overlayController.isShowing) {
-          _overlayController.hide();
-        }
-      });
-    }
+    if (_isOpen) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _isOpen) return;
+      if (_overlayVisible) {
+        setState(() {
+          _overlayVisible = false;
+          _activeAnchorIndex = null;
+        });
+      }
+      if (_overlayController.isShowing) {
+        _overlayController.hide();
+      }
+    });
+  }
+
+  /// Border shared by the trigger card and the dropdown menu surface.
+  BorderSide _cardBorder(ThemeData theme) {
+    return BorderSide(color: theme.colorScheme.outlineVariant, width: 1.0);
+  }
+
+  Color _cardColor(ThemeData theme) {
+    return widget.surfaceColor ?? theme.colorScheme.surfaceContainer;
   }
 
   Widget _buildDefaultTrigger(BuildContext context) {
@@ -239,15 +279,10 @@ class AppAnchoredDropdownState<T> extends State<AppAnchoredDropdown<T>> {
     final borderRadius = widget.menuBorderRadius.clamp(0.0, 4.0);
 
     return Material(
-      color: theme.colorScheme.surface,
+      color: _cardColor(theme),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadius),
-        side: BorderSide(
-          color: _isOpen
-              ? theme.colorScheme.primary
-              : theme.colorScheme.outlineVariant,
-          width: _isOpen ? 1.5 : 1.0,
-        ),
+        side: _cardBorder(theme),
       ),
       child: InkWell(
         onTap: widget.enabled ? toggle : null,
@@ -270,7 +305,7 @@ class AppAnchoredDropdownState<T> extends State<AppAnchoredDropdown<T>> {
                 ),
                 const SizedBox(width: 8.0),
               ],
-              Expanded(
+              Flexible(
                 child: Text(
                   displayText,
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -303,8 +338,77 @@ class AppAnchoredDropdownState<T> extends State<AppAnchoredDropdown<T>> {
   }
 
   Widget _buildOverlay(BuildContext context) {
-    final resolvedWidth = _triggerWidth;
+    final theme = Theme.of(context);
     final borderRadius = widget.menuBorderRadius.clamp(0.0, 4.0);
+
+    // The trigger subtree can be rebuilt in the same frame that opens the menu,
+    // so fall back to the last measured rect until the new render box is laid out.
+    final renderObject = _triggerKey.currentContext?.findRenderObject();
+    final triggerRect = renderObject is RenderBox && renderObject.hasSize
+        ? renderObject.localToGlobal(Offset.zero) & renderObject.size
+        : _triggerRect;
+
+    final triggerWidth = triggerRect.width > 0
+        ? triggerRect.width
+        : (_triggerWidth > 0 ? _triggerWidth : 200.0);
+    final triggerHeight = triggerRect.height > 0
+        ? triggerRect.height
+        : (_triggerHeight > 0 ? _triggerHeight : 40.0);
+    final rowHeight = triggerHeight > 0 ? triggerHeight : 40.0;
+    const menuPadding = 4.0;
+
+    final selectedIndex = _activeAnchorIndex ?? _selectedIndexFor(widget.value);
+    final anchorIndex = selectedIndex
+        .clamp(0, math.max(0, widget.items.length - 1))
+        .toInt();
+    final contentHeight = widget.items.length * rowHeight + menuPadding * 2;
+    final contentTop = menuPadding + anchorIndex * rowHeight;
+
+    // The selected row has to stay on the trigger card, so the viewport keeps the
+    // anchor content offset and only the menu bounds are fitted to the screen.
+    final mediaQuery = MediaQuery.of(context);
+    final screenHeight = mediaQuery.size.height;
+    final hasScreenBounds = screenHeight > 0;
+    final edgeInset = math.max(8.0, mediaQuery.viewInsets.bottom);
+    final topLimit = hasScreenBounds
+        ? math.min(edgeInset, math.max(0.0, screenHeight - rowHeight))
+        : 0.0;
+    final bottomLimit = hasScreenBounds
+        ? math.max(topLimit + rowHeight, screenHeight - edgeInset)
+        : double.infinity;
+
+    final maxAnchorOffset = math.max(0.0, widget.maxMenuHeight - rowHeight);
+    var anchorOffset = contentTop.clamp(0.0, maxAnchorOffset);
+    var menuTargetTop = triggerRect.top - anchorOffset;
+    if (menuTargetTop < topLimit) {
+      menuTargetTop = topLimit;
+      anchorOffset = math.max(0.0, triggerRect.top - menuTargetTop);
+    }
+    final availableHeight = math.max(rowHeight, bottomLimit - menuTargetTop);
+    final viewportHeight = math.min(
+      widget.maxMenuHeight,
+      math.max(
+        anchorOffset + rowHeight,
+        math.min(contentHeight, availableHeight),
+      ),
+    );
+    final scrollOffset = math.max(0.0, contentTop - anchorOffset);
+
+    final resolvedTriggerRect = Rect.fromLTWH(
+      triggerRect.left,
+      triggerRect.top,
+      triggerWidth,
+      triggerHeight,
+    );
+    final menuRect = Rect.fromLTWH(
+      triggerRect.left,
+      menuTargetTop,
+      triggerWidth,
+      viewportHeight,
+    );
+
+    final rectTween = RectTween(begin: resolvedTriggerRect, end: menuRect);
+    final surfaceColor = _cardColor(theme);
 
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): close},
@@ -321,68 +425,50 @@ class AppAnchoredDropdownState<T> extends State<AppAnchoredDropdown<T>> {
                 onTap: close,
               ),
             ),
-            Positioned(
-              left: 0,
-              top: 0,
-              child: CompositedTransformFollower(
-                link: _layerLink,
-                showWhenUnlinked: false,
-                targetAnchor: Alignment.bottomLeft,
-                followerAnchor: Alignment.topLeft,
-                offset: Offset(0, widget.menuSpacing),
-                child: SizedBox(
-                  width: resolvedWidth > 0 ? resolvedWidth : null,
-                  child: AppFadeExpandTransition(
-                    key:
-                        widget.transitionKey ??
-                        const ValueKey('app_anchored_dropdown_transition'),
-                    visible: _menuVisible,
-                    animateOnMount: true,
-                    duration: widget.duration,
-                    reverseDuration: widget.reverseDuration,
-                    curve: widget.curve,
-                    reverseCurve: widget.reverseCurve,
-                    onDismissed: _handleDismissed,
-                    child: _buildMenuContent(context, borderRadius),
+            AppCardMorphRevealTransition(
+              key:
+                  widget.transitionKey ??
+                  const ValueKey('app_anchored_dropdown_transition'),
+              surfaceKey:
+                  widget.menuKey ??
+                  const ValueKey('app_anchored_dropdown_menu'),
+              visible: _menuVisible,
+              animateOnMount: true,
+              rectTween: rectTween,
+              duration: widget.duration,
+              reverseDuration: widget.reverseDuration,
+              curve: widget.curve,
+              reverseCurve: widget.reverseCurve,
+              color: surfaceColor,
+              surfaceTintColor: Colors.transparent,
+              elevation: widget.elevation,
+              elevationTween: Tween<double>(begin: 0.0, end: widget.elevation),
+              borderRadius: borderRadius,
+              border: _cardBorder(theme),
+              onDismissed: _handleDismissed,
+              builder: (context, progress) {
+                return _AnchoredDropdownMenuScrollView(
+                  height: viewportHeight,
+                  initialScrollOffset: scrollOffset,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: menuPadding),
+                    child: AppStaggeredFadeReveal(
+                      progress: progress,
+                      itemCount: widget.items.length,
+                      anchorIndex: anchorIndex,
+                      itemBuilder: (context, index, opacity) => _buildMenuItem(
+                        context,
+                        widget.items[index],
+                        borderRadius,
+                        rowHeight,
+                        index == anchorIndex ? progress : 1.0,
+                      ),
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMenuContent(BuildContext context, double borderRadius) {
-    final theme = Theme.of(context);
-    final menuColor = widget.menuColor ?? theme.colorScheme.surfaceContainer;
-
-    return Material(
-      key: widget.menuKey ?? const ValueKey('app_anchored_dropdown_menu'),
-      elevation: widget.elevation,
-      color: menuColor,
-      surfaceTintColor: theme.colorScheme.surfaceTint,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(borderRadius),
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-          width: 1.0,
-        ),
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: widget.maxMenuHeight),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 4.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final item in widget.items)
-                _buildMenuItem(context, item, borderRadius),
-            ],
-          ),
         ),
       ),
     );
@@ -392,55 +478,85 @@ class AppAnchoredDropdownState<T> extends State<AppAnchoredDropdown<T>> {
     BuildContext context,
     AppDropdownItem<T> item,
     double borderRadius,
+    double rowHeight,
+    double selectionProgress,
   ) {
     final theme = Theme.of(context);
     final isSelected = widget.value != null && widget.value == item.value;
     final itemKey =
         item.key ?? ValueKey('app_anchored_dropdown_item_${item.value}');
     final leading = item.leadingIcon;
+    final selection = isSelected ? selectionProgress.clamp(0.0, 1.0) : 1.0;
 
-    return Material(
-      key: itemKey,
-      color: isSelected
-          ? theme.colorScheme.primaryContainer.withValues(alpha: 0.35)
-          : Colors.transparent,
-      child: InkWell(
-        onTap: item.enabled ? () => _handleItemSelected(item) : null,
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
-          child: Row(
-            children: [
-              if (leading != null) ...[
-                IconTheme(
-                  data: IconThemeData(
-                    size: 18.0,
-                    color: !item.enabled
-                        ? theme.disabledColor
-                        : isSelected
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.onSurfaceVariant,
+    return SizedBox(
+      height: rowHeight,
+      child: Material(
+        key: itemKey,
+        color: isSelected
+            ? theme.colorScheme.primaryContainer.withValues(
+                alpha: 0.35 * selection,
+              )
+            : Colors.transparent,
+        child: InkWell(
+          onTap: item.enabled ? () => _handleItemSelected(item) : null,
+          borderRadius: BorderRadius.circular(borderRadius),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12.0),
+            child: Row(
+              children: [
+                if (leading != null) ...[
+                  IconTheme(
+                    data: IconThemeData(
+                      size: 18.0,
+                      color: !item.enabled
+                          ? theme.disabledColor
+                          : isSelected
+                          ? Color.lerp(
+                              theme.colorScheme.onSurfaceVariant,
+                              theme.colorScheme.primary,
+                              selection,
+                            )
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                    child: leading,
                   ),
-                  child: leading,
+                  const SizedBox(width: 8.0),
+                ],
+                Expanded(
+                  child: Text(
+                    item.label,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: isSelected
+                          ? FontWeight.lerp(
+                              FontWeight.w400,
+                              FontWeight.w600,
+                              selection,
+                            )
+                          : FontWeight.w400,
+                      color: !item.enabled
+                          ? theme.disabledColor
+                          : isSelected
+                          ? Color.lerp(
+                              theme.colorScheme.onSurface,
+                              theme.colorScheme.primary,
+                              selection,
+                            )
+                          : theme.colorScheme.onSurface,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                const SizedBox(width: 8.0),
+                if (isSelected)
+                  Opacity(
+                    opacity: selection,
+                    child: Icon(
+                      Icons.check,
+                      size: 18.0,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
               ],
-              Expanded(
-                child: Text(
-                  item.label,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                    color: !item.enabled
-                        ? theme.disabledColor
-                        : isSelected
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.onSurface,
-                  ),
-                ),
-              ),
-              if (isSelected)
-                Icon(Icons.check, size: 18.0, color: theme.colorScheme.primary),
-            ],
+            ),
           ),
         ),
       ),
@@ -456,18 +572,90 @@ class AppAnchoredDropdownState<T> extends State<AppAnchoredDropdown<T>> {
     final resolvedTriggerKey =
         widget.triggerKey ?? const ValueKey('app_anchored_dropdown_trigger');
 
+    // The overlay card is drawn from the trigger rect with the same surface, so
+    // the original trigger card hides while that card is on screen.
+    final triggerChild = Semantics(
+      button: true,
+      enabled: widget.enabled,
+      expanded: _isOpen,
+      child: _overlayVisible
+          ? ExcludeSemantics(child: Opacity(opacity: 0.0, child: trigger))
+          : trigger,
+    );
+
     return CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): close},
       child: OverlayPortal(
         controller: _overlayController,
         overlayChildBuilder: _buildOverlay,
-        child: CompositedTransformTarget(
-          link: _layerLink,
-          child: KeyedSubtree(
-            key: _triggerKey,
-            child: KeyedSubtree(key: resolvedTriggerKey, child: trigger),
-          ),
+        child: KeyedSubtree(
+          key: _triggerKey,
+          child: KeyedSubtree(key: resolvedTriggerKey, child: triggerChild),
         ),
+      ),
+    );
+  }
+}
+
+class _AnchoredDropdownMenuScrollView extends StatefulWidget {
+  const _AnchoredDropdownMenuScrollView({
+    required this.height,
+    required this.initialScrollOffset,
+    required this.child,
+  });
+
+  final double height;
+  final double initialScrollOffset;
+  final Widget child;
+
+  @override
+  State<_AnchoredDropdownMenuScrollView> createState() =>
+      _AnchoredDropdownMenuScrollViewState();
+}
+
+class _AnchoredDropdownMenuScrollViewState
+    extends State<_AnchoredDropdownMenuScrollView> {
+  late final ScrollController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = ScrollController(
+      initialScrollOffset: widget.initialScrollOffset,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnchoredDropdownMenuScrollView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialScrollOffset != oldWidget.initialScrollOffset &&
+        _controller.hasClients) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_controller.hasClients) return;
+        _controller.jumpTo(
+          widget.initialScrollOffset.clamp(
+            _controller.position.minScrollExtent,
+            _controller.position.maxScrollExtent,
+          ),
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: widget.height,
+      child: SingleChildScrollView(
+        controller: _controller,
+        physics: const ClampingScrollPhysics(),
+        child: widget.child,
       ),
     );
   }

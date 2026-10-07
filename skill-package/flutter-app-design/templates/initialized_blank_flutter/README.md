@@ -11,7 +11,7 @@ Reusable Flutter/Material 3 baseline for Windows, Android, and Web. It intention
 - Android edge-to-edge startup, SafeArea content baseline, high-refresh display-mode request, and release-only fail-closed signing configuration.
 - Thin-Dart presentation boundary: normal pages/widgets stay UI-only, while Flutter/native side effects live in typed `lib/src/shared/platform/` adapters or shell adapters; the template includes a boundary regression test.
 - Application-owned `AppFilePickerButton`: Flutter draws and owns the complete file-browser window while `IoAppFileBrowserPlatform` uses only `dart:io` to enumerate locations the app can actually access; there is no `file_selector`, SAF/OpenDocument, Windows Common Item Dialog, or system picker fallback.
-- Application-owned `AppAnchoredDropdown` plus the reusable `AppFadeExpandTransition` provide in-place trigger alignment, trigger-width menus, downward fade/expand entry, retained fade-out on close, and 3dp micro corners capped at 4dp.
+- Application-owned `AppAnchoredDropdown` plus the reusable `AppFadeExpandTransition`, `AppCardMorphRevealTransition`, and `AppStaggeredFadeReveal` provide an in-place card morph: the trigger frame grows seamlessly at the same origin and width, the selected row keeps its trigger rect, and surrounding rows stagger in by distance while the same micro corners stay capped at 4dp.
 - Application-owned `AppMoreWaysToOpenButton`: Flutter draws the complete handler window while `MethodChannelAppOpenWithPlatform` only asks the platform for real handlers and launches the exact handler selected in the app; Android queries `ACTION_VIEW` activities and Windows enumerates Shell `IAssocHandler` entries without invoking a system chooser.
 - Backend-neutral Material composite controls `AppVideoPlayer`, `AppImageViewerEditor`, `AppTextEditor`, and `AppMusicPlayer` are provisioned as reusable standard widgets. They expose typed UI state/callbacks while the host owns media decoding, media I/O, bitmap export, and persistence.
 
@@ -50,7 +50,7 @@ flutter run -d <android-device>
 
 ## Standard template auto-update
 
-This template is marked as `initialized-blank-flutter@16`. Standard reusable files listed in `standard_template_manifest.json` can be refreshed by the FlutterDesign skill updater without touching project identity, signing files, receipts, business pages, build caches, or `.dart_tool`. Keep business code out of listed standard files or intentionally fork them before removing them from the local manifest.
+This template is marked as `initialized-blank-flutter@19`. Standard reusable files listed in `standard_template_manifest.json` can be refreshed by the FlutterDesign skill updater without touching project identity, signing files, receipts, business pages, build caches, or `.dart_tool`. Keep business code out of listed standard files or intentionally fork them before removing them from the local manifest.
 
 
 ## Standard adaptive conversation sidebar

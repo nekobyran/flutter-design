@@ -23,10 +23,12 @@
 - 两种公共主从布局和两种真实展示页实际 pane 宽度达到 1:6、6:1。
 - 设置页在 920dp 最小横屏断点完成两端调整和松手提交，无 RenderFlex/ListTile overflow。
 - Kotlin fixture `:app:compileDebugKotlin` 成功；技能 verifier 成功；合并后 Flutter analyze 无问题。
-- 合并后 Windows Release 构建成功。独立消费者打包成功：`build/package/flutter_design-1.3.1+37.zip`。
+- 本线程 1.3.1+37 Windows Release 构建与独立消费者打包成功：`build/package/flutter_design-1.3.1+37.zip`。
 
 ## 交付状态
 
-候选版本 1.3.1+37，模板 v18。已经合并 origin/main 的 1.3.0 展示分类、插件方案区及公共标准设置组件，同时保留共享亚克力控制器和标准标题修复。三个 ABI 的最终 APK 已构建并读出 versionName=1.3.1 / versionCode=2037。Windows 原生集成测试通过，包含 12dp 拖动、4dp 松手、连续两次路由返回保持 4dp、Esc 不激活和 1:6/6:1 两端实际几何；真实 Windows 引擎输出五张渲染图。正式 Release 待最终上传。
+本线程 1.3.1+37（模板 v18）完成 Android 三 ABI 构建，读出 versionName=1.3.1 / versionCode=2037；比例修复源码已推送并进入上游 1.3.1+38（模板 v19）。合并保留上游锚定下拉框的原位卡片形变与逐项渐显。
+
+Windows 原生集成测试通过，包含 12dp 拖动、4dp 松手、连续两次路由返回保持 4dp、Esc 不激活和 1:6/6:1 两端实际几何；真实 Windows 引擎输出五张渲染图。本线程的构建证据不代表后续上游版本的产物验证。
 
 复测命令：`pwsh -NoProfile -File command/Test-SplitRatioNative.ps1`。脚本编译独立测试入口，只在本次测试运行目录补入 SDK 的 Debug CRT；这些调试 DLL 不进入正式 Release。测试窗口自动化由 Flutter 测试绑定执行，不依赖前台鼠标，并输出本地 PASS/FAIL 与五张 PNG。

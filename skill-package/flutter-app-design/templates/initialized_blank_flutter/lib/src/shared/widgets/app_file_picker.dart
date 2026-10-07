@@ -370,11 +370,10 @@ class _AppFilePickerDialogState extends State<_AppFilePickerDialog> {
     }
 
     Widget buildFilter() {
-      final selectedLabel = widget.filters[_filterIndex].label;
       return AppAnchoredDropdown<int>(
         key: const ValueKey('app-file-picker-filter-menu'),
         value: _filterIndex,
-        menuSpacing: 4,
+        label: '类型',
         menuBorderRadius: 3,
         onSelected: (value) => setState(() {
           _filterIndex = value;
@@ -389,46 +388,27 @@ class _AppFilePickerDialogState extends State<_AppFilePickerDialog> {
               label: widget.filters[index].label,
             ),
         ],
-        triggerBuilder: (context, toggle, isOpen) => TextButton(
-          onPressed: toggle,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(selectedLabel),
-              const SizedBox(width: 2),
-              AnimatedRotation(
-                turns: isOpen ? 0.5 : 0,
-                duration: const Duration(milliseconds: 180),
-                child: const Icon(Icons.arrow_drop_down_rounded, size: 20),
-              ),
-            ],
-          ),
-        ),
       );
     }
 
     Widget buildRootMenu() {
-      return AppAnchoredDropdown<String>(
-        key: const ValueKey('app-file-picker-root-menu'),
-        value: _currentPath,
-        menuSpacing: 4,
-        menuBorderRadius: 3,
-        onSelected: _openDirectory,
-        items: [
-          for (final root in _roots)
-            AppDropdownItem<String>(
-              value: root,
-              label: root,
-              leading: const Icon(Icons.folder_outlined, size: 20),
-            ),
-        ],
-        triggerBuilder: (context, toggle, isOpen) => SizedBox(
-          width: 180,
-          child: TextButton.icon(
-            onPressed: toggle,
-            icon: const Icon(Icons.storage_rounded),
-            label: const Text('位置'),
-          ),
+      return ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 220),
+        child: AppAnchoredDropdown<String>(
+          key: const ValueKey('app-file-picker-root-menu'),
+          value: _currentPath,
+          label: '位置',
+          leadingIcon: const Icon(Icons.storage_rounded, size: 20),
+          menuBorderRadius: 3,
+          onSelected: _openDirectory,
+          items: [
+            for (final root in _roots)
+              AppDropdownItem<String>(
+                value: root,
+                label: root,
+                leading: const Icon(Icons.folder_outlined, size: 20),
+              ),
+          ],
         ),
       );
     }
