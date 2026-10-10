@@ -105,3 +105,9 @@ formal release delivery remain outstanding.
   sections.
 - Android/Web optical runtime verification and the formal Release remain
   pending.
+
+As of 2026-10-10, Formal Release v1.3.3 is now published at
+https://github.com/nekobyran/flutter-design/releases/tag/v1.3.3, targeting
+commit 680ccaf, marked non-draft and non-prerelease, with all 11 assets
+uploaded. Android/Web optical runtime acceptance and the NekoCommunity actual
+first-frame optimization and deployment remain outstanding.
