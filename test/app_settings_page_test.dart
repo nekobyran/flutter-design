@@ -140,6 +140,110 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('settings page 2 switch thumbs follow value and disabled state', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.create(
+          seedColor: const Color(0xFF6750A4),
+          brightness: Brightness.light,
+        ),
+        home: const Scaffold(body: _SwitchSettingsHost()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final toggleTile = find.byKey(const ValueKey('settings-switch-toggle'));
+    final lockedTile = find.byKey(const ValueKey('settings-switch-locked'));
+    expect(tester.widget<SwitchListTile>(toggleTile).value, isFalse);
+    expect(tester.widget<SwitchListTile>(lockedTile).onChanged, isNull);
+    expect(_thumbIcon(tester, toggleTile).icon, Icons.close_rounded);
+    expect(_thumbIcon(tester, lockedTile).icon, Icons.close_rounded);
+
+    await tester.tap(
+      find.descendant(of: toggleTile, matching: find.text('启用')),
+    );
+    // Drive the switch's own toggle animation frame by frame instead of
+    // settling: the thumb must reach the checked glyph on its normal curve.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(tester.widget<SwitchListTile>(toggleTile).value, isTrue);
+    expect(_thumbIcon(tester, toggleTile).icon, Icons.check_rounded);
+
+    expect(tester.widget<SwitchListTile>(lockedTile).value, isFalse);
+    await tester.tap(
+      find.descendant(of: lockedTile, matching: find.text('禁用')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.widget<SwitchListTile>(lockedTile).value, isFalse);
+    expect(_thumbIcon(tester, lockedTile).icon, Icons.close_rounded);
+
+    expect(tester.takeException(), isNull);
+  });
+}
+
+/// The SDK paints thumb icons directly; they are not Icon descendants.
+/// Resolve the shared theme from the mounted switch's actual state.
+Icon _thumbIcon(WidgetTester tester, Finder tile) {
+  final finder = find.descendant(of: tile, matching: find.byType(Switch));
+  final control = tester.widget<Switch>(finder);
+  return SwitchTheme.of(tester.element(finder)).thumbIcon!.resolve({
+    if (control.value) WidgetState.selected,
+    if (control.onChanged == null) WidgetState.disabled,
+  })!;
+}
+
+/// Hosts two settings switches: one user-controlled, one disabled.
+class _SwitchSettingsHost extends StatefulWidget {
+  const _SwitchSettingsHost();
+
+  @override
+  State<_SwitchSettingsHost> createState() => _SwitchSettingsHostState();
+}
+
+class _SwitchSettingsHostState extends State<_SwitchSettingsHost> {
+  bool _enabled = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSettingsPage(
+      categories: [
+        AppSettingsCategory(
+          label: '开关',
+          sections: [
+            AppSettingsSection(
+              title: '开关状态',
+              children: [
+                SwitchListTile(
+                  key: const ValueKey('settings-switch-toggle'),
+                  title: const Text('启用'),
+                  value: _enabled,
+                  onChanged: (value) => setState(() => _enabled = value),
+                ),
+                SwitchListTile(
+                  key: const ValueKey('settings-switch-locked'),
+                  title: const Text('禁用'),
+                  value: false,
+                  onChanged: null,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+      onSave: () {},
+      onRestoreDefaults: () {},
+    );
+  }
 }
 
 const _categories = <AppSettingsCategory>[

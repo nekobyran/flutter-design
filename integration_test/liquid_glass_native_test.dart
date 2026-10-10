@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_design/flutter_design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:liquid_glass_easy/src/widgets/lens/render_liquid_glass_lens.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -76,28 +76,41 @@ void main() {
         ),
       ),
     );
+    expect(find.byType(GlassTabBar), findsOneWidget);
     final renderer = find.byElementPredicate(
       (element) =>
           element is RenderObjectElement &&
-          element.renderObject is RenderLiquidGlassLens,
+          element.renderObject.runtimeType.toString() ==
+              '_RenderLightweightGlass',
     );
-    for (var i = 0; i < 120 && renderer.evaluate().isEmpty; i++) {
+    bool shaderReady() =>
+        renderer.evaluate().isNotEmpty &&
+        renderer.evaluate().every(
+          (element) =>
+              ((element as RenderObjectElement).renderObject as dynamic)
+                  .shader !=
+              null,
+        );
+    for (var i = 0; i < 120 && !shaderReady(); i++) {
       await tester.pump(const Duration(milliseconds: 16));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 16)),
       );
     }
-    expect(ui.ImageFilter.isShaderFilterSupported, isTrue);
     expect(
       renderer,
       findsWidgets,
-      reason: 'Compiled shader must create upstream RenderLiquidGlassLens',
+      reason:
+          'Upstream standard quality must mount its lightweight glass renderer',
     );
-    var shaderLayers = 0;
+    expect(
+      shaderReady(),
+      isTrue,
+      reason: 'The upstream fragment shader must load before native capture',
+    );
+    var blurLayers = 0;
     void inspect(Layer layer) {
-      if (layer.runtimeType.toString() == '_ImpellerShaderBackdropLayer') {
-        shaderLayers++;
-      }
+      if (layer is BackdropFilterLayer) blurLayers++;
       if (layer is ContainerLayer) {
         var child = layer.firstChild;
         while (child != null) {
@@ -107,11 +120,12 @@ void main() {
       }
     }
 
+    await tester.pump(const Duration(milliseconds: 32));
     inspect(binding.renderViews.first.debugLayer!);
     expect(
-      shaderLayers,
+      blurLayers,
       greaterThan(0),
-      reason: 'Must paint Impeller shader backdrop layer',
+      reason: 'Upstream glass must blur the live page',
     );
     Future<ui.Image> frame() async {
       await tester.pump();
@@ -165,8 +179,56 @@ void main() {
     );
     await screenshot('glass-orange');
     await File('$dir/capture-evidence.txt').writeAsString(
-      'shader=RenderLiquidGlassLens\nfilter=ImpellerShaderBackdropLayer\nframe=${frameWidth}x$frameHeight\nchangedGlassPixels=$changed\n',
+      'shader=_RenderLightweightGlass\nquality=standard\nblurLayers=$blurLayers\nframe=${frameWidth}x$frameHeight\nchangedGlassPixels=$changed\n',
     );
+  });
+  testWidgets('native settings switches inherit check and close thumb icons', (
+    tester,
+  ) async {
+    final boundary = GlobalKey();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.create(
+          seedColor: Colors.blue,
+          brightness: Brightness.light,
+        ),
+        home: RepaintBoundary(
+          key: boundary,
+          child: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 480,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SwitchListTile(
+                      title: const Text('Enabled'),
+                      value: true,
+                      onChanged: (_) {},
+                    ),
+                    SwitchListTile(
+                      title: const Text('Disabled'),
+                      value: false,
+                      onChanged: (_) {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    final image =
+        await (boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary)
+            .toImage(pixelRatio: 1);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    await File(
+      '$dir/settings-switches.png',
+    ).writeAsBytes(bytes!.buffer.asUint8List());
+    image.dispose();
   });
 }
 

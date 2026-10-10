@@ -45,3 +45,7 @@
 - **筛选标签栏：**用于同一结果集筛选；单选用 `ChoiceChip`，多选用 `FilterChip`。标签按内容自适应，不换行；支持触控、鼠标、触控板和键盘可达性，并让当前选择完整可见。
 - **页面标签栏：**用于多个同类型页面；选中标签与下方页面 surface 连续连接，未选标签保持轻量状态层。标签过多时横向滚动；拖动只改顺序，不改变当前页面状态。
 - **左右比例拖动：**仅在没有现成 FlutterDesign package 控件覆盖时自行实现；必须满足最小 pane 尺寸、键盘可操作、越界阻尼和可访问比例播报。若后续被 package 组件接管，应删除这里的实现参数并改为直接使用该组件。
+
+## 标准设置开关
+
+标准页面采用 `AppTheme.create` 的统一 `SwitchThemeData.thumbIcon`：开启为 Material 勾，关闭为 Material ×。业务页使用普通 `Switch` / `SwitchListTile` 并保留受控值、回调和 disabled 语义，不复制颜色、尺寸或动效。

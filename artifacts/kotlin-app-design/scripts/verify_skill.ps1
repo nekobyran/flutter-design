@@ -118,8 +118,8 @@ foreach ($marker in @('namespace', 'applicationId', 'Compose', 'Material 3', 'ed
 
 $widgetRoot = Join-Path $root 'assets/widgets'
 $widgetSources = @(Get-ChildItem -LiteralPath $widgetRoot -Filter '*.kt' -File)
-if ($widgetSources.Count -ne 21) {
-    throw "Expected exactly twenty-one reusable Kotlin source assets, found $($widgetSources.Count)."
+if ($widgetSources.Count -ne 22) {
+    throw "Expected exactly twenty-two reusable Kotlin source assets, found $($widgetSources.Count)."
 }
 
 foreach ($file in $widgetSources) {

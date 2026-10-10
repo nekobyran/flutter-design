@@ -1,3 +1,11 @@
+## 1.3.4+41
+
+- Adopted the same MIT `liquid_glass_widgets` 1.11.0 that Han1mePlus uses: `AppLiquidGlassPage` is now a thin adapter over the upstream `GlassPage`, and `AppLiquidGlassBottomBar` is a thin adapter over the upstream `GlassTabBar.bottom`, so glass rendering, interaction, keyboard and accessibility behavior keep updating with the upstream package instead of a local fork.
+- `AppTheme` now sets one global `SwitchThemeData` thumb icon: every standard settings-page switch shows `check_rounded` when selected and `close_rounded` when unselected. Only the thumb icon is themed; track/thumb colors, disabled semantics and the toggle animation stay owned by Flutter.
+- `AppAdaptiveNavigationBar` gained the newest navigation behavior: the desktop sidebar indicator is directly manipulable by mouse drag, long press and mouse wheel, enlarges while held, springs back to the destination on release, and the mobile bottom bar hands over to the rail by rotating around the shared bottom-left corner while one page tree stays mounted.
+- `AppCategoryBar` gained the newest category-bar behavior: the selected underline is directly manipulable by mouse drag and long press with elastic edge interpolation, wheel stepping advances one category per 24dp, and the final geometry is handed back to the stock Material `TabBar` indicator driven by the same `TabController`.
+- Verification: the two bindings are byte-identical to their declared MIT license terms (`androidx`-free Dart package `liquid_glass_widgets: 1.11.0`), and the initialized blank template, the Flutter skill assets, the Kotlin reference rules and the standard-template manifest are synchronized to template version 22 / release tag `v1.3.4`.
+
 ## 1.3.3+40
 
 - Real liquid glass: the Flutter navigation now uses upstream `liquid_glass_easy: 4.3.4`, and the Kotlin counterpart uses upstream `io.github.kyant0:backdrop:1.0.6`. The former custom gradient-only glass surfaces are removed; the selected pill stays an ordinary Material surface.

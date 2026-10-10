@@ -455,7 +455,7 @@ const solutionCatalog = <_SolutionEntry>[
     badge: '已接入',
     problem: '直接依赖不稳定的玻璃效果会造成平台差异、性能抖动和上游 API 破坏；纯 Material 表面又缺少折射感。',
     solution:
-        'AppLiquidGlassBottomBar 在自有底栏组件内隔离 liquid_glass_easy 4.3.4，统一高光、边缘和 lens 层级；业务只传导航状态与回调，后续可随 package 升级替换实现。',
+        'AppLiquidGlassBottomBar 复用 Han1mePlus 同款 MIT liquid_glass_widgets 的 GlassTabBar.bottom；AppLiquidGlassPage 常驻挂载真实页面作为玻璃采样底景，业务只传导航状态与回调。',
     codeLocations: [
       'pubspec.yaml',
       'lib/src/shared/widgets/app_liquid_glass_bottom_bar.dart',
@@ -464,9 +464,9 @@ const solutionCatalog = <_SolutionEntry>[
     ],
     plugins: [
       _RelatedPlugin(
-        name: 'liquid_glass_easy 4.3.4',
+        name: 'liquid_glass_widgets 1.11.0',
         kind: '已接入',
-        description: '提供玻璃 lens 渲染，调用面被自有底栏组件封装。',
+        description: 'MIT 开源玻璃底栏，负责渲染、交互、键盘与无障碍；调用面由公共组件封装。',
       ),
       _RelatedPlugin(
         name: 'Material surface fallback',

@@ -7,6 +7,7 @@ void main() {
     'wavy progress and liquid glass navigation are public package APIs',
     (tester) async {
       var selected = 0;
+      final semantics = tester.ensureSemantics();
 
       await tester.pumpWidget(
         MaterialApp(
@@ -55,11 +56,10 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(
-        find.byKey(const ValueKey('app-liquid-glass-destination-设置')),
-      );
+      await tester.tap(find.bySemanticsLabel('设置'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(selected, 1);
+      semantics.dispose();
     },
   );
 }

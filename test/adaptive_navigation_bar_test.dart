@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -633,6 +634,193 @@ void main() {
   );
 
   testWidgets(
+    'mobile bottom bar rotates into the rail while the rail wipes open',
+    (tester) async {
+      tester.view.physicalSize = const Size(480, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = AppAdaptiveNavigationController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            platform: TargetPlatform.android,
+            useMaterial3: true,
+          ),
+          home: AppAdaptiveNavigationBar(
+            controller: controller,
+            destinations: _destinations,
+            appTitle: 'Mobile app',
+            pages: const [
+              Text('rotating-page-0'),
+              Text('rotating-page-1'),
+              Text('rotating-page-2'),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const rotationKey = ValueKey('app-navigation-mobile-rotation');
+      final bottomBar = find.byKey(
+        const ValueKey('app-adaptive-navigation-bottom-bar'),
+      );
+      final sidebar = find.byKey(
+        const ValueKey('app-adaptive-navigation-sidebar'),
+      );
+      expect(bottomBar, findsOneWidget);
+      expect(sidebar, findsNothing);
+      expect(find.byKey(rotationKey), findsNothing);
+
+      tester.view.physicalSize = const Size(900, 500);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 96));
+
+      final rotating = find.byKey(rotationKey);
+      expect(rotating, findsOneWidget);
+      final matrix = tester.widget<Transform>(rotating).transform;
+      final angle = math.atan2(matrix.storage[1], matrix.storage[0]);
+      expect(
+        angle,
+        lessThan(0),
+        reason: 'the bar swings counter-clockwise into the rail edge',
+      );
+      expect(
+        angle,
+        greaterThan(-math.pi / 2),
+        reason: 'the hand-over is still mid-flight',
+      );
+
+      // The hand-over keeps one page tree: the pages are not re-mounted per
+      // presentation, so page state survives the switch.
+      expect(
+        find.byKey(
+          const ValueKey('app-navigation-page-0'),
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.byKey(rotationKey), findsNothing);
+      expect(sidebar, findsOneWidget);
+      expect(bottomBar, findsNothing);
+      expect(
+        tester.getSize(sidebar).width,
+        AppAdaptiveNavigationBar.sidebarCompactWidth,
+      );
+    },
+  );
+
+  testWidgets('mobile rail rotates back into the bottom bar when it narrows', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.android, useMaterial3: true),
+        home: AppAdaptiveNavigationBar(
+          controller: controller,
+          destinations: _destinations,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    const rotationKey = ValueKey('app-navigation-mobile-rotation');
+    final bottomBar = find.byKey(
+      const ValueKey('app-adaptive-navigation-bottom-bar'),
+    );
+    final sidebar = find.byKey(
+      const ValueKey('app-adaptive-navigation-sidebar'),
+    );
+    expect(sidebar, findsOneWidget);
+    expect(bottomBar, findsNothing);
+
+    tester.view.physicalSize = const Size(480, 900);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 64));
+
+    final matrix = tester.widget<Transform>(find.byKey(rotationKey)).transform;
+    final angle = math.atan2(matrix.storage[1], matrix.storage[0]);
+    expect(
+      angle,
+      greaterThan(-math.pi / 2),
+      reason: 'the bar enters from the rail edge rather than popping in',
+    );
+    expect(angle, lessThan(0), reason: 'the incoming bar is still rotating');
+
+    await tester.pumpAndSettle();
+    expect(find.byKey(rotationKey), findsNothing);
+    expect(bottomBar, findsOneWidget);
+    expect(sidebar, findsNothing);
+    expect(tester.widget<NavigationBar>(bottomBar).selectedIndex, 0);
+  });
+
+  testWidgets(
+    'mobile hand-over settles in the same frame with reduced motion',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = AppAdaptiveNavigationController();
+      addTearDown(controller.dispose);
+
+      Future<void> pumpAt(Size size) async {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(
+              platform: TargetPlatform.android,
+              useMaterial3: true,
+            ),
+            home: MediaQuery(
+              data: MediaQueryData(size: size, disableAnimations: true),
+              child: AppAdaptiveNavigationBar(
+                controller: controller,
+                destinations: _destinations,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+      }
+
+      await pumpAt(const Size(480, 900));
+      await tester.pump();
+
+      await pumpAt(const Size(900, 500));
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey('app-navigation-mobile-rotation')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('app-adaptive-navigation-sidebar')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('app-adaptive-navigation-bottom-bar')),
+        findsNothing,
+      );
+      expect(tester.binding.transientCallbackCount, 0);
+    },
+  );
+
+  testWidgets(
     'landscape sidebar has header capsule navigation and shared tonal token',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 720);
@@ -936,9 +1124,209 @@ void main() {
     },
   );
 
+  testWidgets(
+    'desktop highlight drags live, scales, and stays inside the rail',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = AppAdaptiveNavigationController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            platform: TargetPlatform.windows,
+            useMaterial3: true,
+          ),
+          home: AppAdaptiveNavigationBar(
+            controller: controller,
+            destinations: _destinations,
+            pages: const [
+              Text('drag-page-0'),
+              Text('drag-page-1'),
+              Text('drag-page-2'),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final surface = find.byKey(
+        const ValueKey('app-navigation-selection-surface'),
+      );
+      final scale = find.byKey(
+        const ValueKey('app-navigation-indicator-scale'),
+      );
+      final transform = find.byKey(
+        const ValueKey('app-navigation-indicator-transform'),
+      );
+      double y() =>
+          tester.widget<Transform>(transform).transform.getTranslation().y;
+      double scaleTarget() =>
+          tester.widget<TweenAnimationBuilder<double>>(scale).tween.end!;
+
+      expect(y(), 0);
+      expect(scaleTarget(), 1);
+
+      final gesture = await tester.startGesture(tester.getCenter(surface));
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump();
+      expect(
+        scaleTarget(),
+        AppAdaptiveNavigationBar.navigationIndicatorDragScale,
+      );
+
+      await gesture.moveBy(
+        const Offset(0, 2 * AppAdaptiveNavigationBar.navigationItemHeight),
+      );
+      await tester.pump();
+      expect(controller.value, 2);
+      expect(find.text('drag-page-2'), findsOneWidget);
+      expect(
+        y(),
+        closeTo(2 * AppAdaptiveNavigationBar.navigationItemHeight, .01),
+      );
+
+      await gesture.up();
+      await tester.pump();
+      expect(scaleTarget(), 1);
+      await tester.pumpAndSettle();
+      expect(
+        y(),
+        closeTo(2 * AppAdaptiveNavigationBar.navigationItemHeight, .01),
+      );
+
+      final upward = await tester.startGesture(tester.getCenter(surface));
+      await upward.moveBy(const Offset(0, -30));
+      await upward.moveBy(const Offset(0, -2000));
+      await tester.pump();
+      expect(y(), 0);
+      expect(controller.value, 0);
+      await upward.up();
+      await tester.pumpAndSettle();
+
+      final downward = await tester.startGesture(tester.getCenter(surface));
+      await downward.moveBy(const Offset(0, 30));
+      await downward.moveBy(const Offset(0, 2000));
+      await tester.pump();
+      expect(
+        y(),
+        closeTo(2 * AppAdaptiveNavigationBar.navigationItemHeight, .01),
+      );
+      expect(controller.value, 2);
+      await downward.up();
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('desktop highlight enlarges on press and hold without dragging', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.windows, useMaterial3: true),
+        home: AppAdaptiveNavigationBar(
+          controller: controller,
+          destinations: _destinations,
+          pages: const [
+            Text('hold-page-0'),
+            Text('hold-page-1'),
+            Text('hold-page-2'),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final surface = find.byKey(
+      const ValueKey('app-navigation-selection-surface'),
+    );
+    final scale = find.byKey(const ValueKey('app-navigation-indicator-scale'));
+    double scaleTarget() =>
+        tester.widget<TweenAnimationBuilder<double>>(scale).tween.end!;
+
+    expect(scaleTarget(), 1);
+    final gesture = await tester.startGesture(tester.getCenter(surface));
+    await tester.pump(const Duration(milliseconds: 180));
+    expect(
+      scaleTarget(),
+      AppAdaptiveNavigationBar.navigationIndicatorDragScale,
+    );
+
+    await gesture.up();
+    await tester.pump();
+    expect(scaleTarget(), 1);
+    await tester.pumpAndSettle();
+    expect(controller.value, 0);
+  });
+
+  testWidgets('desktop navigation wheel steps through destinations', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = AppAdaptiveNavigationController();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.windows, useMaterial3: true),
+        home: AppAdaptiveNavigationBar(
+          controller: controller,
+          destinations: _destinations,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final region = find.byKey(const ValueKey('app-navigation-wheel-listener'));
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(pointer.hover(tester.getCenter(region)));
+
+    await tester.sendEventToBinding(
+      pointer.scroll(
+        const Offset(0, AppAdaptiveNavigationBar.navigationWheelStep),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.value, 1);
+
+    await tester.sendEventToBinding(
+      pointer.scroll(
+        const Offset(0, -AppAdaptiveNavigationBar.navigationWheelStep),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.value, 0);
+
+    await tester.sendEventToBinding(
+      pointer.scroll(
+        const Offset(0, -AppAdaptiveNavigationBar.navigationWheelStep),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.value, 0);
+  });
+
   test('Kotlin Design keeps the shared adaptive navigation contract', () {
     final source = File(
-      'artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt',
+      '../kotlin-design-template/project/kotlin-design-showcase/app/src/main/java/'
+      'cc/nkbr/kotlindesign/showcase/ui/widgets/AppDesignControls.kt',
     ).readAsStringSync();
 
     for (final token in <String>[
@@ -958,6 +1346,14 @@ void main() {
       'offset(y = indicatorOffset)',
       'contentDescription = destination.label',
       'stateDescription = if (selected)',
+      // The phone hand-over mirrors the Flutter shell: one mounted tree, the bar
+      // swings up around its bottom-left corner, the rail wipes open on the same
+      // value, and the reserved bottom band shrinks only as far as that value.
+      'app-navigation-mobile-handover',
+      'FlutterDesignMotion.SidebarOpenMillis',
+      'FlutterDesignMotion.SidebarCloseMillis',
+      'transformOrigin = TransformOrigin(0f, 1f)',
+      'rotationZ = -90f * handover',
     ]) {
       expect(
         source,
@@ -1012,16 +1408,24 @@ void main() {
       'sidebarIconOnlyWidth = 60.0',
       'sidebarRadius = 10.0',
       'navigationItemHeight = 36.0',
+      'navigationIndicatorDragScale = 1.08',
+      'navigationWheelStep = 24.0',
       "import '../platform/app_platform_profile.dart';",
       'static bool usesDesktopNavigation',
       'AppPlatformProfile.usesDesktopLayout',
       'webUserAgent: webUserAgent',
       'isWeb: kIsWeb',
       'desktopNavigation || media.orientation == Orientation.landscape',
-      'final currentWidth = constraints.maxWidth',
+      'final resolvedWidth = _resolveWidth(available)',
+      'final width = resolvedWidth * progress',
       'compact: compact',
-      'width: currentWidth',
+      'width: width',
       'iconOnly: compact',
+      'app-navigation-mobile-rotation',
+      'alignment: Alignment.bottomLeft',
+      'app-navigation-indicator-drag-region',
+      'app-navigation-wheel-listener',
+      'SpringSimulation(',
       'Tooltip(',
     ]) {
       expect(
@@ -1153,63 +1557,4 @@ void main() {
       AppAdaptiveNavigationBar.sidebarResizableMaxWidth,
     );
   });
-
-  testWidgets(
-    'navigation background extends through the window caption strip',
-    (tester) async {
-      tester.view.physicalSize = const Size(1200, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      final controller = AppAdaptiveNavigationController();
-      addTearDown(controller.dispose);
-
-      Widget build({required double captionInset}) => MaterialApp(
-        theme: AppTheme.create(
-          seedColor: const Color(0xFF6750A4),
-          brightness: Brightness.dark,
-          transparentWindow: true,
-        ),
-        home: Builder(
-          builder: (context) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              padding: EdgeInsets.only(top: captionInset),
-              viewPadding: EdgeInsets.only(top: captionInset),
-            ),
-            child: AppAdaptiveNavigationBar(
-              controller: controller,
-              destinations: _destinations,
-              appTitle: 'Luma UI Lab',
-              appIcon: Icons.auto_awesome_rounded,
-              child: const SizedBox.expand(),
-            ),
-          ),
-        ),
-      );
-
-      const tint = ValueKey('app-navigation-acrylic-tint');
-
-      // Without a caption the navigation tier still reaches the window top.
-      await tester.pumpWidget(build(captionInset: 0));
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.byKey(tint)).dy, 0);
-
-      // The injected Windows caption inset belongs to the window root alone:
-      // painting the navigation tier over it left the title bar reading as a
-      // second surface level beside the root background.
-      await tester.pumpWidget(build(captionInset: 32));
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.byKey(tint)).dy, 0);
-      expect(
-        tester
-            .getTopLeft(
-              find.byKey(const ValueKey('app-adaptive-navigation-sidebar')),
-            )
-            .dy,
-        0,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
 }

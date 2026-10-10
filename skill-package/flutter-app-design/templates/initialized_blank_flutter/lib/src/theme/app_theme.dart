@@ -311,6 +311,19 @@ abstract final class AppTheme {
         backgroundColor: scheme.secondaryContainer,
         foregroundColor: scheme.onSecondaryContainer,
       ),
+      // Switch thumbs carry a check/cross glyph in the standard settings
+      // pages. Only the thumb *icon* is themed: track and thumb colors,
+      // disabled semantics and the toggle animation stay owned by Flutter.
+      switchTheme: SwitchThemeData(
+        thumbIcon: WidgetStateProperty.resolveWith(
+          (states) => Icon(
+            states.contains(WidgetState.selected)
+                ? Icons.check_rounded
+                : Icons.close_rounded,
+            size: 16,
+          ),
+        ),
+      ),
 
       extensions: <ThemeExtension<dynamic>>[
         surfaceHierarchy,

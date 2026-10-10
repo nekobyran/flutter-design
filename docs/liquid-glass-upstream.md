@@ -1,8 +1,12 @@
 # Liquid glass upstream and native verification
 
-FlutterDesign uses `liquid_glass_easy: 4.3.4` from
-[AhmeedGamil/liquid_glass_easy](https://github.com/AhmeedGamil/liquid_glass_easy)
-under its MIT license. The former custom glass renderer is removed.
+FlutterDesign uses `liquid_glass_widgets: 1.11.0` from
+[sdegenaar/liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets)
+under its MIT license. [Han1mePlus](https://github.com/1wc10086/Han1mePlus) uses
+the same independent library via `GlassTabBar.bottom` (its declared version was
+0.27.0). Our adapter delegates to upstream `GlassPage` and `GlassTabBar.bottom`;
+no local lens renderer remains. Han1mePlus itself is AGPL-3.0; its application
+code is not vendored.
 
 ## Public integration
 
@@ -12,21 +16,22 @@ with the actual page as `body` and `AppLiquidGlassBottomBar` as
 scroll below the floating navigation. Keep navigation state and callbacks in
 the consumer. Do not recreate the shader or capture stack in a business page.
 
-Impeller uses the upstream live shader backdrop. Skia/Web use the upstream
-page capture supplied by `AppLiquidGlassPage`. Glass belongs to the navigation
+The upstream chooses shader backdrop or capture rendering for the platform.
+`AppLiquidGlassPage` supplies one live page and enables background sampling.
+Glass belongs to the navigation
 surface; the wrapper does not apply glass to dialogs, buttons, or detail panes.
 This is separate from the shared Windows Acrylic window background.
 
 ## Template propagation
 
 The initialized template declares the upstream dependency. Template manifest
-version 21 declares `pubspecDependencies.liquid_glass_easy = 4.3.4`.
+version 22 declares `pubspecDependencies.liquid_glass_widgets = 1.11.0`.
 `tools/update_standard_template.ps1` updates that dependency in the existing
 pubspec without replacing business dependencies, asset declarations, comments,
 or project identity. Its dry run does not write files or create target folders.
 Package consumers obtain the dependency through FlutterDesign's own pubspec.
 
-## Verification on 2026-10-08
+## Historical verification on 2026-10-08 (previous liquid_glass_easy engine)
 
 - Public component tests: navigation semantics, reduced motion, one background
   mount and scroll retention.
@@ -111,3 +116,34 @@ https://github.com/nekobyran/flutter-design/releases/tag/v1.3.3, targeting
 commit 680ccaf, marked non-draft and non-prerelease, with all 11 assets
 uploaded. Android/Web optical runtime acceptance and the NekoCommunity actual
 first-frame optimization and deployment remain outstanding.
+## Integration and verification on 2026-10-10 (v1.3.4)
+
+- Reuses Han1mePlus's independent MIT glass library through `GlassPage` and
+  `GlassTabBar.bottom`, pinned to liquid_glass_widgets 1.11.0. The upstream
+  default is standard quality, implemented by `_RenderLightweightGlass` with
+  a fragment shader and live backdrop blur. Premium is a separate upstream
+  rendering tier; the old premium-engine assertions are not current evidence.
+- Windows native integration passes: loaded lightweight shader, live blur,
+  and 90,722 changed bottom-region pixels after the background changes.
+  Evidence: `build/native-glass-runtime-20261010170403/evidence`.
+- `settings-switches.png` in that evidence directory shows the actual Material
+  thumb painter rendering check and close from `AppTheme.create`.
+- Root tests: 284 passed with one stale reference mirror; that mirror was
+  synchronized and both parity tests passed. The final focused suite passed
+  13 tests. Root and independent consumer analysis report no issues; all nine
+  consumer test files pass. Source/assets/template byte parity passes.
+- Windows release and three Android ABI release builds pass. Missing upstream
+  Cupertino font assets were fixed by declaring cupertino_icons 1.0.8.
+  All three APKs have their libapp debug sections stripped, are aligned, and
+  pass APK signature verification with the project's existing release key.
+- AppSettingsSwitch Kotlin asset compiled in the existing library fixture;
+  the Kotlin skill verifier passes with 22 reusable source assets.
+- UI branch commits have no unique changes relative to origin/main. The two
+  older main-only tooling changes are already present as commits 992222c and
+  13949ca. Current component filenames match the primary worktree; its newest
+  uncommitted navigation and category implementations are now included.
+
+Native images above are RenderRepaintBoundary captures. An unobstructed actual
+window capture was not completed while the primary desktop was in use. There
+is one display. Android/MuMu optical acceptance is still pending; APK build
+and signing success are not a claim of Android optical acceptance.

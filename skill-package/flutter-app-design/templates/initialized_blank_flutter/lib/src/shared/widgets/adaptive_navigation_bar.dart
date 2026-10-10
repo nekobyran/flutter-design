@@ -1,5 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/gestures.dart'
+    show PointerScrollEvent, PointerSignalEvent;
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart' show SpringSimulation;
 
 import '../../motion/app_motion.dart';
 import '../../theme/app_theme.dart';
@@ -216,6 +221,11 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   static const navigationFocusOpacity = .14;
   static const navigationPressedOpacity = .18;
 
+  /// Desktop navigation indicator direct-manipulation values.
+  static const navigationIndicatorDragScale = 1.08;
+  static const navigationIndicatorScaleDuration = Duration(milliseconds: 80);
+  static const navigationWheelStep = 24.0;
+
   final List<AppDestination> destinations;
   final Widget? child;
   final List<Widget>? pages;
@@ -306,47 +316,6 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
             axis: sidebar ? Axis.vertical : Axis.horizontal,
           );
 
-    final windowFill = AppAcrylicMaterial.windowFill(context, scheme.surface);
-
-    final body = sidebar
-        ? _ResizableNavigationSidebar(
-            autoWidth: targetSidebarWidth,
-            resizable: sidebarResizable && !iconOnlySidebar,
-            minWidth: sidebarResizableMinWidth,
-            maxWidth: sidebarResizableMaxWidth,
-            duration: AppMotionTokens.navigationSidebar.durationFor(
-              reverse: iconOnlySidebar,
-              reduceMotion: reduceMotion,
-            ),
-            curve: AppMotionTokens.navigationSidebar.curve,
-            initialWidth: initialSidebarWidth,
-            onWidthChanged: onSidebarWidthChanged,
-            content: content,
-            sidebarBuilder: (context, width) => LayoutBuilder(
-              builder: (context, constraints) {
-                final currentWidth = constraints.maxWidth;
-                final compact =
-                    currentWidth <
-                    (sidebarCompactWidth + sidebarIconOnlyWidth) / 2;
-                return _NavigationSidebar(
-                  destinations: destinations,
-                  selectedIndex: index,
-                  onSelected: _select,
-                  title: appTitle,
-                  appIcon: appIcon,
-                  showTitle: showTitle && !compact,
-                  quickActions: quickActions,
-                  compact: compact,
-                  width: currentWidth,
-                  surface: surface,
-                  selectionSurface: selectionSurface,
-                  selectionForeground: selectionForeground,
-                );
-              },
-            ),
-          )
-        : content;
-
     // The window-level fill must not sit on top of the native material. When
     // the platform material is live, this fill would paint a surface across the
     // whole window and hide it -- the material is already the bottom-most
@@ -356,26 +325,199 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
     // alpha. Alpha only records what the theme would like to do; the scope
     // records whether the platform material is actually armed, and a fill that
     // stands down without an armed material leaves a bare hole in the window.
-    return Scaffold(
+    final windowFill = AppAcrylicMaterial.windowFill(context, scheme.surface);
+
+    final spec = AppMotionTokens.navigationSidebar;
+    final reverse = desktopNavigation ? iconOnlySidebar : !sidebar;
+
+    // One shell builder serves both presentations. Desktop keeps [progress] at 1
+    // and lets the rail animate its own breakpoint width; mobile feeds the bar
+    // hand-over progress so the reserved bottom space and the rail width move on
+    // the same frames while a single page tree stays mounted underneath.
+    Widget shell(double progress) => Scaffold(
       backgroundColor: windowFill,
-      body: body,
-      bottomNavigationBar: sidebar
-          ? null
-          : _BottomNavigationBar(
+      body: _ResizableNavigationSidebar(
+        progress: progress,
+        autoWidth: progress > 0 ? targetSidebarWidth : 0,
+        resizable: sidebarResizable && !iconOnlySidebar && progress > 0,
+        minWidth: sidebarResizableMinWidth,
+        maxWidth: sidebarResizableMaxWidth,
+        duration: spec.durationFor(
+          reverse: reverse,
+          reduceMotion: reduceMotion,
+        ),
+        curve: spec.curveFor(reverse: reverse),
+        initialWidth: initialSidebarWidth,
+        onWidthChanged: onSidebarWidthChanged,
+        content: content,
+        // The rail reads the width it is actually laid out at, so the desktop
+        // breakpoint reflow keeps collapsing into the icon-only rail, and the
+        // mobile hand-over -- where the clip, not the layout, is animated --
+        // still lays the rail out at its full width.
+        sidebarBuilder: (context, width) => LayoutBuilder(
+          builder: (context, constraints) {
+            final layoutWidth = constraints.maxWidth;
+            if (layoutWidth <= _navigationRailVisibilityFloor) {
+              return const SizedBox.shrink();
+            }
+            final compact =
+                layoutWidth < (sidebarCompactWidth + sidebarIconOnlyWidth) / 2;
+            return _NavigationSidebar(
               destinations: destinations,
               selectedIndex: index,
               onSelected: _select,
+              title: appTitle,
+              appIcon: appIcon,
+              showTitle: showTitle && !compact,
+              quickActions: quickActions,
+              compact: compact,
+              width: layoutWidth,
               surface: surface,
-              outline: outline,
               selectionSurface: selectionSurface,
               selectionForeground: selectionForeground,
+              interactive: desktopNavigation,
+            );
+          },
+        ),
+      ),
+      bottomNavigationBar: progress >= 1
+          ? null
+          : _NavigationHandoverBar(
+              progress: progress,
+              child: _BottomNavigationBar(
+                destinations: destinations,
+                selectedIndex: index,
+                onSelected: _select,
+                surface: surface,
+                outline: outline,
+                selectionSurface: selectionSurface,
+                selectionForeground: selectionForeground,
+              ),
             ),
+    );
+
+    if (desktopNavigation) return shell(1);
+    return _MobileNavigationTransition(
+      sidebar: sidebar,
+      duration: spec.durationFor(reverse: reverse, reduceMotion: reduceMotion),
+      curve: spec.curveFor(reverse: reverse),
+      builder: shell,
     );
   }
 
   void _select(int index) {
     controller?.select(index);
     onDestinationSelected?.call(index);
+  }
+}
+
+/// Below this width the rail has no room for its own rows, so the shell stops
+/// building it. The mobile hand-over relies on this to keep the rail out of the
+/// portrait tree entirely.
+const double _navigationRailVisibilityFloor = .5;
+
+/// Mobile bar-to-rail hand-over owner.
+///
+/// The controller lives here rather than in the pages, so the reserved bottom
+/// space, the rail width and the bar rotation all read one value and a single
+/// page tree stays mounted while the presentation changes.
+class _MobileNavigationTransition extends StatefulWidget {
+  const _MobileNavigationTransition({
+    required this.sidebar,
+    required this.duration,
+    required this.curve,
+    required this.builder,
+  });
+
+  /// Whether the rail is the target presentation.
+  final bool sidebar;
+  final Duration duration;
+  final Curve curve;
+
+  /// Builds the shell at [progress], 0 = bottom bar, 1 = sidebar.
+  final Widget Function(double progress) builder;
+
+  @override
+  State<_MobileNavigationTransition> createState() =>
+      _MobileNavigationTransitionState();
+}
+
+class _MobileNavigationTransitionState
+    extends State<_MobileNavigationTransition>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+    value: widget.sidebar ? 1 : 0,
+  );
+
+  @override
+  void didUpdateWidget(covariant _MobileNavigationTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _controller.duration = widget.duration;
+    if (widget.sidebar != oldWidget.sidebar) {
+      _controller.animateTo(
+        widget.sidebar ? 1 : 0,
+        duration: widget.duration,
+        curve: widget.curve,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => widget.builder(_controller.value),
+    );
+  }
+}
+
+/// The bottom bar half of the mobile hand-over.
+///
+/// While [progress] runs 0 -> 1 the bar keeps its own layout, gives the rail its
+/// reserved bottom space back and swings up around the shared bottom-left corner
+/// until it stands where the rail edge is.
+class _NavigationHandoverBar extends StatelessWidget {
+  const _NavigationHandoverBar({required this.progress, required this.child});
+
+  /// Key of the rotating surface, so hosts and tests can read the mid-frame
+  /// angle instead of guessing it from a screenshot.
+  static const rotationKey = ValueKey('app-navigation-mobile-rotation');
+
+  final double progress;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final presence = (1 - progress).clamp(0.0, 1.0).toDouble();
+    if (presence >= 1) return child;
+    final settling = progress > 0;
+    return Align(
+      heightFactor: presence,
+      alignment: Alignment.bottomCenter,
+      child: IgnorePointer(
+        ignoring: settling,
+        child: ExcludeSemantics(
+          excluding: settling,
+          child: Opacity(
+            opacity: presence,
+            child: Transform.rotate(
+              key: rotationKey,
+              angle: -math.pi / 2 * progress,
+              alignment: Alignment.bottomLeft,
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -388,6 +530,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
 /// added and the idle bar stays an invitation rather than a layout shift.
 class _ResizableNavigationSidebar extends StatefulWidget {
   const _ResizableNavigationSidebar({
+    required this.progress,
     required this.autoWidth,
     required this.resizable,
     required this.minWidth,
@@ -399,6 +542,14 @@ class _ResizableNavigationSidebar extends StatefulWidget {
     required this.content,
     required this.sidebarBuilder,
   });
+
+  /// Bar-to-rail hand-over progress owned by the mobile shell.
+  ///
+  /// Desktop navigation keeps this at 1 and lets [duration]/[curve] animate the
+  /// breakpoint width. Mobile drives it from the hand-over controller, where the
+  /// rail is revealed by the clip instead of being laid out through widths its
+  /// rows cannot fit into.
+  final double progress;
 
   final double autoWidth;
   final bool resizable;
@@ -447,6 +598,7 @@ class _ResizableNavigationSidebarState
   }
 
   double _resolveWidth(double available) {
+    if (widget.progress <= 0) return 0;
     if (!widget.resizable) return widget.autoWidth;
     final requested = _width ?? widget.autoWidth;
     return requested.clamp(widget.minWidth, _maxAllowed(available)).toDouble();
@@ -474,9 +626,15 @@ class _ResizableNavigationSidebarState
     return LayoutBuilder(
       builder: (context, constraints) {
         final available = constraints.maxWidth;
-        final width = _resolveWidth(available);
+        final progress = widget.progress.clamp(0.0, 1.0).toDouble();
+        final resolvedWidth = _resolveWidth(available);
+        final width = resolvedWidth * progress;
+        final revealing = progress > 0 && progress < 1;
         final maxAllowed = _maxAllowed(available);
-        final showHandle = widget.resizable && maxAllowed - widget.minWidth > 1;
+        final showHandle =
+            widget.resizable &&
+            progress >= 1 &&
+            maxAllowed - widget.minWidth > 1;
         final ratio = available <= 0 ? 0.0 : (width / available);
         final minRatio = available <= 0 ? 0.0 : widget.minWidth / available;
         final maxRatio = available <= 0 ? 1.0 : maxAllowed / available;
@@ -493,10 +651,22 @@ class _ResizableNavigationSidebarState
               children: [
                 AnimatedContainer(
                   key: const ValueKey('app-navigation-sidebar-width-animation'),
-                  duration: _dragging ? Duration.zero : widget.duration,
+                  duration: _dragging || progress < 1
+                      ? Duration.zero
+                      : widget.duration,
                   curve: widget.curve,
                   width: width,
-                  child: ClipRect(child: widget.sidebarBuilder(context, width)),
+                  child: ClipRect(
+                    child: OverflowBox(
+                      alignment: Alignment.centerLeft,
+                      // While the hand-over reveals the rail the clip owns the
+                      // motion, so the rail keeps its own layout width instead
+                      // of passing through widths its rows cannot fit into.
+                      minWidth: revealing ? resolvedWidth : null,
+                      maxWidth: revealing ? resolvedWidth : null,
+                      child: widget.sidebarBuilder(context, width),
+                    ),
+                  ),
                 ),
                 Expanded(child: widget.content),
               ],
@@ -540,6 +710,7 @@ class _NavigationSidebar extends StatelessWidget {
     required this.surface,
     required this.selectionSurface,
     required this.selectionForeground,
+    required this.interactive,
   });
 
   final List<AppDestination> destinations;
@@ -554,6 +725,7 @@ class _NavigationSidebar extends StatelessWidget {
   final Color surface;
   final Color selectionSurface;
   final Color selectionForeground;
+  final bool interactive;
 
   @override
   Widget build(BuildContext context) {
@@ -618,6 +790,7 @@ class _NavigationSidebar extends StatelessWidget {
                       selectionSurface: selectionSurface,
                       selectionForeground: selectionForeground,
                       iconOnly: compact,
+                      interactive: interactive,
                     ),
                   ),
                 ],
@@ -753,7 +926,7 @@ class _QuickActionCapsule extends StatelessWidget {
   }
 }
 
-class _SidebarDestinations extends StatelessWidget {
+class _SidebarDestinations extends StatefulWidget {
   const _SidebarDestinations({
     required this.destinations,
     required this.selectedIndex,
@@ -761,6 +934,7 @@ class _SidebarDestinations extends StatelessWidget {
     required this.selectionSurface,
     required this.selectionForeground,
     required this.iconOnly,
+    required this.interactive,
   });
 
   final List<AppDestination> destinations;
@@ -769,52 +943,309 @@ class _SidebarDestinations extends StatelessWidget {
   final Color selectionSurface;
   final Color selectionForeground;
   final bool iconOnly;
+  final bool interactive;
+
+  @override
+  State<_SidebarDestinations> createState() => _SidebarDestinationsState();
+}
+
+class _SidebarDestinationsState extends State<_SidebarDestinations>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _positionController;
+  double _position = 0;
+  double _dragStartPosition = 0;
+  double _dragDistance = 0;
+  double _scrollAccumulator = 0;
+  Duration? _lastScrollTimestamp;
+  int _dragTargetIndex = 0;
+  bool _dragging = false;
+  bool _dragEligible = false;
+  bool _indicatorPressed = false;
+
+  double get _maxPosition =>
+      (widget.destinations.length - 1) *
+      AppAdaptiveNavigationBar.navigationItemHeight;
+
+  double _targetFor(int index) =>
+      index * AppAdaptiveNavigationBar.navigationItemHeight;
+
+  @override
+  void initState() {
+    super.initState();
+    _position = _targetFor(
+      widget.selectedIndex,
+    ).clamp(0.0, _maxPosition).toDouble();
+    _positionController = AnimationController.unbounded(
+      vsync: this,
+      value: _position,
+    )..addListener(_handlePositionChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _SidebarDestinations oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.destinations.length != widget.destinations.length) {
+      _position = _position.clamp(0.0, _maxPosition);
+      _positionController.value = _position;
+    }
+    if (!oldWidget.interactive && widget.interactive) {
+      _position = _targetFor(
+        widget.selectedIndex,
+      ).clamp(0.0, _maxPosition).toDouble();
+      _positionController.value = _position;
+      return;
+    }
+    if (!widget.interactive || _dragging) return;
+    if (widget.selectedIndex != oldWidget.selectedIndex) {
+      _animateToIndex(widget.selectedIndex, velocity: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _positionController
+      ..removeListener(_handlePositionChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _handlePositionChanged() {
+    final next = _positionController.value.clamp(0.0, _maxPosition);
+    if (!mounted || (next - _position).abs() < .001) return;
+    setState(() => _position = next);
+  }
+
+  void _animateToIndex(int index, {required double velocity}) {
+    final target = _targetFor(index).clamp(0.0, _maxPosition).toDouble();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _positionController.stop();
+      _positionController.value = target;
+      _handlePositionChanged();
+      return;
+    }
+    final boundedVelocity = velocity.clamp(-2400.0, 2400.0) * .35;
+    _positionController.animateWith(
+      SpringSimulation(
+        AppMotionTokens.criticalSpring,
+        _position,
+        target,
+        boundedVelocity,
+      ),
+    );
+  }
+
+  bool _indicatorContains(double y) {
+    const slop = 6.0;
+    return y >= _position - slop &&
+        y <= _position + AppAdaptiveNavigationBar.navigationItemHeight + slop;
+  }
+
+  int _indexForPosition(double position) {
+    if (widget.destinations.length <= 1) return 0;
+    return (position / AppAdaptiveNavigationBar.navigationItemHeight)
+        .round()
+        .clamp(0, widget.destinations.length - 1)
+        .toInt();
+  }
+
+  void _setIndicatorPressed(bool pressed) {
+    if (_indicatorPressed == pressed || !mounted) return;
+    setState(() => _indicatorPressed = pressed);
+  }
+
+  void _handlePanDown(DragDownDetails details) {
+    _setIndicatorPressed(
+      widget.interactive && _indicatorContains(details.localPosition.dy),
+    );
+  }
+
+  void _handlePanStart(DragStartDetails details) {
+    if (!_indicatorPressed) {
+      return;
+    }
+    _positionController.stop();
+    _dragEligible = true;
+    _dragging = true;
+    _dragStartPosition = _position;
+    _dragDistance = 0;
+    _dragTargetIndex = widget.selectedIndex;
+    setState(() {});
+  }
+
+  void _handlePanUpdate(DragUpdateDetails details) {
+    if (!_dragEligible) return;
+    _dragDistance += details.delta.dy;
+    final next = (_dragStartPosition + _dragDistance)
+        .clamp(0.0, _maxPosition)
+        .toDouble();
+    _positionController.value = next;
+    final index = _indexForPosition(next);
+    if (index == _dragTargetIndex) return;
+    _dragTargetIndex = index;
+    widget.onSelected(index);
+  }
+
+  void _handlePanEnd(DragEndDetails details) {
+    if (!_dragEligible) return;
+    final index = _indexForPosition(_position);
+    _dragTargetIndex = index;
+    widget.onSelected(index);
+    _dragging = false;
+    _dragEligible = false;
+    _indicatorPressed = false;
+    setState(() {});
+    _animateToIndex(index, velocity: details.velocity.pixelsPerSecond.dy);
+  }
+
+  void _handlePanCancel() {
+    _setIndicatorPressed(false);
+    if (!_dragEligible) return;
+    _handlePanEnd(DragEndDetails());
+  }
+
+  void _handlePointerSignal(PointerSignalEvent event) {
+    if (!widget.interactive || _dragging || event is! PointerScrollEvent) {
+      return;
+    }
+    final delta = event.scrollDelta.dy;
+    if (delta == 0) return;
+
+    final timestamp = event.timeStamp;
+    if (_lastScrollTimestamp == null ||
+        timestamp - _lastScrollTimestamp! > const Duration(milliseconds: 220)) {
+      _scrollAccumulator = 0;
+    }
+    _lastScrollTimestamp = timestamp;
+    _scrollAccumulator += delta;
+    if (_scrollAccumulator.abs() <
+        AppAdaptiveNavigationBar.navigationWheelStep) {
+      return;
+    }
+
+    final direction = _scrollAccumulator.isNegative ? -1 : 1;
+    _scrollAccumulator = 0;
+    final next = (widget.selectedIndex + direction)
+        .clamp(0, widget.destinations.length - 1)
+        .toInt();
+    if (next != widget.selectedIndex) {
+      widget.onSelected(next);
+    }
+  }
+
+  Widget _selectionSurface() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: DecoratedBox(
+        key: const ValueKey('app-navigation-selection-surface'),
+        decoration: BoxDecoration(
+          color: widget.selectionSurface,
+          borderRadius: BorderRadius.circular(
+            AppAdaptiveNavigationBar.navigationItemRadius,
+          ),
+          border: Border.all(
+            color: widget.selectionForeground.withValues(alpha: .24),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _destinationColumn() {
+    return Column(
+      children: [
+        for (var index = 0; index < widget.destinations.length; index++)
+          _NavigationButton(
+            destination: widget.destinations[index],
+            selected: index == widget.selectedIndex,
+            horizontal: true,
+            iconOnly: widget.iconOnly,
+            selectedForeground: widget.selectionForeground,
+            onPressed: () => widget.onSelected(index),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    final stack = Stack(
       key: const ValueKey('app-navigation-sidebar-destinations'),
       children: [
-        _AnimatedNavigationIndicator(
-          selectedIndex: selectedIndex,
-          offset: Offset(
-            0,
-            selectedIndex * AppAdaptiveNavigationBar.navigationItemHeight,
-          ),
-          left: 0,
-          right: 0,
-          top: 0,
-          height: AppAdaptiveNavigationBar.navigationItemHeight,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: DecoratedBox(
-              key: const ValueKey('app-navigation-selection-surface'),
-              decoration: BoxDecoration(
-                color: selectionSurface,
-                borderRadius: BorderRadius.circular(
-                  AppAdaptiveNavigationBar.navigationItemRadius,
-                ),
-                border: Border.all(
-                  color: selectionForeground.withValues(alpha: .24),
-                ),
+        if (widget.interactive)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: AppAdaptiveNavigationBar.navigationItemHeight,
+            child: Transform.translate(
+              key: const ValueKey('app-navigation-indicator-transform'),
+              offset: Offset(0, _position),
+              child: _SidebarNavigationIndicatorScale(
+                active: _dragging || _indicatorPressed,
+                child: RepaintBoundary(child: _selectionSurface()),
               ),
             ),
+          )
+        else
+          _AnimatedNavigationIndicator(
+            selectedIndex: widget.selectedIndex,
+            offset: Offset(0, _targetFor(widget.selectedIndex)),
+            left: 0,
+            right: 0,
+            top: 0,
+            height: AppAdaptiveNavigationBar.navigationItemHeight,
+            child: _selectionSurface(),
           ),
-        ),
-        Column(
-          children: [
-            for (var index = 0; index < destinations.length; index++)
-              _NavigationButton(
-                destination: destinations[index],
-                selected: index == selectedIndex,
-                horizontal: true,
-                iconOnly: iconOnly,
-                selectedForeground: selectionForeground,
-                onPressed: () => onSelected(index),
-              ),
-          ],
-        ),
+        _destinationColumn(),
       ],
+    );
+
+    if (!widget.interactive) return stack;
+    return Listener(
+      key: const ValueKey('app-navigation-wheel-listener'),
+      behavior: HitTestBehavior.opaque,
+      onPointerSignal: _handlePointerSignal,
+      child: GestureDetector(
+        key: const ValueKey('app-navigation-indicator-drag-region'),
+        behavior: HitTestBehavior.translucent,
+        onPanDown: _handlePanDown,
+        onPanStart: _handlePanStart,
+        onPanUpdate: _handlePanUpdate,
+        onPanEnd: _handlePanEnd,
+        onPanCancel: _handlePanCancel,
+        child: stack,
+      ),
+    );
+  }
+}
+
+class _SidebarNavigationIndicatorScale extends StatelessWidget {
+  const _SidebarNavigationIndicatorScale({
+    required this.active,
+    required this.child,
+  });
+
+  final bool active;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+      key: const ValueKey('app-navigation-indicator-scale'),
+      tween: Tween<double>(
+        end: active ? AppAdaptiveNavigationBar.navigationIndicatorDragScale : 1,
+      ),
+      duration: reduceMotion
+          ? Duration.zero
+          : AppAdaptiveNavigationBar.navigationIndicatorScaleDuration,
+      curve: Curves.easeOutQuart,
+      child: child,
+      builder: (context, value, child) => Transform.scale(
+        key: const ValueKey('app-navigation-indicator-scale-transform'),
+        scale: value,
+        child: child,
+      ),
     );
   }
 }

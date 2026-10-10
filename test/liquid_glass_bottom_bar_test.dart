@@ -2,7 +2,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'package:flutter_design/flutter_design.dart';
 
@@ -14,9 +14,11 @@ void main() {
   ];
 
   testWidgets(
-    'liquid glass bar exposes a moving glass lens and selection semantics',
+    'upstream glass bar keeps controlled selection and tab semantics',
     (tester) async {
       var selected = 0;
+      final semantics = tester.ensureSemantics();
+
       await tester.pumpWidget(
         MaterialApp(
           home: StatefulBuilder(
@@ -45,26 +47,25 @@ void main() {
         find.byKey(const ValueKey('app-liquid-glass-bottom-bar')),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const ValueKey('app-liquid-glass-lens')),
-        findsOneWidget,
-      );
+      expect(find.byType(GlassTabBar), findsOneWidget);
 
-      final home = tester.getSemantics(
-        find.byKey(const ValueKey('app-liquid-glass-destination-首页')),
-      );
+      final home = tester.getSemantics(find.bySemanticsLabel('首页'));
       expect(home.flagsCollection.isSelected == Tristate.isTrue, isTrue);
 
-      await tester.tap(
-        find.byKey(const ValueKey('app-liquid-glass-destination-搜索')),
-      );
+      // The upstream bar also paints an ExcludeSemantics magnification copy of
+      // each label, so `find.text` is ambiguous. Tap the real, unique tab
+      // semantics node that owns selection instead.
+      await tester.tap(find.bySemanticsLabel('搜索'));
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(selected, 1);
-      final search = tester.getSemantics(
-        find.byKey(const ValueKey('app-liquid-glass-destination-搜索')),
+      expect(
+        tester.widget<GlassTabBar>(find.byType(GlassTabBar)).selectedIndex,
+        1,
       );
+      final search = tester.getSemantics(find.bySemanticsLabel('搜索'));
       expect(search.flagsCollection.isSelected == Tristate.isTrue, isTrue);
+      semantics.dispose();
     },
   );
 
@@ -72,6 +73,8 @@ void main() {
     'liquid glass selection settles immediately with reduced motion',
     (tester) async {
       var selected = 0;
+      final semantics = tester.ensureSemantics();
+
       await tester.pumpWidget(
         MaterialApp(
           home: MediaQuery(
@@ -92,16 +95,15 @@ void main() {
         ),
       );
 
-      await tester.tap(
-        find.byKey(const ValueKey('app-liquid-glass-destination-设置')),
-      );
+      await tester.tap(find.bySemanticsLabel('设置'));
       await tester.pump();
 
       expect(selected, 2);
-      final lens = tester.widget<AnimatedPositioned>(
-        find.byKey(const ValueKey('app-liquid-glass-lens')),
+      expect(
+        tester.widget<GlassTabBar>(find.byType(GlassTabBar)).selectedIndex,
+        2,
       );
-      expect(lens.duration, Duration.zero);
+      semantics.dispose();
     },
   );
   testWidgets('page captures one body and preserves scroll across selection', (
@@ -110,6 +112,8 @@ void main() {
     var mounts = 0;
     var selected = 0;
     final controller = ScrollController();
+    final semantics = tester.ensureSemantics();
+
     await tester.pumpWidget(
       MaterialApp(
         home: StatefulBuilder(
@@ -133,29 +137,27 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(LiquidGlassView), findsOneWidget);
-    expect(find.byType(LiquidGlassLens), findsOneWidget);
+    expect(find.byType(GlassPage), findsOneWidget);
+    expect(find.byType(GlassTabBar), findsOneWidget);
     expect(
       find.ancestor(
-        of: find.byType(LiquidGlassLens),
-        matching: find.byType(LiquidGlassView),
+        of: find.byType(GlassTabBar),
+        matching: find.byType(GlassPage),
       ),
       findsOneWidget,
     );
-    final view = tester.widget<LiquidGlassView>(find.byType(LiquidGlassView));
-    expect(view.realTimeCapture, isTrue);
-    expect(view.regionCapture, isTrue);
+    final page = tester.widget<GlassPage>(find.byType(GlassPage));
+    expect(page.enableBackgroundSampling, isTrue);
     controller.jumpTo(320);
     await tester.pump(const Duration(milliseconds: 32));
-    await tester.tap(
-      find.byKey(const ValueKey('app-liquid-glass-destination-搜索')),
-    );
+    await tester.tap(find.bySemanticsLabel('搜索'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(selected, 1);
     expect(mounts, 1);
     expect(controller.offset, 320);
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
+    semantics.dispose();
   });
 }
 

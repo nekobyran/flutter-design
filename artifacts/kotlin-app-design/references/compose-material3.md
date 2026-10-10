@@ -113,3 +113,7 @@ When copying a sample, replace `com.example.kotlindesign.widgets`, remove unused
 - Check light/dark themes and at least one enlarged font scale on affected screens.
 - For custom drawing, inspect small/large bounds, alpha, RTL if relevant, and accessibility semantics.
 - Use Layout Inspector/Compose tooling or tracing when recomposition/layout behavior is uncertain rather than guessing.
+
+## Standard settings switch
+
+Use `AppSettingsSwitch.kt` for settings toggles. It delegates to Material 3 `Switch`, adding the Check icon when checked and Close when unchecked through `thumbContent`; the host owns checked state and callback. Icons are decorative, while Material owns colors, animation, enabled state and accessibility.
