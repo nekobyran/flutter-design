@@ -9,7 +9,7 @@ Import-Module (Join-Path $PSScriptRoot 'FlutterDesign.Automation.psm1') -Force
     param($SdkRoot)
     Initialize-PortableWindowsToolchain -Context ([pscustomobject]@{ SdkRoot = $SdkRoot }) | Out-Null
 } $sdk
-$env:CMAKE_BUILD_PARALLEL_LEVEL = '6'
+$env:CMAKE_BUILD_PARALLEL_LEVEL = '4'
 $env:PUB_CACHE = Join-Path $sdk 'flutter-pub-cache'
 $runtime = Join-Path $root ('build/native-glass-runtime-' + (Get-Date -Format 'yyyyMMddHHmmss'))
 $evidence = Join-Path $runtime 'evidence'

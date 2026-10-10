@@ -166,3 +166,29 @@ Windows Release process 17656 remains alive with its Luma UI Lab main window.
 The older user-started v1.3.3 process was preserved. No primary-worktree staged
 changes or taskflow JSON files were included in these commits. The wider
 multi-goal task remains active for outstanding optical acceptance work.
+
+## Additional runtime verification on 2026-10-10
+
+Current v1.3.4+41 public package passed the native Windows ratio suite at
+`build/native-ratio-runtime-20261010172203/evidence`. It verifies 1:1 pointer
+movement after drag recognition, active width 12dp, released width 4dp,
+4dp after two route round trips, Escape settling, and actual pane widths
+with ratios 1:6 and 6:1. This suite uses the native Windows Flutter process;
+its captured images remain RenderRepaintBoundary evidence.
+
+The material/controller/root/title/settings suite passes 27 tests, including
+interruptible material transitions, the same root across route navigation,
+opaque detail surfaces, equal pane headers and whole-surface page motion.
+Native verification scripts now use four build workers; the ratio script
+uses the same Flutter 3.47.5 and flutter-pub-cache as the release build.
+
+The global DS script's ACP session logs now use .txt for text and .json for
+JSON. The script parses successfully and fresh account-1 text/account-2 JSON
+calls returned DS_ACCOUNT1_OK and DS_ACCOUNT2_OK respectively. Both Go model
+routes are present. No credential was changed.
+
+The primary display is occupied by foreground GoreBox. An availability
+question is pending before switching the shared desktop for actual window
+capture. The android-emulator-qa skill required by Test Application was not
+found in the current catalog, skill/plugin caches or project skill packages;
+MuMu index 0 remains stopped and no physical ADB device was used.

@@ -9,14 +9,14 @@ Import-Module (Join-Path $PSScriptRoot 'FlutterDesign.Automation.psm1') -Force
     param($SdkRoot)
     Initialize-PortableWindowsToolchain -Context ([pscustomobject]@{ SdkRoot = $SdkRoot }) | Out-Null
 } $sdk
-$env:CMAKE_BUILD_PARALLEL_LEVEL = '6'
-$env:PUB_CACHE = Join-Path $sdk 'pub-cache'
+$env:CMAKE_BUILD_PARALLEL_LEVEL = '4'
+$env:PUB_CACHE = Join-Path $sdk 'flutter-pub-cache'
 $runtime = Join-Path $root ('build/native-ratio-runtime-' + (Get-Date -Format 'yyyyMMddHHmmss'))
 $evidence = Join-Path $runtime 'evidence'
 New-Item -ItemType Directory -Path $evidence -Force | Out-Null
 Push-Location $root
 try {
-    & (Join-Path $sdk 'flutter/bin/flutter.bat') build windows --debug --target integration_test/split_ratio_native_test.dart --dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false
+    & (Join-Path $sdk 'flutter-3.47.5/bin/flutter.bat') build windows --debug --target integration_test/split_ratio_native_test.dart --dart-define=INTEGRATION_TEST_SHOULD_REPORT_RESULTS_TO_NATIVE=false
     if ($LASTEXITCODE -ne 0) { throw 'Native ratio test build failed.' }
     Copy-Item (Join-Path $root 'build/windows/x64/runner/Debug/*') $runtime -Recurse
     $exe = Join-Path $runtime 'flutter_design_ratio_native_suite.exe'
