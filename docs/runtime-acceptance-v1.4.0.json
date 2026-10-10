@@ -22,8 +22,29 @@
     "uniformWidth": 316,
     "capture": "native RepaintBoundary"
   },
+  "windowsOptical": {
+    "result": "PARTIAL",
+    "display": "single primary 3000x2120",
+    "capture": "active-window 1620x1260",
+    "observations": [
+      "title/header inherits shared blurred root without separate title color band",
+      "grid content cards visually opaque"
+    ],
+    "blockers": [
+      "existing codex_max.exe system-error dialog overlaps lower-right, so full unobstructed optics NOT passed",
+      "gradual material toggle/settings screen NOT exercised"
+    ],
+    "foreground": "original foreground ChatGPT restored and independently confirmed after SetForegroundWindow activation initially failed; uiLock released",
+    "evidenceProvenance": "primary agent inspected local active-window screenshots; screenshots retained locally and not uploaded because an unrelated window overlaps; application source and build inputs unchanged",
+    "pixelObservations": {
+      "headerBackgroundUniqueColors": 101,
+      "rootBackgroundUniqueColors": 79,
+      "opaqueCardInteriorUniqueColors": 1,
+      "opaqueCardInteriorRgb": [50, 53, 58]
+    }
+  },
   "remaining": [
-    "Unobstructed Windows optical Acrylic review pending foreground availability",
+    "Windows optical review pending unobstructed settings screen and gradual material toggle review",
     "Android runtime review pending required emulator QA skill availability",
     "Exact earlier content bar name or screenshot pending user identification"
   ]
