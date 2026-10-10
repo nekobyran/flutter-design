@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 20
+    "version": 22
   },
   "skillMarker": "flutter-app-design@init-1",
   "platforms": [
@@ -49,6 +49,7 @@
     "windows-native-caption-hit-testing",
     "windows-titlebar-overlay-underlay",
     "standard-settings-page-2",
+    "standard-settings-check-cross-thumb",
     "standard-route-return-idle-split",
     "standard-one-six-pane-range",
     "standard-narrow-content-viewport"
@@ -60,6 +61,6 @@
   "standardTemplateAutoUpdate": {
     "enabled": true,
     "manifest": "standard_template_manifest.json",
-    "sourceReleaseTag": "v1.3.2"
+    "sourceReleaseTag": "v1.3.4"
   }
 }
