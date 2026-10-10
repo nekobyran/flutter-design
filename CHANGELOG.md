@@ -1,3 +1,10 @@
+## 1.3.3+40
+
+- Real liquid glass: the Flutter navigation now uses upstream `liquid_glass_easy: 4.3.4`, and the Kotlin counterpart uses upstream `io.github.kyant0:backdrop:1.0.6`. The former custom gradient-only glass surfaces are removed; the selected pill stays an ordinary Material surface.
+- `AppLiquidGlassPage` mounts the page background once and keeps it alive, so the glass navigation reads a persistent page background instead of recreating the shader or capture stack on every page.
+- Added the full-screen liquid-glass showcase under the Pages catalog, and `tools/update_standard_template.ps1` updates the declared `liquid_glass_easy` dependency in initialized projects without replacing business dependencies, assets, comments, or project identity.
+- Verification: Windows optical validation is available (Impeller shader backdrop plus native window captures, with the capture limited to the test window on the primary display). Android optical runtime validation remains pending because no selected MuMu emulator was connected.
+
 ## 1.3.2+39
 
 - Added the public `AppCircularCapacityIndicator`: a usage-only Material 3 arc with no background track, centered percentage, tiered primary/secondary/tertiary color, and smooth value changes with reduced-motion support.

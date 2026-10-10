@@ -11,7 +11,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: StatefulBuilder(
-            builder: (context, setState) => Scaffold(
+            builder: (context, setState) => AppLiquidGlassPage(
               body: const SizedBox(
                 width: 280,
                 child: Column(
@@ -58,7 +58,7 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('app-liquid-glass-destination-设置')),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(selected, 1);
     },
   );

@@ -24,6 +24,7 @@ void main() {
           'app-adaptive-conversation-sidebar',
           'app-adaptive-navigation',
           'app-pinned-multi-select',
+          'app-liquid-glass-bottom-bar',
         },
       );
       expect(

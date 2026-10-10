@@ -2,6 +2,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
 import 'package:flutter_design/flutter_design.dart';
 
@@ -19,8 +20,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: StatefulBuilder(
-            builder: (context, setState) => Scaffold(
-              extendBody: true,
+            builder: (context, setState) => AppLiquidGlassPage(
               body: const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -58,7 +58,7 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('app-liquid-glass-destination-搜索')),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(selected, 1);
       final search = tester.getSemantics(
@@ -77,7 +77,8 @@ void main() {
           home: MediaQuery(
             data: const MediaQueryData(disableAnimations: true),
             child: StatefulBuilder(
-              builder: (context, setState) => Scaffold(
+              builder: (context, setState) => AppLiquidGlassPage(
+                body: const SizedBox.expand(),
                 bottomNavigationBar: AppLiquidGlassBottomBar(
                   destinations: destinations,
                   selectedIndex: selected,
@@ -103,4 +104,76 @@ void main() {
       expect(lens.duration, Duration.zero);
     },
   );
+  testWidgets('page captures one body and preserves scroll across selection', (
+    tester,
+  ) async {
+    var mounts = 0;
+    var selected = 0;
+    final controller = ScrollController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => AppLiquidGlassPage(
+            body: _MountProbe(
+              onMount: () => mounts++,
+              child: ListView.builder(
+                controller: controller,
+                itemCount: 60,
+                itemExtent: 60,
+                itemBuilder: (_, index) => Text('Background item $index'),
+              ),
+            ),
+            bottomNavigationBar: AppLiquidGlassBottomBar(
+              destinations: destinations,
+              selectedIndex: selected,
+              onDestinationSelected: (value) =>
+                  setState(() => selected = value),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(LiquidGlassView), findsOneWidget);
+    expect(find.byType(LiquidGlassLens), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.byType(LiquidGlassLens),
+        matching: find.byType(LiquidGlassView),
+      ),
+      findsOneWidget,
+    );
+    final view = tester.widget<LiquidGlassView>(find.byType(LiquidGlassView));
+    expect(view.realTimeCapture, isTrue);
+    expect(view.regionCapture, isTrue);
+    controller.jumpTo(320);
+    await tester.pump(const Duration(milliseconds: 32));
+    await tester.tap(
+      find.byKey(const ValueKey('app-liquid-glass-destination-搜索')),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(selected, 1);
+    expect(mounts, 1);
+    expect(controller.offset, 320);
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+}
+
+class _MountProbe extends StatefulWidget {
+  const _MountProbe({required this.onMount, required this.child});
+  final VoidCallback onMount;
+  final Widget child;
+  @override
+  State<_MountProbe> createState() => _MountProbeState();
+}
+
+class _MountProbeState extends State<_MountProbe> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onMount();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

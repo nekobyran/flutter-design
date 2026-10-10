@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_design/flutter_design.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
 import 'package:flutter_design/src/pages/catalog/control_test_page.dart';
 
@@ -35,7 +36,11 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(home: ControlTestPage(definition: definition)),
       );
-      await tester.pumpAndSettle();
+      if (definition.kind == ControlDemoKind.liquidGlassBottomBar) {
+        await tester.pump(const Duration(milliseconds: 300));
+      } else {
+        await tester.pumpAndSettle();
+      }
 
       final page = find.byKey(ValueKey('full-page-demo-${definition.id}'));
       expect(
@@ -48,6 +53,13 @@ void main() {
         const Size(1200, 800),
         reason: '${definition.id} must use the full route viewport',
       );
+      if (definition.kind == ControlDemoKind.liquidGlassBottomBar) {
+        expect(find.byType(AppPageHeader), findsOneWidget);
+        expect(find.byType(AppLiquidGlassPage), findsOneWidget);
+        final glassSize = tester.getSize(find.byType(AppLiquidGlassPage));
+        expect(glassSize.width, 1200);
+        expect(glassSize.height, greaterThan(600));
+      }
       expect(tester.takeException(), isNull);
     }
   });

@@ -845,6 +845,12 @@ class _ControlTestPageState extends State<ControlTestPage> {
             ),
           ),
         );
+      case ControlDemoKind.liquidGlassBottomBar:
+        return _componentPage(
+          key: pageKey,
+          header: _buildTestPageHeader(definition),
+          body: _buildDemo(context, definition.kind),
+        );
       case ControlDemoKind.toast:
         return Scaffold(
           key: pageKey,
@@ -1412,18 +1418,36 @@ class _ControlTestPageState extends State<ControlTestPage> {
             ),
           ),
         ),
-      ControlDemoKind.liquidGlassBottomBar => AppLiquidGlassBottomBar(
-        destinations: const [
-          AppDestination('首页', Icons.home_outlined, Icons.home_rounded),
-          AppDestination(
-            '搜索',
-            Icons.search_rounded,
-            Icons.saved_search_rounded,
+      ControlDemoKind.liquidGlassBottomBar => AppLiquidGlassPage(
+        body: ListView.builder(
+          padding: const EdgeInsets.only(bottom: 100),
+          itemCount: 12,
+          itemBuilder: (context, index) => ListTile(
+            tileColor: index.isEven
+                ? Theme.of(context).colorScheme.primaryContainer
+                : Theme.of(context).colorScheme.tertiaryContainer,
+            leading: const Icon(Icons.layers_outlined),
+            title: Text('实时背景内容 ${index + 1}'),
+            subtitle: const Text('滚动内容穿过底栏，观察真实折射'),
           ),
-          AppDestination('设置', Icons.settings_outlined, Icons.settings_rounded),
-        ],
-        selectedIndex: _index.clamp(0, 2).toInt(),
-        onDestinationSelected: (value) => setState(() => _index = value),
+        ),
+        bottomNavigationBar: AppLiquidGlassBottomBar(
+          destinations: const [
+            AppDestination('首页', Icons.home_outlined, Icons.home_rounded),
+            AppDestination(
+              '搜索',
+              Icons.search_rounded,
+              Icons.saved_search_rounded,
+            ),
+            AppDestination(
+              '设置',
+              Icons.settings_outlined,
+              Icons.settings_rounded,
+            ),
+          ],
+          selectedIndex: _index.clamp(0, 2).toInt(),
+          onDestinationSelected: (value) => setState(() => _index = value),
+        ),
       ),
       ControlDemoKind.wavyProgressIndicator => Column(
         mainAxisSize: MainAxisSize.min,

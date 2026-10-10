@@ -14,7 +14,7 @@
 
 ## 导航与页面头
 - **主导航：**直接使用 `AppAdaptiveNavigationBar`。移动竖屏、移动横屏和桌面端的导航呈现由 package 统一负责；业务只保持同一导航语义与页面状态。技能文本不再列出该组件的构造参数或默认值。侧栏与内容区之间不额外画 `VerticalDivider`、边框或伪分割线。桌面侧栏需要用户调整宽度时打开组件的 `sidebarResizable`，拖动条、hover/focus/drag 状态、最小/最大宽度与键盘步进都由 package 提供，业务不得自造分割条或宽度状态。
-- **液态玻璃底栏：**产品需要 FlutterDesign 自有液态玻璃底栏时使用 `AppLiquidGlassBottomBar`，不要复制其材质、形变或内部动效参数。
+- **液态玻璃底栏：**产品需要 FlutterDesign 自有液态玻璃底栏时，页面骨架使用 `AppLiquidGlassPage(body:, bottomNavigationBar: AppLiquidGlassBottomBar(...))`：底栏作为该页面的 `bottomNavigationBar` 传入，由唯一且常驻挂载的页面本体充当实时背景，供玻璃折射真实页面内容。只使用 package 公共 API（`package:flutter_design/flutter_design.dart` 导出），不复制、不重写组件内部布局、材质、形变与动效参数。液态玻璃材质仅限导航表面，页面正文与其他普通内容不得使用。
 - **聊天/工程侧栏：**直接使用 `AppAdaptiveConversationSidebar`，不要拆成多个相似组件。`chat` 与 `project` 两种形态、宽屏主从和窄屏独立详情均由 package 组件统一负责；技能文本不再列出其构造参数。
 - **标准路由型主从：**使用 `AppAdaptiveMasterDetailLayout` 作为并列几何容器，独立详情 route 使用 `AppMasterDetailPageRoute`；主从业务选择语义与路由协调遵循 `pages-layout.md`。可调整双栏比例时直接使用布局内置的 `AppVerticalSplitRatioHandle`，业务页面不得再造拖动条、状态动画或边界回弹。
 - **侧边栏上下文型主从：**直接使用 `AppSidebarMasterDetailLayout`。左侧是持续存在的列表/目录/工作区上下文，右侧是主要详情或工作区；紧凑布局下的呈现方式由 package 组件负责。不要在业务页面重写组件内部宽度、展开动效或视差参数，也不要在技能文本列出其构造参数。

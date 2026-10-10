@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 20
+    "version": 21
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.3.2",
-    "updateAsset": "flutter-app-design-standard-template-v1.3.2.zip"
+    "releaseTag": "v1.3.3",
+    "updateAsset": "flutter-app-design-standard-template-v1.3.3.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -23,6 +23,9 @@
       "build/**"
     ],
     "requiresReceipt": true
+  },
+  "pubspecDependencies": {
+    "liquid_glass_easy": "4.3.4"
   },
   "files": [
     {

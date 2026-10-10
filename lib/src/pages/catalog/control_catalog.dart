@@ -141,10 +141,12 @@ const controlCatalog = <ControlDefinition>[
   ControlDefinition(
     id: 'app-liquid-glass-bottom-bar',
     title: 'AppLiquidGlassBottomBar',
-    subtitle: '折射感分层、连续高光与玻璃 lens 的自有底栏',
+    subtitle: '开源 Shader 折射真实页面内容的自有玻璃底栏',
     icon: Icons.blur_on_rounded,
     kind: ControlDemoKind.liquidGlassBottomBar,
     owned: true,
+    presentation: ControlDemoPresentation.fullPage,
+    area: ControlShowcaseArea.pages,
   ),
   ControlDefinition(
     id: 'app-wavy-progress-indicator',
