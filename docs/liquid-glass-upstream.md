@@ -147,3 +147,22 @@ Native images above are RenderRepaintBoundary captures. An unobstructed actual
 window capture was not completed while the primary desktop was in use. There
 is one display. Android/MuMu optical acceptance is still pending; APK build
 and signing success are not a claim of Android optical acceptance.
+
+## Formal delivery on 2026-10-10
+
+Formal Release v1.3.4 is published at
+https://github.com/nekobyran/flutter-design/releases/tag/v1.3.4, targeting
+0196465, non-draft and non-prerelease. All 11 assets are uploaded, including
+Windows, three signed ABI APKs, the reusable package, template v22, Kotlin
+assets, component index/manifest and two native rendering images.
+
+The installed Flutter Design skill was updated forward for 20 changed files.
+Each existing file matched v1.3.2 or the current release before replacement;
+there were no conflicting edits. Its template ZIP matched the previous
+release bytes and was updated to v22. Newly created projects therefore use
+the same current assets, dependencies and theme defaults as the release.
+
+Windows Release process 17656 remains alive with its Luma UI Lab main window.
+The older user-started v1.3.3 process was preserved. No primary-worktree staged
+changes or taskflow JSON files were included in these commits. The wider
+multi-goal task remains active for outstanding optical acceptance work.
