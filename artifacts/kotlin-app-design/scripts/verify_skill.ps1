@@ -37,6 +37,7 @@ $required = @(
     'assets/widgets/AppLiquidGlassBottomBar.kt',
     'assets/widgets/AppWavyProgressIndicator.kt',
     'assets/widgets/AppAnchoredDropdown.kt',
+    'assets/widgets/AppResponsiveCardGrid.kt',
     'scripts/verify_skill.ps1'
 
 )
@@ -118,8 +119,8 @@ foreach ($marker in @('namespace', 'applicationId', 'Compose', 'Material 3', 'ed
 
 $widgetRoot = Join-Path $root 'assets/widgets'
 $widgetSources = @(Get-ChildItem -LiteralPath $widgetRoot -Filter '*.kt' -File)
-if ($widgetSources.Count -ne 22) {
-    throw "Expected exactly twenty-two reusable Kotlin source assets, found $($widgetSources.Count)."
+if ($widgetSources.Count -ne 23) {
+    throw "Expected exactly twenty-three reusable Kotlin source assets, found $($widgetSources.Count)."
 }
 
 foreach ($file in $widgetSources) {

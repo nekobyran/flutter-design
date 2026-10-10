@@ -1,0 +1,30 @@
+{
+  "version": "1.4.0+42",
+  "templateVersion": 23,
+  "rootTests": 295,
+  "newGridAndCatalogTests": 10,
+  "consumerTestFiles": 9,
+  "rootAndConsumerAnalyze": "PASS",
+  "templateAndOwnershipParity": "PASS",
+  "ownershipRegressionAssertions": 15,
+  "oldReleaseBaselineBootstrap": "v1.3.4 PASS; customized native runner preserved",
+  "kotlinAssets": 23,
+  "kotlinCompile": "PASS",
+  "windowsReleaseBuild": "PASS",
+  "windowsReleaseLaunch": { "pid": 23184, "alive": true, "windowHandle": 2232738 },
+  "androidReleaseBuild": "PASS arm64-v8a, armeabi-v7a, x86_64",
+  "androidSignatures": "PASS v2/v3; libapp debug sections removed",
+  "gridNative": {
+    "result": "PASS",
+    "compactWidth": 219.5,
+    "articleBefore": 399,
+    "articleAfter": 469,
+    "uniformWidth": 316,
+    "capture": "native RepaintBoundary"
+  },
+  "remaining": [
+    "Unobstructed Windows optical Acrylic review pending foreground availability",
+    "Android runtime review pending required emulator QA skill availability",
+    "Exact earlier content bar name or screenshot pending user identification"
+  ]
+}

@@ -1,10 +1,15 @@
+#requires -Version 7.0
 [CmdletBinding(SupportsShouldProcess=$true)]
 param(
   [Parameter(Mandatory=$true)][string]$Root,
   [string]$SkillRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
+  [string]$BaselineTemplateRoot,
+  [string]$BaselineReleaseTag,
+  [string]$GitHubCli = 'gh',
   [switch]$WhatIfOnly
 )
 $ErrorActionPreference = 'Stop'
+$dryRun = $WhatIfOnly -or $WhatIfPreference
 
 function Get-PubspecDependencyPlan {
   param(
@@ -98,58 +103,167 @@ function Get-PubspecDependencyPlan {
   return [pscustomobject]@{ Changed = $true; Changes = $changes; NewText = $newText; Actions = $actions.ToArray() }
 }
 
-$manifestPath = Join-Path $SkillRoot 'standard_template_manifest.json'
-if (!(Test-Path $manifestPath)) { throw "Manifest not found: $manifestPath" }
-$manifest = Get-Content $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-$receipts = Get-ChildItem -Path $Root -Filter '.flutter-app-design-init.json' -File -Recurse -ErrorAction SilentlyContinue
-$updated = @()
+function Get-DependencyValues([string]$Path) {
+  $values = @{}
+  $inBlock = $false
+  foreach ($line in [IO.File]::ReadAllLines($Path)) {
+    if ($line -match '^dependencies\s*:') { $inBlock = $true; continue }
+    if (!$inBlock) { continue }
+    if ($line -match '^[^\s#]') { break }
+    if ($line -match '^  ([A-Za-z0-9_]+)\s*:\s*(.*?)\s*(?:#.*)?$') {
+      $values[$matches[1]] = $matches[2]
+    }
+  }
+  return $values
+}
+
+function Get-PreviousTemplate([string]$Project, $Receipt, $Manifest) {
+  if ($BaselineTemplateRoot) { return (Resolve-Path -LiteralPath $BaselineTemplateRoot).Path }
+  $tag = $BaselineReleaseTag
+  if (!$tag) { $tag = $Receipt.standardTemplateAutoUpdate.sourceReleaseTag }
+  if (!$tag) { $tag = $Receipt.template.sourceReleaseTag }
+  if (!$tag -or $dryRun) { return $null }
+  $cache = Join-Path $Project "build/template-update-baseline/$tag"
+  $metadata = @(Get-ChildItem -LiteralPath $cache -Filter '.flutter-app-design-template.json' -Recurse -File -ErrorAction SilentlyContinue)
+  if ($metadata.Count -eq 1) { return $metadata[0].Directory.FullName }
+  New-Item -ItemType Directory -Path $cache -Force | Out-Null
+  $repository = ([uri]$Manifest.source.repository).AbsolutePath.Trim('/')
+  & $GitHubCli release download $tag --repo $repository --pattern 'flutter-app-design-standard-template-*.zip' --dir $cache --clobber
+  if ($LASTEXITCODE -ne 0) { throw "Could not obtain baseline release $tag through GitHub CLI." }
+  $archives = @(Get-ChildItem -LiteralPath $cache -Filter 'flutter-app-design-standard-template-*.zip' -File)
+  if ($archives.Count -ne 1) { throw "Release $tag must provide one standard template archive." }
+  Expand-Archive -LiteralPath $archives[0].FullName -DestinationPath $cache -Force
+  $metadata = @(Get-ChildItem -LiteralPath $cache -Filter '.flutter-app-design-template.json' -Recurse -File)
+  if ($metadata.Count -ne 1) { throw "Release $tag does not identify one template root." }
+  return $metadata[0].Directory.FullName
+}
+
+function Read-BaselineState([string]$Path, $Manifest) {
+  $metadata = Get-Content -LiteralPath (Join-Path $Path '.flutter-app-design-template.json') -Raw | ConvertFrom-Json -AsHashtable
+  if ($metadata.template.id -ne $Manifest.template.id) { throw 'Baseline template identity does not match.' }
+  $oldManifest = Get-Content -LiteralPath (Join-Path $Path 'standard_template_manifest.json') -Raw | ConvertFrom-Json -AsHashtable
+  $files = @{}
+  foreach ($entry in $oldManifest.files) {
+    $old = Join-Path $Path $entry.target
+    $files[$entry.target] = @{
+      state = 'owned'
+      content = [Convert]::ToBase64String([IO.File]::ReadAllBytes($old))
+    }
+  }
+  $dependencies = @{}
+  foreach ($name in $oldManifest.pubspecDependencies.Keys) {
+    $dependencies[$name] = @{state='owned'; version=$oldManifest.pubspecDependencies[$name]}
+  }
+  return @{
+    schemaVersion=1; templateId=$Manifest.template.id
+    templateVersion=$metadata.template.version
+    sourceReleaseTag=$metadata.standardTemplateAutoUpdate.sourceReleaseTag
+    files=$files; dependencies=$dependencies
+  }
+}
+
+$manifest = Get-Content -LiteralPath (Join-Path $SkillRoot 'standard_template_manifest.json') -Raw | ConvertFrom-Json -AsHashtable
+$results = @()
+$receipts = @(Get-ChildItem -LiteralPath $Root -Filter '.flutter-app-design-init.json' -File -Recurse)
 foreach ($receiptFile in $receipts) {
+  # Build caches can contain test/old templates; they are not active projects.
+  $relative = [IO.Path]::GetRelativePath((Resolve-Path -LiteralPath $Root).Path, $receiptFile.FullName)
+  if ($relative -match '(^|[\\/])(build|\.dart_tool)([\\/]|$)') { continue }
+  $receipt = Get-Content -LiteralPath $receiptFile.FullName -Raw | ConvertFrom-Json -AsHashtable
+  if ($receipt.skillMarker -ne 'flutter-app-design@init-1' -or $receipt.state -ne 'complete' -or $receipt.template.id -ne $manifest.template.id) { continue }
+  if ($receipt.schemaVersion -ne 1 -or !$receipt.projectIdentityMaterialized -or $receipt.completedChecks.Count -eq 0 -or $receipt.platforms.Count -eq 0) { continue }
+  if ($receipt.platforms -contains 'android' -and !$receipt.androidReleaseSigningMaterialized) { continue }
   $project = $receiptFile.Directory.FullName
-  $receipt = Get-Content $receiptFile.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
-  if ($receipt.skillMarker -ne 'flutter-app-design@init-1') { continue }
-  if ($receipt.template.id -ne $manifest.template.id) { continue }
-  if ($receipt.state -ne 'complete') { continue }
+  $statePath = Join-Path $project '.flutter-app-design-template-ownership.json'
+  if (Test-Path -LiteralPath $statePath) {
+    $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -AsHashtable
+    if ($state.schemaVersion -ne 1 -or $state.templateId -ne $manifest.template.id) { throw "Invalid ownership state: $statePath" }
+  } else {
+    $baseline = Get-PreviousTemplate $project $receipt $manifest
+    if (!$baseline) {
+      $results += [pscustomobject]@{Project=$project; NeedsBaseline=$true; CopiedFiles=0; ForkedFiles=@(); PubspecDependencyChanges=0}
+      continue
+    }
+    $state = Read-BaselineState $baseline $manifest
+  }
   $copied = 0
+  $forks = @()
   foreach ($entry in $manifest.files) {
     $source = Join-Path $SkillRoot $entry.source
     $target = Join-Path $project $entry.target
-    if (!(Test-Path $source)) { throw "Manifest source missing: $source" }
-    $same = $false
-    if (Test-Path $target) {
-      $same = [System.Linq.Enumerable]::SequenceEqual([System.IO.File]::ReadAllBytes($source), [System.IO.File]::ReadAllBytes($target))
+    $upstream = [Convert]::ToBase64String([IO.File]::ReadAllBytes($source))
+    $previous = $state.files[$entry.target]
+    $exists = Test-Path -LiteralPath $target
+    $current = if ($exists) { [Convert]::ToBase64String([IO.File]::ReadAllBytes($target)) } else { $null }
+    if ($exists -and $current -ceq $upstream) {
+      $state.files[$entry.target] = @{state='owned'; content=$upstream}
+      continue
     }
-    if (!$same) {
-      if ($WhatIfOnly -or $WhatIfPreference) { Write-Host "WOULD COPY $($entry.source) -> $target" }
-      else {
-        $targetParent = Split-Path $target -Parent
-        if (!(Test-Path $targetParent)) { New-Item -ItemType Directory -Path $targetParent -Force | Out-Null }
-        Copy-Item -Path $source -Destination $target -Force
-      }
-      $copied++
+    $canUpdate = (!$exists -and !$previous) -or ($exists -and $previous.state -eq 'owned' -and $current -ceq $previous.content)
+    if (!$canUpdate) {
+      $forks += $entry.target
+      if (!$previous) { $previous = @{content=$upstream} }
+      $previous.state = 'fork'
+      $state.files[$entry.target] = $previous
+      Write-Host "PRESERVE FORK $($entry.target)"
+      continue
     }
+    if ($dryRun) { Write-Host "WOULD UPDATE $($entry.target)" }
+    elseif (!$PSCmdlet.ShouldProcess($target, 'Update owned standard template file')) { continue }
+    else {
+      $parent = Split-Path -Parent $target
+      New-Item -ItemType Directory -Path $parent -Force | Out-Null
+      Copy-Item -LiteralPath $source -Destination $target -Force
+    }
+    $copied++
+    $state.files[$entry.target] = @{state='owned'; content=$upstream}
   }
   $dependencyChanges = 0
-  if ($null -ne $manifest.pubspecDependencies) {
-    $pubspecPath = Join-Path $project 'pubspec.yaml'
-    if (Test-Path $pubspecPath) {
-      $plan = Get-PubspecDependencyPlan -Path $pubspecPath -Dependencies $manifest.pubspecDependencies
-      foreach ($action in $plan.Actions) {
-        if ($WhatIfOnly -or $WhatIfPreference) { Write-Host "WOULD UPDATE PUBSPEC $pubspecPath :: $action" }
-        else { Write-Host "UPDATE PUBSPEC $pubspecPath :: $action" }
-      }
-      if ($plan.Changed -and !$WhatIfOnly -and !$WhatIfPreference) {
-        [System.IO.File]::WriteAllText($pubspecPath, $plan.NewText)
-        $dependencyChanges = $plan.Changes
+  $dependencyForks = @()
+  $pubspec = Join-Path $project 'pubspec.yaml'
+  if (Test-Path -LiteralPath $pubspec) {
+    $currentDeps = Get-DependencyValues $pubspec
+    $ownedDeps = @{}
+    foreach ($name in $manifest.pubspecDependencies.Keys) {
+      $upstreamVersion = $manifest.pubspecDependencies[$name]
+      $previous = $state.dependencies[$name]
+      if ($currentDeps.ContainsKey($name) -and $currentDeps[$name] -ceq $upstreamVersion) {
+        $state.dependencies[$name] = @{state='owned'; version=$upstreamVersion}
+      } elseif (!$currentDeps.ContainsKey($name) -and !$previous -or $currentDeps.ContainsKey($name) -and $previous.state -eq 'owned' -and $currentDeps[$name] -ceq $previous.version) {
+        $ownedDeps[$name] = $upstreamVersion
+        $state.dependencies[$name] = @{state='owned'; version=$upstreamVersion}
+      } else {
+        $dependencyForks += $name
+        if (!$previous) { $previous = @{version=$upstreamVersion} }
+        $previous.state = 'fork'
+        $state.dependencies[$name] = $previous
+        Write-Host "PRESERVE DEPENDENCY OVERRIDE $name"
       }
     }
-    else {
-      Write-Host "SKIP PUBSPEC (missing) $pubspecPath"
+    $plan = Get-PubspecDependencyPlan -Path $pubspec -Dependencies ([pscustomobject]$ownedDeps)
+    $dependencyChanges = $plan.Changes
+    if ($plan.Changed -and !$dryRun -and $PSCmdlet.ShouldProcess($pubspec, 'Update owned template dependencies')) {
+      [IO.File]::WriteAllText($pubspec, $plan.NewText)
     }
   }
-  if (!$WhatIfOnly -and !$WhatIfPreference) {
-    $receipt | Add-Member -NotePropertyName standardTemplateAutoUpdate -NotePropertyValue ([ordered]@{ enabled=$true; manifest='standard_template_manifest.json'; sourceReleaseTag=$manifest.source.releaseTag; updatedAt=(Get-Date).ToUniversalTime().ToString('o'); copiedFiles=$copied }) -Force
-    $receipt | ConvertTo-Json -Depth 12 | Set-Content -Path $receiptFile.FullName -Encoding UTF8
+  if (!$dryRun) {
+    $state.templateVersion = $manifest.template.version
+    $state.sourceReleaseTag = $manifest.source.releaseTag
+    [IO.File]::WriteAllText($statePath, ($state | ConvertTo-Json -Depth 16))
+    if ($forks.Count -eq 0 -and $dependencyForks.Count -eq 0) { $receipt.template.version = $manifest.template.version }
+    $receipt.standardTemplateAutoUpdate = @{
+      enabled=$true; manifest='standard_template_manifest.json'
+      sourceReleaseTag=$manifest.source.releaseTag
+      updatedAt=(Get-Date).ToUniversalTime().ToString('o')
+      copiedFiles=$copied; forkedFiles=$forks; dependencyOverrides=$dependencyForks
+      ownership='.flutter-app-design-template-ownership.json'
+    }
+    [IO.File]::WriteAllText($receiptFile.FullName, ($receipt | ConvertTo-Json -Depth 16))
   }
-  $updated += [pscustomobject]@{ Project=$project; CopiedFiles=$copied; PubspecDependencyChanges=$dependencyChanges }
+  $results += [pscustomobject]@{
+    Project=$project; NeedsBaseline=$false; CopiedFiles=$copied
+    ForkedFiles=$forks; DependencyOverrides=$dependencyForks
+    PubspecDependencyChanges=$dependencyChanges; DryRun=[bool]$dryRun
+  }
 }
-$updated | ConvertTo-Json -Depth 4
+ConvertTo-Json -InputObject @($results) -Depth 8

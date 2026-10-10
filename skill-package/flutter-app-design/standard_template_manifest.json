@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 22
+    "version": 23
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.3.4",
-    "updateAsset": "flutter-app-design-standard-template-v1.3.4.zip"
+    "releaseTag": "v1.4.0",
+    "updateAsset": "flutter-app-design-standard-template-v1.4.0.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -29,6 +29,11 @@
     "cupertino_icons": "1.0.8"
   },
   "files": [
+    {
+      "source": "tools/update_standard_template.ps1",
+      "target": "skill-package/flutter-app-design/tools/update_standard_template.ps1",
+      "kind": "skill-tool"
+    },
     {
       "source": "assets/motion/app_motion_scene.dart",
       "target": "lib/src/motion/app_motion_scene.dart",

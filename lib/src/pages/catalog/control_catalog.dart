@@ -27,6 +27,7 @@ enum ControlDemoKind {
   navigationRail,
   alertDialog,
   adaptiveActionMenu,
+  anchoredDropdown,
   materialDialog,
   categoryBar,
   adaptiveNavigation,
@@ -106,8 +107,8 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-responsive-grid',
-    title: 'AppResponsiveGrid',
-    subtitle: '桌面端智能列数：按可用宽度解析每行卡片个数，滞回带防边界抖动，列数变化时卡片动画重排',
+    title: '智能卡片布局 · AppResponsiveGrid',
+    subtitle: '不同类型卡片按尺寸约束自动分配宽度与换行',
     icon: Icons.grid_view_rounded,
     kind: ControlDemoKind.responsiveGrid,
     owned: true,
@@ -307,7 +308,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-material-dialog',
-    title: 'AppMaterialDialog',
+    title: '自有弹出 · AppMaterialDialog',
     subtitle: '统一 Material 弹窗动效',
     icon: Icons.web_asset_rounded,
     kind: ControlDemoKind.materialDialog,
@@ -362,7 +363,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-content-switcher',
-    title: 'AppContentPageSwitcher',
+    title: '内容切换 · AppContentPageSwitcher',
     subtitle: '同容器内容切换动效',
     icon: Icons.swap_horiz_rounded,
     kind: ControlDemoKind.contentPageSwitcher,
@@ -428,6 +429,14 @@ const controlCatalog = <ControlDefinition>[
     subtitle: '固定每页数与响应式列数的分页项目列表',
     icon: Icons.auto_stories_outlined,
     kind: ControlDemoKind.pagedProjectList,
+    owned: true,
+  ),
+  ControlDefinition(
+    id: 'app-anchored-dropdown',
+    title: '桌面自有弹出 · AppAnchoredDropdown',
+    subtitle: '触发卡片原位展开为可交互下拉菜单',
+    icon: Icons.unfold_more_rounded,
+    kind: ControlDemoKind.anchoredDropdown,
     owned: true,
   ),
 ];

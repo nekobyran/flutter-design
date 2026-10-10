@@ -26,12 +26,17 @@ class ControlCatalogPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final definitions = controlCatalogForArea(ControlShowcaseArea.controls);
+    final definitions = [
+      ...controlCatalogForArea(ControlShowcaseArea.controls),
+      ...controlCatalog.where(
+        (item) => item.owned && item.area != ControlShowcaseArea.controls,
+      ),
+    ];
     return Column(
       children: [
         const AppPageHeader(
           title: '控件',
-          subtitle: '点击卡片进入独立测试页面；“自有”标签表示 Flutter Design 自有封装控件。',
+          subtitle: '全部自有组件都可从这里进入；页面与动画目录保留对应分类，“自有”标签标识公共组件。',
         ),
         Expanded(
           child: ShowcaseCatalogGrid(

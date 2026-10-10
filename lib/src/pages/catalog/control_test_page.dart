@@ -1,6 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_design/flutter_design.dart'
+    show
+        AppAnchoredDropdown,
+        AppDropdownItem,
+        AppResponsiveGrid,
+        AppResponsiveGridItemSizing;
 
 import '../../shared/platform/app_dynamic_island_message_platform.dart';
 import '../../shared/platform/app_file_picker_platform.dart';
@@ -27,7 +33,6 @@ import '../../shared/widgets/app_music_player.dart';
 import '../../shared/widgets/app_open_with.dart';
 import '../../shared/widgets/app_page_header.dart';
 import '../../shared/widgets/app_paged_project_list.dart';
-import '../../shared/widgets/app_responsive_grid.dart';
 import '../../shared/widgets/app_seamless_card.dart';
 import '../../shared/widgets/app_sidebar_layout.dart';
 import '../../shared/widgets/app_sidebar_master_detail_layout.dart';
@@ -97,6 +102,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
   final Set<String> _filters = {'可交互'};
   String _segment = '预览';
   String _radioChoice = 'A';
+  String _dropdownChoice = '标准';
   int _index = 0;
   int _category = 0;
   String _conversationSidebarSelectedId = 'design';
@@ -1337,6 +1343,29 @@ class _ControlTestPageState extends State<ControlTestPage> {
           label: const Text('打开自有菜单'),
         ),
       ),
+      ControlDemoKind.anchoredDropdown => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppAnchoredDropdown<String>(
+            key: const ValueKey('catalog-owned-dropdown'),
+            triggerKey: const ValueKey('catalog-owned-dropdown-trigger'),
+            value: _dropdownChoice,
+            label: '展示方式',
+            items: const [
+              AppDropdownItem(value: '紧凑', label: '紧凑'),
+              AppDropdownItem(value: '标准', label: '标准'),
+              AppDropdownItem(value: '宽松', label: '宽松'),
+            ],
+            onSelected: (value) => setState(() => _dropdownChoice = value),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            '当前选择：$_dropdownChoice',
+            key: const ValueKey('catalog-dropdown-value'),
+          ),
+        ],
+      ),
       ControlDemoKind.materialDialog => FilledButton.icon(
         onPressed: () async {
           final value = await showAppMaterialNameDialog(context);
@@ -2287,43 +2316,112 @@ class _DemoPanel extends StatelessWidget {
   }
 }
 
-class _ResponsiveGridDemo extends StatelessWidget {
+class _ResponsiveGridDemo extends StatefulWidget {
   const _ResponsiveGridDemo();
 
   @override
+  State<_ResponsiveGridDemo> createState() => _ResponsiveGridDemoState();
+}
+
+class _ResponsiveGridDemoState extends State<_ResponsiveGridDemo> {
+  bool _typedSizes = true;
+  double _articleWidth = 380;
+  static const _sizes = [
+    AppResponsiveGridItemSizing(
+      minWidth: 180,
+      preferredWidth: 210,
+      maxWidth: 260,
+      height: 112,
+    ),
+    AppResponsiveGridItemSizing(
+      minWidth: 300,
+      preferredWidth: 380,
+      maxWidth: 520,
+      height: 180,
+      flex: 2,
+    ),
+    AppResponsiveGridItemSizing(
+      minWidth: 260,
+      preferredWidth: 320,
+      maxWidth: 440,
+      aspectRatio: 16 / 9,
+    ),
+  ];
+  static const _labels = ['紧凑状态', '文章卡片', '横向媒体'];
+
+  @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: 420,
-      child: AppResponsiveGrid(
-        itemCount: 8,
-        itemExtent: 112,
-        padding: const EdgeInsets.all(8),
-        itemBuilder: (context, index) {
-          return Card(
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: colors.primaryContainer,
-                    foregroundColor: colors.onPrimaryContainer,
-                    child: Text((index + 1).toString()),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      '响应式项目 ',
-                      style: Theme.of(context).textTheme.titleSmall,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('统一尺寸')),
+            ButtonSegment(value: true, label: Text('按卡片类型')),
+          ],
+          selected: {_typedSizes},
+          onSelectionChanged: (values) =>
+              setState(() => _typedSizes = values.single),
+        ),
+        const SizedBox(height: 16),
+        if (_typedSizes) ...[
+          Text('文章建议宽度 ${_articleWidth.round()} dp'),
+          Slider(
+            key: const ValueKey('grid-preferred-width'),
+            value: _articleWidth,
+            min: 300,
+            max: 520,
+            divisions: 22,
+            label: '${_articleWidth.round()} dp',
+            onChanged: (value) => setState(() => _articleWidth = value),
+          ),
+        ],
+        SizedBox(
+          height: 420,
+          child: AppResponsiveGrid(
+            itemCount: 8,
+            itemExtent: 112,
+            padding: const EdgeInsets.all(8),
+            itemSizingBuilder: _typedSizes
+                ? (_, index) => index % _sizes.length == 1
+                      ? AppResponsiveGridItemSizing(
+                          minWidth: 300,
+                          preferredWidth: _articleWidth,
+                          maxWidth: 520,
+                          height: 180,
+                          flex: 2,
+                        )
+                      : _sizes[index % _sizes.length]
+                : null,
+            itemBuilder: (context, index) {
+              return LayoutBuilder(
+                builder: (context, constraints) => Card(
+                  key: ValueKey('sized-grid-demo-card-$index'),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${_labels[index % _labels.length]} ${index + 1}',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '实际宽度 ${constraints.maxWidth.toStringAsFixed(0)} dp',
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

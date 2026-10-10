@@ -32,6 +32,8 @@ Ongoing Android UI rules. Prefer platform and Material primitives before custom 
 
 ## Layout and adaptive UI
 
+- Use `AppResponsiveCardGrid.kt` when a bounded collection needs different card widths or aspect ratios. It uses Foundation `Layout`, shares FlutterDesign's ordered row scoring and weighted width fitting, and retains keyed item composition during reflow. Hosts supply Material card content and `AppResponsiveCardSizing`; use Foundation lazy lists/grids for large uniform collections. The Kotlin asset composes all cards and does not claim Flutter's lazy sliver behavior.
+
 - Design portrait/compact and landscape/expanded presentations separately where useful, but reuse the same business state, callbacks, route identity, and domain models.
 - Breakpoints are presentation decisions, not permission to duplicate business logic.
 - Prefer constraint-driven width/height and `WindowSizeClass`/window metrics over device-model checks.

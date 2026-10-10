@@ -164,6 +164,15 @@ void main() {
     final templateRoot = Directory(
       'skill-package/flutter-app-design/templates/initialized_blank_flutter',
     );
+    final ownership =
+        jsonDecode(
+              File(
+                '${templateRoot.path}/.flutter-app-design-template-ownership.json',
+              ).readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    expect(ownership['templateVersion'], manifest['template']['version']);
+    expect(ownership['sourceReleaseTag'], manifest['source']['releaseTag']);
     for (final entry in entries) {
       final item = entry as Map<String, dynamic>;
       final target = File('${templateRoot.path}/${item['target'] as String}');
@@ -175,6 +184,9 @@ void main() {
       final source = File(
         'skill-package/flutter-app-design/${item['source'] as String}',
       );
+      final ownedFile = ownership['files'][item['target']];
+      expect(ownedFile['state'], 'owned');
+      expect(base64Decode(ownedFile['content']), source.readAsBytesSync());
       expect(
         target.readAsBytesSync(),
         source.readAsBytesSync(),

@@ -1,5 +1,5 @@
 {
-  "version": "1.3.4+41",
+  "version": "1.4.0+42",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -189,7 +189,13 @@
       "name": "AppResponsiveGrid",
       "asset": "assets/shared/widgets/app_responsive_grid.dart",
       "category": "layout",
-      "notes": "按可用内容宽度解析桌面内容密度与网格布局。"
+      "notes": "按可用内容宽度解析桌面内容密度与网格布局；支持逐卡片尺寸约束（最小/首选/最大宽度、高度与宽高比、flex）与保持状态的惰性重排。"
+    },
+    {
+      "name": "AppResponsiveGridItemSizing",
+      "asset": "assets/shared/widgets/app_responsive_grid.dart",
+      "category": "layout",
+      "notes": "AppResponsiveGrid 的逐卡片尺寸约束描述；可声明最小/首选/最大宽度、固定高度、宽高比与 flex。"
     },
     {
       "name": "AppPagedProjectList",
@@ -296,6 +302,6 @@
   ],
   "standardTemplateAutoUpdate": {
     "manifest": "standard_template_manifest.json",
-    "releaseTag": "v1.3.4"
+    "releaseTag": "v1.4.0"
   }
 }

@@ -32,6 +32,7 @@ Copy a file only when the target project has the same genuinely missing custom b
 - `AppCircularCapacityIndicator.kt`: usage-only circular capacity arc with no full background track, transparent center by default, centered percentage/title, Material primary/secondary/tertiary tier colors, reduced-motion handling, and accessibility state.
 - `AppPagedProjectList.kt`: non-infinite project grid with a fixed configurable page size, responsive column count, empty/controlled/uncontrolled page handling, and 48dp first/previous/next/last navigation plus current/total page reporting.
 - `AppSettingsSwitch.kt`: standard settings toggles use `AppSettingsSwitch` for check/cross decorative thumb icons; it only wraps Material 3 `Switch`, which keeps owning colors, geometry, semantics, and animation.
+- `AppResponsiveCardGrid.kt`: bounded mixed-card grid using Foundation Layout and AppResponsiveCardSizing (minimum/preferred/maximum width, explicit height or aspect ratio, flex). It uses the same row scoring and weighted width fitting as FlutterDesign, preserves keyed item composition, supports RTL, scrolling, interruptible reflow and reduced motion. All items are composed; use a Foundation lazy grid for large uniform collections.
 
 
 
@@ -46,4 +47,4 @@ Copy a file only when the target project has the same genuinely missing custom b
 
 ## Verification baseline
 
-The twenty-one Kotlin source files in this directory are verified together by the packaged skill verifier and should be compile-checked in the target Android/Compose project after adaptation. Target projects still need their own behavior verification after package or API adaptation.
+The twenty-three Kotlin source files in this directory are verified together by the packaged skill verifier and should be compile-checked in the target Android/Compose project after adaptation. Target projects still need their own behavior verification after package or API adaptation.

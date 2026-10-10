@@ -37,7 +37,7 @@
 6. DPI：检查 native logical/physical 转换、推荐 rect 和 Flutter pixel snap，不用 widget 任意缩放“补偿”。
 7. Material 颜色：把页面颜色映射到 `ColorScheme` surface/container 和 ThemeExtension；截图复制色应替换为语义角色。
 8. 标题栏：先验证原生 caption/non-client suppression 和 hit-test，再改 Flutter layout。
-9. 模板传播：先以 WhatIf/dry-run 方式运行标准模板更新器，确认只命中 manifest 管理文件，再执行实际传播。
+9. 模板传播：先以 WhatIf/dry-run 方式运行标准模板更新器，确认只命中 manifest 管理且与旧模板基线一致的 owned 文件，再执行传播；自定义文件、删除项和依赖版本覆盖保持 fork。新模板带独立 ownership 记录，旧工程从记录的 Release 或明确提供的旧模板来源建立内容基线；缺少来源时不得覆盖文件。初始化 receipt 不充当内容基线。
 10. package 组件问题：技能不复制其内部参数。需要修正几何、动效、默认值或 platform contract 时，修改组件源码/adapter 和测试，业务调用点保持薄。
 
 ## 验证

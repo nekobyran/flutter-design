@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 
 import '../../motion/app_motion.dart';
@@ -190,10 +192,56 @@ double resolveAdaptiveItemWidth({
 /// the count it already had. Consumers that want to show or react to "how many
 /// cards per row" must read this rather than re-resolving, otherwise they
 /// re-implement the sticky rule and can disagree with what is on screen.
-typedef AppResponsiveGridLayout = ({int columns, double itemWidth});
+@immutable
+class AppResponsiveGridItemSizing {
+  const AppResponsiveGridItemSizing({
+    this.minWidth = 180,
+    this.preferredWidth = 260,
+    this.maxWidth = 520,
+    this.height,
+    this.aspectRatio,
+    this.flex = 1,
+  }) : assert(minWidth > 0),
+       assert(preferredWidth >= minWidth && maxWidth >= preferredWidth),
+       assert(flex > 0),
+       assert(height == null || height > 0),
+       assert(aspectRatio == null || aspectRatio > 0);
 
-/// Wraps the grid after its layout is known, for consumers that need to render
-/// something around or above it based on the resolved column count.
+  final double minWidth;
+  final double preferredWidth;
+  final double maxWidth;
+  final double? height;
+  final double? aspectRatio;
+
+  /// Relative share of width added or removed while fitting a row.
+  final double flex;
+}
+
+typedef AppResponsiveGridItemSizingBuilder =
+    AppResponsiveGridItemSizing Function(BuildContext context, int index);
+
+@immutable
+class AppResponsiveGridLayout {
+  const AppResponsiveGridLayout({
+    required this.columns,
+    required this.itemWidth,
+    required this.itemRects,
+    required this.rowStarts,
+    required this.scrollExtent,
+  });
+
+  /// Maximum number of cards in a row; uniform grids use their sticky count.
+  final int columns;
+
+  /// Width of the first card. For mixed cards read [itemRects] instead.
+  final double itemWidth;
+
+  /// Actual card bounds relative to the grid's inner content area.
+  final List<Rect> itemRects;
+  final List<int> rowStarts;
+  final double scrollExtent;
+}
+
 typedef AppResponsiveGridLayoutBuilder =
     Widget Function(
       BuildContext context,
@@ -201,31 +249,14 @@ typedef AppResponsiveGridLayoutBuilder =
       Widget grid,
     );
 
-/// A grid that picks its own column count from the width it is actually given.
-///
-/// Wrap this in shells whose side navigation can expand or collapse: because
-/// the count comes from a [LayoutBuilder], collapsing the navigation adds a
-/// column immediately instead of waiting for the window itself to resize.
-///
-/// When the column count changes the cards animate into their new slots rather
-/// than jumping. That reflow is built as a paint-time translation per item
-/// instead of a `SliverAnimatedGrid`:
-///
-/// * The scroll geometry must switch to the new column count on the *first*
-///   frame. A `SliverAnimatedGrid` would keep the old delegate while it runs
-///   its own insertion/removal animation, which makes the scroll extent and the
-///   hit-test geometry lag the visible layout during a window resize.
-/// * Every card here already exists before and after a reflow, so nothing is
-///   ever inserted or removed; the animation is purely a position change.
-///
-/// Each item is therefore laid out at its final slot immediately while its
-/// paint offset is interpolated from the previous slot. The result is a smooth
-/// rearrangement that never reports a stale extent to the scroll view.
+/// Fits uniform cards or cards with individual size constraints to the actual
+/// content width. Widgets remain lazy; a reflow keeps the same item subtree.
 class AppResponsiveGrid extends StatefulWidget {
   const AppResponsiveGrid({
     super.key,
     required this.itemCount,
     required this.itemBuilder,
+    this.itemSizingBuilder,
     this.layoutBuilder,
     this.minItemWidth = 260,
     this.maxItemWidth = 320,
@@ -244,53 +275,20 @@ class AppResponsiveGrid extends StatefulWidget {
 
   final int itemCount;
   final NullableIndexedWidgetBuilder itemBuilder;
-
-  /// Receives the resolved [AppResponsiveGridLayout] and the built grid, so a
-  /// caller can render a readout, toolbar, or alternate chrome that matches the
-  /// column count actually on screen.
+  final AppResponsiveGridItemSizingBuilder? itemSizingBuilder;
   final AppResponsiveGridLayoutBuilder? layoutBuilder;
-
-  /// Smallest card width that still reads well. Drives the initial column fit.
   final double minItemWidth;
-
-  /// Widest a card may grow before another column is added.
   final double maxItemWidth;
-
-  /// Width of the dead band, in **window pixels**, that a column change has to
-  /// cross before it is applied. Adding a column needs the width to pass
-  /// `hysteresis / 2` above the switch point; removing one needs it to fall
-  /// `hysteresis / 2` below. Without the band, dragging a window edge across a
-  /// boundary makes the whole grid flicker between two counts on alternating
-  /// pixels.
-  ///
-  /// The band is deliberately measured in window pixels rather than item
-  /// pixels: an item-space band grows with the column count, which is what made
-  /// the grid cling to a low count while its cards were already too narrow.
   final double hysteresis;
-
   final int minColumns;
-
-  /// Hard ceiling so ultra-wide windows do not produce an unreadable strip
-  /// of dozens of columns.
   final int maxColumns;
-
   final double crossAxisSpacing;
   final double mainAxisSpacing;
   final EdgeInsets padding;
-
-  /// Fixed row height. A fixed extent beats `childAspectRatio` here because
-  /// catalog cards wrap their description to a variable number of lines.
   final double itemExtent;
-
   final ScrollPhysics? scrollPhysics;
   final ScrollController? controller;
   final bool shrinkWrap;
-
-  /// How long a card takes to slide from its previous slot to its new one.
-  /// Defaults to [AppMotionTokens.gridReflowDuration] and the curve comes from
-  /// [AppMotionTokens.gridReflow], so the grid cannot drift from the rest of
-  /// the motion system.
-  /// Set to [Duration.zero] to disable the reflow animation.
   final Duration reflowDuration;
 
   @override
@@ -299,17 +297,13 @@ class AppResponsiveGrid extends StatefulWidget {
 
 class _AppResponsiveGridState extends State<AppResponsiveGrid>
     with SingleTickerProviderStateMixin {
-  /// Drives every card's move from its previous slot to its current one.
   late final AnimationController _reflow = AnimationController(
     vsync: this,
     duration: widget.reflowDuration,
   );
-
-  /// The layout the cards are currently animating *away from*.
-  AppResponsiveGridLayout? _activeFrom;
-
-  /// The layout the cards are settled on (or animating toward).
-  AppResponsiveGridLayout? _activeTo;
+  AppResponsiveGridLayout? _from;
+  AppResponsiveGridLayout? _to;
+  List<AppResponsiveGridItemSizing>? _sizing;
 
   @override
   void didUpdateWidget(AppResponsiveGrid oldWidget) {
@@ -326,205 +320,375 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
   }
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availableWidth = constraints.maxWidth - widget.padding.horizontal;
-
-        // The settled layout is the anchor: the next count is resolved *from*
-        // it, never from scratch. That is what turns a step function into a
-        // sticky one and stops a dragged window edge from flickering.
-        final settled = _activeTo;
-        final columns = settled == null
-            ? resolveAdaptiveColumnCount(
-                availableWidth: availableWidth,
-                minItemWidth: widget.minItemWidth,
-                maxItemWidth: widget.maxItemWidth,
-                spacing: widget.crossAxisSpacing,
-                minColumns: widget.minColumns,
-                maxColumns: widget.maxColumns,
-              )
-            : resolveAdaptiveColumnCountFrom(
-                availableWidth: availableWidth,
-                previousColumns: settled.columns,
-                minItemWidth: widget.minItemWidth,
-                maxItemWidth: widget.maxItemWidth,
-                hysteresis: widget.hysteresis,
-                spacing: widget.crossAxisSpacing,
-                minColumns: widget.minColumns,
-                maxColumns: widget.maxColumns,
-              );
-
-        final itemWidth = resolveAdaptiveItemWidth(
-          availableWidth: availableWidth,
-          columns: columns,
-          spacing: widget.crossAxisSpacing,
-        );
-        final AppResponsiveGridLayout layout = (
-          columns: columns,
-          itemWidth: itemWidth,
-        );
-
-        if (settled == null) {
-          _activeTo = layout;
-        } else if (settled.columns != columns) {
-          // Rearranged. Start from wherever the cards are painted right now,
-          // which may be a partially finished slide -- anchoring on `settled`
-          // instead would snap the cards back before sliding them forward.
-          _activeFrom = _currentLayout();
-          _activeTo = layout;
-          if (widget.reflowDuration > Duration.zero &&
-              !_disableReflow(context)) {
-            _reflow.forward(from: 0);
-          } else {
-            _activeFrom = null;
-            _reflow.value = 1;
-          }
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = math.max(
+        0.0,
+        constraints.maxWidth - widget.padding.horizontal,
+      );
+      final sizes = widget.itemSizingBuilder == null
+          ? null
+          : [
+              for (var i = 0; i < widget.itemCount; i++)
+                widget.itemSizingBuilder!(context, i),
+            ];
+      final previous = _to;
+      final rtl = Directionality.of(context) == TextDirection.rtl;
+      final columns = sizes == null
+          ? previous == null || _sizing != null
+                ? resolveAdaptiveColumnCount(
+                    availableWidth: width,
+                    minItemWidth: widget.minItemWidth,
+                    maxItemWidth: widget.maxItemWidth,
+                    spacing: widget.crossAxisSpacing,
+                    minColumns: widget.minColumns,
+                    maxColumns: widget.maxColumns,
+                  )
+                : resolveAdaptiveColumnCountFrom(
+                    availableWidth: width,
+                    previousColumns: previous.columns,
+                    minItemWidth: widget.minItemWidth,
+                    maxItemWidth: widget.maxItemWidth,
+                    hysteresis: widget.hysteresis,
+                    spacing: widget.crossAxisSpacing,
+                    minColumns: widget.minColumns,
+                    maxColumns: widget.maxColumns,
+                  )
+          : 1;
+      final layout = sizes == null
+          ? _uniformLayout(width, columns, rtl)
+          : _sizedLayout(width, sizes, rtl);
+      final rearranged =
+          previous != null &&
+          (previous.columns != layout.columns ||
+              !_sameInts(previous.rowStarts, layout.rowStarts) ||
+              !_sameSizing(_sizing, sizes));
+      if (rearranged) {
+        _from = _visibleLayout();
+        _to = layout;
+        if (widget.reflowDuration > Duration.zero &&
+            !MediaQuery.disableAnimationsOf(context)) {
+          _reflow.forward(from: 0);
         } else {
-          // Same column count: the width still follows the window, so refresh
-          // the target without disturbing a slide already in flight.
-          _activeTo = layout;
+          _from = null;
+          _reflow.value = 1;
         }
+      } else {
+        _to = layout;
+      }
+      _sizing = sizes;
+      final grid = GridView.builder(
+        padding: widget.padding,
+        controller: widget.controller,
+        shrinkWrap: widget.shrinkWrap,
+        physics: widget.scrollPhysics,
+        gridDelegate: sizes == null
+            ? SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: widget.crossAxisSpacing,
+                mainAxisSpacing: widget.mainAxisSpacing,
+                mainAxisExtent: widget.itemExtent,
+              )
+            : _SizedGridDelegate(layout),
+        itemCount: widget.itemCount,
+        itemBuilder: (context, index) => AnimatedBuilder(
+          animation: _reflow,
+          child: widget.itemBuilder(context, index) ?? const SizedBox.shrink(),
+          builder: (context, child) {
+            final target = layout.itemRects[index];
+            final origin = _from;
+            final start = origin != null && index < origin.itemRects.length
+                ? origin.itemRects[index]
+                : target;
+            final rect = _reflow.isCompleted || origin == null
+                ? target
+                : Rect.lerp(
+                    start,
+                    target,
+                    AppMotionTokens.gridReflow.curve.transform(_reflow.value),
+                  )!;
+            return Transform.translate(
+              offset: rect.topLeft - target.topLeft,
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                minWidth: rect.width,
+                maxWidth: rect.width,
+                minHeight: rect.height,
+                maxHeight: rect.height,
+                child: child,
+              ),
+            );
+          },
+        ),
+      );
+      return widget.layoutBuilder?.call(context, layout, grid) ?? grid;
+    },
+  );
 
-        final grid = GridView.builder(
-          padding: widget.padding,
-          controller: widget.controller,
-          shrinkWrap: widget.shrinkWrap,
-          physics: widget.scrollPhysics,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: widget.crossAxisSpacing,
-            mainAxisSpacing: widget.mainAxisSpacing,
-            mainAxisExtent: widget.itemExtent,
-          ),
-          itemCount: widget.itemCount,
-          itemBuilder: (context, index) => _buildItem(context, index, layout),
-        );
-
-        final layoutBuilder = widget.layoutBuilder;
-        if (layoutBuilder == null) return grid;
-        return layoutBuilder(context, layout, grid);
-      },
+  AppResponsiveGridLayout _uniformLayout(double width, int columns, bool rtl) {
+    final itemWidth = resolveAdaptiveItemWidth(
+      availableWidth: width,
+      columns: columns,
+      spacing: widget.crossAxisSpacing,
+    );
+    final rects = [
+      for (var i = 0; i < widget.itemCount; i++)
+        Rect.fromLTWH(
+          rtl
+              ? width -
+                    itemWidth -
+                    (i % columns) * (itemWidth + widget.crossAxisSpacing)
+              : (i % columns) * (itemWidth + widget.crossAxisSpacing),
+          (i ~/ columns) * (widget.itemExtent + widget.mainAxisSpacing),
+          itemWidth,
+          widget.itemExtent,
+        ),
+    ];
+    return AppResponsiveGridLayout(
+      columns: columns,
+      itemWidth: itemWidth,
+      itemRects: rects,
+      rowStarts: [for (var i = 0; i < widget.itemCount; i += columns) i],
+      scrollExtent: rects.isEmpty ? 0 : rects.last.bottom,
     );
   }
 
-  /// The layout the cards are painted at right now.
-  ///
-  /// Mid-slide this is the interpolated width, so a re-target starts from the
-  /// visible state instead of jumping back to the previous settled slot.
-  AppResponsiveGridLayout _currentLayout() {
-    final from = _activeFrom;
-    final to = _activeTo;
-    if (from == null || to == null || _reflow.isCompleted) {
-      return to ?? (columns: widget.minColumns, itemWidth: 0);
-    }
-    final t = AppMotionTokens.gridReflow.curve.transform(_reflow.value);
-    return (
-      columns: to.columns,
-      itemWidth: from.itemWidth + (to.itemWidth - from.itemWidth) * t,
-    );
-  }
-
-  bool _disableReflow(BuildContext context) =>
-      MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-
-  Widget _buildItem(
-    BuildContext context,
-    int index,
-    AppResponsiveGridLayout layout,
+  AppResponsiveGridLayout _sizedLayout(
+    double width,
+    List<AppResponsiveGridItemSizing> sizes,
+    bool rtl,
   ) {
-    final child = widget.itemBuilder(context, index);
-    if (child == null) return const SizedBox.shrink();
+    final rects = <Rect>[];
+    final starts = <int>[];
+    var y = 0.0;
+    var maxCount = 1;
+    for (var start = 0; start < sizes.length;) {
+      var count = 1;
+      var bestScore = double.infinity;
+      var selectedWidths = <double>[];
+      for (
+        var n = 1;
+        n <= widget.maxColumns && start + n <= sizes.length;
+        n++
+      ) {
+        final row = sizes.sublist(start, start + n);
+        final space = math.max(0.0, width - widget.crossAxisSpacing * (n - 1));
+        final minTotal = row.fold(
+          0.0,
+          (sum, item) => sum + math.min(item.minWidth, width),
+        );
+        if (n > 1 && minTotal > space) break;
+        final widths = _fitRow(row, space, width);
+        var score = 0.0;
+        for (var i = 0; i < n; i++) {
+          final preferred = math.min(row[i].preferredWidth, width);
+          score += preferred == 0
+              ? 0
+              : (widths[i] - preferred).abs() / preferred;
+        }
+        final used = widths.fold(0.0, (sum, value) => sum + value);
+        score = score / n + (width == 0 ? 0 : (space - used) / width);
+        if (score < bestScore) {
+          bestScore = score;
+          count = n;
+          selectedWidths = widths;
+        }
+      }
+      starts.add(start);
+      maxCount = math.max(maxCount, count);
+      var x = 0.0;
+      var rowHeight = 0.0;
+      for (var i = 0; i < count; i++) {
+        final spec = sizes[start + i];
+        final cardWidth = selectedWidths[i];
+        final cardHeight =
+            spec.height ??
+            (spec.aspectRatio == null
+                ? widget.itemExtent
+                : cardWidth / spec.aspectRatio!);
+        rects.add(
+          Rect.fromLTWH(
+            rtl ? width - x - cardWidth : x,
+            y,
+            cardWidth,
+            cardHeight,
+          ),
+        );
+        x += cardWidth + widget.crossAxisSpacing;
+        rowHeight = math.max(rowHeight, cardHeight);
+      }
+      y += rowHeight + widget.mainAxisSpacing;
+      start += count;
+    }
+    return AppResponsiveGridLayout(
+      columns: maxCount,
+      itemWidth: rects.isEmpty ? 0 : rects.first.width,
+      itemRects: rects,
+      rowStarts: starts,
+      scrollExtent: rects.isEmpty ? 0 : y - widget.mainAxisSpacing,
+    );
+  }
 
-    final from = _activeFrom;
-    if (from == null || _reflow.isCompleted) return child;
+  // Bounded weighted water filling: a pass either reaches the requested width
+  // or saturates at least one card. At most row.length + 1 passes are needed.
+  List<double> _fitRow(
+    List<AppResponsiveGridItemSizing> row,
+    double space,
+    double viewport,
+  ) {
+    final mins = [for (final item in row) math.min(item.minWidth, viewport)];
+    final maxs = [for (final item in row) math.min(item.maxWidth, viewport)];
+    final widths = [
+      for (var i = 0; i < row.length; i++)
+        math
+            .min(row[i].preferredWidth, viewport)
+            .clamp(mins[i], maxs[i])
+            .toDouble(),
+    ];
+    for (var pass = 0; pass <= row.length; pass++) {
+      final delta = space - widths.fold(0.0, (sum, value) => sum + value);
+      if (delta.abs() < .0001) break;
+      final active = [
+        for (var i = 0; i < row.length; i++)
+          if (delta > 0 ? widths[i] < maxs[i] : widths[i] > mins[i]) i,
+      ];
+      if (active.isEmpty) break;
+      final totalFlex = active.fold(0.0, (sum, i) => sum + row[i].flex);
+      for (final i in active) {
+        widths[i] = (widths[i] + delta * row[i].flex / totalFlex)
+            .clamp(mins[i], maxs[i])
+            .toDouble();
+      }
+    }
+    return widths;
+  }
 
-    return AnimatedBuilder(
-      animation: _reflow,
-      child: child,
-      builder: (context, child) => _ReflowingItem(
-        from: from,
-        to: layout,
-        index: index,
-        extent: widget.itemExtent,
-        crossAxisSpacing: widget.crossAxisSpacing,
-        mainAxisSpacing: widget.mainAxisSpacing,
-        progress: AppMotionTokens.gridReflow.curve.transform(_reflow.value),
-        child: child!,
-      ),
+  AppResponsiveGridLayout _visibleLayout() {
+    final to = _to!;
+    final from = _from;
+    if (from == null || _reflow.isCompleted) return to;
+    final t = AppMotionTokens.gridReflow.curve.transform(_reflow.value);
+    final rects = [
+      for (var i = 0; i < to.itemRects.length; i++)
+        i < from.itemRects.length
+            ? Rect.lerp(from.itemRects[i], to.itemRects[i], t)!
+            : to.itemRects[i],
+    ];
+    return AppResponsiveGridLayout(
+      columns: to.columns,
+      itemWidth: rects.isEmpty ? 0 : rects.first.width,
+      itemRects: rects,
+      rowStarts: to.rowStarts,
+      scrollExtent: to.scrollExtent,
     );
   }
 }
 
-/// Paints one card at an interpolated slot while the grid reflows.
-///
-/// The item is laid out at its *final* slot size so the scroll extent is never
-/// stale, and the reflow is a pure paint-time transform. Two things are
-/// interpolated, not one:
-///
-/// * the slot origin, so the card travels to its new cell;
-/// * the card width, so it grows or shrinks with the column count instead of
-///   snapping to the new size on the first frame.
-///
-/// Interpolating only the origin made a 2-to-4 column change look like a flash
-/// followed by a slide: the card was already 273 px wide while it was still
-/// travelling out of a 446 px cell.
-class _ReflowingItem extends StatelessWidget {
-  const _ReflowingItem({
-    required this.from,
-    required this.to,
-    required this.index,
-    required this.extent,
-    required this.crossAxisSpacing,
-    required this.mainAxisSpacing,
-    required this.progress,
-    required this.child,
-  });
+bool _sameInts(List<int> a, List<int> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
 
-  final AppResponsiveGridLayout from;
-  final AppResponsiveGridLayout to;
-  final int index;
-  final double extent;
-  final double crossAxisSpacing;
-  final double mainAxisSpacing;
-  final double progress;
-  final Widget child;
+bool _sameSizing(
+  List<AppResponsiveGridItemSizing>? a,
+  List<AppResponsiveGridItemSizing>? b,
+) {
+  if (a == null || b == null) return a == b;
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i].minWidth != b[i].minWidth ||
+        a[i].preferredWidth != b[i].preferredWidth ||
+        a[i].maxWidth != b[i].maxWidth ||
+        a[i].height != b[i].height ||
+        a[i].aspectRatio != b[i].aspectRatio ||
+        a[i].flex != b[i].flex) {
+      return false;
+    }
+  }
+  return true;
+}
 
-  /// Slot origin for [index] inside a layout given by [layout].
-  Offset _slotOf(AppResponsiveGridLayout layout) {
-    final columns = layout.columns;
-    final column = index % columns;
-    final row = index ~/ columns;
-    final dx = column * (layout.itemWidth + crossAxisSpacing);
-    final dy = row * (extent + mainAxisSpacing);
-    return Offset(dx, dy);
+/// Indexed geometry follows Flutter's SliverGridLayout contract, also used by
+/// letsar/flutter_staggered_grid_view's MIT SliverPatternGridLayout.
+class _SizedGridDelegate extends SliverGridDelegate {
+  const _SizedGridDelegate(this.layout);
+  final AppResponsiveGridLayout layout;
+  @override
+  SliverGridLayout getLayout(SliverConstraints constraints) =>
+      _SizedGridLayout(layout);
+  @override
+  bool shouldRelayout(_SizedGridDelegate oldDelegate) {
+    final a = layout.itemRects;
+    final b = oldDelegate.layout.itemRects;
+    if (a.length != b.length) return true;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return true;
+    }
+    return false;
+  }
+}
+
+class _SizedGridLayout extends SliverGridLayout {
+  const _SizedGridLayout(this.layout);
+  final AppResponsiveGridLayout layout;
+  @override
+  double computeMaxScrollOffset(int childCount) {
+    if (childCount == 0) return 0;
+    if (childCount == layout.itemRects.length) return layout.scrollExtent;
+    return layout.itemRects
+        .take(childCount)
+        .fold(0.0, (height, rect) => math.max(height, rect.bottom));
   }
 
   @override
-  Widget build(BuildContext context) {
-    final start = _slotOf(from);
-    final end = _slotOf(to);
-    final offset = Offset.lerp(start, end, progress)!;
-    final width = from.itemWidth + (to.itemWidth - from.itemWidth) * progress;
+  SliverGridGeometry getGeometryForChildIndex(int index) {
+    final rect = layout.itemRects[index];
+    return SliverGridGeometry(
+      scrollOffset: rect.top,
+      crossAxisOffset: rect.left,
+      mainAxisExtent: rect.height,
+      crossAxisExtent: rect.width,
+    );
+  }
 
-    // The child already occupies its *final* cell, whose width differs from the
-    // interpolated one while the reflow runs. `SizedBox` alone is not enough:
-    // the cell's own constraints clamp an interpolated width that is wider than
-    // the final cell, which made a widening grid snap instead of animate.
-    // `OverflowBox` hands the child the exact interpolated size and paints it
-    // centred, so it can overflow the cell for the duration of the slide.
-    final sized = width == to.itemWidth
-        ? child
-        : OverflowBox(
-            alignment: Alignment.center,
-            minWidth: width,
-            maxWidth: width,
-            minHeight: extent,
-            maxHeight: extent,
-            child: child,
-          );
+  @override
+  int getMinChildIndexForScrollOffset(double scrollOffset) {
+    if (layout.rowStarts.isEmpty) return 0;
+    var low = 0;
+    var high = layout.rowStarts.length;
+    while (low < high) {
+      final middle = (low + high) ~/ 2;
+      final end = middle + 1 < layout.rowStarts.length
+          ? layout.itemRects[layout.rowStarts[middle + 1]].top
+          : layout.scrollExtent;
+      if (end <= scrollOffset) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return layout.rowStarts[math.min(low, layout.rowStarts.length - 1)];
+  }
 
-    if (offset == end) return sized;
-    return Transform.translate(offset: offset - end, child: sized);
+  @override
+  int getMaxChildIndexForScrollOffset(double scrollOffset) {
+    if (layout.rowStarts.isEmpty) return 0;
+    var low = 0;
+    var high = layout.rowStarts.length;
+    while (low < high) {
+      final middle = (low + high) ~/ 2;
+      if (layout.itemRects[layout.rowStarts[middle]].top <= scrollOffset) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    final row = math.max(0, low - 1);
+    return row + 1 < layout.rowStarts.length
+        ? layout.rowStarts[row + 1] - 1
+        : layout.itemRects.length - 1;
   }
 }

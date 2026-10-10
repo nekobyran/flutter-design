@@ -32,6 +32,8 @@ object FlutterDesignMotion {
                 const val NavigationContentMillis = 180
     const val NavigationContentTravelDp = 12f
     const val ContentPageSwitcherMillis = 220
+    const val GridReflowMillis = 260
+    val GridReflowEasing: Easing = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)
 
     const val ConnectedModalEnterMillis = 320
     const val ConnectedModalExitMillis = 220

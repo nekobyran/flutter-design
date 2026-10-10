@@ -1,3 +1,11 @@
+## 1.4.0+42
+
+- Existing app-owned catalog entries from Pages and Animation are also discoverable from Controls, keeping their canonical classification and full-screen routes.
+- Added an independent dropdown demo so `AppAnchoredDropdown` can be exercised on its own, separate from composite page demos.
+- `AppResponsiveGrid` gained per-card sizing: each item can declare minimum, preferred and maximum width, explicit height or an aspect ratio, and flex, with state-preserving lazy reflow that keeps mounted card state across relayout. The showcase lets users change article preferred width live.
+- Added the matching Compose `AppResponsiveCardGrid` sizing algorithm and shared reflow curve for bounded card collections.
+- Standard-template updates now compare stored upstream contents with project files, preserving custom native runners, deleted files and dependency overrides as explicit forks. Older projects bootstrap from the previous release archive or supplied baseline; new templates include ownership records.
+
 ## 1.3.4+41
 
 - Adopted the same MIT `liquid_glass_widgets` 1.11.0 that Han1mePlus uses: `AppLiquidGlassPage` is now a thin adapter over the upstream `GlassPage`, and `AppLiquidGlassBottomBar` is a thin adapter over the upstream `GlassTabBar.bottom`, so glass rendering, interaction, keyboard and accessibility behavior keep updating with the upstream package instead of a local fork.
