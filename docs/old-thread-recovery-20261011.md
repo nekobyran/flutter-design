@@ -5,10 +5,12 @@
 下面保留原审计过程；涉及旧门禁或旧裁定的条目以本节和当前交付证据为准。
 
 - 用户新增的转交目标取代 E2 的旧“不恢复”裁定。`FlutterDesign_MCP_Skill_Transfer.md` 已恢复并完成 MCP、Skill、原生插件接入及独立 ZIP 消费验收说明；MCP 2.1.0 实际配置共 22 个工具，真实 DTD 资源读取通过。
-- 原生能力已由传递插件依赖自动注册。独立消费者实测 7 个打开方式、5 个成功解码且包含 alpha 的图标，夹具未修改；本地 ZIP 331 个文件逐字节一致，实际解压消费者门禁通过。
-- 根测试 314 项、完整分析、模板 24（81 个受管文件、134 个 ZIP 条目、零漂移）、Kotlin 编译及共享资产验证已有当前 PASS 证据。Windows、Web Wasm 和 Android 三 ABI Release 构建均完成，Android 原项目签名 v2/v3 验证通过。
+- 原生能力已由传递插件依赖自动注册。独立消费者实测 7 个打开方式、5 个成功解码且包含 alpha 的图标，夹具未修改；当前模板 25 本地 ZIP 的 334 个文件逐字节一致，实际解压消费者门通过。安装 Skill 也已同步到 50 个组件、模板 25、82 个受管文件零漂移。
+- 当前根测试 316 项、完整分析、模板 25（82 个受管文件、135 个 ZIP 条目、零漂移）、Kotlin 编译及共享资产验证已有 PASS 证据。Windows、Web Wasm 和 Android 三 ABI Release 构建均完成，Android 原项目签名 v2/v3 验证通过。
 - Windows 已实际验收共享亚克力、统一透明标题、导航及设置 pane 背景延伸、圆角不透明内容、比例极限和松手/返回细条、Toast、桌面贴顶弹窗、液态玻璃 Shader，以及真实应用图标的自绘打开方式。Android 最终 4043 APK 的横竖屏、尺寸网格、设置页面 2、分类栏、保存 Toast 和移动弹窗已操作验收；旋转设置和原模拟器停机状态已恢复。
-- v1.4.1 尚未正式发布。Web 首帧焦点缺陷已在 debug 浏览器修复，后续发现展示页无条件创建原生临时文件的问题并前向修复，尚需最终 Release 复验。Windows 原生无障碍树存在持续 AXTree 更新错误，按独立运行风险继续排查。API 429 与 Windows shell 黑屏目标仍在进行中，不能据此文宣称整体完成。
+- Web 首帧焦点及无条件创建原生临时文件的问题已前向修复，当前 Wasm Release 在新浏览器会话实测首帧、网格滑块鼠标/键盘、返回、设置及桌面确认弹窗通过，0 errors；Skwasm 单线程与 Noto 缺字警告仍在。
+- Windows 原生 AXTree 更新错误已定位到 Flutter 官方 Slider portal 的孤立增量节点；公共 `AppSliderOverlay` 复用上游 `Overlay.wrap` 修复，当前包回归和实际拖动、键盘、返回均通过，0 AXTree 错误。UIA/MSAA 的完整读屏检查仍有限制。
+- 全部现有本地分支及远程 main、runtime-foundation 的已提交历史均为当前交付树祖先（`.tmp/branch-integration-current-20261013.json`）；主树其他线程的未提交修改仍单独保留。新 ZIP 和最新 Android 网格/媒体滑块运行门已补验通过。v1.4.1 的正式发布状态以 GitHub Release 为准；API 429 与 Windows Explorer 黑屏是独立目标，不能据此文宣称整体完成。
 
 ## 背景与范围
 

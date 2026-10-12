@@ -10,7 +10,7 @@ The launcher starts `tool/flutter_design_mcp_server.dart`. Upstream tools are na
 
 MCP server version: **2.1.0**. Eight owned tools: `flutter_design.execute`, `flutter_design.capabilities`, `flutter_design.upstreams`, `flutter_design.refresh`, `flutter_design.sync_upstreams`, `flutter_design.components`, `flutter_design.reference_links`, and `flutter_design.doctor`.
 
-`components` reads the canonical 49-component index and selection policy;
+`components` reads the canonical 50-component index and selection policy;
 `reference_links` reads the upstream configuration; `doctor` reports local
 SDK paths, upstream availability and sanitized diagnostics.
 

@@ -6,6 +6,7 @@
 - **权威选型：**生成或选型前先读取 `component_index.json` 和 `package:flutter_design/flutter_design.dart` 导出。凡 FlutterDesign package 已提供的自有组件，必须直接调用公共 API；业务层仅负责模型、受控状态、业务回调与平台宿主能力，禁止复制 `assets/` 源码，禁止在业务层或技能文本中重写组件内部布局、动画、断点、弹簧、尺寸或实现参数。
 - **正向演进：**仅当产品语义尚未被现有组件覆盖时才在业务层实现；若需调整视觉、动效或几何，必须修改 package 组件源码与对应测试，不得在页面或技能中私自覆盖参数。
 - **替代策略：**被自有组件替代的标准 Material 控件（`AlertDialog`、`DialogRoute`、`BottomNavigationBar`、`SnackBar` 及系统文件选择弹窗）禁止在业务中并列推荐。未被替代的普通 Material 3 控件（`NavigationBar`、`NavigationRail`、`ListTile`、`Card`、`Slider`、`Chip`、`MenuAnchor`、`TextField` 等）继续作为标准基础。
+- **滑块语义宿主：**官方 `Slider` 统一放入公共 `AppSliderOverlay`，保留 Material 绘制、值提示、拖动、键盘与屏幕阅读器调节语义；路由、弹窗和媒体页共用同一宿主，业务不复制 Overlay 实现，也不通过 `ExcludeSemantics` 或关闭无障碍掩盖孤立节点。
 
 ## 展示应用规范
 - **入口结构：**顶层固定为“控件 / 页面 / 动画 / 插件 / 规则”五个入口。“控件”展示可交互目录卡片；“页面”展示整页骨架与自适应布局；“动画”展示页面转场、同路由切换、弹窗、侧栏动效、无缝卡片、灵动岛与 Toast；“插件 / 解决方案”展示亚克力材质、自绘顶栏、Windows 字体/DPI、Web 启动与移动手势方案；“规则”展示 canonical 中文技能分区。页面、动画、插件卡片统一复用响应式网格与卡片视觉。

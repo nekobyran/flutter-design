@@ -41,6 +41,7 @@ export 'src/shared/widgets/app_page_header.dart';
 export 'src/shared/widgets/app_responsive_grid.dart';
 export 'src/shared/widgets/app_seamless_card.dart';
 export 'src/shared/widgets/app_settings_page.dart';
+export 'src/shared/widgets/app_slider_overlay.dart';
 export 'src/shared/widgets/app_sidebar_layout.dart';
 export 'src/shared/widgets/app_sidebar_master_detail_layout.dart';
 export 'src/shared/widgets/app_text_editor.dart';

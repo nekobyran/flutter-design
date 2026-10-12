@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 24
+    "version": 25
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
@@ -30,6 +30,11 @@
     "flutter_design_windows": "{path: plugin/flutter_design_windows}"
   },
   "files": [
+    {
+      "source": "assets/shared/widgets/app_slider_overlay.dart",
+      "target": "lib/src/shared/widgets/app_slider_overlay.dart",
+      "kind": "widget"
+    },
     {
       "source": "tools/update_standard_template.ps1",
       "target": "skill-package/flutter-app-design/tools/update_standard_template.ps1",

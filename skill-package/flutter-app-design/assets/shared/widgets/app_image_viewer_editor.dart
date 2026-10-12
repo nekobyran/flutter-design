@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_slider_overlay.dart';
+
 @immutable
 class AppImageEditState {
   const AppImageEditState({
@@ -464,7 +466,14 @@ class _ImageEditSlider extends StatelessWidget {
       children: [
         SizedBox(width: 72, child: Text(label)),
         Expanded(
-          child: Slider(value: value, min: min, max: max, onChanged: onChanged),
+          child: AppSliderOverlay(
+            child: Slider(
+              value: value,
+              min: min,
+              max: max,
+              onChanged: onChanged,
+            ),
+          ),
         ),
         SizedBox(width: 58, child: Text(display, textAlign: TextAlign.end)),
       ],

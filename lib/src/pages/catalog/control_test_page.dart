@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../../shared/widgets/app_slider_overlay.dart';
 import 'package:flutter_design/flutter_design.dart'
     show
         AppAnchoredDropdown,
@@ -980,10 +982,12 @@ class _ControlTestPageState extends State<ControlTestPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('当前值 ${(_slider * 100).round()}%'),
-          Slider(
-            value: _slider,
-            label: '${(_slider * 100).round()}%',
-            onChanged: (value) => setState(() => _slider = value),
+          AppSliderOverlay(
+            child: Slider(
+              value: _slider,
+              label: '${(_slider * 100).round()}%',
+              onChanged: (value) => setState(() => _slider = value),
+            ),
           ),
         ],
       ),
@@ -1598,12 +1602,14 @@ class _ControlTestPageState extends State<ControlTestPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Slider(
-                  key: const ValueKey('capacity-progress-slider'),
-                  value: _capacityProgress,
-                  label: '${(_capacityProgress * 100).round()}%',
-                  onChanged: (value) =>
-                      setState(() => _capacityProgress = value),
+                AppSliderOverlay(
+                  child: Slider(
+                    key: const ValueKey('capacity-progress-slider'),
+                    value: _capacityProgress,
+                    label: '${(_capacityProgress * 100).round()}%',
+                    onChanged: (value) =>
+                        setState(() => _capacityProgress = value),
+                  ),
                 ),
                 Row(
                   children: [
@@ -1733,10 +1739,12 @@ class _ControlTestPageState extends State<ControlTestPage> {
             valueLabel: '${(_slider * 100).round()}%',
           ),
           const SizedBox(height: 20),
-          Slider(
-            value: _slider,
-            label: '${(_slider * 100).round()}%',
-            onChanged: (value) => setState(() => _slider = value),
+          AppSliderOverlay(
+            child: Slider(
+              value: _slider,
+              label: '${(_slider * 100).round()}%',
+              onChanged: (value) => setState(() => _slider = value),
+            ),
           ),
         ],
       ),
@@ -2364,14 +2372,16 @@ class _ResponsiveGridDemoState extends State<_ResponsiveGridDemo> {
         const SizedBox(height: 16),
         if (_typedSizes) ...[
           Text('文章建议宽度 ${_articleWidth.round()} dp'),
-          Slider(
-            key: const ValueKey('grid-preferred-width'),
-            value: _articleWidth,
-            min: 300,
-            max: 520,
-            divisions: 22,
-            label: '${_articleWidth.round()} dp',
-            onChanged: (value) => setState(() => _articleWidth = value),
+          AppSliderOverlay(
+            child: Slider(
+              key: const ValueKey('grid-preferred-width'),
+              value: _articleWidth,
+              min: 300,
+              max: 520,
+              divisions: 22,
+              label: '${_articleWidth.round()} dp',
+              onChanged: (value) => setState(() => _articleWidth = value),
+            ),
           ),
         ],
         SizedBox(

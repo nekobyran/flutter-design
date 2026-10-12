@@ -23,6 +23,12 @@
   },
   "app_owned_components": [
     {
+      "name": "AppSliderOverlay",
+      "asset": "assets/shared/widgets/app_slider_overlay.dart",
+      "category": "control",
+      "notes": "官方 Material Slider 的公共局部 Overlay 宿主；保留绘制、键盘、拖动、值提示和可调节语义，避免桌面推入路由时生成孤立无障碍节点。"
+    },
+    {
       "name": "AppAdaptiveActionMenu",
       "asset": "assets/shared/widgets/adaptive_action_menu.dart",
       "category": "actions",
