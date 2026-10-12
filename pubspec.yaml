@@ -19,7 +19,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.4.0+42
+version: 1.4.1+43
 
 executables:
   flutter_design_web_faststart:
@@ -36,6 +36,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_design_windows:
+    path: plugin/flutter_design_windows
   # Reads the OS wallpaper palette on Android 12+ so the theme can adopt it.
   dynamic_color: ^1.9.0
   liquid_glass_widgets: 1.11.0

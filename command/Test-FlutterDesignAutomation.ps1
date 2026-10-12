@@ -1,6 +1,8 @@
 [CmdletBinding()]
 param([switch]$Integration, [switch]$AppIntegration)
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $cli = Join-Path $PSScriptRoot 'Invoke-FlutterClient.ps1'
 $mcp = Join-Path $PSScriptRoot 'Invoke-FlutterDesignMcp.ps1'
@@ -17,8 +19,8 @@ function Invoke-McpLines([string[]]$Messages) {
 $module = Import-Module (Join-Path $PSScriptRoot 'FlutterDesign.Automation.psm1') -Force -PassThru
 $schema = Get-Content -LiteralPath $schemaPath -Raw | ConvertFrom-Json -Depth 32
 Assert-True ($schema.contractVersion -eq '1.1.0') 'contract schema version'
-Assert-True (@($schema.properties.action.enum).Count -eq 11) 'contract action catalog'
-Assert-True ($null -ne $schema.'$defs'.executionData -and $null -ne $schema.'$defs'.capabilitiesData) 'contract publishes action result data schemas'
+Assert-True (@($schema.properties.action.enum).Count -eq 12) 'contract action catalog'
+Assert-True ($null -ne $schema.'$defs'.executionData -and $null -ne $schema.'$defs'.capabilitiesData -and $null -ne $schema.'$defs'.componentsData) 'contract publishes action result data schemas'
 $hostFailureSample = @('00:01 +1: D:/vibecoding/project/flutter-design/test/control_catalog_test.dart: control catalog passes', 'Failed to load "D:/vibecoding/project/flutter-design/test/app_shell_lifecycle_test.dart": Connection closed before test suite loaded.') -join [Environment]::NewLine
 $isolatedRetryPaths = @(& $module { param($Output, $Root) Get-FailedFlutterTestPaths -Output $Output -ProjectRoot $Root } $hostFailureSample $projectRoot)
 Assert-True ($isolatedRetryPaths.Count -eq 1 -and $isolatedRetryPaths[0] -eq 'test/app_shell_lifecycle_test.dart') 'test-host recovery selects only affected test files'
@@ -137,13 +139,21 @@ $messages = @(
     '{"jsonrpc":"2.0","method":"notifications/initialized"}',
     '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}',
     '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"flutter_design.execute","arguments":{"action":"Analyze","requestId":"mcp-contract","model":"dynamic-model","reasoning":"high","dryRun":true}}}',
-    '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"flutter_design.execute","arguments":{"action":"Analyze","requestId":"mcp-invalid","reasoning":"impossible","dryRun":true}}}'
+    '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"flutter_design.execute","arguments":{"action":"Analyze","requestId":"mcp-invalid","reasoning":"impossible","dryRun":true}}}',
+    '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"flutter_design.upstreams","arguments":{}}}'
 )
 $responses = Invoke-McpLines $messages
 Assert-True ($LASTEXITCODE -eq 0) 'MCP stdio process exit code'
-Assert-True ($responses.Count -eq 4) 'MCP notification produces no response'
+Assert-True ($responses.Count -eq 5) 'MCP notification produces no response'
 Assert-True ($responses[0].result.serverInfo.name -eq 'flutter-design' -and $responses[0].result.protocolVersion -eq '2025-06-18') 'MCP initialize and protocol negotiation'
-Assert-True (@($responses[1].result.tools).Count -eq 2) 'MCP tools/list'
+$mcpToolNames = @($responses[1].result.tools | ForEach-Object { [string]$_.name })
+$mcpBaseTools = @('flutter_design.execute', 'flutter_design.capabilities', 'flutter_design.upstreams', 'flutter_design.refresh', 'flutter_design.sync_upstreams')
+Assert-True (@($mcpBaseTools | Where-Object { $mcpToolNames -notcontains $_ }).Count -eq 0) 'MCP tools/list publishes every FlutterDesign tool'
+$mcpAggregationGaps = @()
+foreach ($upstream in @($responses[4].result.structuredContent.upstreams | Where-Object { $_.available })) {
+    if (@($mcpToolNames | Where-Object { $_ -like "flutter_design.$([string]$upstream.prefix).*" }).Count -eq 0) { $mcpAggregationGaps += [string]$upstream.id }
+}
+Assert-True (@($responses[4].result.structuredContent.upstreams).Count -ge 1 -and $mcpAggregationGaps.Count -eq 0) 'MCP tools/list aggregates every available upstream'
 $mcpResult = $responses[2].result.structuredContent
 Assert-True ($mcpResult.ok -and $mcpResult.requestId -eq 'mcp-contract') 'MCP result envelope'
 Assert-True ($mcpResult.data.arguments[0] -eq $cliResult.data.arguments[0]) 'CLI and MCP share action resolution'
@@ -161,6 +171,17 @@ Assert-True ($null -ne $capabilities.data.runtime.model.available) 'model capabi
 if ($capabilities.data.runtime.model.reasoningSelection) {
     Assert-True (-not [string]::IsNullOrWhiteSpace($capabilities.data.runtime.model.reasoningTransport)) 'reasoning capability reports its runtime transport'
 }
+
+$componentJson = & pwsh -NoProfile -File $cli -Action Components -Output Json -RequestId components
+Assert-True ($LASTEXITCODE -eq 0) 'components listing exit code'
+$components = $componentJson | ConvertFrom-Json -Depth 32
+Assert-True (-not [string]::IsNullOrWhiteSpace([string]$components.data.version)) 'components listing reports the index version'
+Assert-True (@($components.data.components).Count -gt 20) 'components listing returns the app-owned catalog'
+Assert-True (@($components.data.replacedStandardControls) -contains 'AlertDialog') 'components listing reports the hidden standard controls'
+
+$componentMcp = Invoke-McpLines @('{"jsonrpc":"2.0","id":"mcp-components","method":"tools/call","params":{"name":"flutter_design.execute","arguments":{"action":"Components","requestId":"mcp-components"}}}')
+Assert-True ($LASTEXITCODE -eq 0) 'MCP components listing exit code'
+Assert-True ($componentMcp[0].result.structuredContent.ok -and @($componentMcp[0].result.structuredContent.data.replacedStandardControls) -contains 'AlertDialog') 'MCP components listing matches the CLI'
 
 if ($Integration) {
     $mcpCapabilities = Invoke-McpLines @('{"jsonrpc":"2.0","id":"integration-mcp-capabilities","method":"tools/call","params":{"name":"flutter_design.capabilities","arguments":{}}}')

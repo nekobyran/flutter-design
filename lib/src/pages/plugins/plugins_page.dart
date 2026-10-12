@@ -251,7 +251,7 @@ const solutionCatalog = <_SolutionEntry>[
     solution:
         '原生层只请求一次 backdrop，并先清除 DWM 系统背景刷；只有原生返回成功后，Flutter 根背景和 scaffold 才切换为透明。导航、卡片、菜单、弹窗和输入面继续使用不透明 Material surface，失败时统一回退到不透明模式。',
     codeLocations: [
-      'windows/runner/win32_window.cpp',
+      'plugin/flutter_design_windows/windows/window_chrome_host.cpp',
       'lib/src/shared/platform/app_windows_backdrop_platform.dart',
       'lib/src/shared/widgets/app_acrylic_material.dart',
       'lib/src/theme/app_theme.dart',
@@ -285,9 +285,9 @@ const solutionCatalog = <_SolutionEntry>[
     solution:
         '保留标准可缩放窗口语义，在原生层抑制可见 caption/frame 绘制；Flutter 只绘制透明 caption overlay，原生层继续负责拖拽、双击最大化、系统菜单和 resize hit-test。页面背景从 y=0 铺满，交互内容由共享页面头消费一次安全区。',
     codeLocations: [
-      'windows/runner/flutter_window.cpp',
-      'windows/runner/win32_window.cpp',
-      'windows/runner/windows_shell_contract.h',
+      'plugin/flutter_design_windows/windows/flutter_design_windows_plugin.cpp',
+      'plugin/flutter_design_windows/windows/window_chrome_host.cpp',
+      'plugin/flutter_design_windows/windows/windows_shell_contract.h',
       'lib/src/shared/window_chrome.dart',
       'lib/src/shared/windows_app_shell.dart',
     ],
@@ -317,8 +317,8 @@ const solutionCatalog = <_SolutionEntry>[
       'lib/src/theme/app_theme.dart',
       'lib/src/shared/window_chrome.dart',
       'lib/src/theme/app_page_transitions.dart',
-      'windows/runner/win32_window.cpp',
-      'windows/runner/windows_shell_contract.h',
+      'plugin/flutter_design_windows/windows/window_chrome_host.cpp',
+      'plugin/flutter_design_windows/windows/windows_shell_contract.h',
     ],
     plugins: [
       _RelatedPlugin(

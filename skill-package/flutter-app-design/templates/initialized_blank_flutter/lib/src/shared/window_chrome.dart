@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
@@ -7,6 +9,7 @@ import '../theme/app_ui_tokens.dart';
 import 'widgets/app_acrylic_material.dart';
 
 abstract final class WindowsChromeContract {
+  static const chromeChannel = 'app/windows_chrome';
   static const captionVisualChannel = 'app/windows_caption_visuals';
 }
 
@@ -33,9 +36,13 @@ class WindowChrome extends StatefulWidget {
 }
 
 class _WindowChromeState extends State<WindowChrome> {
+  static const _chromeChannel = MethodChannel(
+    WindowsChromeContract.chromeChannel,
+  );
   static const _channel = MethodChannel(
     WindowsChromeContract.captionVisualChannel,
   );
+  static bool _chromeInitialized = false;
 
   int _hoveredButton = 0;
   int _pressedButton = 0;
@@ -48,8 +55,31 @@ class _WindowChromeState extends State<WindowChrome> {
   void initState() {
     super.initState();
     if (_isWindows) {
-      _channel.setMethodCallHandler(_handleCaptionVisualUpdate);
+      unawaited(_initializeWindowsChrome());
     }
+  }
+
+  Future<void> _initializeWindowsChrome() async {
+    await _ensureWindowsChrome();
+    if (!mounted || !_isWindows) return;
+    _channel.setMethodCallHandler(_handleCaptionVisualUpdate);
+  }
+
+  static Future<void> _ensureWindowsChrome() {
+    if (_chromeInitialized) return Future<void>.value();
+    return _chromeChannel
+        .invokeMethod<bool>('initialize')
+        .then(
+          (_) {
+            _chromeInitialized = true;
+          },
+          onError: (Object error, StackTrace stack) {
+            if (error is MissingPluginException || error is PlatformException) {
+              return;
+            }
+            Error.throwWithStackTrace(error, stack);
+          },
+        );
   }
 
   @override

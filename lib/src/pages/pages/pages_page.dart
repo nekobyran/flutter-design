@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../shared/widgets/app_page_header.dart';
 import '../../shared/widgets/app_settings_page.dart';
+import '../../shared/widgets/app_toast.dart';
 import '../catalog/control_catalog.dart';
 import '../catalog/control_test_page.dart';
 import '../catalog/showcase_catalog.dart';
@@ -147,9 +148,7 @@ class _StandardSettingsPage2DemoState
   bool _highContrast = false;
 
   void _save() {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('设置已保存')));
+    AppToastScope.of(context).show(message: '设置已保存');
   }
 
   void _restoreDefaults() {
@@ -159,9 +158,7 @@ class _StandardSettingsPage2DemoState
       _reduceMotion = false;
       _highContrast = false;
     });
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('已恢复默认设置')));
+    AppToastScope.of(context).show(message: '已恢复默认设置');
   }
 
   @override

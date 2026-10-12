@@ -228,12 +228,37 @@ void main() {
         .widget<LinearProgressIndicator>(progressFinder)
         .value!;
     expect(progressBefore, lessThan(1));
+    expect(tester.getSize(progressFinder).height, 2);
+    final scheme = Theme.of(tester.element(progressFinder)).colorScheme;
+    final surfaceDecoration =
+        tester
+                .widget<Container>(
+                  find
+                      .ancestor(
+                        of: progressFinder,
+                        matching: find.byType(Container),
+                      )
+                      .first,
+                )
+                .decoration
+            as BoxDecoration;
+    expect(surfaceDecoration.color, scheme.inverseSurface);
+    expect(
+      tester.widget<LinearProgressIndicator>(progressFinder).color,
+      scheme.inversePrimary,
+    );
 
     await tester.tap(find.text('测试通知'));
     await tester.pump();
     await tester.pump(appSeamlessCardDuration);
     expect(find.byKey(const ValueKey('app-toast-copy-all')), findsOneWidget);
     expect(find.byType(SelectionArea), findsOneWidget);
+    expect(
+      tester
+          .widget<Opacity>(find.byKey(ValueKey('app-toast-source-$id')))
+          .opacity,
+      0,
+    );
 
     final progressPaused = tester
         .widget<LinearProgressIndicator>(progressFinder)
@@ -245,8 +270,27 @@ void main() {
     expect(progressStillPaused, closeTo(progressPaused, 0.0001));
 
     await tester.tap(find.byKey(const ValueKey('app-toast-detail-close')));
-    await tester.pump(appSeamlessCardReverseDuration);
+    await tester.pump();
+    await tester.pump(
+      appSeamlessCardReverseDuration - const Duration(milliseconds: 16),
+    );
+    expect(
+      tester
+          .widget<Opacity>(find.byKey(ValueKey('app-toast-source-$id')))
+          .opacity,
+      0,
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(
+      tester
+          .widget<Opacity>(find.byKey(ValueKey('app-toast-source-$id')))
+          .opacity,
+      1,
+    );
+    await tester.pump(const Duration(milliseconds: 100));
     final progressAfterResume = tester
         .widget<LinearProgressIndicator>(progressFinder)
         .value!;
@@ -289,6 +333,11 @@ void main() {
       final list = find.byKey(const ValueKey('app-bottom-toast-list'));
       expect(list, findsOneWidget);
       expect(tester.getSize(list).height, lessThanOrEqualTo(246));
+      expect(tester.widget<ListView>(list).clipBehavior, Clip.none);
+      expect(
+        find.ancestor(of: list, matching: find.byType(ClipRRect)),
+        findsWidgets,
+      );
 
       final dismissible = find.byKey(
         ValueKey('app-bottom-toast-dismiss-${ids.last}'),
@@ -298,6 +347,180 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       expect(controller.items.any((item) => item.id == ids.last), isFalse);
+
+      final scrollable = tester.state<ScrollableState>(
+        find.descendant(of: list, matching: find.byType(Scrollable)),
+      );
+      expect(scrollable.position.maxScrollExtent, greaterThan(0));
+      await tester.drag(list, const Offset(0, 120));
+      await tester.pump();
+      expect(scrollable.position.pixels, greaterThan(0));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('top-right and top toasts support right-swipe dismissal', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = AppToastController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AppToastHost(
+            controller: controller,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+
+    final topRightId = controller.show(
+      title: '右上通知',
+      message: '向右滑出',
+      placement: AppToastPlacement.topRight,
+      duration: const Duration(seconds: 20),
+    );
+    final topId = controller.show(
+      title: '上方通知',
+      message: '向右滑出',
+      placement: AppToastPlacement.top,
+      duration: const Duration(seconds: 20),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+
+    for (final id in <int>[topRightId, topId]) {
+      final progressFinder = find.byKey(ValueKey('app-toast-progress-$id'));
+      expect(tester.getSize(progressFinder).height, 2);
+      final scheme = Theme.of(tester.element(progressFinder)).colorScheme;
+      final surfaceDecoration =
+          tester
+                  .widget<Container>(
+                    find
+                        .ancestor(
+                          of: progressFinder,
+                          matching: find.byType(Container),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(surfaceDecoration.color, scheme.inverseSurface);
+      expect(
+        tester.widget<LinearProgressIndicator>(progressFinder).color,
+        scheme.inversePrimary,
+      );
+    }
+    expect(
+      tester.widget<Text>(find.text('右上通知')).style?.color,
+      Theme.of(
+        tester.element(find.byKey(ValueKey('app-toast-progress-$topRightId'))),
+      ).colorScheme.onInverseSurface,
+    );
+    expect(
+      tester.widget<Text>(find.text('上方通知')).style?.color,
+      Theme.of(
+        tester.element(find.byKey(ValueKey('app-toast-progress-$topId'))),
+      ).colorScheme.onInverseSurface,
+    );
+
+    final topRightDismiss = find.byKey(
+      ValueKey('app-top-right-toast-dismiss-$topRightId'),
+    );
+    await tester.drag(topRightDismiss, const Offset(260, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(controller.items.any((item) => item.id == topRightId), isFalse);
+    expect(controller.items.any((item) => item.id == topId), isTrue);
+
+    final topDismiss = find.byKey(ValueKey('app-top-toast-dismiss-$topId'));
+    await tester.drag(topDismiss, const Offset(260, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(controller.items.any((item) => item.id == topId), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'bottom toast grows from small to large while existing toasts reflow upward',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures();
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = AppToastController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AppToastHost(
+              controller: controller,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+
+      final firstId = controller.show(
+        title: '第一条',
+        message: '旧通知只上移',
+        duration: const Duration(seconds: 20),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump(const Duration(milliseconds: 340));
+
+      final firstScaleFinder = find.byKey(
+        ValueKey('app-toast-entry-scale-$firstId'),
+      );
+      double firstScale() =>
+          tester.widget<Transform>(firstScaleFinder).transform.storage[0];
+      expect(firstScale(), closeTo(1, 0.001));
+      final firstRectBefore = tester.getRect(firstScaleFinder);
+
+      final secondId = controller.show(
+        title: '第二条',
+        message: '新通知由小到大',
+        duration: const Duration(seconds: 20),
+      );
+      await tester.pump();
+
+      final secondScaleFinder = find.byKey(
+        ValueKey('app-toast-entry-scale-$secondId'),
+      );
+      double secondScale() =>
+          tester.widget<Transform>(secondScaleFinder).transform.storage[0];
+      expect(secondScale(), closeTo(.70, 0.001));
+      expect(firstScale(), closeTo(1, 0.001));
+      expect(
+        tester.getRect(firstScaleFinder).top,
+        closeTo(firstRectBefore.top, 0.5),
+      );
+
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump(const Duration(milliseconds: 110));
+      expect(secondScale(), greaterThan(.70));
+      expect(secondScale(), lessThan(1));
+      expect(firstScale(), closeTo(1, 0.001));
+      final midRect = tester.getRect(firstScaleFinder);
+      expect(midRect.top, lessThan(firstRectBefore.top));
+
+      await tester.pump(const Duration(milliseconds: 320));
+      expect(secondScale(), closeTo(1, 0.001));
+      expect(firstScale(), closeTo(1, 0.001));
+      expect(tester.getRect(firstScaleFinder).top, lessThan(midRect.top));
       expect(tester.takeException(), isNull);
     },
   );

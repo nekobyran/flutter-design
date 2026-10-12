@@ -50,12 +50,10 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
 
-private const val APP_TOAST_ENTRY_MILLIS = 280
+private const val APP_TOAST_ENTRY_MILLIS = 320
 private const val APP_TOAST_REVERSE_MILLIS = 280
 private const val APP_TOAST_FADE_EXIT_MILLIS = 180
-
 
 enum class AppToastPlacement { Bottom, TopRight, Top }
 
@@ -129,7 +127,16 @@ fun AppToastHost(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(bottom.asReversed(), key = { it.id }) { data ->
-                    AppToastTile(data = data, onRemove = controller::dismiss)
+                    AppToastTile(
+                        data = data,
+                        onRemove = controller::dismiss,
+                        modifier = Modifier.animateItem(
+                            placementSpec = tween(
+                                durationMillis = 220,
+                                easing = FlutterDesignMotion.EaseOutCubic,
+                            ),
+                        ),
+                    )
                 }
             }
         }
@@ -151,7 +158,7 @@ fun AppToastHost(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 16.dp, start = 16.dp, end = 16.dp)
-                    .widthIn(max = 560.dp),
+                    .widthIn(max = 620.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 top.takeLast(3).forEach { data ->
@@ -166,10 +173,11 @@ fun AppToastHost(
 private fun AppToastTile(
     data: AppToastData,
     onRemove: (Long) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val reduced = flutterDesignReducedMotion()
     val density = LocalDensity.current
-        val entry = remember(data.id) { Animatable(if (reduced) 1f else 0f) }
+    val entry = remember(data.id) { Animatable(if (reduced) 1f else 0f) }
     val exitAlpha = remember(data.id) { Animatable(1f) }
     val lifetime = remember(data.id) { Animatable(0f) }
     var paused by remember(data.id) { mutableStateOf(false) }
@@ -184,7 +192,7 @@ private fun AppToastTile(
         if (paused || removing) return@LaunchedEffect
         val remaining = ((1f - lifetime.value) * data.durationMillis).toInt().coerceAtLeast(1)
         lifetime.animateTo(1f, tween(remaining, easing = LinearEasing))
-                if (!paused && !removing) {
+        if (!paused && !removing) {
             removing = true
             if (!reduced) {
                 if (data.placement == AppToastPlacement.TopRight) {
@@ -201,8 +209,7 @@ private fun AppToastTile(
             }
             onRemove(data.id)
         }
-
-        }
+    }
 
     var dragPx by remember(data.id) { mutableStateOf(0f) }
 
@@ -211,16 +218,11 @@ private fun AppToastTile(
     val transform = Modifier.graphicsLayer {
         val p = entry.value
         alpha = p * exitAlpha.value
+        translationX = dragPx
         when (data.placement) {
             AppToastPlacement.Bottom -> {
-                translationX = dragPx
-                translationY = (1f - p) * with(density) { 24.dp.toPx() }
-
-                val scale = if (p < 0.65f) {
-                    0.92f + (1.06f - 0.92f) * (p / 0.65f)
-                } else {
-                    1.06f + (1f - 1.06f) * ((p - 0.65f) / 0.35f)
-                }
+                val scale = 0.70f + 0.30f *
+                    FlutterDesignMotion.EaseOutCubic.transform(p.coerceIn(0f, 1f))
                 scaleX = scale
                 scaleY = scale
             }
@@ -238,29 +240,23 @@ private fun AppToastTile(
         }
     }
 
-            val tileModifier = Modifier
+    val tileModifier = modifier
         .fillMaxWidth()
         .then(transform)
-        .then(
-            if (data.placement == AppToastPlacement.Bottom) {
-                Modifier.pointerInput(data.id) {
-                    detectHorizontalDragGestures(
-                        onHorizontalDrag = { change, dragAmount ->
-                            change.consume()
-                            dragPx = (dragPx + dragAmount).coerceAtLeast(0f)
-                        },
-                        onDragCancel = { dragPx = 0f },
-                        onDragEnd = {
-                            val shouldDismiss = dragPx >= swipeThresholdPx
-                            dragPx = 0f
-                            if (shouldDismiss) onRemove(data.id)
-                        },
-                    )
-                }
-            } else {
-                Modifier
-            },
-        )
+        .pointerInput(data.id) {
+            detectHorizontalDragGestures(
+                onHorizontalDrag = { change, dragAmount ->
+                    change.consume()
+                    dragPx = (dragPx + dragAmount).coerceAtLeast(0f)
+                },
+                onDragCancel = { dragPx = 0f },
+                onDragEnd = {
+                    val shouldDismiss = dragPx >= swipeThresholdPx
+                    dragPx = 0f
+                    if (shouldDismiss) onRemove(data.id)
+                },
+            )
+        }
 
 
     val customClick = data.onClick
@@ -299,7 +295,7 @@ private fun AppToastSurface(
             Row(
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                        ) {
+            ) {
                 val textModifier = Modifier
                     .weight(1f)
                     .then(
@@ -322,6 +318,7 @@ private fun AppToastSurface(
 
             LinearProgressIndicator(
                 progress = progress.coerceIn(0f, 1f),
+                color = MaterialTheme.colorScheme.inversePrimary,
                 modifier = Modifier.fillMaxWidth().height(2.dp),
             )
         }

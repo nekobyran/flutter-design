@@ -1,10 +1,15 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# Active-source resolution is shared with the entry scripts; the config and the
+# registered source roots live in command/FlutterDesign.ActiveSource.ps1.
+. (Join-Path $PSScriptRoot 'FlutterDesign.ActiveSource.ps1')
+
 $script:ContractVersion = '1.1.0'
 $script:ReasoningLevels = @('low', 'medium', 'high', 'xhigh', 'max', 'ultra')
 $script:ExitCodes = @{ success = 0; invalid_request = 2; unavailable_dependency = 3; execution_failed = 4; timeout = 5; internal = 10 }
 $script:Actions = [ordered]@{
+    Components = @{ description = 'List app-owned components, hidden standard controls, and replacement mappings.'; platforms = @('Windows', 'Android'); arguments = @() }
     Capabilities = @{ description = 'Discover the public contract and local runtime capabilities.'; platforms = @('Windows', 'Android'); arguments = @() }
     Analyze = @{ description = 'Run Flutter static analysis for the package and app.'; platforms = @('Windows', 'Android'); arguments = @() }
     Test = @{ description = 'Run the Flutter test suite, or selected test paths.'; platforms = @('Windows', 'Android'); arguments = @('testPath') }
@@ -61,7 +66,11 @@ function Assert-Directory {
 
 function Get-AutomationContext {
     param([string]$ProjectRoot)
-    $resolvedProject = (Resolve-Path -LiteralPath $ProjectRoot).Path
+    # The registered active source decides which checkout the command entry runs
+    # in. Only registered source roots are redirected, so an explicit consumer
+    # project keeps its own path.
+    $activeProject = Resolve-FlutterDesignActiveSourceRoot -ModuleRoot (Split-Path -Parent $PSScriptRoot) -ProjectRoot $ProjectRoot
+    $resolvedProject = (Resolve-Path -LiteralPath $activeProject).Path
     $workspaceRoot = [regex]::Match($resolvedProject, '(?i)^[DH]:\\vibecoding(?=\\project\\)').Value
     $sdkRoot = Join-Path $workspaceRoot 'sdk'
     [pscustomobject]@{ ProjectRoot = $resolvedProject; WorkspaceRoot = $workspaceRoot; SdkRoot = $sdkRoot; Flutter = Join-Path $sdkRoot 'flutter\bin\flutter.bat' }
@@ -311,6 +320,38 @@ function Get-FlutterDesignCapabilities {
     }
 }
 
+function Get-FlutterDesignComponents {
+    param([string]$ProjectRoot)
+    # component_index.json is the single source of truth for component selection;
+    # this action only projects it, it never keeps a second copy of the catalog.
+    $context = Get-AutomationContext $ProjectRoot
+    $indexPath = Join-Path $context.ProjectRoot 'skill-package/flutter-app-design/component_index.json'
+    Assert-Leaf $indexPath 'FlutterDesign component index'
+    $index = Get-Content -LiteralPath $indexPath -Raw | ConvertFrom-Json -Depth 32
+    $replaced = [System.Collections.Generic.List[string]]::new()
+    foreach ($component in @($index.app_owned_components)) {
+        $replacesProperty = $component.PSObject.Properties['replaces']
+        if ($null -ne $replacesProperty) {
+            foreach ($name in @($replacesProperty.Value)) {
+                if (-not [string]::IsNullOrWhiteSpace([string]$name) -and -not $replaced.Contains([string]$name)) {
+                    $replaced.Add([string]$name)
+                }
+            }
+        }
+    }
+    foreach ($name in @($index.selection_policy.hide_replaced_material_controls)) {
+        if (-not [string]::IsNullOrWhiteSpace([string]$name) -and -not $replaced.Contains([string]$name)) {
+            $replaced.Add([string]$name)
+        }
+    }
+    [pscustomobject][ordered]@{
+        version = $index.version
+        selectionPolicy = $index.selection_policy
+        replacedStandardControls = @($replaced)
+        components = @($index.app_owned_components)
+    }
+}
+
 function Resolve-ActionCommand {
     param([string]$Action, [hashtable]$Arguments, [object]$Context)
     $testPath = @()
@@ -348,6 +389,7 @@ function Invoke-FlutterDesignAction {
         $unknownArguments = @($Arguments.Keys | Where-Object { $_ -notin @($script:Actions[$Action].arguments) })
         if ($unknownArguments.Count -gt 0) { return New-AutomationResult $Action $RequestId $startedAt $false 'invalid_request' $null (New-AutomationError 'unknown_argument' 'The action contains unsupported arguments.' ([pscustomobject]@{ names = $unknownArguments })) }
                         if ($Action -eq 'Capabilities') { return New-AutomationResult $Action $RequestId $startedAt $true 'success' (Get-FlutterDesignCapabilities -ProjectRoot $ProjectRoot) $null }
+        if ($Action -eq 'Components') { return New-AutomationResult $Action $RequestId $startedAt $true 'success' (Get-FlutterDesignComponents -ProjectRoot $ProjectRoot) $null }
         $deadline = [datetime]::UtcNow.AddSeconds($resolvedTimeoutSeconds)
         $context = Get-AutomationContext $ProjectRoot
         if ($Action -eq 'OptimizeWebFastStart') {

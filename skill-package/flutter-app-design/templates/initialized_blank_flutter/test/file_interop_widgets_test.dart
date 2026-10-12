@@ -102,6 +102,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.byKey(const ValueKey('app-open-with-dialog')), findsOneWidget);
+    expect(find.byKey(const ValueKey('app-open-with-file')), findsOneWidget);
+    expect(find.text('example.txt'), findsOneWidget);
+    expect(find.text(path), findsOneWidget);
     expect(find.text('编辑器'), findsOneWidget);
     expect(find.text('查看器'), findsOneWidget);
 

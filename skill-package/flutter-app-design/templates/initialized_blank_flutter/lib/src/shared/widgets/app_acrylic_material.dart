@@ -90,10 +90,11 @@ class AppAcrylicMaterial extends InheritedNotifier<Animation<double>> {
 
 /// Reusable background surface that participates in [AppAcrylicMaterial].
 ///
-/// Use this for window, page, navigation, or pane backgrounds that should reveal
-/// the native desktop material when it is live. Content surfaces such as cards,
-/// dialogs, menus, and text fields should keep their normal opaque Material
-/// colors instead.
+/// Only the layers that sit directly on the window background may use this: the
+/// window root, a main page underlay, and the navigation. Secondary and context
+/// surfaces -- the context sidebar, a secondary detail pane, cards, dialogs,
+/// menus, buttons, and text fields -- keep their normal opaque Material colors
+/// so the desktop material never shows through a content page.
 ///
 /// [opaqueColor] is used outside a live acrylic scope. [acrylicColor] defaults to
 /// transparent, but navigation surfaces may provide a translucent Material tint.

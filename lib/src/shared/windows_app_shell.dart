@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -46,9 +47,8 @@ class AppWindowsShell extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.escape):
             escapeDispatcher.dispatch,
       },
-      child: Focus(
-        autofocus: true,
-        child: WindowChrome(
+      child: _shellFocus(
+        WindowChrome(
           title: title,
           nativeMaterialVisible: nativeMaterialVisible,
           materialAnimation: materialAnimation,
@@ -57,4 +57,44 @@ class AppWindowsShell extends StatelessWidget {
       ),
     );
   }
+
+  Widget _shellFocus(Widget child) => kIsWeb
+      ? _WebShellFocus(child: child)
+      : Focus(autofocus: true, child: child);
+}
+
+// Flutter's Web engine synchronously dispatches view focus. In a
+// MaterialApp.builder shell, both shell and Navigator autofocus can ask the
+// reading-order policy for geometry before the initial layout (#193287).
+// Keep the focus subtree inactive for that one frame, then restore normal
+// autofocus, traversal and shortcut handling on the already laid-out tree.
+class _WebShellFocus extends StatefulWidget {
+  const _WebShellFocus({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_WebShellFocus> createState() => _WebShellFocusState();
+}
+
+class _WebShellFocusState extends State<_WebShellFocus> {
+  bool _laidOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _laidOut = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    autofocus: _laidOut,
+    canRequestFocus: _laidOut,
+    descendantsAreFocusable: _laidOut,
+    descendantsAreTraversable: _laidOut,
+    child: widget.child,
+  );
 }

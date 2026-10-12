@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:flutter_design/src/shared/widgets/adaptive_multi_select_action_bar.dart';
+import 'package:flutter_design/src/shared/widgets/app_toast.dart';
 import 'showcase_section.dart';
 import 'showcase_list.dart';
 
@@ -53,9 +54,7 @@ class _SelectionShowcaseState extends State<SelectionShowcase> {
   ];
 
   void _notify(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppToastScope.maybeOf(context)?.show(message: message);
   }
 
   void _toggleAll() {

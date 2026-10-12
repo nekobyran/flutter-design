@@ -5,8 +5,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -44,11 +49,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,6 +68,7 @@ data class AppOpenWithHandler(
     val component: ComponentName,
     val label: String,
     val packageName: String,
+    val icon: ImageBitmap? = null,
 )
 
 /**
@@ -79,6 +90,9 @@ class AppOpenWithRegistry(private val context: Context) {
                 @Suppress("DEPRECATION")
                 packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
             }
+            val iconSize = (40 * context.resources.displayMetrics.density)
+                .roundToInt()
+                .coerceAtLeast(40)
             val handlers = LinkedHashMap<ComponentName, AppOpenWithHandler>()
             for (resolveInfo in resolved) {
                 val activityInfo = resolveInfo.activityInfo ?: continue
@@ -87,11 +101,24 @@ class AppOpenWithRegistry(private val context: Context) {
                     .ifEmpty { activityInfo.packageName }
                 handlers.putIfAbsent(
                     component,
-                    AppOpenWithHandler(component, label, activityInfo.packageName),
+                    AppOpenWithHandler(
+                        component = component,
+                        label = label,
+                        packageName = activityInfo.packageName,
+                        icon = loadIcon(resolveInfo, iconSize),
+                    ),
                 )
             }
             handlers.values.toList()
         }
+
+    private fun loadIcon(resolveInfo: ResolveInfo, size: Int): ImageBitmap? {
+        val source = resolveInfo.loadIcon(packageManager) ?: return null
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        source.setBounds(0, 0, size, size)
+        source.draw(Canvas(bitmap))
+        return bitmap.asImageBitmap()
+    }
 
     fun openWith(uri: Uri, mimeType: String, handler: AppOpenWithHandler) {
         val intent = createViewIntent(uri, mimeType).setComponent(handler.component)
@@ -113,6 +140,8 @@ fun AppMoreWaysToOpenButton(
     mimeType: String,
     label: String = "更多方式打开",
     dialogTitle: String = label,
+    filePath: String = uri.toString(),
+    fileName: String = appOpenWithFileNameFromPath(filePath),
     emptyLabel: String = "没有找到可打开此文件的应用",
     cancelLabel: String = "取消",
     modifier: Modifier = Modifier,
@@ -156,6 +185,8 @@ fun AppMoreWaysToOpenButton(
         AppMoreWaysToOpenDialog(
             handlers = handlers,
             title = dialogTitle,
+            fileName = fileName,
+            filePath = filePath,
             emptyLabel = emptyLabel,
             cancelLabel = cancelLabel,
             onDismiss = { showDialog = false },
@@ -171,6 +202,8 @@ fun AppMoreWaysToOpenButton(
 @Composable
 fun AppMoreWaysToOpenDialog(
     handlers: List<AppOpenWithHandler>,
+    fileName: String,
+    filePath: String,
     title: String = "更多方式打开",
     emptyLabel: String = "没有找到可打开此文件的应用",
     cancelLabel: String = "取消",
@@ -209,6 +242,35 @@ fun AppMoreWaysToOpenDialog(
                         Icon(Icons.Outlined.Close, contentDescription = cancelLabel)
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.InsertDriveFile,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.size(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            fileName,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontWeight = FontWeight.SemiBold,
+                            style = androidx.compose.material3.MaterialTheme.typography.titleSmall,
+                        )
+                        Spacer(Modifier.size(2.dp))
+                        Text(
+                            filePath,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
                 HorizontalDivider()
                 if (handlers.isEmpty()) {
                     Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -227,13 +289,22 @@ fun AppMoreWaysToOpenDialog(
                                 headlineContent = { Text(handler.label) },
                                 supportingContent = { Text(handler.packageName) },
                                 leadingContent = {
-                                    Surface(
-                                        modifier = Modifier.size(40.dp),
-                                        shape = androidx.compose.foundation.shape.CircleShape,
-                                        color = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer,
-                                    ) {
-                                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                            Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
+                                    val icon = handler.icon
+                                    if (icon != null) {
+                                        Image(
+                                            bitmap = icon,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(40.dp),
+                                        )
+                                    } else {
+                                        Surface(
+                                            modifier = Modifier.size(40.dp),
+                                            shape = androidx.compose.foundation.shape.CircleShape,
+                                            color = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer,
+                                        ) {
+                                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
+                                            }
                                         }
                                     }
                                 },
@@ -257,4 +328,15 @@ fun AppMoreWaysToOpenDialog(
             }
         }
     }
+}
+
+private fun appOpenWithFileNameFromPath(filePath: String): String {
+    val normalized = filePath.replace('\\', '/')
+    val trimmed = if (normalized.endsWith('/') && normalized.length > 1) {
+        normalized.substring(0, normalized.length - 1)
+    } else {
+        normalized
+    }
+    val index = trimmed.lastIndexOf('/')
+    return if (index >= 0) trimmed.substring(index + 1) else trimmed
 }

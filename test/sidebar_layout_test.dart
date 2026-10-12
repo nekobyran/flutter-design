@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/motion/app_motion.dart';
+import 'package:flutter_design/src/shared/widgets/app_acrylic_material.dart';
+import 'package:flutter_design/src/shared/widgets/adaptive_master_detail_layout.dart';
 import 'package:flutter_design/src/shared/widgets/app_sidebar_layout.dart';
+import 'package:flutter_design/src/shared/widgets/app_sidebar_master_detail_layout.dart';
+import 'package:flutter_design/src/theme/app_theme.dart';
 
 void main() {
   test('sidebar width stays viewport-adaptive and bounded', () {
@@ -199,6 +203,199 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(x(), closeTo(0, .01));
+    },
+  );
+
+  testWidgets(
+    'context sidebar and its page content stay opaque under an active acrylic scope',
+    (tester) async {
+      final theme = AppTheme.create(
+        seedColor: const Color(0xFF6750A4),
+        brightness: Brightness.dark,
+        transparentWindow: true,
+      );
+      final scheme = theme.colorScheme;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          builder: (context, child) =>
+              AppAcrylicMaterial(visible: true, child: child!),
+          home: Scaffold(
+            body: AppSidebarLayout(
+              expanded: true,
+              header: const SizedBox.shrink(),
+              sidebar: const SizedBox.expand(),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // A context sidebar is content, not navigation: it keeps the opaque
+      // semantic role while the window material is live, so the desktop never
+      // shows through the sidebar or the page beside it.
+      final sidebarPainter =
+          tester
+                  .widget<CustomPaint>(
+                    find.byKey(const ValueKey('app-left-sidebar-custom-paint')),
+                  )
+                  .painter!
+              as AppSidebarSurfacePainter;
+      expect(sidebarPainter.color, scheme.surfaceContainerLow);
+      expect(sidebarPainter.color.a, 1);
+
+      final contentBox = tester.widget<ColoredBox>(
+        find
+            .descendant(
+              of: find.byKey(
+                const ValueKey('app-sidebar-content-motion-layer'),
+              ),
+              matching: find.byType(ColoredBox),
+            )
+            .first,
+      );
+      expect(contentBox.color, scheme.surface);
+      expect(contentBox.color.a, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'sidebar master-detail keeps its context pane and detail opaque under acrylic',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final theme = AppTheme.create(
+        seedColor: const Color(0xFF6750A4),
+        brightness: Brightness.dark,
+        transparentWindow: true,
+      );
+      final scheme = theme.colorScheme;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          builder: (context, child) =>
+              AppAcrylicMaterial(visible: true, child: child!),
+          home: Scaffold(
+            body: AppSidebarMasterDetailLayout(
+              compactSidebarOpen: false,
+              onCompactSidebarChanged: (_) {},
+              sidebarKey: const ValueKey('context-sidebar-surface'),
+              detailKey: const ValueKey('context-detail-surface'),
+              sidebar: const SizedBox.expand(),
+              detail: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final sidebar = tester.widget<Material>(
+        find.byKey(const ValueKey('context-sidebar-surface')),
+      );
+      final detail = tester.widget<Material>(
+        find.byKey(const ValueKey('context-detail-surface')),
+      );
+      expect(sidebar.color, scheme.surfaceContainerLow);
+      expect(detail.color, scheme.surface);
+      expect(sidebar.color!.a, 1);
+      expect(detail.color!.a, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('sidebar surfaces still honor explicit color overrides', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AppSidebarLayout(
+            expanded: true,
+            sidebarColor: const Color(0xFF221100),
+            contentColor: const Color(0xFF001122),
+            header: const SizedBox.shrink(),
+            sidebar: const SizedBox.expand(),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final painter =
+        tester
+                .widget<CustomPaint>(
+                  find.byKey(const ValueKey('app-left-sidebar-custom-paint')),
+                )
+                .painter!
+            as AppSidebarSurfacePainter;
+    expect(painter.color, const Color(0xFF221100));
+  });
+
+  testWidgets(
+    'adaptive master-detail default detail pane stays opaque under acrylic',
+    (tester) async {
+      final theme = AppTheme.create(
+        seedColor: const Color(0xFF6750A4),
+        brightness: Brightness.dark,
+        transparentWindow: true,
+      );
+      final scheme = theme.colorScheme;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          builder: (context, child) =>
+              AppAcrylicMaterial(visible: true, child: child!),
+          home: Scaffold(
+            body: AppAdaptiveMasterDetailLayout(
+              detailKey: const ValueKey('adaptive-detail-surface'),
+              master: const SizedBox.expand(),
+              detail: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // A side/detail page is content, not the window root or the navigation.
+      // Its default must stay on the opaque semantic role while the desktop
+      // material is live so the desktop never shows through the detail pane.
+      final detail = tester.widget<Material>(
+        find.byKey(const ValueKey('adaptive-detail-surface')),
+      );
+      expect(detail.color, scheme.surfaceContainerLow);
+      expect(detail.color!.a, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'adaptive master-detail detail keeps an explicit color override',
+    (tester) async {
+      const override = Color(0xFF102030);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) =>
+              AppAcrylicMaterial(visible: true, child: child!),
+          home: Scaffold(
+            body: AppAdaptiveMasterDetailLayout(
+              detailKey: const ValueKey('adaptive-detail-surface'),
+              detailColor: override,
+              master: const SizedBox.expand(),
+              detail: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final detail = tester.widget<Material>(
+        find.byKey(const ValueKey('adaptive-detail-surface')),
+      );
+      expect(detail.color, override);
     },
   );
 }

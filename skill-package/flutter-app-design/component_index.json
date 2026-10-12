@@ -1,12 +1,13 @@
 {
-  "version": "1.4.0+42",
+  "version": "1.4.1+43",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
       "AlertDialog",
       "DialogRoute",
       "BottomNavigationBar",
-      "file_picker plugin dialogs"
+      "file_picker plugin dialogs",
+      "SnackBar"
     ],
     "allow_material_controls": [
       "NavigationBar",
@@ -231,7 +232,22 @@
       "name": "AppToastHost",
       "asset": "assets/shared/widgets/app_toast.dart",
       "category": "notification",
+      "replaces": [
+        "SnackBar"
+      ],
       "notes": "统一管理 Toast 堆叠、生命周期与交互。"
+    },
+    {
+      "name": "AppToastScope",
+      "asset": "assets/shared/widgets/app_toast.dart",
+      "category": "notification",
+      "notes": "根级共享反馈作用域；放在 Navigator 之上，让所有路由共用一个反馈控制器。"
+    },
+    {
+      "name": "AppToastController",
+      "asset": "assets/shared/widgets/app_toast.dart",
+      "category": "notification",
+      "notes": "Toast 队列与生命周期的唯一控制器；由应用根创建与释放。"
     },
     {
       "name": "AppVideoPlayer",
@@ -250,6 +266,12 @@
       "asset": "assets/shared/widgets/windows_backdrop_material.dart",
       "category": "material",
       "notes": "Windows 根背景材质层；非 IO 平台安全退化。"
+    },
+    {
+      "name": "AppWebShowcaseServer",
+      "asset": "assets/shared/platform/app_web_showcase_server.dart",
+      "category": "web",
+      "notes": "在原生化进程内从本机回环地址托管已构建的 Web 展示产物；读取 address 取当前 URL，应用退出时调用 stop 释放监听。"
     },
     {
       "name": "WindowChrome",
@@ -302,6 +324,6 @@
   ],
   "standardTemplateAutoUpdate": {
     "manifest": "standard_template_manifest.json",
-    "releaseTag": "v1.4.0"
+    "releaseTag": "v1.4.1"
   }
 }

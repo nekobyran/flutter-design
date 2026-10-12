@@ -10,6 +10,7 @@
       "type": "string",
       "enum": [
         "Capabilities",
+        "Components",
         "Analyze",
         "Test",
         "BuildAndroidRelease",
@@ -111,6 +112,28 @@
       },
       "additionalProperties": false
     },
+    "componentsData": {
+      "type": "object",
+      "required": [
+        "version",
+        "selectionPolicy",
+        "replacedStandardControls",
+        "components"
+      ],
+      "properties": {
+        "version": { "type": "string" },
+        "selectionPolicy": { "type": "object" },
+        "replacedStandardControls": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "components": {
+          "type": "array",
+          "items": { "type": "object" }
+        }
+      },
+      "additionalProperties": false
+    },
     "result": {
       "type": "object",
       "required": [
@@ -147,7 +170,8 @@
           "oneOf": [
             { "type": "null" },
             { "$ref": "#/$defs/executionData" },
-            { "$ref": "#/$defs/capabilitiesData" }
+            { "$ref": "#/$defs/capabilitiesData" },
+            { "$ref": "#/$defs/componentsData" }
           ]
         },
         "error": {

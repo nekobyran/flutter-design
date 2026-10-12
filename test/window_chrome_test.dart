@@ -107,6 +107,33 @@ void main() {
     },
   );
 
+  testWidgets('Windows chrome initializes the native plugin once', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel(WindowsChromeContract.chromeChannel);
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return true;
+    });
+
+    try {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: WindowChrome(title: 'Plugin host', child: SizedBox.expand()),
+        ),
+      );
+      await tester.pump();
+      expect(calls, ['initialize']);
+    } finally {
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('Acrylic title bar stays transparent', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     try {
@@ -279,9 +306,29 @@ void main() {
   });
 
   test('native host and template keep reusable Windows shell contracts', () {
-    final native = File('windows/runner/win32_window.cpp').readAsStringSync();
-    final templateNative = File(
+    final pluginHost = File(
+      'plugin/flutter_design_windows/windows/window_chrome_host.cpp',
+    ).readAsStringSync();
+    final pluginEntry = File(
+      'plugin/flutter_design_windows/windows/'
+      'flutter_design_windows_plugin.cpp',
+    ).readAsStringSync();
+    final stockRunner = File(
+      'windows/runner/win32_window.cpp',
+    ).readAsStringSync();
+    final templateRunner = File(
       'skill-package/flutter-app-design/templates/initialized_blank_flutter/windows/runner/win32_window.cpp',
+    ).readAsStringSync();
+    // The template and the asset mirror ship the plugin host itself; the runner
+    // files beside it stay the stock Flutter host.
+    final templatePluginHost = File(
+      'skill-package/flutter-app-design/templates/initialized_blank_flutter/plugin/flutter_design_windows/windows/window_chrome_host.cpp',
+    ).readAsStringSync();
+    final assetPluginHost = File(
+      'skill-package/flutter-app-design/assets/plugin/flutter_design_windows/windows/window_chrome_host.cpp',
+    ).readAsStringSync();
+    final templateHost = File(
+      'skill-package/flutter-app-design/templates/initialized_blank_flutter/windows/runner/flutter_window.cpp',
     ).readAsStringSync();
     final templateChrome = File(
       'skill-package/flutter-app-design/templates/initialized_blank_flutter/lib/src/shared/window_chrome.dart',
@@ -292,9 +339,11 @@ void main() {
     final assetChrome = File(
       'skill-package/flutter-app-design/assets/shared/window_chrome.dart',
     ).readAsStringSync();
-    final host = File('windows/runner/flutter_window.cpp').readAsStringSync();
+    final stockHost = File(
+      'windows/runner/flutter_window.cpp',
+    ).readAsStringSync();
     final contract = File(
-      'windows/runner/windows_shell_contract.h',
+      'plugin/flutter_design_windows/windows/windows_shell_contract.h',
     ).readAsStringSync();
 
     for (final token in [
@@ -312,13 +361,10 @@ void main() {
       expect(contract, contains(token), reason: 'missing contract $token');
     }
 
-    for (final shellSource in [native, templateNative]) {
+    // The plugin host is the single native shell owner; the template mirror has
+    // to carry that same file rather than a runner-side copy of the contract.
+    for (final shellSource in [pluginHost, templatePluginHost]) {
       for (final token in [
-        // Windows adds WS_CAPTION back to a requested style anyway, so masking
-        // it out never produced a caption-less window -- it only made the
-        // code's stated intent differ from the live style. The caption band
-        // itself is collapsed by WM_NCCALCSIZE once DWM has had first refusal.
-        'kCustomFrameWindowStyle = WS_OVERLAPPEDWINDOW;',
         'HitTestResizeBorder',
         'HTMINBUTTON',
         'HTMAXBUTTON',
@@ -341,6 +387,15 @@ void main() {
           reason: 'missing native contract $token',
         );
       }
+    }
+    expect(templatePluginHost, pluginHost);
+    expect(assetPluginHost, pluginHost);
+    for (final runnerSource in [stockRunner, templateRunner]) {
+      expect(runnerSource, contains('WS_OVERLAPPEDWINDOW'));
+      expect(
+        runnerSource,
+        contains('window_class.style = CS_HREDRAW | CS_VREDRAW;'),
+      );
     }
 
     for (final token in [
@@ -384,34 +439,54 @@ void main() {
 
     for (final token in [
       'SetNextFrameCallback',
-      'kShowWindowFallbackTimer',
-      'SetTimer(GetHandle()',
       'flutter_controller_->ForceRedraw();',
       'Show();',
-      'case WM_TIMER:',
-
-      'KillTimer(hwnd, kShowWindowFallbackTimer)',
+      'RegisterPlugins(flutter_controller_->engine());',
     ]) {
       expect(
-        host,
+        stockHost,
         contains(token),
-        reason: 'missing host startup token $token',
+        reason: 'missing stock host startup token $token',
       );
     }
-    // Both hosts suppress Windows' default non-client activation repaint so
-    // DWM/DefWindowProc cannot flash the legacy resize frame before the Flutter
-    // client surface presents.
-    for (final shellSource in [native, templateNative]) {
-      expect(shellSource, contains('case WM_NCACTIVATE:'));
-      expect(shellSource, contains('return TRUE;'));
-      expect(shellSource, contains('case WM_NCCALCSIZE:'));
+    expect(pluginHost, contains('case WM_NCACTIVATE:'));
+    expect(pluginHost, contains('case WM_NCCALCSIZE:'));
+    expect(pluginHost, contains('case WM_NCPAINT:'));
+    for (final token in [
+      'RegisterTopLevelWindowProcDelegate',
+      'GetAncestor(view_window, GA_ROOT)',
+      'DynamicIslandMessageBridge',
+      'OpenWithBridge',
+    ]) {
+      expect(
+        pluginEntry,
+        contains(token),
+        reason: 'missing plugin token $token',
+      );
     }
-    final templateHost = File(
-      'skill-package/flutter-app-design/templates/initialized_blank_flutter/windows/runner/flutter_window.cpp',
-    ).readAsStringSync();
-    expect(templateHost, contains('kShowWindowFallbackTimer'));
-    expect(host, contains('windows_shell::kCaptionVisualChannel'));
-    expect(host, contains('IsZoomed(GetHandle())'));
+    // The template runner stays the stock Flutter host and starts up exactly
+    // like the showcase runner.
+    for (final token in [
+      'SetNextFrameCallback',
+      'flutter_controller_->ForceRedraw();',
+      'Show();',
+      'RegisterPlugins(flutter_controller_->engine());',
+    ]) {
+      expect(
+        templateHost,
+        contains(token),
+        reason: 'missing template stock host startup token $token',
+      );
+    }
+    expect(pluginHost, contains('windows_shell::kCaptionVisualChannel'));
+    expect(pluginHost, contains('IsZoomed(top_level_)'));
+    // Neither runner carries the plugin's native owners: the plugin is their
+    // only source.
+    for (final runnerHost in [stockHost, templateHost]) {
+      expect(runnerHost, isNot(contains('SetSystemBackdropEnabled')));
+      expect(runnerHost, isNot(contains('DynamicIslandMessageBridge')));
+      expect(runnerHost, isNot(contains('OpenWithBridge')));
+    }
   });
 
   for (final scale in <double>[1.25, 1.5]) {
@@ -465,10 +540,18 @@ void main() {
   );
 
   test('runtime Windows host implements the promised system backdrop', () {
-    final native = File('windows/runner/win32_window.cpp').readAsStringSync();
-    final host = File('windows/runner/flutter_window.cpp').readAsStringSync();
+    final native = File(
+      'plugin/flutter_design_windows/windows/window_chrome_host.cpp',
+    ).readAsStringSync();
+    final host = File(
+      'plugin/flutter_design_windows/windows/'
+      'flutter_design_windows_plugin.cpp',
+    ).readAsStringSync();
     final contract = File(
-      'windows/runner/windows_shell_contract.h',
+      'plugin/flutter_design_windows/windows/windows_shell_contract.h',
+    ).readAsStringSync();
+    final stockHost = File(
+      'windows/runner/flutter_window.cpp',
     ).readAsStringSync();
     final adapter = File(
       'lib/src/shared/platform/app_windows_backdrop_platform.dart',
@@ -482,9 +565,9 @@ void main() {
       'DwmIsCompositionEnabled',
       'kAccentEnableAcrylicBlurBehind',
       'SetWindowCompositionAttribute',
-      'WCA_ACCENT_POLICY',
+      'kWindowCompositionAttributeAccentPolicy',
       'SetClientAreaAcrylic',
-      'ReapplySystemBackdrop',
+      'ReapplyBackdrop',
       'WM_DWMCOMPOSITIONCHANGED',
       'kTitleBarLogicalHeight',
     ]) {
@@ -499,18 +582,17 @@ void main() {
     for (final token in [
       'kAcrylicTintDark',
       'kAcrylicTintLight',
-      'SetSystemBackdropEnabled',
-      'system_backdrop_active_',
+      'SetBackdropEnabled',
+      'backdrop_active_',
     ]) {
       expect(native, contains(token), reason: 'missing accent token $token');
     }
 
-    // The initialized template uses the same native host contract as runtime.
-    // Native shell delivery is manifest-managed, so the two files must not drift.
-    final templateNative = File(
-      'skill-package/flutter-app-design/templates/initialized_blank_flutter/windows/runner/win32_window.cpp',
-    ).readAsStringSync();
-    expect(templateNative, native);
+    // The showcase runner stays stock; the plugin is the only owner of the
+    // native Windows shell and backdrop channels.
+    expect(stockHost, isNot(contains('SetSystemBackdropEnabled')));
+    expect(stockHost, isNot(contains('app/windows_backdrop')));
+    expect(stockHost, isNot(contains('windows_shell_contract.h')));
     for (final token in [
       'kAccentEnableAcrylicBlurBehind',
       'SetWindowCompositionAttribute',
@@ -519,20 +601,23 @@ void main() {
       'kAcrylicTintLight',
     ]) {
       expect(
-        templateNative,
+        native,
         contains(token),
-        reason: 'missing template accent token $token',
+        reason: 'missing plugin accent token $token',
       );
     }
 
     expect(contract, contains('app/windows_backdrop'));
-    expect(host, contains('windows_shell::kBackdropChannel'));
-    expect(host, contains('SetSystemBackdropEnabled'));
+    expect(native, contains('windows_shell::kBackdropChannel'));
+    expect(native, contains('SetBackdropEnabled'));
+    expect(host, contains('RegisterTopLevelWindowProcDelegate'));
     expect(adapter, contains("MethodChannel('app/windows_backdrop')"));
   });
 
   test('hot window messages do not renegotiate DWM backdrop state', () {
-    final native = File('windows/runner/win32_window.cpp').readAsStringSync();
+    final native = File(
+      'plugin/flutter_design_windows/windows/window_chrome_host.cpp',
+    ).readAsStringSync();
 
     String between(String start, String end) {
       final startIndex = native.indexOf(start);
@@ -548,7 +633,7 @@ void main() {
 
     final sizeBlock = between('case WM_SIZE:', 'case WM_ACTIVATE:');
     expect(sizeBlock, isNot(contains('ReapplySystemBackdrop();')));
-    expect(sizeBlock, contains('window_maximized_state_configured_'));
+    expect(sizeBlock, contains('maximized_configured_'));
 
     final activateBlock = between('case WM_ACTIVATE:', 'case WM_THEMECHANGED:');
     expect(activateBlock, isNot(contains('ReapplySystemBackdrop();')));
@@ -558,27 +643,24 @@ void main() {
       'case WM_THEMECHANGED:',
       'case WM_SETTINGCHANGE:',
     );
-    expect(themeBlock, contains('UpdateTheme(hwnd, material_dark_mode_);'));
-    expect(themeBlock, isNot(contains('ReapplySystemBackdrop();')));
+    expect(themeBlock, contains('UpdateTheme(material_dark_);'));
+    expect(themeBlock, isNot(contains('ReapplyBackdrop();')));
 
     final colorizationBlock = between(
       'case WM_DWMCOLORIZATIONCOLORCHANGED:',
       'case WM_DWMCOMPOSITIONCHANGED:',
     );
 
-    expect(
-      colorizationBlock,
-      contains('UpdateTheme(hwnd, material_dark_mode_);'),
-    );
-    expect(colorizationBlock, isNot(contains('ReapplySystemBackdrop();')));
+    expect(colorizationBlock, contains('UpdateTheme(material_dark_);'));
+    expect(colorizationBlock, isNot(contains('ReapplyBackdrop();')));
 
     final compositionBlock = between(
       'case WM_DWMCOMPOSITIONCHANGED:',
-      'return DefWindowProc',
+      'return DefSubclassProc',
     );
-    expect(compositionBlock, contains('system_backdrop_configured_ = false;'));
+    expect(compositionBlock, contains('backdrop_configured_ = false;'));
     expect(compositionBlock, contains('frame_extension_configured_ = false;'));
-    expect(compositionBlock, contains('ReapplySystemBackdrop();'));
+    expect(compositionBlock, contains('ReapplyBackdrop();'));
 
     expect(native, contains('frame_extension_configured_'));
     expect(native, isNot(contains('frame_extension_dpi_')));
@@ -588,19 +670,13 @@ void main() {
     // is what stopped the material from reaching the app background.
     expect(native, contains('MARGINS{0, 0, 1, 0}'));
     expect(native, isNot(contains('frame_extension_full_window_')));
-    expect(native, contains('window_class.style = 0;'));
-    expect(native, isNot(contains('CS_HREDRAW | CS_VREDRAW')));
     expect(native, contains('SWP_NOZORDER | SWP_NOACTIVATE'));
     expect(native, contains('case WM_NCACTIVATE:'));
-    expect(native, contains('return TRUE;'));
+    expect(native, contains('case WM_NCPAINT:'));
 
     expect(
       native,
-      isNot(
-        contains(
-          'if (!system_backdrop_active_) {\n        UpdateFrameExtension();',
-        ),
-      ),
+      isNot(contains('if (!backdrop_active_) {\n        ReapplyBackdrop();')),
     );
   });
 }

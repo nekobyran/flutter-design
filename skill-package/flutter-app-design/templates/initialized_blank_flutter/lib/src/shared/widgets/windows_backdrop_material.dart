@@ -1,7 +1,9 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+
+import '../platform/windows_wallpaper_bytes_stub.dart'
+    if (dart.library.io) '../platform/windows_wallpaper_bytes_io.dart';
 
 /// Paints the Windows backdrop material behind [child].
 ///
@@ -42,9 +44,8 @@ final Map<String, Future<ui.Image?>> _wallpaperCache =
 Future<ui.Image?> _decodeWallpaper(String path) {
   return _wallpaperCache.putIfAbsent(path, () async {
     try {
-      final file = File(path);
-      if (!file.existsSync()) return null;
-      final bytes = await file.readAsBytes();
+      final bytes = await loadWindowsWallpaperBytes(path);
+      if (bytes == null || bytes.isEmpty) return null;
       // Decoding straight to a small target width bounds the memory cost and
       // yields the low frequency image an acrylic blur is made of.
       final codec = await ui.instantiateImageCodec(bytes, targetWidth: 320);

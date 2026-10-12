@@ -52,9 +52,12 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final masterSurface =
         masterColor ?? AppAcrylicMaterial.layerFill(context, colors.surface);
-    final detailSurface =
-        detailColor ??
-        AppAcrylicMaterial.layerFill(context, colors.surfaceContainerLow);
+    // The secondary detail pane is a content surface, not the window root or
+    // the navigation. It keeps its opaque semantic role so the desktop
+    // material never shows through a side/detail page; only an explicit
+    // [detailColor] overrides it. The primary master pane keeps its existing
+    // root/navigation semantics.
+    final detailSurface = detailColor ?? colors.surfaceContainerLow;
     final reduce = MediaQuery.disableAnimationsOf(context);
 
     return LayoutBuilder(

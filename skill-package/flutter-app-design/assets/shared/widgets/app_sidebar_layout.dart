@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../motion/app_motion.dart';
-import '../../theme/app_theme.dart';
-import 'app_acrylic_material.dart';
 
 const appSidebarOpenDuration = AppMotionTokens.navigationSidebarOpenDuration;
 const appSidebarCloseDuration = AppMotionTokens.navigationSidebarCloseDuration;
@@ -102,17 +100,12 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final materialSurfaces = theme.extension<AppMaterialSurfaceTokens>();
-    final materialVisible = AppAcrylicMaterial.isVisible(context);
-    final contentSurface =
-        widget.contentColor ??
-        (materialVisible ? Colors.transparent : scheme.surface);
-    final sidebarSurface =
-        widget.sidebarColor ??
-        (materialVisible
-            ? materialSurfaces?.acrylicOverlay ??
-                  scheme.surfaceContainerLow.withValues(alpha: .58)
-            : scheme.surfaceContainerLow);
+    // This is a context sidebar, not navigation: its surface and the page
+    // content beside it stay on opaque semantic Material roles instead of
+    // revealing the desktop material. Only the window root and the navigation
+    // may hand the window to the platform material.
+    final contentSurface = widget.contentColor ?? scheme.surface;
+    final sidebarSurface = widget.sidebarColor ?? scheme.surfaceContainerLow;
     return Column(
       children: [
         SizedBox(

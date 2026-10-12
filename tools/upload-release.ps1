@@ -5,29 +5,37 @@
 
 .DESCRIPTION
     `upload` (the root `upload.cmd`) is the fixed one-key entry point required by
-    the project rules. It wraps the repository's verified `upload.ps1` pipeline and
-    adds the two steps `upload.ps1` deliberately leaves out:
+    the project rules. It wraps the repository's verified `upload.ps1` pipeline
+    (package check, Windows Release, Android split Release, reviewed commit and
+    push to origin/main) and then publishes the formal GitHub Release.
 
-      1. an allowlist-wide `git commit` + `git push origin main` (via upload.ps1), and
-      2. a formal GitHub Release: annotated tag `v<version>` plus uploaded artifacts.
+    The tag and the release are created by one `gh release create --target` call
+    against the commit that was just pushed. This script never runs a bare
+    `git tag` or `git push <tag>`, so a release cannot degrade into tag-only
+    publication, and it refuses to start when `gh` is unavailable or unauthenticated.
 
-    Files are never swept in silently. Without `-Files` the script commits only the
-    paths this task owns (`$script:DefaultAllowlist`) and refuses to touch anything
-    else in the working tree, so a parallel thread's uncommitted work is preserved.
+    Files are never swept in silently: the operator passes the reviewed paths with
+    -Files, and everything outside that list stays uncommitted for its own thread.
 
 .PARAMETER Files
-    Repository-relative paths to commit. Defaults to the design-density allowlist.
+    Repository-relative paths to commit. Required; there is no default allowlist.
 
 .PARAMETER Message
-    Commit subject. Defaults to the design-density message.
+    Commit subject.
+
+.PARAMETER Tag
+    Release tag override. Defaults to v<version without the build number>.
 
 .PARAMETER SkipPush
     Run verification and the release build, then stop before the commit.
+
+.PARAMETER DryRun
+    Print the reviewed paths that would be committed and stop.
 #>
 [CmdletBinding()]
 param(
     [string[]]$Files = @(),
-    [string]$Message = 'fix: reduce desktop sidebar width and content density',
+    [string]$Message = 'feat: release FlutterDesign',
     [string]$Tag,
     [switch]$SkipPush,
     [switch]$DryRun
@@ -36,28 +44,11 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 $root = Split-Path -Parent $PSScriptRoot
 $script:Gh = 'D:\vibecoding\sdk\github-cli\current\bin\gh.exe'
-
-# The density change owns exactly these paths. Anything else in the working tree
-# belongs to another thread and must stay uncommitted.
-$script:DefaultAllowlist = @(
-    'lib/src/shared/widgets/adaptive_navigation_bar.dart'
-    'lib/src/shared/widgets/app_sidebar_layout.dart'
-    'lib/src/shared/widgets/app_sidebar_master_detail_layout.dart'
-    'lib/src/pages/catalog/control_catalog_page.dart'
-    'skill-package/flutter-app-design/assets/widgets/adaptive_navigation_bar.dart'
-    'skill-package/flutter-app-design/assets/widgets/app_sidebar_layout.dart'
-    'skill-package/flutter-app-design/assets/widgets/app_sidebar_master_detail_layout.dart'
-    'skill-package/flutter-app-design/templates/initialized_blank_flutter/lib/src/shared/widgets/adaptive_navigation_bar.dart'
-    'test/adaptive_navigation_bar_test.dart'
-    'test/control_catalog_test.dart'
-    'test/control_catalog_master_detail_test.dart'
-    'test/design_showcase_interaction_test.dart'
-    'test/sidebar_layout_test.dart'
-    'test/goldens/adaptive_navigation_landscape.png'
-)
+$script:Repository = 'nekobyran/flutter-design'
 
 function Invoke-Git {
     param([string[]]$GitArgs, [switch]$AllowFailure)
@@ -78,19 +69,23 @@ function Get-PackageVersion {
 
 $version = Get-PackageVersion
 $resolvedTag = if ([string]::IsNullOrWhiteSpace($Tag)) { "v$($version.Split('+')[0])" } else { $Tag }
-if ($Files.Count -eq 0) { $Files = $script:DefaultAllowlist }
+
+$Files = @($Files | ForEach-Object { $_ -split ',' } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+if ($Files.Count -eq 0) {
+    throw 'Pass the reviewed paths to release with -Files. This entry point has no default allowlist and never sweeps the working tree.'
+}
 
 Write-Output "RELEASE version=$version tag=$resolvedTag"
 Write-Output "ALLOWLIST $($Files.Count) path(s)"
 
-# Only the allowlist is committed, so prove up front that every entry is a real
-# change -- a silently unchanged path would mean this task did not edit it.
+# Only the reviewed list is committed, so prove up front that every entry is a
+# real change: a missing or unchanged path means the release list is stale.
 $changed = @()
 foreach ($file in $Files) {
     $normalized = $file.Replace('\', '/')
     $full = Join-Path $root $normalized
     if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
-        throw "Allowlisted path is missing: $normalized"
+        throw "Reviewed path is missing: $normalized"
     }
     & git -C $root ls-files --error-unmatch -- $normalized *> $null
     if ($LASTEXITCODE -eq 0) {
@@ -102,11 +97,10 @@ foreach ($file in $Files) {
     }
     $changed += $normalized
 }
+if ($changed.Count -eq 0) { throw 'Nothing in the reviewed list differs from HEAD; nothing to release.' }
 
-if ($changed.Count -eq 0) { throw 'Nothing in the allowlist differs from HEAD; nothing to release.' }
-
-# Anything outside the allowlist stays uncommitted on purpose. Report it so the
-# operator can see the parallel thread's work is being left alone.
+# Anything outside the reviewed list stays uncommitted on purpose, so a parallel
+# thread's work is preserved untouched.
 $other = @(Invoke-Git @('status', '--porcelain=v1', '--untracked-files=all'))
 $outside = @($other | ForEach-Object { ($_ -replace '^..\s+', '').Trim('"').Replace('\', '/') } |
         Where-Object { $_ -and $_ -notin $changed })
@@ -116,14 +110,27 @@ if ($outside.Count -gt 0) {
 }
 
 if ($DryRun) {
-    Write-Output "DRY_RUN allowlist that would be committed:"
+    Write-Output 'DRY_RUN reviewed list that would be committed:'
     $changed | ForEach-Object { Write-Output "  - $_" }
     exit 0
 }
 
 if ($SkipPush) {
-    Write-Output 'SKIP_PUSH requested; stopping after the allowlist report.'
+    Write-Output 'SKIP_PUSH requested; stopping after the reviewed list report.'
     exit 0
+}
+
+# A formal GitHub Release is mandatory, so refuse to start when it cannot be published.
+if (-not (Test-Path -LiteralPath $script:Gh -PathType Leaf)) {
+    throw "gh is required to publish the formal GitHub Release and was not found at $($script:Gh)."
+}
+& $script:Gh auth status *> $null
+if ($LASTEXITCODE -ne 0) {
+    throw "gh is not authenticated; run '$($script:Gh) auth login' before releasing."
+}
+$existingTag = @(Invoke-Git @('ls-remote', '--tags', 'origin', "refs/tags/$resolvedTag"))
+if ($existingTag.Count -gt 0) {
+    throw "Tag $resolvedTag already exists on origin; bump pubspec.yaml or pass -Tag."
 }
 
 Write-Output 'STEP_BEGIN upload-ps1'
@@ -131,31 +138,35 @@ Write-Output 'STEP_BEGIN upload-ps1'
 if ($LASTEXITCODE -ne 0) { throw "upload.ps1 failed with exit code $LASTEXITCODE." }
 Write-Output 'STEP_PASS upload-ps1'
 
-$head = (Invoke-Git @('rev-parse', '--short', 'HEAD'))[0]
-Write-Output "STEP_BEGIN tag $resolvedTag"
-$existing = @(Invoke-Git @('tag', '--list', $resolvedTag))
-if ($existing.Count -gt 0) { throw "Tag $resolvedTag already exists." }
-Invoke-Git @('tag', '-a', $resolvedTag, '-m', "FlutterDesign $version") | Out-Null
-Invoke-Git @('push', 'origin', $resolvedTag) | Out-Null
-Write-Output "STEP_PASS tag $resolvedTag commit=$head"
+$commit = [string](Invoke-Git @('rev-parse', 'HEAD'))[0]
+$commit = $commit.Trim()
+Write-Output "PUSHED_COMMIT $commit"
 
-$artifacts = @(
-    'build/windows/x64/runner/Release/flutter_design.exe'
-    "build/package/flutter_design-$version.zip"
-)
-$present = @($artifacts | Where-Object { Test-Path -LiteralPath (Join-Path $root $_) })
-if ($present.Count -eq 0) { throw 'No release artifacts were produced.' }
-
-if (Test-Path -LiteralPath $script:Gh) {
-    Write-Output "STEP_BEGIN gh-release $resolvedTag"
-    $notes = Join-Path $root 'CHANGELOG.md'
-    $args = @('release', 'create', $resolvedTag) + @($present | ForEach-Object { Join-Path $root $_ }) +
-    @('--repo', 'nekobyran/flutter-design', '--title', "FlutterDesign $version", '--notes-file', $notes)
-    & $script:Gh @args
-    if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE." }
-    Write-Output "STEP_PASS gh-release $resolvedTag"
-} else {
-    Write-Warning "gh not found at $script:Gh; tag $resolvedTag was pushed without a GitHub Release."
+$windowsRelease = Join-Path $root 'build/windows/x64/runner/Release'
+if (-not (Test-Path -LiteralPath $windowsRelease -PathType Container)) {
+    throw 'Windows Release output is missing: build/windows/x64/runner/Release'
+}
+$windowsZip = Join-Path $root "build/package/flutter_design-$version-windows-x64.zip"
+if (-not (Test-Path -LiteralPath $windowsZip -PathType Leaf)) {
+    Compress-Archive -Path (Join-Path $windowsRelease '*') -DestinationPath $windowsZip -CompressionLevel Optimal
 }
 
-Write-Output "RELEASE_COMPLETE version=$version tag=$resolvedTag commit=$head"
+$artifacts = @(
+    $windowsZip
+    (Join-Path $root "build/package/flutter_design-$version.zip")
+    (Join-Path $root 'build/app/outputs/flutter-apk/app-arm64-v8a-release.apk')
+    (Join-Path $root 'build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk')
+    (Join-Path $root 'build/app/outputs/flutter-apk/app-x86_64-release.apk')
+    (Join-Path $root 'skill-package/flutter-app-design/templates/initialized_blank_flutter.zip')
+)
+$missing = @($artifacts | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
+if ($missing.Count -gt 0) { throw "Release artifacts are missing: $($missing -join ', ')" }
+$artifacts | ForEach-Object { Write-Output "ARTIFACT $_ bytes=$((Get-Item -LiteralPath $_).Length)" }
+
+Write-Output "STEP_BEGIN gh-release $resolvedTag"
+$notes = Join-Path $root 'CHANGELOG.md'
+& $script:Gh release create $resolvedTag --target $commit --repo $script:Repository --title "FlutterDesign $version" --notes-file $notes @artifacts
+if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE." }
+Write-Output "STEP_PASS gh-release $resolvedTag"
+
+Write-Output "RELEASE_COMPLETE version=$version tag=$resolvedTag commit=$commit"

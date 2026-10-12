@@ -27,7 +27,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,11 +62,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -90,6 +99,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 
 import androidx.compose.runtime.setValue
@@ -98,6 +108,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.TransformOrigin
 
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -131,6 +142,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.max
@@ -314,11 +326,49 @@ fun AppAdaptiveNavigationBar(
         }
 
 
-        if (landscape) {
-            val sidebarWidth = if (maxWidth >= APP_MASTER_DETAIL_LARGE_BREAKPOINT_DP.dp) APP_NAV_SIDEBAR_EXPANDED_WIDTH_DP.dp else APP_NAV_SIDEBAR_COMPACT_WIDTH_DP.dp
-            Row(Modifier.fillMaxSize()) {
-                Surface(
-                    modifier = Modifier.width(sidebarWidth).fillMaxHeight(),
+        val sidebarWidth = if (maxWidth >= APP_MASTER_DETAIL_LARGE_BREAKPOINT_DP.dp) APP_NAV_SIDEBAR_EXPANDED_WIDTH_DP.dp else APP_NAV_SIDEBAR_COMPACT_WIDTH_DP.dp
+        val handoverMillis = if (reduced) {
+            0
+        } else if (landscape) {
+            FlutterDesignMotion.SidebarOpenMillis
+        } else {
+            FlutterDesignMotion.SidebarCloseMillis
+        }
+        val handoverEasing = if (landscape) {
+            FlutterDesignMotion.EaseOutCubic
+        } else {
+            FlutterDesignMotion.EaseInCubic
+        }
+        // One shell serves both phone presentations. The bar keeps its own layout while
+        // it swings up around the shared bottom-left corner, the rail wipes open on the
+        // same value, and the reserved bottom band shrinks with it, so rotating a phone
+        // re-uses the mounted page tree instead of swapping between two of them.
+        val handover by animateFloatAsState(
+            targetValue = if (landscape) 1f else 0f,
+            animationSpec = tween(
+                durationMillis = handoverMillis,
+                easing = handoverEasing,
+            ),
+            label = "app-navigation-mobile-handover",
+        )
+        val presence = (1f - handover).coerceIn(0f, 1f)
+        val barBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+        Box(Modifier.fillMaxSize()) {
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .padding(bottom = (APP_NAV_BOTTOM_HEIGHT_DP.dp + barBottomInset) * presence),
+            ) {
+                if (handover > 0f) {
+                    Box(
+                        Modifier
+                            .width(sidebarWidth * handover)
+                            .fillMaxHeight()
+                            .clipToBounds(),
+                    ) {
+                        Surface(
+                            modifier = Modifier.requiredWidth(sidebarWidth).fillMaxHeight(),
                     color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow),
                     shape = RoundedCornerShape(topEnd = APP_NAV_SIDEBAR_RADIUS_DP.dp, bottomEnd = APP_NAV_SIDEBAR_RADIUS_DP.dp),
                 ) {
@@ -426,19 +476,29 @@ fun AppAdaptiveNavigationBar(
                             }
                         }
                     }
+                        }
+                    }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) { child() }
             }
-        } else {
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                bottomBar = {
-                    Surface(color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                        BoxWithConstraints(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(APP_NAV_BOTTOM_HEIGHT_DP.dp)
-                                .navigationBarsPadding(),
+
+            if (handover < 1f) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            rotationZ = -90f * handover
+                            transformOrigin = TransformOrigin(0f, 1f)
+                            alpha = presence
+                        },
+                    color = AppMaterialSurfaceTokens.acrylicOverlay(MaterialTheme.colorScheme.surfaceContainerLow),
+                ) {
+                    BoxWithConstraints(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(APP_NAV_BOTTOM_HEIGHT_DP.dp)
+                            .navigationBarsPadding(),
                         ) {
                             val itemWidth = maxWidth / destinations.size.toFloat()
                             val indicatorOffset by animateDpAsState(
@@ -502,17 +562,10 @@ fun AppAdaptiveNavigationBar(
                             }
                         }
                     }
-                },
-            ) { innerPadding ->
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                ) { child() }
+                }
             }
         }
     }
-}
 
 @Composable
 fun AppAdaptiveMasterDetailLayout(
@@ -880,6 +933,7 @@ fun AppCategoryBar(
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     require(labels.isNotEmpty())
     require(selectedIndex in labels.indices)
@@ -898,72 +952,585 @@ fun AppCategoryBar(
             }
         }
     }
-    val targetIndicatorX = 20.dp + labelWidths
-        .take(selectedIndex)
-        .fold(0.dp) { total, width -> total + width + 24.dp } + 12.dp
-    val targetIndicatorWidth = labelWidths[selectedIndex]
-    val indicatorX by animateDpAsState(
-        targetValue = targetIndicatorX,
+    val labelWidthsPx = remember(labelWidths, density) {
+        labelWidths.map { width -> with(density) { width.toPx() } }
+    }
+    val labelGapPx = with(density) { 24.dp.toPx() }
+    val horizontalPaddingPx = with(density) { 20.dp.toPx() }
+    val centersPx = remember(labelWidthsPx, labelGapPx, horizontalPaddingPx) {
+        var cursor = horizontalPaddingPx
+        labelWidthsPx.map { width ->
+            // Each label box is labelWidth + 24dp wide with the text centred,
+            // so its visual centre sits half a gap to the right of the slot edge.
+            val center = cursor + labelGapPx / 2f + width / 2f
+            cursor += width + labelGapPx
+            center
+        }
+    }
+    val indicatorWidthsPx = labelWidthsPx
+    val currentSelectedIndex by rememberUpdatedState(selectedIndex)
+    val currentOnSelected by rememberUpdatedState(onSelected)
+    val targetCenterPx = centersPx[selectedIndex]
+    val targetWidthPx = indicatorWidthsPx[selectedIndex]
+    val indicatorCenter = remember(labels, density.fontScale) {
+        Animatable(targetCenterPx)
+    }
+    val indicatorWidth = remember(labels, density.fontScale) {
+        Animatable(targetWidthPx)
+    }
+    val moveProgress = remember(labels, density.fontScale) {
+        Animatable(1f)
+    }
+    val scope = rememberCoroutineScope()
+    var dragging by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
+    var moveStartLeftPx by remember { mutableStateOf(0f) }
+    var moveStartRightPx by remember { mutableStateOf(0f) }
+    var moveEndLeftPx by remember { mutableStateOf(0f) }
+    var moveEndRightPx by remember { mutableStateOf(0f) }
+    var moveForward by remember { mutableStateOf(true) }
+    var dragCenterPx by remember { mutableStateOf<Float?>(null) }
+    var dragWidthPx by remember { mutableStateOf<Float?>(null) }
+    var dragStartCenterPx by remember { mutableStateOf(0f) }
+    var dragStartPointerX by remember { mutableStateOf(0f) }
+    var dragPointerCenterPx by remember { mutableStateOf(0f) }
+    var dragMovingForward by remember { mutableStateOf(true) }
+    val indicatorActive = dragging
+    val indicatorScale by animateFloatAsState(
+        targetValue = if (indicatorActive) FlutterDesignMotion.CategoryIndicatorDragScale else 1f,
         animationSpec = tween(
-            durationMillis = if (reduced) 0 else FlutterDesignMotion.CategoryBarMillis,
-            easing = FlutterDesignMotion.Ease,
+            durationMillis = if (reduced) 0 else FlutterDesignMotion.CategoryIndicatorScaleMillis,
+            easing = FlutterDesignMotion.EaseOutCubic,
         ),
-        label = "app-category-indicator-x",
+        label = "app-category-indicator-scale",
     )
-    val indicatorWidth by animateDpAsState(
-        targetValue = targetIndicatorWidth,
+    val indicatorThickness by animateDpAsState(
+        targetValue = if (indicatorActive) {
+            FlutterDesignMotion.CategoryIndicatorDragThickness.dp
+        } else {
+            FlutterDesignMotion.CategoryIndicatorThickness.dp
+        },
         animationSpec = tween(
-            durationMillis = if (reduced) 0 else FlutterDesignMotion.CategoryBarMillis,
-            easing = FlutterDesignMotion.Ease,
+            durationMillis = if (reduced) 0 else FlutterDesignMotion.CategoryIndicatorScaleMillis,
+            easing = FlutterDesignMotion.EaseOutCubic,
         ),
-        label = "app-category-indicator-width",
+        label = "app-category-indicator-thickness",
     )
+
+    fun elasticEdges(
+        startLeft: Float,
+        startRight: Float,
+        endLeft: Float,
+        endRight: Float,
+        progress: Float,
+        movingForward: Boolean,
+        applyMoveCurve: Boolean = true,
+    ): Pair<Float, Float> {
+        val clampedProgress = progress.coerceIn(0f, 1f)
+        val t = if (applyMoveCurve) {
+            FlutterDesignMotion.Ease.transform(clampedProgress)
+        } else {
+            clampedProgress
+        }
+        val accelerate = 1f - cos(t * PI.toFloat() / 2f)
+        val decelerate = sin(t * PI.toFloat() / 2f)
+        val leftFraction = if (movingForward) accelerate else decelerate
+        val rightFraction = if (movingForward) decelerate else accelerate
+        return Pair(
+            startLeft + (endLeft - startLeft) * leftFraction,
+            startRight + (endRight - startRight) * rightFraction,
+        )
+    }
+
+    fun geometryAtMoveProgress(progress: Float): Pair<Float, Float> =
+        elasticEdges(
+            startLeft = moveStartLeftPx,
+            startRight = moveStartRightPx,
+            endLeft = moveEndLeftPx,
+            endRight = moveEndRightPx,
+            progress = progress,
+            movingForward = moveForward,
+        )
+
+    LaunchedEffect(targetCenterPx, targetWidthPx, dragging, reduced) {
+        if (dragging) return@LaunchedEffect
+        val startGeometry = if (moving) {
+            geometryAtMoveProgress(moveProgress.value)
+        } else {
+            Pair(
+                indicatorCenter.value - indicatorWidth.value / 2f,
+                indicatorCenter.value + indicatorWidth.value / 2f,
+            )
+        }
+        val endLeft = targetCenterPx - targetWidthPx / 2f
+        val endRight = targetCenterPx + targetWidthPx / 2f
+        indicatorCenter.snapTo((startGeometry.first + startGeometry.second) / 2f)
+        indicatorWidth.snapTo(startGeometry.second - startGeometry.first)
+        if (reduced) {
+            moving = false
+            indicatorCenter.snapTo(targetCenterPx)
+            indicatorWidth.snapTo(targetWidthPx)
+            return@LaunchedEffect
+        }
+        if (
+            abs(startGeometry.first - endLeft) < 0.01f &&
+            abs(startGeometry.second - endRight) < 0.01f
+        ) {
+            moving = false
+            return@LaunchedEffect
+        }
+        moveStartLeftPx = startGeometry.first
+        moveStartRightPx = startGeometry.second
+        moveEndLeftPx = endLeft
+        moveEndRightPx = endRight
+        moveForward = targetCenterPx >= (startGeometry.first + startGeometry.second) / 2f
+        moveProgress.snapTo(0f)
+        moving = true
+        moveProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = FlutterDesignMotion.CategoryIndicatorMoveMillis,
+                easing = LinearEasing,
+            ),
+        )
+        indicatorCenter.snapTo(targetCenterPx)
+        indicatorWidth.snapTo(targetWidthPx)
+        moving = false
+    }
+
+    val moveGeometry = geometryAtMoveProgress(moveProgress.value)
+    val displayCenterPx = when {
+        dragging -> dragCenterPx ?: indicatorCenter.value
+        moving -> (moveGeometry.first + moveGeometry.second) / 2f
+        else -> indicatorCenter.value
+    }
+    val displayWidthPx = when {
+        dragging -> dragWidthPx ?: indicatorWidth.value
+        moving -> moveGeometry.second - moveGeometry.first
+        else -> indicatorWidth.value
+    }
+
+    fun nearestIndex(center: Float): Int {
+        var nearest = 0
+        var nearestDistance = Float.MAX_VALUE
+        centersPx.forEachIndexed { index, candidate ->
+            val distance = abs(center - candidate)
+            if (distance < nearestDistance) {
+                nearest = index
+                nearestDistance = distance
+            }
+        }
+        return nearest
+    }
+
+    fun geometryForIndex(index: Int): Pair<Float, Float> {
+        val bounded = index.coerceIn(0, centersPx.lastIndex)
+        val center = centersPx[bounded]
+        val halfWidth = indicatorWidthsPx[bounded] / 2f
+        return Pair(center - halfWidth, center + halfWidth)
+    }
+
+    fun boundedGeometry(left: Float, right: Float, contentWidthPx: Float): Pair<Float, Float> {
+        val width = min(right - left, contentWidthPx)
+        val center = if (contentWidthPx <= width) {
+            contentWidthPx / 2f
+        } else {
+            ((left + right) / 2f).coerceIn(width / 2f, contentWidthPx - width / 2f)
+        }
+        return Pair(center - width / 2f, center + width / 2f)
+    }
+
+    fun dragGeometryForCenter(
+        center: Float,
+        movingForward: Boolean,
+        contentWidthPx: Float,
+    ): Pair<Float, Float> {
+        if (centersPx.size == 1) {
+            val only = geometryForIndex(0)
+            return boundedGeometry(only.first, only.second, contentWidthPx)
+        }
+        val clampedCenter = center.coerceIn(centersPx.first(), centersPx.last())
+        if (clampedCenter <= centersPx.first()) {
+            val first = geometryForIndex(0)
+            return boundedGeometry(first.first, first.second, contentWidthPx)
+        }
+        if (clampedCenter >= centersPx.last()) {
+            val last = geometryForIndex(centersPx.lastIndex)
+            return boundedGeometry(last.first, last.second, contentWidthPx)
+        }
+        for (index in 0 until centersPx.lastIndex) {
+            val start = centersPx[index]
+            val end = centersPx[index + 1]
+            if (clampedCenter > end) continue
+            val span = end - start
+            val progress = if (span == 0f) {
+                0f
+            } else {
+                ((clampedCenter - start) / span).coerceIn(0f, 1f)
+            }
+            val from = geometryForIndex(index)
+            val to = geometryForIndex(index + 1)
+            val source = if (movingForward) from else to
+            val target = if (movingForward) to else from
+            val edgeProgress = if (movingForward) progress else 1f - progress
+            val geometry = elasticEdges(
+                startLeft = source.first,
+                startRight = source.second,
+                endLeft = target.first,
+                endRight = target.second,
+                progress = edgeProgress,
+                movingForward = movingForward,
+                applyMoveCurve = false,
+            )
+            return boundedGeometry(geometry.first, geometry.second, contentWidthPx)
+        }
+        val last = geometryForIndex(centersPx.lastIndex)
+        return boundedGeometry(last.first, last.second, contentWidthPx)
+    }
+
+    fun finishDrag(center: Float, contentWidthPx: Float) {
+        val target = nearestIndex(center)
+        val startCenter = dragCenterPx ?: center
+        val startWidth = dragWidthPx ?: run {
+            val geometry = dragGeometryForCenter(
+                startCenter,
+                movingForward = dragMovingForward,
+                contentWidthPx = contentWidthPx,
+            )
+            geometry.second - geometry.first
+        }
+        scope.launch {
+            indicatorCenter.snapTo(startCenter)
+            indicatorWidth.snapTo(startWidth)
+            dragCenterPx = null
+            dragWidthPx = null
+            dragging = false
+            if (target != currentSelectedIndex) currentOnSelected(target)
+        }
+    }
+
     Surface(
         modifier = modifier.fillMaxWidth().height(52.dp),
         color = MaterialTheme.colorScheme.surface,
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val contentWidth = max(
-                maxWidth.value,
-                40f + labelWidths.sumOf { (it.value + 24f).toDouble() }.toFloat(),
-            ).dp
-            val scrollState = rememberScrollState()
-            Box(Modifier.fillMaxSize().horizontalScroll(scrollState)) {
-                Box(Modifier.width(contentWidth).height(52.dp)) {
-                    Row(Modifier.padding(horizontal = 20.dp)) {
-                        labels.forEachIndexed { index, label ->
-                            Box(
-                                modifier = Modifier
-                                    .width(labelWidths[index] + 24.dp)
-                                    .height(52.dp)
-                                    .clickable { onSelected(index) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = label,
-                                    color = if (selectedIndex == index) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    style = labelStyle,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                val labelContentWidthPx = horizontalPaddingPx * 2f +
+                    labelWidthsPx.sum() +
+                    labelGapPx * (labels.size - 1)
+                val contentWidthPx = max(
+                    with(density) { maxWidth.toPx() },
+                    labelContentWidthPx,
+                )
+                fun beginDrag(pointerX: Float) {
+                    dragging = true
+                    dragStartCenterPx = indicatorCenter.value
+                    dragStartPointerX = pointerX
+                    dragPointerCenterPx = dragStartCenterPx
+                    dragMovingForward = true
+                    dragCenterPx = indicatorCenter.value
+                    dragWidthPx = indicatorWidth.value
+                }
+
+                fun updateDrag(pointerX: Float) {
+                    val proposed = dragStartCenterPx + pointerX - dragStartPointerX
+                    if (proposed != dragPointerCenterPx) {
+                        dragMovingForward = proposed > dragPointerCenterPx
                     }
+                    val geometry = dragGeometryForCenter(
+                        proposed,
+                        movingForward = dragMovingForward,
+                        contentWidthPx = contentWidthPx,
+                    )
+                    val boundedCenter = (geometry.first + geometry.second) / 2f
+                    dragPointerCenterPx = proposed.coerceIn(
+                        centersPx.first(),
+                        centersPx.last(),
+                    )
+                    dragCenterPx = boundedCenter
+                    dragWidthPx = geometry.second - geometry.first
+                    val nextIndex = nearestIndex(
+                        proposed.coerceIn(centersPx.first(), centersPx.last()),
+                    )
+                    if (nextIndex != currentSelectedIndex) {
+                        currentOnSelected(nextIndex)
+                    }
+                }
+
+                val scrollState = rememberScrollState()
+                Box(Modifier.fillMaxSize().horizontalScroll(scrollState)) {
                     Box(
                         Modifier
-                            .align(Alignment.BottomStart)
-                            .offset(x = indicatorX)
-                            .width(indicatorWidth)
-                            .height(3.dp)
-                            .background(
-                                MaterialTheme.colorScheme.primary,
-                                RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp),
-                            ),
+                            .width(with(density) { contentWidthPx.toDp() })
+                            .height(52.dp)
+                            .pointerInput(centersPx, indicatorWidthsPx, selectedIndex) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    if (down.type != PointerType.Mouse) {
+                                        return@awaitEachGesture
+                                    }
+                                    val slotHalfPx = indicatorWidthsPx[selectedIndex] / 2f +
+                                        with(density) { 12.dp.toPx() }
+                                    if (abs(down.position.x - centersPx[selectedIndex]) > slotHalfPx) {
+                                        return@awaitEachGesture
+                                    }
+                                    // Pressing the selected label or its underline
+                                    // grabs the indicator immediately, before any move.
+                                    beginDrag(down.position.x)
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id }
+                                        if (change == null) {
+                                            finishDrag(dragCenterPx ?: indicatorCenter.value, contentWidthPx)
+                                            break
+                                        }
+                                        if (!change.pressed) {
+                                            finishDrag(dragCenterPx ?: indicatorCenter.value, contentWidthPx)
+                                            break
+                                        }
+                                        change.consume()
+                                        updateDrag(change.position.x)
+                                    }
+                                }
+                            },
+                    ) {
+                        Row(Modifier.padding(horizontal = 20.dp)) {
+                            labels.forEachIndexed { index, label ->
+                                Box(
+                                    modifier = Modifier
+                                        .width(labelWidths[index] + 24.dp)
+                                        .height(52.dp)
+                                        .clickable { onSelected(index) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (selectedIndex == index) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        style = labelStyle,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .offset {
+                                    IntOffset(
+                                        (displayCenterPx - displayWidthPx / 2f).roundToInt(),
+                                        0,
+                                    )
+                                }
+                                .width(with(density) { displayWidthPx.toDp() })
+                                .height(24.dp)
+                                .pointerInput(centersPx, indicatorWidthsPx) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { offset ->
+                                            beginDrag(offset.x)
+                                        },
+                                        onDrag = { change, _ ->
+                                            change.consume()
+                                            updateDrag(change.position.x)
+                                        },
+                                        onDragEnd = {
+                                            finishDrag(dragCenterPx ?: indicatorCenter.value, contentWidthPx)
+                                        },
+                                        onDragCancel = {
+                                            finishDrag(dragCenterPx ?: indicatorCenter.value, contentWidthPx)
+                                        },
+                                    )
+                                },
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(indicatorThickness)
+                                    .graphicsLayer {
+                                        scaleX = indicatorScale
+                                        scaleY = indicatorScale
+                                        transformOrigin = TransformOrigin(0.5f, 1f)
+                                    }
+                                    .background(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        shape = RoundedCornerShape(
+                                            topStart = 3.dp,
+                                            topEnd = 3.dp,
+                                        ),
+                                    ),
+                            )
+                        }
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(end = 12.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
+        }
+    }
+}
+
+data class AppSettingsSection(
+    val title: String,
+    val content: @Composable ColumnScope.() -> Unit,
+)
+
+data class AppSettingsCategory(
+    val label: String,
+    val sections: List<AppSettingsSection>,
+)
+
+@Composable
+fun AppSettingsPage(
+    categories: List<AppSettingsCategory>,
+    onSave: () -> Unit,
+    onRestoreDefaults: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String = "设置",
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    initialCategoryIndex: Int = 0,
+    onCategorySelected: (Int) -> Unit = {},
+    saveEnabled: Boolean = true,
+    restoreDefaultsEnabled: Boolean = true,
+) {
+    require(categories.isNotEmpty()) { "AppSettingsPage requires at least one category." }
+    require(initialCategoryIndex in categories.indices) {
+        "initialCategoryIndex must be inside categories."
+    }
+
+    var selectedCategoryIndex by remember(initialCategoryIndex) {
+        mutableStateOf(initialCategoryIndex)
+    }
+    var confirmRestoreDefaults by remember { mutableStateOf(false) }
+    val safeSelectedIndex = selectedCategoryIndex.coerceIn(categories.indices)
+
+    if (confirmRestoreDefaults) {
+        AlertDialog(
+            onDismissRequest = { confirmRestoreDefaults = false },
+            title = { Text("恢复默认设置？") },
+            text = { Text("此操作会重置全部设置，且不会自动保存。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRestoreDefaults = false
+                        onRestoreDefaults()
+                    },
+                ) {
+                    Text(
+                        text = "恢复默认",
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRestoreDefaults = false }) {
+                    Text("取消")
+                }
+            },
+        )
+    }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        AppPageHeader(title = title, subtitle = subtitle, leading = leading)
+        AppCategoryBar(
+            labels = categories.map { it.label },
+            selectedIndex = safeSelectedIndex,
+            onSelected = { index ->
+                selectedCategoryIndex = index
+                onCategorySelected(index)
+            },
+            actions = {
+                AppSettingsPageActions(
+                    saveEnabled = saveEnabled,
+                    restoreDefaultsEnabled = restoreDefaultsEnabled,
+                    onSave = onSave,
+                    onRestoreDefaults = { confirmRestoreDefaults = true },
+                )
+            },
+        )
+        AppContentPageSwitcher(
+            target = safeSelectedIndex,
+            modifier = Modifier.weight(1f),
+        ) { index ->
+            AppSettingsCategoryContent(categories[index])
+        }
+    }
+}
+
+@Composable
+private fun AppSettingsPageActions(
+    saveEnabled: Boolean,
+    restoreDefaultsEnabled: Boolean,
+    onSave: () -> Unit,
+    onRestoreDefaults: () -> Unit,
+) {
+    if (LocalConfiguration.current.screenWidthDp < 720) {
+        IconButton(
+            onClick = onSave,
+            enabled = saveEnabled,
+        ) {
+            Icon(Icons.Outlined.Check, contentDescription = "保存")
+        }
+        IconButton(
+            onClick = onRestoreDefaults,
+            enabled = restoreDefaultsEnabled,
+        ) {
+            Icon(Icons.Outlined.Refresh, contentDescription = "恢复默认")
+        }
+        return
+    }
+
+    FilledTonalButton(
+        onClick = onSave,
+        enabled = saveEnabled,
+    ) {
+        Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("保存")
+    }
+    Spacer(Modifier.width(8.dp))
+    TextButton(
+        onClick = onRestoreDefaults,
+        enabled = restoreDefaultsEnabled,
+    ) {
+        Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("恢复默认")
+    }
+}
+
+@Composable
+private fun AppSettingsCategoryContent(category: AppSettingsCategory) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 32.dp, top = 28.dp, end = 32.dp, bottom = 48.dp),
+    ) {
+        category.sections.forEach { section ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
+            ) {
+                Text(
+                    text = section.title,
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                section.content(this)
             }
         }
     }
@@ -1497,6 +2064,7 @@ private fun AppActionMenuPopup(
         val colors = MaterialTheme.colorScheme
         val tintAlpha = ((4.5f * ln(6f + 1f)) + 2f) / 100f
         val backgroundColor = colors.surfaceTint.copy(alpha = tintAlpha).compositeOver(colors.surfaceContainerHigh)
+
         Surface(
             modifier = Modifier
                 .width(width)

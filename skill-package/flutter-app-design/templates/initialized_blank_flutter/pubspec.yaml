@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.4.0+42
+version: 1.0.0+1
 
 environment:
   sdk: ^3.12.2
@@ -36,6 +36,11 @@ dependencies:
   cupertino_icons: 1.0.8
   dynamic_color: ^1.9.0
   liquid_glass_widgets: 1.11.0
+
+  # The Windows shell ships as a nested plugin and is registered through the
+  # Flutter plugin graph, so the app keeps no copied native host in its runner.
+  flutter_design_windows:
+    path: plugin/flutter_design_windows
 
 
 dev_dependencies:

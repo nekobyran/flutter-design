@@ -9,6 +9,7 @@ export 'src/shared/platform/app_dynamic_island_message_platform.dart';
 export 'src/shared/platform/app_file_picker_platform.dart';
 export 'src/shared/platform/app_open_with_platform.dart';
 export 'src/shared/platform/app_platform_profile.dart';
+export 'src/shared/platform/app_web_showcase_server.dart';
 export 'src/shared/app_escape_dispatcher.dart';
 
 export 'src/shared/widgets/adaptive_action_menu.dart';

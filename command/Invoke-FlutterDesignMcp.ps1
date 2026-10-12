@@ -1,6 +1,8 @@
 [CmdletBinding()]
 param([string]$ProjectRoot = (Split-Path -Parent $PSScriptRoot))
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 $serverScript = Join-Path $ProjectRoot 'tool\flutter_design_mcp_server.dart'
 if (-not (Test-Path -LiteralPath $serverScript -PathType Leaf)) {

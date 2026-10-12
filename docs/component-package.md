@@ -1,6 +1,6 @@
 # FlutterDesign component package contract
 
-Package integration version: `1.4.0+42`.
+Package integration version: `1.4.1+43`.
 
 Consumers import only:
 
@@ -14,18 +14,20 @@ No `lib/src/` path is part of the supported API.
 
 | Source area | Current contract |
 |---|---|
-| `lib/src/shared/widgets` | 31 reusable widget libraries; all are exported by `lib/flutter_design.dart`. |
+| `lib/src/shared/widgets` | 34 reusable widget libraries; all are exported by `lib/flutter_design.dart`. |
 | `lib/src/shared/window_chrome.dart` | Public `WindowChrome` and Windows caption visual contract. |
 | `lib/src/shared/windows_app_shell.dart` | Public `AppWindowsShell`; composes `WindowChrome` with the layered Escape policy. |
 | `lib/src/shared/app_escape_dispatcher.dart` | Public shared Escape dispatcher and handler type. |
-| `lib/src/shared/platform` | Dynamic-island, file-browser, and open-with ports are public. Windows-backdrop channel and wallpaper-byte helpers are implementation details. Showcase-only helpers are excluded from reusable mirrors. |
+| `lib/src/shared/platform` | Dynamic-island, file-browser, open-with, platform-profile, and Windows-backdrop ports are public; `AppWindowsBackdropController` and `MethodChannelAppWindowsBackdropPlatform` are exported by `lib/flutter_design.dart`. Wallpaper-byte helpers and the Web user-agent conditional-import helpers are implementation details. Showcase-only helpers are excluded from reusable mirrors. |
 | `lib/src/motion`, `lib/src/theme`, `lib/src/package` | Motion, theme/tokens, independent page transitions, detachable sessions, and tabbed-workspace ownership are public through the barrel. |
+| `plugin/flutter_design_windows` | Nested Flutter Windows plugin carrying the caption hit-testing, DWM material, frame rules, the window-chrome host, the open-with bridge and the dynamic-island bridge. Consumers receive it transitively through the `flutter_design` path dependency; a stock consumer runner copies no native host source. |
 
 Named package APIs include:
 
 | Consumer need | Public API |
 |---|---|
 | Windows application shell | `AppWindowsShell`, `WindowChrome`, `WindowsBackdropMaterial`, `AppAcrylicMaterial` |
+| Windows backdrop controller | `AppWindowsBackdropController`, `MethodChannelAppWindowsBackdropPlatform` |
 | Adaptive navigation | `AppAdaptiveNavigationBar`, `AppDestination`, `AppNavigationQuickAction` |
 | Action menu | `AppAdaptiveActionMenu` and menu item/submenu/divider types |
 | Anchored dropdown / card morph | `AppAnchoredDropdown`, `AppDropdownItem`, `AppCardMorphRevealTransition`, `AppStaggeredFadeReveal`, `AppFadeExpandTransition` |
@@ -36,13 +38,20 @@ Named package APIs include:
 | File picker / Open With | `AppFilePickerButton`, `AppMoreWaysToOpenButton` and their public platform ports |
 | Dynamic island | `AppDynamicIslandMessage`, controller/data/motion, external platform contract |
 | Seamless card | `AppSeamlessCard`, `showAppSeamlessCard` |
-| Toast | `AppToastHost`, `AppToastController`, `AppToastData` |
+| Toast | `AppToastScope`, `AppToastHost`, `AppToastController`, `AppToastData` |
 | Image viewer/editor | `AppImageViewerEditor`, `AppImageEditState` |
 | Video / music / text | `AppVideoPlayer`, `AppMusicPlayer`, `AppTextEditor` |
 | Wavy progress | `AppWavyProgressIndicator.linear`, `AppWavyProgressIndicator.circular` |
 | Detachable session | `AppDetachableSessionRegistry` and session/identity/attachment types |
 | Tabs and host windows | `AppTabbedWorkspaceController`, `AppWorkspaceTab`, `AppWorkspaceTabIdentity` |
 | Theme and transitions | `AppTheme`, `AppUiTokens`, `AppIndependentPageTransitionsBuilder`, `AppIndependentPageRoute` |
+
+`AppToastScope` is the single feedback entry point for a host application. It is
+installed above the navigator so every route shares one controller, while
+`AppToastHost` renders the three toast families inside the application shell so
+a top-right toast clears the Windows caption instead of covering it. Toasts
+paint on `colorScheme.inverseSurface` rather than on a material surface, so they
+stay opaque while the desktop material is live.
 
 ## Card sizing
 
@@ -82,10 +91,12 @@ bounded collections; it does not claim lazy construction.
 
 Reusable package code has one source of truth under `lib/src/`. The skill assets mirror the same relative directory structure under `skill-package/flutter-app-design/assets/`:
 
-- 50 reusable Dart source files are mirrored byte-for-byte.
+- 58 reusable Dart source files are mirrored byte-for-byte.
 - Showcase-only application helpers are not mirrored.
-- The old flattened `assets/widgets/`, `assets/platform/`, root `assets/app_ui_tokens.dart`, and root dynamic-island platform duplicate are intentionally removed.
-- Ten standard Windows runner files are mirrored under `assets/windows/runner/`, including the caption/backdrop shell and the dynamic-island/open-with bridges.
+- The old flattened `assets/widgets/`, `assets/platform/`, root `assets/app_ui_tokens.dart`, root dynamic-island platform duplicate, and the 5 migrated runner files (`dynamic_island_message_bridge.{cpp,h}`, `open_with_bridge.{cpp,h}`, `windows_shell_contract.h`) are intentionally removed from runner assets and template after verifying no CMake/include callers remain.
+- The native Windows implementation is owned by `plugin/flutter_design_windows/**` and ships inside the package archive (13 published files; the local `pubspec.lock` stays out of the archive). `assets/windows/runner/**` publishes exactly the five stock Flutter host files that an initialized project owns (`CMakeLists.txt`, `flutter_window.{cpp,h}`, `win32_window.{cpp,h}`), the template runner carries the same five, and the repository-root `windows/**` is the stock template host, which is deliberately not published.
+
+The open-with chooser is a mirror with a contract, not free-form code: the dialog keeps the target file name and full path in a header row above the handlers, and lays the handlers out with `AppResponsiveGrid` so the column count follows the available width (up to 10 columns in the desktop dialog, 6 in the compact layout). A forward sync had dropped both — the grid became a fixed three-column `GridView.builder` and the file header disappeared — which also broke the byte-for-byte mirror. The header, the handler card and the `AppResponsiveGrid` layout are restored in `lib/src/`, in the asset mirror and in the template mirror, and those copies are byte-identical again (13349 B each, six copies).
 
 `component_index.json` points only at these canonical asset mirrors. It describes which public component to use, not the component's internal geometry, timing, constructor defaults, or animation parameters.
 
@@ -93,15 +104,19 @@ Reusable package code has one source of truth under `lib/src/`. The skill assets
 
 FlutterDesign has two distinct delivery surfaces and they must not be conflated.
 
-### Dart package delivery
+### Dart package and Windows plugin delivery
 
-A package dependency delivers `lib/**` and therefore the public Dart API. `WindowChrome`, `AppWindowsShell`, and `WindowsBackdropMaterial` are available through the public barrel.
+A package dependency delivers `lib/**`, the public Dart API, and the nested Windows plugin. `WindowChrome`, `AppWindowsShell`, `WindowsBackdropMaterial`, `AppAcrylicMaterial`, `AppWindowsBackdropController`, and `MethodChannelAppWindowsBackdropPlatform` are available through the public barrel.
 
-The package is not a Flutter Windows plugin and cannot rewrite an existing consumer's `windows/runner/**` merely because the dependency revision changes. Git dependencies also remain pinned by the consumer lockfile until dependency resolution or upgrade moves them.
+The UI package depends on its own Windows plugin: `pubspec.yaml` declares `flutter_design_windows: path: plugin/flutter_design_windows`, so the caption host, the DWM material, the frame rules, the open-with bridge and the dynamic-island bridge arrive through the normal Flutter plugin graph and are registered by the generated plugin registrant. A consumer adds the single `flutter_design` path dependency and runs `flutter pub upgrade flutter_design`; the nested plugin resolves transitively. Native plugin changes require a full Windows rebuild — a hot reload is not sufficient. Git dependencies stay pinned by the consumer lockfile until dependency resolution or an upgrade moves them.
+
+Publishing the package publishes the plugin. The archive contains `plugin/flutter_design_windows/**` (13 files), while the repository-root `windows/**` is the stock template host and is deliberately excluded by the `/windows/` entry in `.pubignore` and `.gitignore`. Those entries must stay: publishing the root host would drag the Flutter SDK caches under `windows/flutter/ephemeral/**` into the archive. Only the root `windows/` path is excluded — the nested `plugin/flutter_design_windows/windows/**` is unaffected and keeps shipping.
 
 ### Standard-template delivery
 
-`standard_template_manifest.json` is the source-controlled update contract for initialized projects. It contains the complete reusable Dart mirror plus the managed Windows runner sources required by the caption/backdrop/open-with/dynamic-island shell.
+`standard_template_manifest.json` is the source-controlled update contract for initialized projects. It contains the complete reusable Dart mirror, the stock Windows runner files the project owns, and the nested plugin sources.
+
+The initialized template carries the same nested plugin and the same relative path dependency, so a template-created project advances the native implementation through a normal dependency update rather than a copied runner snapshot. The template ships `plugin/flutter_design_windows/**` and declares `flutter_design_windows: path: plugin/flutter_design_windows`, so a template-created project links the plugin exactly like this repository does.
 
 `tools/update_standard_template.ps1` requires a valid FlutterDesign initialization receipt and updates only manifest-listed files that the project still owns as standard template files. Project identity, signing material, business code, caches, and other non-standard files remain outside the update surface.
 
@@ -114,6 +129,16 @@ as forks. Matching current upstream contents allows a file to become owned
 again. Custom dependency versions stay unchanged. This uses content comparison
 without hashes. A partial upgrade records its forks without claiming a complete
 template version upgrade.
+
+`standard_template_manifest.json` publishes each managed dependency as its real
+YAML value: a hosted dependency stays a version scalar such as `1.11.0`, and a
+dependency that resolves inside the repository is published as a YAML mapping
+fragment such as `{path: plugin/flutter_design_windows}`. The updater adds a
+manifest dependency the project does not declare yet, advances an owned value,
+and keeps a consumer's own version, path target, or comment untouched as a
+fork. A dependency that already equals the manifest value is left exactly as
+written, so the block mapping form and the inline flow form both stay stable
+across runs.
 
 Existing projects bootstrap their comparison baseline from the previously
 recorded release archive using authenticated GitHub CLI (`gh` on PATH, or
@@ -131,7 +156,7 @@ pwsh -File skill-package/flutter-app-design/tools/update_standard_template.ps1 `
 Template maintainers run `command/Sync-StandardTemplate.ps1` to synchronize
 manifest files, generate ownership contents and rebuild the archive.
 
-This is the path that propagates native caption fixes to already initialized projects until the Windows host code is moved into a true plugin/subclass architecture.
+This is how already initialized projects advance the stock runner files they still own. Native caption, backdrop, open-with and dynamic-island fixes reach them only through the plugin dependency: the runner mirror no longer carries a bridge or the shell contract header, so a project has exactly one native owner and never a runner bridge beside the plugin window subclass.
 
 ## Workspace lifecycle contract
 
@@ -153,6 +178,6 @@ pwsh -NoProfile -File command/Test-FlutterPackage.ps1
 
 The gate covers formatting, root analysis/tests, an independent package consumer that imports only the public barrel, package publish validation, mirror/template/native parity, and creation of `build/package/flutter_design-<version>.zip`.
 
-The package archive contains `lib/**` plus the FlutterDesign skill root, component index, standard-template manifest, canonical assets, references, scripts, and updater tools. The complete initialized blank template remains a separate template/release artifact.
+The package archive contains `lib/**`, `plugin/flutter_design_windows/**` (13 files: the plugin pubspec, its CMake build, the plugin entry point, the chrome host, the DWM material bridge, the open-with bridge, the dynamic-island bridge and the shell contract header), plus the FlutterDesign skill root, component index, standard-template manifest, canonical assets, references, scripts, and updater tools. The repository-root `windows/**` is not part of the archive. The complete initialized blank template remains a separate template/release artifact.
 
 A stable app/package release is cut only after package, Acrylic/Material, Windows DPI/text/caption, Android, motion, template parity, and release-artifact verification pass from the same final mainline commit.

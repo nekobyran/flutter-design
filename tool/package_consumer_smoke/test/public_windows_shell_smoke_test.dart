@@ -33,7 +33,8 @@ void main() {
       expect(find.byType(WindowChrome), findsOneWidget);
       expect(find.byType(WindowsBackdropMaterial), findsOneWidget);
 
-      final AppEscapeHandler handler = () => false;
+      bool handleEscape() => false;
+      final AppEscapeHandler handler = handleEscape;
       expect(handler(), isFalse);
     } finally {
       debugDefaultTargetPlatformOverride = null;

@@ -19,11 +19,11 @@
 下列组件已经由 package 维护完整动效实现。业务页面只调用公共 API，不在技能文本、页面或 demo 中复制其内部时长、曲线、spring、scale、几何或关键帧；需要改变动效时直接修改 package 组件与相应测试。
 
 - **菜单：**`AppAdaptiveActionMenu` 及其 item/submenu/divider。
-- **Material 弹窗：**`AppMaterialDialogRoute` / `showAppMaterialDialog`。
+- **Material 弹窗：**`AppMaterialDialogRoute` / `showAppMaterialDialog`。桌面端由 route 内同一实现呈现贴顶下移、渐深高斯模糊遮罩、无阴影、底部圆角与左对齐标题；移动端保持精确 Material Files 过渡。
 - **无缝卡片：**直接使用 `AppSeamlessCard`；技能文本不列出调用参数。
 - **锚定下拉卡片框：**直接使用 `AppAnchoredDropdown`；`AppCardMorphRevealTransition` 负责触发器矩形到菜单矩形的原位变形与重绘裁剪，`AppStaggeredFadeReveal` 负责选中项以外逐个渐隐出现。业务页面不重新实现插值、圆角或时序。
 - **灵动岛消息：**直接使用 `AppDynamicIslandMessage`；平台浮窗能力通过 `AppDynamicIslandMessagePlatform` 接入，技能文本不列出调用参数。
-- **Toast：**直接使用 `AppToastHost` / `AppToastController`；技能文本不列出调用参数。
+- **Toast：**直接使用 `AppToastHost` / `AppToastController`，并以它替代 `SnackBar`；提供底部、右上与上方三种位置，三者采用 SnackBar 的 `inverseSurface` / `onInverseSurface` / `inversePrimary` 配色并全部支持右滑移出，底部新项以 0.70 -> 1 放大进入且进度条为 2dp，技能文本不列出其余调用参数。
 - **内容切换与页面过渡：**`AppContentPageSwitcher`、`AppIndependentPageTransitionsBuilder`、`AppIndependentPageRoute` 等共享实现直接复用，不在调用点重新声明一套动画参数。
 
 ## 配方验证

@@ -1,11 +1,17 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../platform/app_open_with_platform.dart';
 import 'app_material_dialog.dart';
+import 'app_responsive_grid.dart';
+import 'app_toast.dart';
 
 Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
   BuildContext context, {
   required List<AppOpenWithEntry> handlers,
+  required String filePath,
   String title = '更多方式打开',
   String emptyLabel = '没有找到可打开此文件的应用',
   String cancelLabel = '取消',
@@ -13,9 +19,13 @@ Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
   return showAppMaterialDialog<AppOpenWithEntry>(
     context,
     barrierDismissible: false,
+    desktopMaxWidth: 1180,
     builder: (context) {
       final size = MediaQuery.sizeOf(context);
+      final desktop = appMaterialDialogUsesDesktopPresentation(context);
       final compact = size.width < 620 || size.height < 560;
+      final denseDesktopGrid = desktop && !compact;
+      final fileName = _fileNameFromPath(filePath);
       final content = Material(
         key: const ValueKey('app-open-with-dialog'),
         color: Theme.of(context).colorScheme.surface,
@@ -33,6 +43,7 @@ Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
                       Expanded(
                         child: Text(
                           title,
+                          key: const ValueKey('app-open-with-title'),
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                       ),
@@ -45,6 +56,47 @@ Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
                   ),
                 ),
               ),
+              Padding(
+                key: const ValueKey('app-open-with-file'),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.description_outlined,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            fileName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            filePath,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
               Expanded(
                 child: handlers.isEmpty
                     ? Center(
@@ -53,54 +105,77 @@ Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
                           child: Text(emptyLabel, textAlign: TextAlign.center),
                         ),
                       )
-                    : GridView.builder(
+                    : AppResponsiveGrid(
                         key: const ValueKey('app-open-with-handler-grid'),
                         padding: const EdgeInsets.all(16),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              mainAxisSpacing: 12,
-                              crossAxisSpacing: 12,
-                              childAspectRatio: .92,
-                            ),
                         itemCount: handlers.length,
+                        minItemWidth: denseDesktopGrid ? 96 : 112,
+                        maxItemWidth: denseDesktopGrid ? 128 : 148,
+                        minColumns: 2,
+                        maxColumns: denseDesktopGrid ? 10 : 6,
+                        crossAxisSpacing: denseDesktopGrid ? 8 : 10,
+                        mainAxisSpacing: denseDesktopGrid ? 8 : 10,
+                        itemExtent: denseDesktopGrid ? 128 : 132,
                         itemBuilder: (context, index) {
                           final handler = handlers[index];
-                          return InkWell(
+                          return Material(
                             key: ValueKey(
                               'app-open-with-handler-${handler.id}',
                             ),
-                            borderRadius: BorderRadius.circular(18),
-                            onTap: () => Navigator.of(context).pop(handler),
-                            child: Padding(
-                              padding: const EdgeInsets.all(10),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const CircleAvatar(
-                                    radius: 24,
-                                    child: Icon(Icons.open_in_new_rounded),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    handler.label,
-                                    maxLines: 2,
-                                    textAlign: TextAlign.center,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  if (handler.detail != null) ...[
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      handler.detail!,
-                                      maxLines: 1,
-                                      textAlign: TextAlign.center,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.labelSmall,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(14),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => Navigator.of(context).pop(handler),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 10,
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    _AppOpenWithIconView(icon: handler.icon),
+                                    const SizedBox(height: 7),
+                                    // 5:2 follows the two text styles' line
+                                    // metrics so a two-line label and a
+                                    // one-line detail fit the card at the
+                                    // normal text scale, and shrink instead of
+                                    // overflowing when text is scaled up.
+                                    Flexible(
+                                      flex: 5,
+                                      child: Text(
+                                        handler.label,
+                                        maxLines: 2,
+                                        textAlign: TextAlign.center,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelLarge
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
                                     ),
+                                    if (handler.detail != null) ...[
+                                      const SizedBox(height: 3),
+                                      Flexible(
+                                        flex: 2,
+                                        child: Text(
+                                          handler.detail!,
+                                          maxLines: 1,
+                                          textAlign: TextAlign.center,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.labelSmall,
+                                        ),
+                                      ),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
                             ),
                           );
@@ -122,6 +197,13 @@ Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
         ),
       );
 
+      if (desktop) {
+        return SizedBox(
+          width: math.min(1180, size.width),
+          height: math.min(640, size.height),
+          child: content,
+        );
+      }
       if (compact) return Dialog.fullscreen(child: content);
       return Dialog(
         insetPadding: const EdgeInsets.all(24),
@@ -130,6 +212,92 @@ Future<AppOpenWithEntry?> showAppMoreWaysToOpenDialog(
       );
     },
   );
+}
+
+String _fileNameFromPath(String path) {
+  final normalized = path.replaceAll('\\', '/');
+  final trimmed = normalized.endsWith('/') && normalized.length > 1
+      ? normalized.substring(0, normalized.length - 1)
+      : normalized;
+  final index = trimmed.lastIndexOf('/');
+  return index >= 0 ? trimmed.substring(index + 1) : trimmed;
+}
+
+class _AppOpenWithIconView extends StatefulWidget {
+  const _AppOpenWithIconView({required this.icon});
+
+  final AppOpenWithIcon? icon;
+
+  @override
+  State<_AppOpenWithIconView> createState() => _AppOpenWithIconViewState();
+}
+
+class _AppOpenWithIconViewState extends State<_AppOpenWithIconView> {
+  static const double _iconSize = 36;
+
+  ui.Image? _image;
+  int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _decode();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AppOpenWithIconView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.icon, widget.icon)) {
+      _decode();
+    }
+  }
+
+  @override
+  void dispose() {
+    _generation++;
+    _image?.dispose();
+    super.dispose();
+  }
+
+  void _decode() {
+    final icon = widget.icon;
+    final generation = ++_generation;
+    _image?.dispose();
+    _image = null;
+    if (icon == null) return;
+    ui.decodeImageFromPixels(
+      icon.rgba,
+      icon.width,
+      icon.height,
+      ui.PixelFormat.rgba8888,
+      (image) {
+        if (!mounted || generation != _generation) {
+          image.dispose();
+          return;
+        }
+        setState(() => _image = image);
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _image;
+    if (image == null) {
+      return CircleAvatar(
+        radius: _iconSize / 2,
+        child: const Icon(Icons.open_in_new_rounded, size: 20),
+      );
+    }
+    return SizedBox.square(
+      dimension: _iconSize,
+      child: RawImage(
+        image: image,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+      ),
+    );
+  }
 }
 
 class AppMoreWaysToOpenButton extends StatefulWidget {
@@ -169,6 +337,7 @@ class _AppMoreWaysToOpenButtonState extends State<AppMoreWaysToOpenButton> {
       final selected = await showAppMoreWaysToOpenDialog(
         context,
         handlers: handlers,
+        filePath: widget.path,
         title: widget.label,
         emptyLabel: widget.emptyLabel,
         cancelLabel: widget.cancelLabel,
@@ -179,9 +348,7 @@ class _AppMoreWaysToOpenButtonState extends State<AppMoreWaysToOpenButton> {
       widget.onOpened?.call(selected);
     } on AppOpenWithPlatformException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error.message)));
+      AppToastScope.maybeOf(context)?.show(message: error.message);
     } finally {
       if (mounted) setState(() => _opening = false);
     }

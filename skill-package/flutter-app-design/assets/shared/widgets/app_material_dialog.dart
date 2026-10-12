@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 // Material Files 2026-08-06 (fc125003) builds dialogs with
@@ -9,6 +12,37 @@ const appMaterialDialogExitDuration = Duration(milliseconds: 150);
 const appMaterialDialogBeginScale = 0.80;
 const appMaterialDialogEnterCurve = Cubic(0.1, 0.7, 0.1, 1);
 const appMaterialDialogExitCurve = Cubic(0.3, 0, 0.8, 0.2);
+const appMaterialDialogDesktopMaxBlurSigma = 18.0;
+const appMaterialDialogDesktopMinWidth = 560.0;
+const appMaterialDialogDesktopMaxWidth = 720.0;
+const appMaterialDialogDesktopBottomRadius = 28.0;
+
+bool _isAppMaterialDialogDesktop(TargetPlatform platform) {
+  return platform == TargetPlatform.windows ||
+      platform == TargetPlatform.macOS ||
+      platform == TargetPlatform.linux;
+}
+
+bool appMaterialDialogUsesDesktopPresentation(BuildContext context) {
+  return _isAppMaterialDialogDesktop(Theme.of(context).platform);
+}
+
+double _appMaterialDialogDesktopProgress(Animation<double> animation) {
+  if (animation.status == AnimationStatus.reverse) {
+    return 1 - appMaterialDialogExitCurve.transform(1 - animation.value);
+  }
+  return appMaterialDialogEnterCurve.transform(animation.value);
+}
+
+BoxConstraints _appMaterialDialogDesktopConstraints(
+  BuildContext context, {
+  double maxWidth = appMaterialDialogDesktopMaxWidth,
+}) {
+  final availableWidth = MediaQuery.sizeOf(context).width;
+  final resolvedMaxWidth = math.min(maxWidth, availableWidth);
+  final minWidth = math.min(appMaterialDialogDesktopMinWidth, resolvedMaxWidth);
+  return BoxConstraints(minWidth: minWidth, maxWidth: resolvedMaxWidth);
+}
 
 /// Opens an official Material dialog with Material Files' Material 3 motion.
 Future<T?> showAppMaterialDialog<T>(
@@ -16,15 +50,21 @@ Future<T?> showAppMaterialDialog<T>(
   required WidgetBuilder builder,
   bool barrierDismissible = true,
   bool useRootNavigator = true,
+  double desktopMaxWidth = appMaterialDialogDesktopMaxWidth,
 }) {
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final themes = InheritedTheme.capture(from: context, to: navigator.context);
+  final theme = Theme.of(context);
+  final desktop = _isAppMaterialDialogDesktop(theme.platform);
   return navigator.push<T>(
     AppMaterialDialogRoute<T>(
       context: context,
       builder: builder,
       themes: themes,
       barrierDismissible: barrierDismissible,
+      barrierColor: theme.dialogTheme.barrierColor ?? const Color(0x80000000),
+      desktop: desktop,
+      desktopMaxWidth: desktopMaxWidth,
       reduceMotion: MediaQuery.maybeOf(context)?.disableAnimations ?? false,
     ),
   );
@@ -37,7 +77,14 @@ class AppMaterialDialogRoute<T> extends DialogRoute<T> {
     required this.reduceMotion,
     super.themes,
     super.barrierDismissible = true,
+    this.desktop = false,
+    this.desktopMaxWidth = appMaterialDialogDesktopMaxWidth,
+    Color? barrierColor,
   }) : super(
+         barrierColor: desktop
+             ? Colors.transparent
+             : barrierColor ?? const Color(0x80000000),
+         useSafeArea: !desktop,
          traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
          animationStyle: const AnimationStyle(
            duration: appMaterialDialogEnterDuration,
@@ -46,6 +93,8 @@ class AppMaterialDialogRoute<T> extends DialogRoute<T> {
        );
 
   final bool reduceMotion;
+  final bool desktop;
+  final double desktopMaxWidth;
 
   @override
   Duration get transitionDuration =>
@@ -56,6 +105,26 @@ class AppMaterialDialogRoute<T> extends DialogRoute<T> {
       reduceMotion ? Duration.zero : appMaterialDialogExitDuration;
 
   @override
+  Widget buildModalBarrier() {
+    if (!desktop) return super.buildModalBarrier();
+    final blur = _AppMaterialDialogDesktopBlurAnimation(animation!);
+    return AnimatedBuilder(
+      animation: blur,
+      builder: (context, child) {
+        return BackdropFilter(
+          key: const ValueKey('app-material-dialog-desktop-blur'),
+          filter: ImageFilter.blur(sigmaX: blur.value, sigmaY: blur.value),
+          child: ModalBarrier(
+            dismissible: barrierDismissible,
+            semanticsLabel: barrierLabel,
+            barrierSemanticsDismissible: semanticsDismissible,
+          ),
+        );
+      },
+    );
+  }
+
+  @override
   Widget buildTransitions(
     BuildContext context,
     Animation<double> animation,
@@ -63,8 +132,28 @@ class AppMaterialDialogRoute<T> extends DialogRoute<T> {
     Widget child,
   ) {
     if (reduceMotion) return child;
-    final scale = _AppMaterialDialogScaleAnimation(animation);
     final opacity = _AppMaterialDialogOpacityAnimation(animation);
+    if (desktop) {
+      return FadeTransition(
+        key: const ValueKey('app-material-dialog-fade'),
+        opacity: opacity,
+        child: SlideTransition(
+          key: const ValueKey('app-material-dialog-desktop-slide'),
+          position: animation.drive(
+            Tween<Offset>(
+              begin: const Offset(0, -1),
+              end: Offset.zero,
+            ).chain(CurveTween(curve: appMaterialDialogEnterCurve)),
+          ),
+          child: _AppMaterialDialogDesktopShell(
+            desktop: true,
+            maxWidth: desktopMaxWidth,
+            child: child,
+          ),
+        ),
+      );
+    }
+    final scale = _AppMaterialDialogScaleAnimation(animation);
     return FadeTransition(
       key: const ValueKey('app-material-dialog-fade'),
       opacity: opacity,
@@ -72,31 +161,79 @@ class AppMaterialDialogRoute<T> extends DialogRoute<T> {
         key: const ValueKey('app-material-dialog-scale'),
         scale: scale,
         alignment: Alignment.center,
-        child: _AppMaterialDialogDesktopShell(child: child),
+        child: _AppMaterialDialogDesktopShell(
+          desktop: false,
+          maxWidth: desktopMaxWidth,
+          child: child,
+        ),
       ),
     );
   }
 }
 
 class _AppMaterialDialogDesktopShell extends StatelessWidget {
-  const _AppMaterialDialogDesktopShell({required this.child});
+  const _AppMaterialDialogDesktopShell({
+    required this.desktop,
+    required this.maxWidth,
+    required this.child,
+  });
+
+  final bool desktop;
+  final double maxWidth;
   final Widget child;
+
   @override
   Widget build(BuildContext context) {
-    final platform = Theme.of(context).platform;
-    final desktop =
-        platform == TargetPlatform.windows ||
-        platform == TargetPlatform.macOS ||
-        platform == TargetPlatform.linux;
     if (!desktop) return child;
-    return Center(
+    final theme = Theme.of(context);
+    final constraints = _appMaterialDialogDesktopConstraints(
+      context,
+      maxWidth: maxWidth,
+    );
+    final borderRadius = BorderRadius.vertical(
+      bottom: Radius.circular(appMaterialDialogDesktopBottomRadius),
+    );
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
         key: const ValueKey('app-material-dialog-desktop-shell'),
-        constraints: const BoxConstraints(minWidth: 360, maxWidth: 640),
-        child: child,
+        constraints: constraints,
+        child: ClipRRect(
+          key: const ValueKey('app-material-dialog-desktop-clip'),
+          borderRadius: borderRadius,
+          clipBehavior: Clip.antiAlias,
+          child: Theme(
+            data: theme.copyWith(
+              dialogTheme: theme.dialogTheme.copyWith(
+                alignment: Alignment.topCenter,
+                insetPadding: EdgeInsets.zero,
+                constraints: constraints,
+                elevation: 0,
+                shadowColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(borderRadius: borderRadius),
+              ),
+            ),
+            child: child,
+          ),
+        ),
       ),
     );
   }
+}
+
+class _AppMaterialDialogDesktopBlurAnimation extends Animation<double>
+    with AnimationWithParentMixin<double> {
+  _AppMaterialDialogDesktopBlurAnimation(this.parent);
+
+  @override
+  final Animation<double> parent;
+
+  @override
+  double get value =>
+      appMaterialDialogDesktopMaxBlurSigma *
+      _appMaterialDialogDesktopProgress(parent);
 }
 
 class _AppMaterialDialogScaleAnimation extends Animation<double>
@@ -205,13 +342,32 @@ class _AppMaterialNameDialogState extends State<AppMaterialNameDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final desktop = _isAppMaterialDialogDesktop(Theme.of(context).platform);
+    final title = desktop
+        ? Row(
+            key: const ValueKey('app-material-dialog-title-row'),
+            children: [
+              const Icon(Icons.create_new_folder_outlined),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  widget.title,
+                  key: const ValueKey('app-material-dialog-title'),
+                ),
+              ),
+            ],
+          )
+        : Text(widget.title, key: const ValueKey('app-material-dialog-title'));
     return AlertDialog(
       key: const ValueKey('official-material-dialog'),
-      icon: const Icon(Icons.create_new_folder_outlined),
-      title: Text(widget.title),
+      icon: desktop ? null : const Icon(Icons.create_new_folder_outlined),
+      title: title,
       scrollable: true,
       content: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 280, maxWidth: 420),
+        constraints: BoxConstraints(
+          minWidth: desktop ? 0 : 280,
+          maxWidth: desktop ? appMaterialDialogDesktopMaxWidth - 48 : 420,
+        ),
         child: TextField(
           key: const ValueKey('material-dialog-name-field'),
           controller: _controller,

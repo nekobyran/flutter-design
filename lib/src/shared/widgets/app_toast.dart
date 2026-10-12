@@ -68,6 +68,29 @@ class AppToastController extends ChangeNotifier {
   }
 }
 
+class AppToastScope extends InheritedWidget {
+  const AppToastScope({
+    super.key,
+    required this.controller,
+    required super.child,
+  });
+
+  final AppToastController controller;
+
+  static AppToastController of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppToastScope>();
+    assert(scope != null, 'AppToastScope is missing above this context.');
+    return scope!.controller;
+  }
+
+  static AppToastController? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppToastScope>()?.controller;
+
+  @override
+  bool updateShouldNotify(AppToastScope oldWidget) =>
+      controller != oldWidget.controller;
+}
+
 /// Overlay host for the three FlutterDesign toast families.
 class AppToastHost extends StatefulWidget {
   const AppToastHost({
@@ -147,6 +170,10 @@ class _BottomToastStack extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     final bottomInset = MediaQuery.paddingOf(context).bottom + 20;
+    final reverseIndexById = <int, int>{
+      for (var index = 0; index < items.length; index++)
+        items[items.length - index - 1].id: index,
+    };
     return Positioned(
       left: 12,
       right: 12,
@@ -155,21 +182,32 @@ class _BottomToastStack extends StatelessWidget {
         alignment: Alignment.bottomCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560, maxHeight: 246),
-          child: ListView.separated(
-            key: const ValueKey('app-bottom-toast-list'),
-            reverse: true,
-            shrinkWrap: true,
-            padding: EdgeInsets.zero,
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, reverseIndex) {
-              final item = items[items.length - reverseIndex - 1];
-              return _ToastTile(
-                key: ValueKey('app-toast-${item.id}'),
-                data: item,
-                onRemove: onRemove,
-              );
-            },
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: ListView.separated(
+              key: const ValueKey('app-bottom-toast-list'),
+              reverse: true,
+              shrinkWrap: true,
+              primary: false,
+              clipBehavior: Clip.none,
+              padding: EdgeInsets.zero,
+              itemCount: items.length,
+              findItemIndexCallback: (key) {
+                if (key is! ValueKey<int>) return null;
+                return reverseIndexById[key.value];
+              },
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, reverseIndex) {
+                final item = items[items.length - reverseIndex - 1];
+                return _ToastTile(
+                  key: ValueKey<int>(item.id),
+                  data: item,
+                  slot: reverseIndex,
+                  onRemove: onRemove,
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -186,17 +224,19 @@ class _TopRightToastStack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
+    final available = MediaQuery.sizeOf(context).width - 32;
     return Positioned(
       top: MediaQuery.paddingOf(context).top + 16,
       right: 16,
-      width: math.min(360, MediaQuery.sizeOf(context).width - 32),
+      width: math.min(360.0, available).clamp(0.0, 360.0).toDouble(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           for (final item in items.reversed.take(3)) ...[
             _ToastTile(
-              key: ValueKey('app-toast-${item.id}'),
+              key: ValueKey<int>(item.id),
               data: item,
+              slot: 0,
               onRemove: onRemove,
             ),
             const SizedBox(height: 8),
@@ -228,8 +268,9 @@ class _TopToastStack extends StatelessWidget {
             children: [
               for (final item in items.reversed.take(3)) ...[
                 _ToastTile(
-                  key: ValueKey('app-toast-${item.id}'),
+                  key: ValueKey<int>(item.id),
                   data: item,
+                  slot: 0,
                   onRemove: onRemove,
                 ),
                 const SizedBox(height: 8),
@@ -243,9 +284,15 @@ class _TopToastStack extends StatelessWidget {
 }
 
 class _ToastTile extends StatefulWidget {
-  const _ToastTile({super.key, required this.data, required this.onRemove});
+  const _ToastTile({
+    super.key,
+    required this.data,
+    required this.slot,
+    required this.onRemove,
+  });
 
   final AppToastData data;
+  final int slot;
   final ValueChanged<int> onRemove;
 
   @override
@@ -257,7 +304,11 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
   late final AnimationController _entry;
   late final AnimationController _lifetime;
   late final AnimationController _fadeExit;
+  late final AnimationController _reflow;
+  double _tileExtent = 0;
+  double _reflowFrom = 0;
   bool _removing = false;
+  bool _detailOpen = false;
 
   bool get _reduceMotion =>
       MediaQuery.maybeOf(context)?.disableAnimations ?? false;
@@ -267,7 +318,7 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
     super.initState();
     _entry = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 280),
+      duration: const Duration(milliseconds: 320),
     );
     _lifetime = AnimationController(vsync: this, duration: widget.data.duration)
       ..addStatusListener((status) {
@@ -275,6 +326,11 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
       })
       ..forward();
 
+    _reflow = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+      value: 1,
+    );
     _fadeExit = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 180),
@@ -282,6 +338,7 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _tileExtent = context.size?.height ?? _tileExtent;
       if (_reduceMotion) {
         _entry.value = 1;
       } else {
@@ -298,6 +355,10 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
       _lifetime.duration = widget.data.duration;
       _lifetime.value = progress;
     }
+    if (widget.data.placement == AppToastPlacement.bottom &&
+        oldWidget.slot != widget.slot) {
+      _animateReflow(oldWidget.slot);
+    }
   }
 
   @override
@@ -305,8 +366,29 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
     _entry.dispose();
     _lifetime.dispose();
     _fadeExit.dispose();
+    _reflow.dispose();
     super.dispose();
   }
+
+  void _animateReflow(int oldSlot) {
+    final extent = (_tileExtent > 0 ? _tileExtent : 68) + 8;
+    final slotDelta = (widget.slot - oldSlot) * extent;
+    final compensation = slotDelta;
+    if (_reduceMotion) {
+      _reflow.stop();
+      _reflowFrom = 0;
+      _reflow.value = 1;
+      return;
+    }
+    _reflowFrom = _reflowOffset + compensation;
+    _reflow.forward(from: 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _tileExtent = context.size?.height ?? _tileExtent;
+    });
+  }
+
+  double get _reflowOffset =>
+      _reflowFrom * (1 - Curves.easeOutCubic.transform(_reflow.value));
 
   Future<void> _beginExit() async {
     if (_removing || !mounted) return;
@@ -322,23 +404,28 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
   }
 
   Future<void> _activate() async {
-    if (_removing) return;
+    if (_removing || _detailOpen) return;
     _lifetime.stop(canceled: false);
     final custom = widget.data.onTap;
     if (custom != null) {
       await custom(context);
     } else {
-      await showAppSeamlessCard<void>(
-        context,
-        anchorKey: _surfaceKey,
-        source: _visualSurface(interactive: false),
-        expandedBuilder: (context, dismiss) =>
-            _ToastDetail(data: widget.data, onClose: dismiss),
-        sourceBorderRadius: BorderRadius.circular(24),
-        targetBorderRadius: BorderRadius.circular(30),
-        maxWidth: 620,
-        maxHeight: 520,
-      );
+      setState(() => _detailOpen = true);
+      try {
+        await showAppSeamlessCard<void>(
+          context,
+          anchorKey: _surfaceKey,
+          source: _visualSurface(interactive: false),
+          expandedBuilder: (context, dismiss) =>
+              _ToastDetail(data: widget.data, onClose: dismiss),
+          sourceBorderRadius: BorderRadius.circular(24),
+          targetBorderRadius: BorderRadius.circular(30),
+          maxWidth: 620,
+          maxHeight: 520,
+        );
+      } finally {
+        if (mounted) setState(() => _detailOpen = false);
+      }
     }
     if (mounted && !_removing && _lifetime.value < 1) {
       _lifetime.forward();
@@ -348,7 +435,7 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
   Widget _visualSurface({required bool interactive}) {
     final scheme = Theme.of(context).colorScheme;
     final content = AnimatedBuilder(
-      animation: Listenable.merge([_entry, _lifetime, _fadeExit]),
+      animation: Listenable.merge([_entry, _lifetime, _fadeExit, _reflow]),
       builder: (context, _) {
         final entry = Curves.easeOutCubic.transform(_entry.value);
         final progress = 1 - _lifetime.value;
@@ -360,10 +447,10 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
 
           constraints: const BoxConstraints(minHeight: 68),
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerHigh,
+            color: scheme.inverseSurface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: .55),
+              color: scheme.onInverseSurface.withValues(alpha: .10),
             ),
             boxShadow: [
               BoxShadow(
@@ -384,7 +471,7 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
                     Icon(
                       _iconForPlacement(widget.data.placement),
                       size: 22,
-                      color: scheme.primary,
+                      color: scheme.inversePrimary,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -409,14 +496,22 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w700),
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: scheme.onInverseSurface,
+                                    ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 widget.data.message,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodyMedium,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: scheme.onInverseSurface.withValues(
+                                        alpha: .92,
+                                      ),
+                                    ),
                               ),
                             ],
                           ),
@@ -434,9 +529,9 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
                   key: interactive
                       ? ValueKey('app-toast-progress-${widget.data.id}')
                       : null,
-
-                  minHeight: 3,
+                  minHeight: 2,
                   value: progress,
+                  color: scheme.inversePrimary,
                   backgroundColor: Colors.transparent,
                 ),
               ),
@@ -446,10 +541,13 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
 
         switch (widget.data.placement) {
           case AppToastPlacement.bottom:
-            final sequenceScale = _bottomScale(_entry.value);
-            body = Transform.translate(
-              offset: Offset(0, 24 * (1 - entry)),
-              child: Transform.scale(scale: sequenceScale, child: body),
+            body = Transform.scale(
+              key: interactive
+                  ? ValueKey('app-toast-entry-scale-${widget.data.id}')
+                  : null,
+              scale: _bottomScale(_entry.value),
+              alignment: Alignment.bottomCenter,
+              child: body,
             );
           case AppToastPlacement.topRight:
             body = Transform.scale(
@@ -461,12 +559,23 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
             body = ClipRect(
               child: Align(
                 alignment: Alignment.topCenter,
-                widthFactor: entry.clamp(.001, 1.0),
+                widthFactor: entry.clamp(.001, 1.0).toDouble(),
                 child: body,
               ),
             );
         }
-        return Opacity(opacity: _fadeExit.value * entry, child: body);
+        return Opacity(
+          opacity: _fadeExit.value * entry,
+          child: Transform.translate(
+            offset: Offset(
+              0,
+              widget.data.placement == AppToastPlacement.bottom
+                  ? _reflowOffset
+                  : 0,
+            ),
+            child: body,
+          ),
+        );
       },
     );
 
@@ -479,9 +588,14 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
         child: content,
       ),
     );
-    if (widget.data.placement != AppToastPlacement.bottom) return tappable;
+    final dismissKey = switch (widget.data.placement) {
+      AppToastPlacement.bottom => 'app-bottom-toast-dismiss-${widget.data.id}',
+      AppToastPlacement.topRight =>
+        'app-top-right-toast-dismiss-${widget.data.id}',
+      AppToastPlacement.top => 'app-top-toast-dismiss-${widget.data.id}',
+    };
     return Dismissible(
-      key: ValueKey('app-bottom-toast-dismiss-${widget.data.id}'),
+      key: ValueKey(dismissKey),
       direction: DismissDirection.startToEnd,
       movementDuration: const Duration(milliseconds: 180),
       resizeDuration: Duration.zero,
@@ -496,17 +610,23 @@ class _ToastTileState extends State<_ToastTile> with TickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => _visualSurface(interactive: true);
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      excluding: _detailOpen,
+      child: IgnorePointer(
+        ignoring: _detailOpen,
+        child: Opacity(
+          key: ValueKey('app-toast-source-${widget.data.id}'),
+          opacity: _detailOpen ? 0 : 1,
+          child: _visualSurface(interactive: true),
+        ),
+      ),
+    );
+  }
 }
 
-double _bottomScale(double value) {
-  if (value <= .68) {
-    final t = Curves.easeOutCubic.transform((value / .68).clamp(0, 1));
-    return .92 + .14 * t;
-  }
-  final t = Curves.easeInOutCubic.transform(((value - .68) / .32).clamp(0, 1));
-  return 1.06 - .06 * t;
-}
+double _bottomScale(double value) =>
+    .70 + .30 * Curves.easeOutCubic.transform(value.clamp(0.0, 1.0));
 
 IconData _iconForPlacement(AppToastPlacement placement) => switch (placement) {
   AppToastPlacement.bottom => Icons.notifications_active_outlined,
@@ -570,9 +690,7 @@ class _ToastDetail extends StatelessWidget {
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: data.message));
                   if (!context.mounted) return;
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(const SnackBar(content: Text('已复制通知文本')));
+                  AppToastScope.of(context).show(message: '已复制通知文本');
                 },
                 icon: const Icon(Icons.copy_all_rounded),
                 label: const Text('一键复制'),

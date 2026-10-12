@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_action_menu.dart';
 import 'package:flutter_design/src/shared/widgets/app_custom_painted_control.dart';
 import 'package:flutter_design/src/shared/widgets/app_material_dialog.dart';
+import 'package:flutter_design/src/shared/widgets/app_toast.dart';
 import 'showcase_section.dart';
 import 'showcase_list.dart';
 
@@ -23,9 +24,7 @@ class _InteractionShowcaseState extends State<InteractionShowcase> {
   String _choice = '标准';
 
   void _notify(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppToastScope.maybeOf(context)?.show(message: message);
   }
 
   @override
@@ -181,6 +180,12 @@ class _InteractionShowcaseState extends State<InteractionShowcase> {
   Widget _buildMenus() {
     final entries = <AppActionMenuEntry>[
       AppActionMenuItem(
+        label: '新建项目',
+        icon: Icons.add_rounded,
+        shortcut: 'Ctrl+N',
+        onPressed: () => _notify('新建项目'),
+      ),
+      AppActionMenuItem(
         itemKey: const ValueKey('menu-open'),
         label: '打开',
         icon: Icons.folder_open_rounded,
@@ -188,12 +193,39 @@ class _InteractionShowcaseState extends State<InteractionShowcase> {
         onPressed: () => _notify('打开'),
       ),
       AppActionMenuItem(
-        label: '创建副本',
-        icon: Icons.copy_rounded,
-        shortcut: 'Ctrl+D',
-        onPressed: () => _notify('创建副本'),
+        label: '收藏',
+        icon: Icons.star_border_rounded,
+        shortcut: 'Ctrl+Shift+F',
+        onPressed: () => _notify('收藏'),
+      ),
+      AppActionMenuItem(
+        label: '重命名',
+        icon: Icons.drive_file_rename_outline_rounded,
+        shortcut: 'F2',
+        onPressed: () => _notify('重命名'),
       ),
       const AppActionMenuDivider(),
+      AppActionSubmenu(
+        label: '移动到',
+        icon: Icons.drive_file_move_outline,
+        entries: [
+          AppActionMenuItem(
+            label: '收藏夹',
+            icon: Icons.star_outline_rounded,
+            onPressed: () => _notify('移动到收藏夹'),
+          ),
+          AppActionMenuItem(
+            label: '项目资料',
+            icon: Icons.folder_outlined,
+            onPressed: () => _notify('移动到项目资料'),
+          ),
+          AppActionMenuItem(
+            label: '归档',
+            icon: Icons.archive_outlined,
+            onPressed: () => _notify('移动到归档'),
+          ),
+        ],
+      ),
       AppActionSubmenu(
         label: '导出为',
         icon: Icons.ios_share_rounded,
@@ -210,10 +242,27 @@ class _InteractionShowcaseState extends State<InteractionShowcase> {
           ),
         ],
       ),
+      AppActionSubmenu(
+        label: '分享',
+        icon: Icons.share_outlined,
+        entries: [
+          AppActionMenuItem(
+            label: '复制链接',
+            icon: Icons.link_rounded,
+            onPressed: () => _notify('复制分享链接'),
+          ),
+          AppActionMenuItem(
+            label: '生成二维码',
+            icon: Icons.qr_code_2_rounded,
+            onPressed: () => _notify('生成分享二维码'),
+          ),
+        ],
+      ),
       const AppActionMenuDivider(),
       AppActionMenuItem(
         label: '删除',
         icon: Icons.delete_outline_rounded,
+        shortcut: 'Delete',
         destructive: true,
         onPressed: () => _notify('删除动作'),
       ),
@@ -247,7 +296,8 @@ class _InteractionShowcaseState extends State<InteractionShowcase> {
                     return Text(
                       '当前 ${rootWidth.toStringAsFixed(0)}dp 一级菜单 · '
                       '四角同半径，子菜单与父菜单边缘贴合 · '
-                      '${metrics.rowHeight.toStringAsFixed(0)}dp 行高；Material 渐隐',
+                      '${metrics.rowHeight.toStringAsFixed(0)}dp 行高；'
+                      'surfaceContainerHigh + surfaceTint 层级色与原生 Material 渐隐',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),

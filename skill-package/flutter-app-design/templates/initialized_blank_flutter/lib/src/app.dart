@@ -1,11 +1,15 @@
-import 'package:dynamic_color/dynamic_color.dart';
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
+
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/foundation.dart';
-import 'shared/platform/app_windows_backdrop_platform.dart';
-import 'shared/platform/app_windows_backdrop_controller.dart';
 import 'package:flutter/material.dart';
 
 import 'pages/home/home_page.dart';
+import 'shared/platform/app_web_showcase_server.dart';
+import 'shared/platform/app_windows_backdrop_controller.dart';
+import 'shared/platform/app_windows_backdrop_platform.dart';
+import 'shared/widgets/app_toast.dart';
 import 'shared/windows_app_shell.dart';
 import 'theme/app_theme.dart';
 
@@ -23,11 +27,21 @@ class _AppState extends State<App> with SingleTickerProviderStateMixin {
 
   final MethodChannelAppWindowsBackdropPlatform _windowsBackdropPlatform =
       MethodChannelAppWindowsBackdropPlatform();
+  final AppToastController _toastController = AppToastController();
+  late final AppLifecycleListener _appLifecycleListener;
   late final AppWindowsBackdropController _windowsBackdrop;
 
   @override
   void initState() {
     super.initState();
+    // The local Web showcase server is owned by the process, so the exit
+    // request releases the loopback listener before the app closes.
+    _appLifecycleListener = AppLifecycleListener(
+      onExitRequested: () async {
+        await AppWebShowcaseServer.stop();
+        return AppExitResponse.exit;
+      },
+    );
     _windowsBackdrop = AppWindowsBackdropController(
       vsync: this,
       platform: _windowsBackdropPlatform,
@@ -40,6 +54,8 @@ class _AppState extends State<App> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _appLifecycleListener.dispose();
+    _toastController.dispose();
     _windowsBackdrop.removeListener(_updateWindowsBackdrop);
     _windowsBackdrop.dispose();
     unawaited(_windowsBackdropPlatform.dispose());
@@ -88,14 +104,24 @@ class _AppState extends State<App> with SingleTickerProviderStateMixin {
         ),
         builder: (context, child) {
           final content = child ?? const SizedBox.shrink();
-          return AppWindowsShell(
-            navigatorKey: _navigatorKey,
-            title: _title,
-            closeTopTransientLayer: () => false,
-            // One window root owns the live native material across every page.
-            nativeMaterialVisible: _windowsBackdrop.nativeActive,
-            materialAnimation: _windowsBackdrop.progress,
-            child: content,
+          // The feedback scope sits above the Navigator so every route shares
+          // one controller, while the host stays inside the shell to inherit
+          // the WindowChrome caption inset.
+          return AppToastScope(
+            controller: _toastController,
+            child: AppWindowsShell(
+              navigatorKey: _navigatorKey,
+              title: _title,
+              closeTopTransientLayer: () => false,
+              // One window root owns the live native material across every
+              // page.
+              nativeMaterialVisible: _windowsBackdrop.nativeActive,
+              materialAnimation: _windowsBackdrop.progress,
+              child: AppToastHost(
+                controller: _toastController,
+                child: content,
+              ),
+            ),
           );
         },
         home: const HomePage(),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_design/flutter_design.dart'
     show
@@ -150,13 +151,9 @@ class _ControlTestPageState extends State<ControlTestPage> {
     duration: Duration(minutes: 3, seconds: 46),
     volume: .68,
   );
-  late final Future<String> _openWithDemoPath;
-
-  @override
-  void initState() {
-    super.initState();
-    _openWithDemoPath = createOpenWithShowcaseFile();
-  }
+  // Only the native open-with demo needs a temporary file. Other component
+  // pages, including browser previews, must not touch the native file system.
+  late final Future<String> _openWithDemoPath = createOpenWithShowcaseFile();
 
   bool _standardIsWide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >=
@@ -368,9 +365,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
   }
 
   void _notify(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    AppToastScope.of(context).show(message: message);
   }
 
   @override
@@ -1120,21 +1115,24 @@ class _ControlTestPageState extends State<ControlTestPage> {
         children: [
           const Text('候选应用由平台枚举，但选择窗口完全由 Flutter 绘制；不会调用系统 Open With/Chooser。'),
           const SizedBox(height: 16),
-          FutureBuilder<String>(
-            future: _openWithDemoPath,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Text('创建测试文件失败：${snapshot.error}');
-              }
-              if (!snapshot.hasData) {
-                return const CircularProgressIndicator();
-              }
-              return AppMoreWaysToOpenButton(
-                path: snapshot.data!,
-                onOpened: (handler) => _notify('已使用 ${handler.label} 打开'),
-              );
-            },
-          ),
+          if (kIsWeb)
+            const Text('浏览器无法枚举系统打开方式。请在 Windows 或 Android 展示应用中体验此原生能力。')
+          else
+            FutureBuilder<String>(
+              future: _openWithDemoPath,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Text('创建测试文件失败：${snapshot.error}');
+                }
+                if (!snapshot.hasData) {
+                  return const CircularProgressIndicator();
+                }
+                return AppMoreWaysToOpenButton(
+                  path: snapshot.data!,
+                  onOpened: (handler) => _notify('已使用 ${handler.label} 打开'),
+                );
+              },
+            ),
         ],
       ),
       ControlDemoKind.segmentedButton => SegmentedButton<String>(

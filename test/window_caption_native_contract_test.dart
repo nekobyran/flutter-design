@@ -7,10 +7,8 @@ void main() {
     String readNative(String path) =>
         File(path).readAsStringSync().replaceAll('\r\n', '\n');
 
-    final runtime = readNative('windows/runner/win32_window.cpp');
-    final template = readNative(
-      'skill-package/flutter-app-design/templates/'
-      'initialized_blank_flutter/windows/runner/win32_window.cpp',
+    final plugin = readNative(
+      'plugin/flutter_design_windows/windows/window_chrome_host.cpp',
     );
 
     String between(String source, String start, String end) {
@@ -22,12 +20,9 @@ void main() {
     }
 
     void expectCaptionContract(String source, String label) {
-      // The frame never takes the mouse capture: Windows runs the caption press
-      // itself through DefWindowProc, and a hand-rolled SetCapture is silently
-      // dropped whenever the message comes from a thread that does not own the
-      // foreground window. That produced a latched press with no release -- the
-      // dead click. The contract therefore asserts the absence of capture
-      // management and the presence of the paint-only state machine instead.
+      // The plugin owns the caption press loop directly. It never takes the
+      // mouse capture, and a release only fires when it lands on the pressed
+      // button.
       final moveBlock = between(
         source,
         'case WM_NCMOUSEMOVE:',
@@ -36,24 +31,17 @@ void main() {
       expect(moveBlock, isNot(contains('GetCapture() == hwnd')), reason: label);
       expect(
         moveBlock,
-        contains(
-          'SetCaptionButtonVisualState(caption_button, '
-          'caption_pressed_button_);',
-        ),
+        contains('UpdateCaptionButtons(caption_button, pressed_button_);'),
         reason: label,
       );
       expect(
         moveBlock,
-        isNot(contains('SetCaptionButtonVisualState(0, 0);')),
+        isNot(contains('UpdateCaptionButtons(0, 0);')),
         reason: label,
       );
 
-      // WM_NCLBUTTONDOWN guards the assignment behind a non-zero button id, so
-      // a stray non-client press on the frame border never latches a highlight.
-      // The press is swallowed (return 0) so DefWindowProc never starts its
-      // modal non-client press loop -- that loop is what painted a second,
-      // system-owned glyph over the Flutter cluster. The command itself is NOT
-      // run here: it runs on release, so holding a button down does not fire it.
+      // WM_NCLBUTTONDOWN guards the assignment behind a non-zero button id and
+      // swallows the press so DefWindowProc never paints a second glyph.
       final downBlock = between(
         source,
         'case WM_NCLBUTTONDOWN:',
@@ -63,14 +51,12 @@ void main() {
       expect(downBlock, contains('if (caption_button != 0) {'), reason: label);
       expect(
         downBlock,
-        contains(
-          'SetCaptionButtonVisualState(caption_button, caption_button);',
-        ),
+        contains('UpdateCaptionButtons(caption_button, caption_button);'),
         reason: label,
       );
       expect(
         downBlock,
-        contains('caption_pressed_button_ = caption_button;'),
+        contains('pressed_button_ = caption_button;'),
         reason: label,
       );
       expect(downBlock, contains('return 0;'), reason: label);
@@ -86,10 +72,8 @@ void main() {
         );
       }
 
-      // The frame routes the action directly instead of synthesising a
-      // WM_SYSCOMMAND, so its SC_* mapping stays gone. ShowSystemMenu is the
-      // only remaining WM_SYSCOMMAND producer and it only relays the menu id
-      // Windows already returned.
+      // The plugin routes the action directly instead of synthesising a
+      // WM_SYSCOMMAND. ShowSystemMenu only relays the menu id Windows returned.
       expect(
         source,
         isNot(contains('CaptionSysCommandFromButton')),
@@ -117,7 +101,7 @@ void main() {
       );
       expect(
         upBlock,
-        contains('SetCaptionButtonVisualState(caption_button, 0);'),
+        contains('UpdateCaptionButtons(caption_button, 0);'),
         reason: label,
       );
       expect(upBlock, isNot(contains('SetCapture(hwnd);')), reason: label);
@@ -197,7 +181,6 @@ void main() {
       expect(hitTestIndex, lessThan(dwmCallIndex), reason: label);
     }
 
-    expectCaptionContract(runtime, 'runtime');
-    expectCaptionContract(template, 'template');
+    expectCaptionContract(plugin, 'plugin');
   });
 }

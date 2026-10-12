@@ -54,6 +54,11 @@ object FlutterDesignMotion {
 
 
     const val CategoryBarMillis = 220
+    const val CategoryIndicatorDragScale = 1.14f
+    const val CategoryIndicatorThickness = 3f
+    const val CategoryIndicatorDragThickness = 6f
+    const val CategoryIndicatorScaleMillis = 60
+    const val CategoryIndicatorMoveMillis = 300
     const val MultiSelectVisibilityMillis = 160
     const val MultiSelectActionScrollMillis = 220
 
@@ -81,6 +86,7 @@ object FlutterDesignMotion {
     val NavigationIndicatorReverseEasing: Easing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
     val EaseOutCubic: Easing = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f)
+    val EaseOutQuart: Easing = CubicBezierEasing(0.25f, 1f, 0.5f, 1f)
 
     val EaseInCubic: Easing = CubicBezierEasing(0.55f, 0.055f, 0.675f, 0.19f)
     val EaseOutSine: Easing = CubicBezierEasing(0.39f, 0.575f, 0.565f, 1f)

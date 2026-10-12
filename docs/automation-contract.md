@@ -10,9 +10,15 @@ Both adapters call `command/FlutterDesign.Automation.psm1`. The JSON Schema is
 
 ## Actions
 
-`Capabilities`, `Analyze`, `Test`, `BuildAndroidRelease`,
+`Capabilities`, `Components`, `Analyze`, `Test`, `BuildAndroidRelease`,
 `BuildAndroidReleaseSlim`, `BuildWindowsDebug`, `BuildWindowsRelease`,
 `BuildWebDebug`, `OptimizeWebFastStart`, `BuildAllDebug`, and `RunWindowsDebug`.
+
+`Components` projects `skill-package/flutter-app-design/component_index.json`,
+which stays the single source of truth for component selection: it returns the
+index version, the selection policy, the hidden standard controls gathered from
+the index's own `replaces` mappings and `hide_replaced_material_controls` list,
+and the app-owned catalog. It keeps no second copy of that metadata.
 
 `Test` accepts project-relative `testPath` values. Parent traversal and absolute
 paths are rejected. Shared request fields are `requestId`, `model`, `reasoning`,

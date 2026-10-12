@@ -76,7 +76,14 @@ packages:
       path: "../.."
       relative: true
     source: path
-    version: "1.4.0+42"
+    version: "1.4.1+43"
+  flutter_design_windows:
+    dependency: transitive
+    description:
+      path: "../../plugin/flutter_design_windows"
+      relative: true
+    source: path
+    version: "1.4.1"
   flutter_lints:
     dependency: "direct dev"
     description:
@@ -233,4 +240,4 @@ packages:
     version: "15.3.0"
 sdks:
   dart: ">=3.12.2 <4.0.0"
-  flutter: ">=3.41.0"
+  flutter: ">=3.47.0"

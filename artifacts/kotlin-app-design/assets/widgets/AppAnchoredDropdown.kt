@@ -77,7 +77,7 @@ val LocalAppStaggeredFadeInteractive = compositionLocalOf { true }
 /**
  * Linearly interpolate between two [Rect] instances by [fraction].
  */
-fun lerpRect(start: Rect, end: Rect, fraction: Float): Rect {
+fun lerpAnchoredRect(start: Rect, end: Rect, fraction: Float): Rect {
     return Rect(
         left = start.left + (end.left - start.left) * fraction,
         top = start.top + (end.top - start.top) * fraction,
@@ -160,7 +160,7 @@ fun AppFadeExpandTransition(
 
 /**
  * Public transition that morphs seamlessly from a trigger card's source rectangle [sourceRect]
- * to the final menu rectangle [targetRect] (or the measured layout bounds) using [lerpRect].
+ * to the final menu rectangle [targetRect] (or the measured layout bounds) using [lerpAnchoredRect].
  *
  * Corner radius defaults to 3dp and is strictly capped at 4dp ([cornerRadius]), remaining constant
  * throughout the entire animation. Content is laid out at its final size without text scaling;
@@ -235,7 +235,7 @@ fun AppCardMorphRevealTransition(
                 } else {
                     sourceRect
                 }
-                val currentRect = lerpRect(resolvedSource, resolvedTarget, currentProgress)
+                val currentRect = lerpAnchoredRect(resolvedSource, resolvedTarget, currentProgress)
 
                 layout(placeable.width, placeable.height) {
                     placeable.placeWithLayer(0, 0) {
@@ -719,7 +719,7 @@ fun AppAnchoredDropdownMenu(
  * - Menu width is always exactly equal to the trigger width.
  * - Trigger height is obtained via [onSizeChanged], and rowHeight = max(40dp, triggerHeight).
  * - Selected item screen position and size match the trigger card exactly.
- * - Menu morphs from trigger card source rectangle to the final menu rectangle via [lerpRect].
+ * - Menu morphs from trigger card source rectangle to the final menu rectangle via [lerpAnchoredRect].
  * - Surface elevation ramps from 0dp to [elevation] across the morph instead of popping in.
  * - Other items stagger alpha based on distance from selectedIndex, closest items appearing first.
  * - Reduced motion settles immediately at final state.

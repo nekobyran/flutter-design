@@ -4,6 +4,8 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.hardware.display.DisplayManager
 import android.net.Uri
@@ -18,6 +20,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import kotlin.math.roundToInt
 
 private const val OPEN_WITH_CHANNEL = "app.standard/open_with"
 
@@ -135,25 +138,54 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun queryOpenWithHandlers(path: String): List<Map<String, String>> {
+    private fun queryOpenWithHandlers(path: String): List<Map<String, Any?>> {
         val intent = createViewIntent(path)
-        val handlers = linkedMapOf<String, Map<String, String>>()
+        val iconSize = (40 * resources.displayMetrics.density)
+            .roundToInt()
+            .coerceAtLeast(40)
+        val handlers = linkedMapOf<String, Map<String, Any?>>()
         for (resolveInfo in queryIntentActivities(intent)) {
             val activityInfo = resolveInfo.activityInfo ?: continue
             val component = ComponentName(activityInfo.packageName, activityInfo.name)
             val id = component.flattenToString()
             val resolvedLabel = resolveInfo.loadLabel(packageManager).toString().trim()
             val label = resolvedLabel.ifEmpty { activityInfo.packageName }
-            handlers.putIfAbsent(
-                id,
-                mapOf(
-                    "id" to id,
-                    "label" to label,
-                    "detail" to activityInfo.packageName,
-                ),
+            val handler = linkedMapOf<String, Any?>(
+                "id" to id,
+                "label" to label,
+                "detail" to activityInfo.packageName,
             )
+            loadOpenWithIcon(resolveInfo, iconSize)?.let { handler["icon"] = it }
+            handlers.putIfAbsent(id, handler)
         }
         return handlers.values.toList()
+    }
+
+    private fun loadOpenWithIcon(
+        resolveInfo: ResolveInfo,
+        size: Int,
+    ): Map<String, Any>? {
+        val source = resolveInfo.loadIcon(packageManager) ?: return null
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        source.setBounds(0, 0, size, size)
+        source.draw(Canvas(bitmap))
+
+        val pixels = IntArray(size * size)
+        bitmap.getPixels(pixels, 0, size, 0, 0, size, size)
+        val rgba = ByteArray(size * size * 4)
+        for (index in pixels.indices) {
+            val color = pixels[index]
+            val offset = index * 4
+            rgba[offset] = ((color shr 16) and 0xff).toByte()
+            rgba[offset + 1] = ((color shr 8) and 0xff).toByte()
+            rgba[offset + 2] = (color and 0xff).toByte()
+            rgba[offset + 3] = ((color ushr 24) and 0xff).toByte()
+        }
+        return mapOf(
+            "width" to size,
+            "height" to size,
+            "rgba" to rgba,
+        )
     }
 
     private fun openWithHandler(path: String, handlerId: String) {

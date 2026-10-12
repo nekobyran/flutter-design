@@ -4,6 +4,8 @@
 范围：`windows/runner/win32_window.cpp` 的 caption 行为；`skill-package/flutter-app-design` 的投递链路
 状态：**caption 修复已完成并验证；组件库/投递链路只做了审计，未动手**
 
+> **前向更新（2026-10-11）**：本文 §3.5 与 §4 第 6 项记录的"plugin 不存在 / 自动跟随上游做不到 / 原生 plugin 拆分待排期"已被新裁定取代——`plugin/flutter_design_windows`（14 文件）已恢复并随 package archive 发布，`flutter_design` 以 `path: plugin/flutter_design_windows` 依赖经 Flutter 插件图自动注册，标准模板内置同一插件与相对 path 依赖。现行契约见 `docs/component-package.md` 的投递通道一节与 `docs/old-thread-recovery-20261011.md` 的 E3；本文其余内容保留为 2026-10-02 的审计记录，不再作为当前投递设计。
+
 ---
 
 ## 1. 起点问题

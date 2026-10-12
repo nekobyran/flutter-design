@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/foundation.dart';
@@ -6,9 +7,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app_shell.dart';
+import 'shared/platform/app_web_showcase_server.dart';
 import 'shared/platform/app_windows_backdrop_platform.dart';
 import 'shared/platform/app_windows_backdrop_controller.dart';
 import 'shared/widgets/adaptive_action_menu.dart';
+import 'shared/widgets/app_toast.dart';
 import 'shared/windows_app_shell.dart';
 import 'theme/app_theme.dart';
 
@@ -23,6 +26,8 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp>
     with SingleTickerProviderStateMixin {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final AppShellController _shellController = AppShellController();
+  final AppToastController _toastController = AppToastController();
+  late final AppLifecycleListener _appLifecycleListener;
   final MethodChannelAppWindowsBackdropPlatform _windowsBackdropPlatform =
       MethodChannelAppWindowsBackdropPlatform();
   ThemeMode _themeMode = ThemeMode.system;
@@ -52,6 +57,12 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp>
   @override
   void initState() {
     super.initState();
+    _appLifecycleListener = AppLifecycleListener(
+      onExitRequested: () async {
+        await AppWebShowcaseServer.stop();
+        return AppExitResponse.exit;
+      },
+    );
     _windowsBackdrop = AppWindowsBackdropController(
       vsync: this,
       platform: _windowsBackdropPlatform,
@@ -85,6 +96,8 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp>
 
   @override
   void dispose() {
+    _appLifecycleListener.dispose();
+    _toastController.dispose();
     _windowsBackdrop.removeListener(_updateWindowsBackdrop);
     _windowsBackdrop.dispose();
     unawaited(_windowsBackdropPlatform.dispose());
@@ -125,19 +138,28 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp>
 
         builder: (context, child) {
           final content = child ?? const SizedBox.shrink();
-          return AppWindowsShell(
-            navigatorKey: _navigatorKey,
-            title: 'Flutter Design 控件库',
-            closeTopTransientLayer: AppMenuLayer.closeTop,
-            onRootEscape: _shellController.handleEscape,
-            nativeMaterialVisible: _windowsBackdrop.nativeActive,
-            materialAnimation: _windowsBackdrop.progress,
-            // The desktop material lives under the client area as a native
-            // DWM backdrop, so the shell renders on top of it directly: the
-            // only translucent layers are the navigation fill and the
-            // Material surface tokens, and every content surface above them
-            // stays opaque.
-            child: content,
+          return AppToastScope(
+            controller: _toastController,
+            child: AppWindowsShell(
+              navigatorKey: _navigatorKey,
+              title: 'Flutter Design 控件库',
+              closeTopTransientLayer: AppMenuLayer.closeTop,
+              onRootEscape: _shellController.handleEscape,
+              nativeMaterialVisible: _windowsBackdrop.nativeActive,
+              materialAnimation: _windowsBackdrop.progress,
+              // The desktop material lives under the client area as a native
+              // DWM backdrop, so the shell renders on top of it directly: the
+              // only translucent layers are the navigation fill and the
+              // Material surface tokens, and every content surface above them
+              // stays opaque.
+              //
+              // The toast host stays inside the shell so it inherits the
+              // WindowChrome caption inset: a top-right toast has to clear the
+              // custom caption instead of covering it. The scope stays outside
+              // the shell, above the Navigator, so every route shares one
+              // feedback controller.
+              child: AppToastHost(controller: _toastController, child: content),
+            ),
           );
         },
         home: AppShell(

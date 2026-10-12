@@ -135,37 +135,35 @@ Future<T?> showAppSeamlessCard<T>(
   }
 
   final reduceMotion = MediaQuery.disableAnimationsOf(context);
-  return Navigator.of(context).push<T>(
-    PageRouteBuilder<T>(
-      opaque: false,
-      barrierDismissible: true,
-      barrierColor: Colors.transparent,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      transitionDuration: reduceMotion
-          ? Duration.zero
-          : appSeamlessCardDuration,
-      reverseTransitionDuration: reduceMotion
-          ? Duration.zero
-          : appSeamlessCardReverseDuration,
-      pageBuilder: (routeContext, animation, secondaryAnimation) {
-        return _SeamlessCardRouteSurface(
-          sourceRect: sourceRect,
-          source: source,
-          expandedBuilder: expandedBuilder,
-          presentation: presentation,
-          targetRectBuilder: targetRectBuilder,
-          sourceBorderRadius: sourceBorderRadius,
-          targetBorderRadius: targetBorderRadius,
-          maxWidth: maxWidth,
-          maxHeight: maxHeight,
-          animation: animation,
-          dismiss: () {
-            Navigator.of(routeContext).maybePop();
-          },
-        );
-      },
-    ),
+  final route = PageRouteBuilder<T>(
+    opaque: false,
+    barrierDismissible: true,
+    barrierColor: Colors.transparent,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    transitionDuration: reduceMotion ? Duration.zero : appSeamlessCardDuration,
+    reverseTransitionDuration: reduceMotion
+        ? Duration.zero
+        : appSeamlessCardReverseDuration,
+    pageBuilder: (routeContext, animation, secondaryAnimation) {
+      return _SeamlessCardRouteSurface(
+        sourceRect: sourceRect,
+        source: source,
+        expandedBuilder: expandedBuilder,
+        presentation: presentation,
+        targetRectBuilder: targetRectBuilder,
+        sourceBorderRadius: sourceBorderRadius,
+        targetBorderRadius: targetBorderRadius,
+        maxWidth: maxWidth,
+        maxHeight: maxHeight,
+        animation: animation,
+        dismiss: () {
+          Navigator.of(routeContext).maybePop();
+        },
+      );
+    },
   );
+  Navigator.of(context).push<T>(route);
+  return route.completed;
 }
 
 class _SeamlessCardOverlayEntry extends StatefulWidget {

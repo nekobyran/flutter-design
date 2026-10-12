@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'app_acrylic_material.dart';
 import 'app_sidebar_layout.dart';
 import 'app_vertical_split_ratio_handle.dart';
 
@@ -58,11 +57,11 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final wideSidebarSurface =
-        sidebarColor ??
-        AppAcrylicMaterial.layerFill(context, scheme.surfaceContainerLow);
-    final detailSurface =
-        detailColor ?? AppAcrylicMaterial.layerFill(context, scheme.surface);
+    // Context sidebar and detail content are content surfaces, not navigation:
+    // both keep opaque semantic Material roles instead of revealing the desktop
+    // material, which belongs to the window root and the navigation only.
+    final wideSidebarSurface = sidebarColor ?? scheme.surfaceContainerLow;
+    final detailSurface = detailColor ?? scheme.surface;
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= breakpoint) {

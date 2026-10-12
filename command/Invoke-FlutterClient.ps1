@@ -14,6 +14,34 @@ param(
     [ValidateSet('Text', 'Json')][string]$Output = 'Text'
 )
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
+
+# ---------------------------------------------------------------------------
+# Unified default entry: FlutterDesign.ActiveSource.ps1 maps this registered
+# source checkout to the configured active source. Exactly one forward hop,
+# into that checkout's own entry; consumer roots and unconfigured trees keep
+# their own path.
+# ---------------------------------------------------------------------------
+. (Join-Path $PSScriptRoot 'FlutterDesign.ActiveSource.ps1')
+$localRoot = Split-Path -Parent $PSScriptRoot
+try { $activeRoot = Resolve-FlutterDesignActiveSourceRoot -ModuleRoot $localRoot -ProjectRoot $localRoot }
+catch {
+    [Console]::Error.WriteLine("FlutterDesign active source error: $($_.Exception.Message)")
+    exit 2
+}
+if ($activeRoot -ne (Resolve-Path -LiteralPath $localRoot).Path) {
+    $activeEntry = Join-Path $activeRoot 'command\Invoke-FlutterClient.ps1'
+    if (-not (Test-Path -LiteralPath $activeEntry -PathType Leaf)) {
+        [Console]::Error.WriteLine("FlutterDesign active source error: '$activeRoot' has no command\Invoke-FlutterClient.ps1 entry.")
+        exit 2
+    }
+    $forward = @{}
+    foreach ($key in $PSBoundParameters.Keys) { $forward[$key] = $PSBoundParameters[$key] }
+    if ($Output -ne 'Json') { Write-Host "FlutterDesign active source: $activeRoot" }
+    & $activeEntry @forward
+    exit $LASTEXITCODE
+}
 Import-Module (Join-Path $PSScriptRoot 'FlutterDesign.Automation.psm1') -Force
 $arguments = @{}
 if ($TestPath.Count -gt 0) { $arguments.testPath = @($TestPath) }

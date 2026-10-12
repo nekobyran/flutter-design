@@ -11,6 +11,12 @@ void main() {
     final flutterBrowser = File(
       'lib/src/shared/platform/app_file_picker_platform.dart',
     ).readAsStringSync();
+    final flutterOpenWith = File(
+      'lib/src/shared/widgets/app_open_with.dart',
+    ).readAsStringSync();
+    final windowsOpenWith = File(
+      'plugin/flutter_design_windows/windows/open_with_bridge.cpp',
+    ).readAsStringSync();
     final androidActivity = File(
       'android/app/src/main/kotlin/cc/nekobyran/flutter_design/MainActivity.kt',
     ).readAsStringSync();
@@ -29,6 +35,11 @@ void main() {
     expect(androidActivity, contains('codeCacheDir'));
     expect(androidActivity, contains('File(cacheDir, "open_with")'));
     expect(androidActivity, contains('copyTo'));
+    expect(flutterOpenWith, contains('AppResponsiveGrid'));
+    expect(flutterOpenWith, contains('AppOpenWithIconView'));
+    expect(windowsOpenWith, contains('GetIconLocation'));
+    expect(windowsOpenWith, contains('SHDefExtractIconW'));
+    expect(windowsOpenWith, contains('SHLoadIndirectString'));
 
     expect(
       kotlinPicker,

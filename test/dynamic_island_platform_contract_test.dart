@@ -72,11 +72,15 @@ void main() {
 
     () {
       final bridge = File(
-        'windows/runner/dynamic_island_message_bridge.cpp',
+        'plugin/flutter_design_windows/windows/'
+        'dynamic_island_message_bridge.cpp',
       ).readAsStringSync();
-      final cmake = File('windows/runner/CMakeLists.txt').readAsStringSync();
+      final cmake = File(
+        'plugin/flutter_design_windows/windows/CMakeLists.txt',
+      ).readAsStringSync();
       final flutterWindow = File(
-        'windows/runner/flutter_window.cpp',
+        'plugin/flutter_design_windows/windows/'
+        'flutter_design_windows_plugin.cpp',
       ).readAsStringSync();
 
       for (final token in [

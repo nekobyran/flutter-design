@@ -20,12 +20,12 @@
 ## Canonical 文件与职责
 | 问题 | Canonical 文件 | 必须保持的行为 |
 | --- | --- | --- |
-| Acrylic/Mica 材质 | `lib/src/app.dart`、`lib/src/theme/app_theme.dart`、`lib/src/shared/platform/app_windows_backdrop_platform.dart`、`windows/runner/win32_window.cpp` | 原生 backdrop 先确认成功；不支持、高对比度、远程或 composition 不可用时回到不透明 surface；应用 surface 统一读取 `AppMaterialSurfaceTokens` / `AppSurfaceHierarchy`。 |
+| Acrylic/Mica 材质 | `lib/src/app.dart`、`lib/src/theme/app_theme.dart`、`lib/src/shared/platform/app_windows_backdrop_platform.dart`、`plugin/flutter_design_windows/windows/window_chrome_host.cpp` | 原生 backdrop 先确认成功；不支持、高对比度、远程或 composition 不可用时回到不透明 surface；应用 surface 统一读取 `AppMaterialSurfaceTokens` / `AppSurfaceHierarchy`。 |
 | 桌面文字 | `lib/src/theme/app_theme.dart`、`lib/src/shared/window_chrome.dart` | Windows 普通文本只把 `Microsoft YaHei` 用作中文缺字 fallback；caption glyph 使用适合的系统图标字体。不要通过改字号、字重或布局掩盖字体问题。 |
 | Web UA 自适应 | `lib/src/shared/platform/app_platform_profile.dart`、`lib/src/shared/widgets/adaptive_navigation_bar.dart`、`lib/src/theme/app_theme.dart` | Web 只按浏览器 UA 判设备类别：电脑 UA 走桌面导航与桌面密度；手机/平板 UA 走移动导航与标准触控密度；所有调用点复用同一 profile。 |
-| 桌面 DPI | `windows/runner/win32_window.cpp`、`windows/runner/windows_shell_contract.h`、`lib/src/shared/window_chrome.dart`、`lib/src/theme/app_page_transitions.dart` | 使用 Flutter/Win32 DPI helper、处理 `WM_DPICHANGED` 推荐 rect、需要时做 pixel snap；页面不自行补任意 scale factor。 |
+| 桌面 DPI | `plugin/flutter_design_windows/windows/window_chrome_host.cpp`、`plugin/flutter_design_windows/windows/windows_shell_contract.h`、`lib/src/shared/window_chrome.dart`、`lib/src/theme/app_page_transitions.dart` | 使用 Flutter/Win32 DPI helper、处理 `WM_DPICHANGED` 推荐 rect、需要时做 pixel snap；页面不自行补任意 scale factor。 |
 | Material 层级色 | `lib/src/theme/app_theme.dart`、共享布局/导航 package 组件、页面 theme usage | 使用 `surface`、`surfaceContainerLow`、`surfaceContainer`、`surfaceContainerHigh` 和统一 ThemeExtension；页面不硬编码截图色。 |
-| 顶栏/标题栏 | `lib/src/shared/windows_app_shell.dart`、`lib/src/shared/window_chrome.dart`、Windows runner | 自绘标题栏作为透明 overlay；原生 caption/non-client painting 被抑制；native hit-test 保留；页面背景从窗口顶部绘制。 |
+| 顶栏/标题栏 | `lib/src/shared/windows_app_shell.dart`、`lib/src/shared/window_chrome.dart`、`plugin/flutter_design_windows/windows/window_chrome_host.cpp` | 自绘标题栏作为透明 overlay；原生 caption/non-client painting 被抑制；native hit-test 保留；页面背景从窗口顶部绘制。 |
 | 标准模板传播 | `skill-package/flutter-app-design/standard_template_manifest.json`、`tools/update_standard_template.ps1`、模板 metadata | 只复制 manifest 明确列出的标准文件；永不复制 signing material、receipt、项目身份、业务页面、build cache 或 `.dart_tool`。 |
 
 ## 排查流程

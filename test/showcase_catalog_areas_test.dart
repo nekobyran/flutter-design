@@ -136,6 +136,9 @@ void main() {
     expect(find.text('关键代码位置'), findsOneWidget);
     expect(find.text('相关插件与能力'), findsOneWidget);
     expect(find.text('flutter_acrylic'), findsOneWidget);
-    expect(find.text('windows/runner/win32_window.cpp'), findsOneWidget);
+    expect(
+      find.text('plugin/flutter_design_windows/windows/window_chrome_host.cpp'),
+      findsOneWidget,
+    );
   });
 }

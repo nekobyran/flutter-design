@@ -5,6 +5,7 @@ import '../../shared/widgets/app_dynamic_island_message.dart';
 import '../../shared/widgets/app_material_dialog.dart';
 import '../../shared/widgets/app_page_header.dart';
 import '../../shared/widgets/app_sidebar_layout.dart';
+import '../../shared/widgets/app_toast.dart';
 import '../catalog/control_catalog.dart';
 import '../catalog/control_test_page.dart';
 import '../catalog/showcase_catalog.dart';
@@ -39,9 +40,7 @@ class _AnimationPageState extends State<AnimationPage> {
   Future<void> _showMaterialDialogDemo() async {
     final result = await showAppMaterialNameDialog(context);
     if (!mounted || result == null) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('已创建“$result”')));
+    AppToastScope.of(context).show(message: '已创建“$result”');
   }
 
   @override

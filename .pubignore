@@ -24,9 +24,5 @@
 /lib/src/app.dart
 /lib/src/app_shell.dart
 /lib/src/pages/
-/lib/src/shared/app_escape_dispatcher.dart
-/lib/src/shared/platform/app_windows_backdrop_platform.dart
 /lib/src/shared/platform/showcase_demo_file_platform.dart
-/lib/src/shared/window_chrome.dart
-/lib/src/shared/windows_app_shell.dart
 *.iml

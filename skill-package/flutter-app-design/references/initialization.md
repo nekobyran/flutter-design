@@ -1,7 +1,7 @@
 # 初始化
 
 > 规则类型：**仅初始化**；除非某条规则明确标记为**条件/迁移**。  
-> 初始化 schema：`1`。技能标记：`flutter-app-design@init-1`。模板标记：`initialized-blank-flutter@19`。
+> 初始化 schema：`1`。技能标记：`flutter-app-design@init-1`。模板标记：`initialized-blank-flutter@24`。
 
 ## 新项目强制规则
 
@@ -23,7 +23,7 @@
   "skillMarker": "flutter-app-design@init-1",
   "state": "complete",
   "platforms": ["windows", "android", "web"],
-  "template": {"id": "initialized-blank-flutter", "version": 17},
+  "template": {"id": "initialized-blank-flutter", "version": 24},
   "completedChecks": [],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
@@ -42,8 +42,8 @@
 - 建立稳定自适应 shell，在横/竖屏、桌面/移动之间复用同一 Widget Tree、状态、目的地模型和回调。空白工程不要预加载所有可选展示控件。
 
 ### 2. Windows 结构初始化
-- 优先直接使用标准模板中已经维护的 `AppWindowsShell`、`WindowChrome`、`AppUiTokens`、`windows_shell_contract.h` 与匹配的 native runner 接线；这些共享壳的标题栏几何、caption 命中区、最小/默认窗口尺寸、DPI、Snap、系统菜单、DWM 圆角及安全区均以模板/package 源码和测试为唯一事实源，技能文本不复制具体数值或内部参数。
-- 若项目不是从当前标准模板生成，只复制/同步标准模板 manifest 管理的壳层文件，再验证 Dart/native 契约一致；不要在业务页面手写标题栏尺寸、caption 参数、resize border、窗口默认值或安全区常量。
+- 使用公共 `AppWindowsShell`、`WindowChrome` 与共享主题；Windows 原生壳由 `flutter_design` 的传递依赖 `flutter_design_windows` 提供，`pub get` 通过官方插件图自动注册，runner 保持 stock Flutter 宿主。标题栏几何、caption 命中区、窗口尺寸、DPI、Snap、系统菜单、DWM 圆角及安全区以 package/plugin 源码和测试为唯一事实源，技能文本不复制内部参数。
+- 当前标准模板内置同一 plugin 和相对 path 依赖；已有工程优先接入公共 package，模板工程仅由 manifest 更新器传播受管理文件并保持业务自定义为 fork。禁止复制旧内联 runner 桥；原生插件升级后完整重建 Windows，并验证 Dart/native 契约。业务页面不手写标题栏尺寸、caption 参数、resize border 或安全区常量。
 - 保持所需 Windows 原生链接、caption MethodChannel 与共享壳契约一致，并验证普通/最大化窗口、DPI 变化和系统窗口交互。后续桌面行为由 `desktop.md` 管理。
 
 ### 3. Android 结构初始化

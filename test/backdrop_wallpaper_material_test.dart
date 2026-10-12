@@ -112,7 +112,7 @@ void main() {
     () {
       final runtime = File('lib/src/app.dart').readAsStringSync();
       final runtimeHost = File(
-        'windows/runner/flutter_window.cpp',
+        'plugin/flutter_design_windows/windows/window_chrome_host.cpp',
       ).readAsStringSync();
       final runtimeAdapter = File(
         'lib/src/shared/platform/app_windows_backdrop_platform.dart',
@@ -122,8 +122,15 @@ void main() {
       final templateApp = File(
         '$templateRoot/lib/src/app.dart',
       ).readAsStringSync();
+      // The native material lives in the plugin, not in the runner, so the two
+      // mirrors carry the same plugin host the package ships.
       final templateHost = File(
-        '$templateRoot/windows/runner/flutter_window.cpp',
+        '$templateRoot/plugin/flutter_design_windows/windows/'
+        'window_chrome_host.cpp',
+      ).readAsStringSync();
+      final assetHost = File(
+        'skill-package/flutter-app-design/assets/plugin/flutter_design_windows/'
+        'windows/window_chrome_host.cpp',
       ).readAsStringSync();
       final assetWidget = File(
         'skill-package/flutter-app-design/assets/shared/widgets/'
@@ -173,14 +180,15 @@ void main() {
         contains('class AppAcrylicMaterial'),
       );
 
-      // The desktop material itself is owned by the runner: the Win32 window
-      // asks DWM for Acrylic first and Mica second, and the host publishes the
-      // active state back to Flutter. It never hands Flutter a wallpaper copy
-      // to paint, because the embedder composites the Flutter view opaquely.
-      for (final source in [runtimeHost, templateHost]) {
-        expect(source, contains('SetSystemBackdropEnabled'));
-        expect(source, contains('"activeChanged"'));
+      // The plugin owns the runtime material and publishes its active state
+      // back to Flutter. The template and asset mirrors ship that plugin host
+      // verbatim, so the material contract cannot drift between the three.
+      for (final host in [runtimeHost, templateHost, assetHost]) {
+        expect(host, contains('SetBackdropEnabled'));
+        expect(host, contains('"activeChanged"'));
       }
+      expect(templateHost, runtimeHost);
+      expect(assetHost, runtimeHost);
       expect(runtimeAdapter, contains("invokeMethod<bool>('setEnabled'"));
       expect(runtimeAdapter, contains("MethodChannel('app/windows_backdrop')"));
 

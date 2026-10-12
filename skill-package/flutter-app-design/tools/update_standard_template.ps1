@@ -11,6 +11,118 @@ param(
 $ErrorActionPreference = 'Stop'
 $dryRun = $WhatIfOnly -or $WhatIfPreference
 
+function Remove-YamlComment([string]$Text) {
+  $match = [regex]::Match($Text, '^(?<value>[^#]*?)\s*(?:#.*)?$')
+  return $match.Groups['value'].Value.Trim()
+}
+
+function Remove-YamlQuote([string]$Text) {
+  $value = $Text.Trim()
+  $quoted = $value.Length -ge 2 -and (($value.StartsWith("'") -and $value.EndsWith("'")) -or ($value.StartsWith('"') -and $value.EndsWith('"')))
+  if ($quoted) { return $value.Substring(1, $value.Length - 2) }
+  return $value
+}
+
+function Get-YamlTrailingComment([string]$Text) {
+  $match = [regex]::Match($Text, '(?<comment>#.*)$')
+  if (!$match.Success) { return '' }
+  return ' ' + $match.Groups['comment'].Value.TrimEnd()
+}
+
+# Manifest dependency values are real YAML values: a hosted version stays a
+# plain scalar, a mapping (hosted alternatives such as a path dependency) is
+# normalized to its flow form {key: value, ...}. Both written forms compare
+# equal, so an already correct dependency is left exactly as it is.
+function Get-DependencyValueText {
+  param(
+    [AllowEmptyString()][string]$Rest,
+    [string[]]$ChildLines = @()
+  )
+  $inline = Remove-YamlComment $Rest
+  if ($inline.Length -eq 0) {
+    $pairs = New-Object System.Collections.Generic.List[string]
+    foreach ($line in $ChildLines) {
+      $match = [regex]::Match($line, '^\s+(?<key>[A-Za-z0-9_]+)\s*:\s*(?<value>.*)$')
+      if (!$match.Success) { continue }
+      $pairs.Add($match.Groups['key'].Value + ': ' + (Remove-YamlQuote (Remove-YamlComment $match.Groups['value'].Value)))
+    }
+    if ($pairs.Count -eq 0) { return '' }
+    return '{' + ($pairs -join ', ') + '}'
+  }
+  if ($inline.StartsWith('{') -and $inline.EndsWith('}')) {
+    $pairs = New-Object System.Collections.Generic.List[string]
+    foreach ($part in $inline.Substring(1, $inline.Length - 2).Split(',')) {
+      $match = [regex]::Match($part, '^\s*(?<key>[A-Za-z0-9_]+)\s*:\s*(?<value>.*?)\s*$')
+      if (!$match.Success) { return $inline }
+      $pairs.Add($match.Groups['key'].Value + ': ' + (Remove-YamlQuote $match.Groups['value'].Value))
+    }
+    if ($pairs.Count -eq 0) { return $inline }
+    return '{' + ($pairs -join ', ') + '}'
+  }
+  return (Remove-YamlQuote $inline)
+}
+
+# A mapping value is written as a nested block so the pubspec stays idiomatic.
+function Get-DependencyBlockLines {
+  param(
+    [Parameter(Mandatory=$true)][string]$Indent,
+    [Parameter(Mandatory=$true)][string]$Name,
+    [Parameter(Mandatory=$true)][AllowEmptyString()][string]$Value,
+    [AllowEmptyString()][string]$TrailingComment = ''
+  )
+  $lines = New-Object System.Collections.Generic.List[string]
+  if ($Value.StartsWith('{') -and $Value.EndsWith('}')) {
+    $lines.Add($Indent + $Name + ':')
+    foreach ($part in $Value.Substring(1, $Value.Length - 2).Split(',')) {
+      $match = [regex]::Match($part, '^\s*(?<key>[A-Za-z0-9_]+)\s*:\s*(?<value>.*?)\s*$')
+      if (!$match.Success) { continue }
+      $lines.Add($Indent + '  ' + $match.Groups['key'].Value + ': ' + $match.Groups['value'].Value)
+    }
+    return $lines.ToArray()
+  }
+  $lines.Add($Indent + $Name + ': ' + $Value + $TrailingComment)
+  return $lines.ToArray()
+}
+
+# Locates the top-level dependencies block and the line range of every entry.
+function Get-PubspecDependencies {
+  # Not Mandatory: a mandatory string array rejects blank lines, which every
+  # real pubspec contains between dependency entries.
+  param([string[]]$Lines = @())
+  if ($Lines.Count -eq 0) { return $null }
+  $headerIndex = -1
+  for ($i = 0; $i -lt $Lines.Count; $i++) {
+    if ($Lines[$i] -match '^dependencies\s*:\s*(#.*)?$') { $headerIndex = $i; break }
+  }
+  if ($headerIndex -lt 0) { return $null }
+
+  # The block ends at the next column-zero, non-comment key (for example dev_dependencies:).
+  $blockEnd = $Lines.Count
+  for ($i = $headerIndex + 1; $i -lt $Lines.Count; $i++) {
+    if ($Lines[$i] -match '^[^\s#]') { $blockEnd = $i; break }
+  }
+
+  $entries = New-Object System.Collections.Generic.List[object]
+  $indent = $null
+  $current = $null
+  $contentEnd = $headerIndex
+  for ($i = $headerIndex + 1; $i -lt $blockEnd; $i++) {
+    $match = [regex]::Match($Lines[$i], '^(?<indent>[ \t]+)(?<key>[A-Za-z0-9_]+)[ \t]*:[ \t]*(?<rest>.*)$')
+    $atChildIndent = $match.Success -and ($null -eq $indent -or $match.Groups['indent'].Value.Length -eq $indent.Length)
+    if ($atChildIndent) {
+      if ($null -eq $indent) { $indent = $match.Groups['indent'].Value }
+      if ($null -ne $current) { $current.End = $contentEnd; $entries.Add($current) }
+      $current = [pscustomobject]@{ Name = $match.Groups['key'].Value; Start = $i; End = $i; Rest = $match.Groups['rest'].Value.Trim() }
+      $contentEnd = $i
+      continue
+    }
+    $trimmed = $Lines[$i].Trim()
+    if ($null -ne $current -and $trimmed.Length -gt 0 -and $trimmed[0] -ne '#') { $contentEnd = $i }
+  }
+  if ($null -ne $current) { $current.End = $contentEnd; $entries.Add($current) }
+  return [pscustomobject]@{ Header = $headerIndex; End = $blockEnd; Indent = $indent; Entries = $entries }
+}
+
 function Get-PubspecDependencyPlan {
   param(
     [Parameter(Mandatory=$true)][string]$Path,
@@ -24,67 +136,53 @@ function Get-PubspecDependencyPlan {
     if ($lines.Count -eq 1) { $lines = @() } else { $lines = @($lines[0..($lines.Count - 2)]) }
   }
 
-  $headerIndex = -1
-  for ($i = 0; $i -lt $lines.Count; $i++) {
-    if ($lines[$i] -match '^dependencies\s*:\s*(#.*)?$') { $headerIndex = $i; break }
-  }
-  if ($headerIndex -lt 0) {
+  $block = Get-PubspecDependencies -Lines $lines
+  if ($null -eq $block) {
     return [pscustomobject]@{ Changed = $false; Changes = 0; NewText = $raw; Actions = @('! top-level dependencies: block not found; pubspec left unchanged') }
   }
 
-  # The dependencies block ends at the next column-zero, non-comment key (for example dev_dependencies:).
-  $blockEnd = $lines.Count
-  for ($i = $headerIndex + 1; $i -lt $lines.Count; $i++) {
-    if ($lines[$i] -match '^[^\s#]') { $blockEnd = $i; break }
-  }
-
   # Insert after the last non-blank line of the block so trailing blank lines stay put.
-  $insertIndex = $headerIndex + 1
-  for ($i = $blockEnd - 1; $i -gt $headerIndex; $i--) {
+  $insertIndex = $block.Header + 1
+  for ($i = $block.End - 1; $i -gt $block.Header; $i--) {
     if ($lines[$i].Trim().Length -gt 0) { $insertIndex = $i + 1; break }
   }
 
-  $indent = '  '
-  for ($i = $headerIndex + 1; $i -lt $blockEnd; $i++) {
-    $m = [regex]::Match($lines[$i], '^(\s+)\S')
-    if ($m.Success) { $indent = $m.Groups[1].Value; break }
-  }
-
+  $indent = if ($block.Indent) { $block.Indent } else { '  ' }
   $replacements = @{}
+  $consumed = @{}
   $insertLines = New-Object System.Collections.Generic.List[string]
   $actions = New-Object System.Collections.Generic.List[string]
   $changes = 0
 
   foreach ($property in $Dependencies.PSObject.Properties) {
     $name = $property.Name
-    $version = [string]$property.Value
-    $escaped = [regex]::Escape($name)
-
-    $existingIndex = -1
-    for ($i = $headerIndex + 1; $i -lt $blockEnd; $i++) {
-      if ($lines[$i] -match ('^\s+' + $escaped + '\s*:')) { $existingIndex = $i; break }
+    $value = ([string]$property.Value).Trim()
+    $entry = $null
+    foreach ($candidate in $block.Entries) {
+      if ($candidate.Name -ceq $name) { $entry = $candidate; break }
     }
 
-    if ($existingIndex -ge 0) {
-      $m = [regex]::Match($lines[$existingIndex], ('^(\s*' + $escaped + '\s*:\s*)(\S+)(\s*(?:#.*)?)$'))
-      if (!$m.Success) {
-        $actions.Add("! $name present but not a plain version line; left unchanged")
-        continue
-      }
-      $current = $m.Groups[2].Value
-      if ($current -eq $version) {
-        $actions.Add("= $name $version already present")
-        continue
-      }
-      $replacements[$existingIndex] = $m.Groups[1].Value + $version + $m.Groups[3].Value
-      $actions.Add("~ $name $current -> $version")
+    if ($null -eq $entry) {
+      foreach ($line in (Get-DependencyBlockLines -Indent $indent -Name $name -Value $value)) { $insertLines.Add($line) }
+      $actions.Add("+ $name $value")
       $changes++
+      continue
     }
-    else {
-      $insertLines.Add($indent + $name + ': ' + $version)
-      $actions.Add("+ $name $version")
-      $changes++
+
+    $childLines = @()
+    if ($entry.End -gt $entry.Start) { $childLines = @($lines[($entry.Start + 1)..$entry.End]) }
+    $current = Get-DependencyValueText -Rest $entry.Rest -ChildLines $childLines
+    if ($current -ceq $value) {
+      $actions.Add("= $name $value already present")
+      continue
     }
+
+    $trailingComment = ''
+    if ($entry.End -eq $entry.Start) { $trailingComment = Get-YamlTrailingComment $entry.Rest }
+    $replacements[$entry.Start] = Get-DependencyBlockLines -Indent $indent -Name $name -Value $value -TrailingComment $trailingComment
+    for ($i = $entry.Start + 1; $i -le $entry.End; $i++) { $consumed[$i] = $true }
+    $actions.Add("~ $name $current -> $value")
+    $changes++
   }
 
   if ($changes -eq 0) {
@@ -94,7 +192,9 @@ function Get-PubspecDependencyPlan {
   $newLines = New-Object System.Collections.Generic.List[string]
   for ($i = 0; $i -lt $lines.Count; $i++) {
     if ($i -eq $insertIndex) { foreach ($line in $insertLines) { $newLines.Add($line) } }
-    if ($replacements.ContainsKey($i)) { $newLines.Add($replacements[$i]) } else { $newLines.Add($lines[$i]) }
+    if ($consumed.ContainsKey($i)) { continue }
+    if ($replacements.ContainsKey($i)) { foreach ($line in $replacements[$i]) { $newLines.Add($line) } }
+    else { $newLines.Add($lines[$i]) }
   }
   if ($insertIndex -ge $lines.Count) { foreach ($line in $insertLines) { $newLines.Add($line) } }
 
@@ -105,14 +205,13 @@ function Get-PubspecDependencyPlan {
 
 function Get-DependencyValues([string]$Path) {
   $values = @{}
-  $inBlock = $false
-  foreach ($line in [IO.File]::ReadAllLines($Path)) {
-    if ($line -match '^dependencies\s*:') { $inBlock = $true; continue }
-    if (!$inBlock) { continue }
-    if ($line -match '^[^\s#]') { break }
-    if ($line -match '^  ([A-Za-z0-9_]+)\s*:\s*(.*?)\s*(?:#.*)?$') {
-      $values[$matches[1]] = $matches[2]
-    }
+  $lines = @([IO.File]::ReadAllLines($Path))
+  $block = Get-PubspecDependencies -Lines $lines
+  if ($null -eq $block) { return $values }
+  foreach ($entry in $block.Entries) {
+    $childLines = @()
+    if ($entry.End -gt $entry.Start) { $childLines = @($lines[($entry.Start + 1)..$entry.End]) }
+    $values[$entry.Name] = Get-DependencyValueText -Rest $entry.Rest -ChildLines $childLines
   }
   return $values
 }
@@ -227,9 +326,13 @@ foreach ($receiptFile in $receipts) {
     foreach ($name in $manifest.pubspecDependencies.Keys) {
       $upstreamVersion = $manifest.pubspecDependencies[$name]
       $previous = $state.dependencies[$name]
-      if ($currentDeps.ContainsKey($name) -and $currentDeps[$name] -ceq $upstreamVersion) {
+      $present = $currentDeps.ContainsKey($name)
+      # PowerShell gives -and and -or equal precedence, so every clause is grouped explicitly.
+      $matchesUpstream = $present -and $currentDeps[$name] -ceq $upstreamVersion
+      $carriedOwned = $present -and ($null -ne $previous) -and $previous.state -eq 'owned' -and $currentDeps[$name] -ceq $previous.version
+      if ($matchesUpstream) {
         $state.dependencies[$name] = @{state='owned'; version=$upstreamVersion}
-      } elseif (!$currentDeps.ContainsKey($name) -and !$previous -or $currentDeps.ContainsKey($name) -and $previous.state -eq 'owned' -and $currentDeps[$name] -ceq $previous.version) {
+      } elseif ((!$present -and ($null -eq $previous)) -or $carriedOwned) {
         $ownedDeps[$name] = $upstreamVersion
         $state.dependencies[$name] = @{state='owned'; version=$upstreamVersion}
       } else {

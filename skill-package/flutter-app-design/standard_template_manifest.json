@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 23
+    "version": 24
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.4.0",
-    "updateAsset": "flutter-app-design-standard-template-v1.4.0.zip"
+    "releaseTag": "v1.4.1",
+    "updateAsset": "flutter-app-design-standard-template-v1.4.1.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -26,7 +26,8 @@
   },
   "pubspecDependencies": {
     "liquid_glass_widgets": "1.11.0",
-    "cupertino_icons": "1.0.8"
+    "cupertino_icons": "1.0.8",
+    "flutter_design_windows": "{path: plugin/flutter_design_windows}"
   },
   "files": [
     {
@@ -118,6 +119,26 @@
       "source": "assets/shared/platform/web_user_agent_web.dart",
       "target": "lib/src/shared/platform/web_user_agent_web.dart",
       "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/app_web_showcase_server.dart",
+      "target": "lib/src/shared/platform/app_web_showcase_server.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/app_web_showcase_server_io.dart",
+      "target": "lib/src/shared/platform/app_web_showcase_server_io.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/app_web_showcase_server_stub.dart",
+      "target": "lib/src/shared/platform/app_web_showcase_server_stub.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/runtime/flutter_web_faststart_runtime.dart",
+      "target": "lib/src/runtime/flutter_web_faststart_runtime.dart",
+      "kind": "runtime"
     },
     {
       "source": "assets/shared/widgets/adaptive_action_menu.dart",
@@ -310,26 +331,6 @@
       "kind": "windows-runner"
     },
     {
-      "source": "assets/windows/runner/dynamic_island_message_bridge.cpp",
-      "target": "windows/runner/dynamic_island_message_bridge.cpp",
-      "kind": "windows-runner"
-    },
-    {
-      "source": "assets/windows/runner/dynamic_island_message_bridge.h",
-      "target": "windows/runner/dynamic_island_message_bridge.h",
-      "kind": "windows-runner"
-    },
-    {
-      "source": "assets/windows/runner/open_with_bridge.cpp",
-      "target": "windows/runner/open_with_bridge.cpp",
-      "kind": "windows-runner"
-    },
-    {
-      "source": "assets/windows/runner/open_with_bridge.h",
-      "target": "windows/runner/open_with_bridge.h",
-      "kind": "windows-runner"
-    },
-    {
       "source": "assets/windows/runner/flutter_window.cpp",
       "target": "windows/runner/flutter_window.cpp",
       "kind": "windows-runner"
@@ -347,11 +348,6 @@
     {
       "source": "assets/windows/runner/win32_window.h",
       "target": "windows/runner/win32_window.h",
-      "kind": "windows-runner"
-    },
-    {
-      "source": "assets/windows/runner/windows_shell_contract.h",
-      "target": "windows/runner/windows_shell_contract.h",
       "kind": "windows-runner"
     },
     {
@@ -373,6 +369,71 @@
       "source": "references/pages-layout.md",
       "target": "skill-package/flutter-app-design/references/pages-layout.md",
       "kind": "skill-reference"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/pubspec.yaml",
+      "target": "plugin/flutter_design_windows/pubspec.yaml",
+      "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/windows/CMakeLists.txt",
+      "target": "plugin/flutter_design_windows/windows/CMakeLists.txt",
+      "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/windows/dynamic_island_message_bridge.cpp",
+      "target": "plugin/flutter_design_windows/windows/dynamic_island_message_bridge.cpp",
+      "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/windows/dynamic_island_message_bridge.h",
+      "target": "plugin/flutter_design_windows/windows/dynamic_island_message_bridge.h",
+      "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/windows/flutter_design_windows_plugin_c_api.cpp",
+      "target": "plugin/flutter_design_windows/windows/flutter_design_windows_plugin_c_api.cpp",
+      "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/windows/flutter_design_windows_plugin.cpp",
+      "target": "plugin/flutter_design_windows/windows/flutter_design_windows_plugin.cpp",
+      "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/windows/flutter_design_windows_plugin.h",
+      "target": "plugin/flutter_design_windows/windows/flutter_design_windows_plugin.h",
+      "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/windows/include/flutter_design_windows/flutter_design_windows_plugin_c_api.h",
+      "target": "plugin/flutter_design_windows/windows/include/flutter_design_windows/flutter_design_windows_plugin_c_api.h",
+      "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/windows/open_with_bridge.cpp",
+      "target": "plugin/flutter_design_windows/windows/open_with_bridge.cpp",
+      "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/windows/open_with_bridge.h",
+      "target": "plugin/flutter_design_windows/windows/open_with_bridge.h",
+      "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/windows/window_chrome_host.cpp",
+      "target": "plugin/flutter_design_windows/windows/window_chrome_host.cpp",
+      "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/windows/window_chrome_host.h",
+      "target": "plugin/flutter_design_windows/windows/window_chrome_host.h",
+      "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_windows/windows/windows_shell_contract.h",
+      "target": "plugin/flutter_design_windows/windows/windows_shell_contract.h",
+      "kind": "windows-plugin"
     }
   ]
 }
