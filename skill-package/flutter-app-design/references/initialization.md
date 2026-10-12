@@ -1,7 +1,7 @@
 # 初始化
 
 > 规则类型：**仅初始化**；除非某条规则明确标记为**条件/迁移**。  
-> 初始化 schema：`1`。技能标记：`flutter-app-design@init-1`。模板标记：`initialized-blank-flutter@24`。
+> 初始化 schema：`1`。技能标记：`flutter-app-design@init-1`。当前模板标记：`initialized-blank-flutter@25`。
 
 ## 新项目强制规则
 
@@ -23,7 +23,7 @@
   "skillMarker": "flutter-app-design@init-1",
   "state": "complete",
   "platforms": ["windows", "android", "web"],
-  "template": {"id": "initialized-blank-flutter", "version": 24},
+  "template": {"id": "initialized-blank-flutter", "version": 25},
   "completedChecks": [],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
@@ -32,6 +32,8 @@
 ```
 
 `state` 必须为 `complete`；`completedChecks` 只能记录已验证项目。模板自身的 baseline 标记不能代替真实项目回执。
+
+示例中的模板版本对应当前基线；执行时从 `standard_template_manifest.json` 与模板 `.flutter-app-design-template.json` 读取实际版本，不把文档示例当作完成回执，也不因示例固定值降级已有工程。
 
 ## 初始化检查表
 

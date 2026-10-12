@@ -99,15 +99,14 @@ class AppOpenWithRegistry(private val context: Context) {
                 val component = ComponentName(activityInfo.packageName, activityInfo.name)
                 val label = resolveInfo.loadLabel(packageManager).toString().trim()
                     .ifEmpty { activityInfo.packageName }
-                handlers.putIfAbsent(
-                    component,
+                handlers.getOrPut(component) {
                     AppOpenWithHandler(
                         component = component,
                         label = label,
                         packageName = activityInfo.packageName,
                         icon = loadIcon(resolveInfo, iconSize),
-                    ),
-                )
+                    )
+                }
             }
             handlers.values.toList()
         }

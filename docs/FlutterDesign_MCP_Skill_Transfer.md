@@ -225,7 +225,7 @@ Workspace (2):
 5. 亚克力只用于主底层背景与导航表面；按钮、卡片、弹窗、菜单和详情内容面保持各自的不透明 Material surface。标题 overlay 继承其下方背景，页面标题统一使用公共页面头。
 6. 标准模板 manifest 只更新受管理且仍属于模板的文件；业务自定义保留为 fork。公共组件更新在 package/plugin 层完成，展示应用与下游业务只消费 API。
 
-模板版本以 `standard_template_manifest.json` 和 `.flutter-app-design-template.json` 为准，当前均为 25。`references/initialization.md` 的模板标记和回执 JSON 示例仍写 24，这是待对齐的说明文字，不是当前归档版本；接手时不能据此降级模板。回执协议仍为 `schemaVersion: 1`、`skillMarker: flutter-app-design@init-1`，只有实际检查通过、身份物化、适用签名物化后才能写 `state: complete`。
+模板版本以 `standard_template_manifest.json` 和 `.flutter-app-design-template.json` 为准，交付树当前均为 25。`references/initialization.md` 的模板标记和回执 JSON 示例已对齐到 25，并明确执行时读取实际 metadata；安装 Skill 同步。保留中的旧主树 manifest 为 13，其示例只前向对齐到本树的 13，没有覆盖旧主树的其他差异。新建工程和当前验证使用本文指定的交付树。回执协议仍为 `schemaVersion: 1`、`skillMarker: flutter-app-design@init-1`，只有实际检查通过、身份物化、适用签名物化后才能写 `state: complete`。
 
 这里的“自动解决”指模板已接线共享主题、背景宿主和平台插件，下游使用标准壳和公共组件即可继承这些实现。系统调色板是否可用、原生材质是否成功启用仍由运行环境决定；浏览器和 Android 的演示不构成 Windows 原生亚克力验收。
 
@@ -325,7 +325,8 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 | Windows 黑屏 / 任务栏消失 / 异常重启 | **未闭环** | 最近两次 Kernel-Power 41 为 10-12 22:40 和 10-13 00:01；06:14 采样 LastBoot 仍为 00:01，Explorer 响应正常。事件只证明非正常重启，尚不能归因 Flutter、驱动、硬件或第三方 shell 扩展。继续按 provider 和时间筛选事件，关联具体复现与 WER / dump；无证据不替 DLL、不重启 Explorer / 驱动 |
 | API Reconnecting / 429 | **外部请求链仍未闭环** | guard v1.0.13 已修 429 Healthy=false、Retry-After 优先与仅 Available=true 的回退；两 Go 账号实际额度耗尽，Gemini 冷却仍有效。当前受限请求不是 shell 轻量读取命令已被证明导致断线；恢复额度后需验证实际工具流，不能用健康探针 200 或旧数据库记录代替 |
 | 完整 Windows 读屏 | 未完成完整 UIA / MSAA 读屏验收 | 已验证 Slider 增量语义包及原生拖动 / 键盘 / 返回 0 AX 错误，另补真实读屏软件验收才可扩大结论 |
-| 初始化模板示例版本 | manifest / metadata / ZIP 为 25，参考文档两处仍写 24 | 后续作独立的窄 Skill 说明修订并传播安装副本；本次不改已发布模板归档或伪造回执 |
+| 初始化模板示例版本 | 交付树与安装 Skill 的示例已对齐 25，执行时读取实际 metadata | 已发布 v1.4.1 归档保持原交付身份；不伪造回执。旧主树仍保留自身 manifest 13，不能直接当作当前模板入口 |
+| Kotlin 比例条密度语义 | 完整目标核对发现 v1.4.1 的 24dp 文档对应实现实际限幅 24px；当前已前向修正 | 通过 `LocalDensity` 将 24dp 限幅和 8/32dp 键盘步长转换为 px，密度变化更新拖动处理器。当前 Kotlin 编译、lint 与补充交付的结果见独立报告，不由旧 v1.4.1 编译通过推断高密度行为正确 |
 
 共享控件的 Kotlin 规则、23 个 widget sources 验证与 24 源文件编译已有证据；Flutter portal、Windows native shell 和桌面亚克力不强行同步到 Kotlin。Web 的 Skwasm / Noto 警告及 Android 仅 MuMu 0 的范围保留，不扩展为所有浏览器或物理设备通过。
 
@@ -337,5 +338,6 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 - `.tmp/kotlin-shared-current-20261013.json`、`.tmp/recovery-kotlin-compile-fresh-evidence.log`：共享控件同步与编译范围。
 - `.tmp/transfer-doc-final-status-20261013.json`：本次轻量系统采样、实际路由限流分类及文档修订验证；不保存密钥或原始鉴权数据。
 - `.tmp/shell-crash-20261011/system-restarts-current-20261013.json`：已知非正常重启事件；旧 Explorer 转储只用于其对应历史崩溃。
+- `.tmp/kotlin-split-density-20261013.json`：本次 Kotlin 密度修复、当前编译 / lint、资产传播和补充发布状态；旧 v1.4.1 的运行证据继续只覆盖其对应实现。
 
 整体任务保持进行中。接手者优先推进有实际证据的未闭环问题；不要因为文档、Flutter Release 或 NekoCommunity 启动优化已交付而关闭 Windows / API 目标。

@@ -42,6 +42,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
@@ -74,6 +75,8 @@ fun AdaptiveSplitHandle(
     require(minRatio in 0f..1f && maxRatio in 0f..1f && minRatio < maxRatio)
 
     val reduced = flutterDesignReducedMotion()
+    val density = LocalDensity.current
+    val overscrollLimitPx = with(density) { 24.dp.toPx() }
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val focused by interactionSource.collectIsFocusedAsState()
@@ -182,7 +185,9 @@ fun AdaptiveSplitHandle(
                 }
                 keyboardActive = true
                 hoverSuppressed = false
-                val stepPx = if (event.isShiftPressed) 32f else 8f
+                val stepPx = with(density) {
+                    (if (event.isShiftPressed) 32.dp else 8.dp).toPx()
+                }
                 when (event.key) {
                     Key.DirectionLeft -> {
                         commitPx(-stepPx)
@@ -221,7 +226,7 @@ fun AdaptiveSplitHandle(
                     },
                 )
             }
-            .pointerInput(minRatio, maxRatio) {
+            .pointerInput(minRatio, maxRatio, overscrollLimitPx) {
                 var dragRatio = latestRatio.coerceIn(minRatio, maxRatio)
                 detectHorizontalDragGestures(
                     onDragStart = {
@@ -248,7 +253,7 @@ fun AdaptiveSplitHandle(
                         dragRatio = raw
                         latestOnRatioChange(clamped)
                         overscrollPx = ((raw - clamped) * currentExtent * 0.20f)
-                            .coerceIn(-24f, 24f)
+                            .coerceIn(-overscrollLimitPx, overscrollLimitPx)
                     },
                 )
             }
