@@ -3,6 +3,10 @@
 ## 项目
 本地项目：D:\vibecoding\project\flutter-design
 
+本次已验证并发布的源码工作树：`D:\vibecoding\project\flutter-design\verification\nav-motion-rebased`。以下相对路径和复验命令均以此工作树为基准。用户指定的主项目同名文档同步保留。
+
+远端 `main` 已包含交付提交 `5c2b945`。主项目本地 `main` 仍停在较早提交且有其他线程的 staged / unstaged 修改，不能直接把它当成发布源码，也不能通过 reset、clean、stash 或覆盖整树来消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；该指针不随发布归档分发，MCP 启动时应显式指定 `-ProjectRoot`。
+
 ## 本次目标与验收状态（2026-10-13）
 
 - 已完成 MCP 的 Tools、Resources、ResourceTemplates、消费者 Roots 聚合，以及 components / reference_links / doctor 三个直接查询工具。
@@ -10,7 +14,8 @@
 - 已完成官方 Dart 的真实运行时资源验收：实际 Flutter 应用连接 DTD 后，从统一 MCP 列出资源并读回真实内容；协议夹具与真实运行证据分别记录。
 - 已完成模板 25 本地交付 ZIP 的独立消费者验证：334 个文件逐字节一致，实际解压后完成依赖解析、分析、插件来源核对与公共组件测试；Windows 原生能力通过传递插件依赖自动注册，消费者无需复制 runner 桥。
 - 已将安装中的 Flutter Skill 同步到 50 个组件、模板 25：82 个受管文件零漂移，模板 ZIP 135 项；仅传播已确认的上游改动，旧 runner 桥已迁入插件。
-- 本文及交付树中的同名文档保持一致。FlutterDesign v1.4.1 的正式发布仍由最终平台运行、光学和发布门禁决定；本文不代表这些门禁已全部通过。
+- FlutterDesign **v1.4.1 已正式发布**，版本 `1.4.1+43`，11 个附件均为 uploaded；不是 draft 或 prerelease。发布地址：https://github.com/nekobyran/flutter-design/releases/tag/v1.4.1 。当前证据表有 26 个门项，均记录 PASS；具体范围和限制以对应报告为准，不能扩展为整机问题或完整读屏验收。
+- 本次转交文档目标包含：准确交代已交付状态、下游复用方式、初始化机制、真实验证范围以及接手步骤。Windows 黑屏 / 任务栏消失和 API Reconnecting 作为独立未完成目标保留，不随 FlutterDesign 发布而关闭。
 
 README.md 与 INSTRUCTION.md 禁止修改。核心约束：
 - FlutterDesign 是本地可复用的 package / plugin / CLI / MCP / Skill 集合。
@@ -213,12 +218,16 @@ Workspace (2):
 
 ## 新建工程自动解决层级色与亚克力的方式
 
-1. 从标准模板 25 创建工程，并按 Initialization 物化工程身份、签名及回执；现有工程可接入 `flutter_design` 公共 package。模板新增公共滑块语义宿主，现有 82 个受管文件。
+1. 从标准模板 25 创建工程，并按 Initialization 清单物化工程身份、签名及回执；现有工程可接入 `flutter_design` 公共 package。模板新增公共滑块语义宿主，现有 82 个受管文件。初始化由 Skill 指导执行模板物化和适用验证，不存在名为 `Initialize-FlutterProject.ps1` 的通用一键初始化脚本；模板自身 baseline 不能冒充新项目完成回执。
 2. `AppTheme.create` 统一 Material 3 surface/container 角色，直接采用可用的系统动态调色板，使共享规则与 Kotlin 的 Material 3 语义对齐。页面消费共享主题和页面头，不自行推导另一套层级色或给标题栏添加底色。
 3. `AppWindowsShell` / `WindowChrome` 提供常驻共享底层背景及透明标题 overlay；`AppWindowsBackdropController` 和公共材质组件负责原生启用结果与渐变进度。页面切换复用这个底层，不在每个页面重新加载亚克力。
 4. Windows caption、backdrop、打开方式和应用外浮窗由 `flutter_design_windows` 插件承载。package 的相对 path 依赖经 `pub get` 自动传播到官方插件注册图，标准模板内置同一插件；原生更新后完整重建 Windows。
 5. 亚克力只用于主底层背景与导航表面；按钮、卡片、弹窗、菜单和详情内容面保持各自的不透明 Material surface。标题 overlay 继承其下方背景，页面标题统一使用公共页面头。
 6. 标准模板 manifest 只更新受管理且仍属于模板的文件；业务自定义保留为 fork。公共组件更新在 package/plugin 层完成，展示应用与下游业务只消费 API。
+
+模板版本以 `standard_template_manifest.json` 和 `.flutter-app-design-template.json` 为准，当前均为 25。`references/initialization.md` 的模板标记和回执 JSON 示例仍写 24，这是待对齐的说明文字，不是当前归档版本；接手时不能据此降级模板。回执协议仍为 `schemaVersion: 1`、`skillMarker: flutter-app-design@init-1`，只有实际检查通过、身份物化、适用签名物化后才能写 `state: complete`。
+
+这里的“自动解决”指模板已接线共享主题、背景宿主和平台插件，下游使用标准壳和公共组件即可继承这些实现。系统调色板是否可用、原生材质是否成功启用仍由运行环境决定；浏览器和 Android 的演示不构成 Windows 原生亚克力验收。
 
 本地包验证命令：
 
@@ -234,7 +243,7 @@ pwsh -NoProfile -File command/Test-FlutterPackage.ps1 -SkipRootTests
 - 公共 `AppSliderOverlay` 复用上游的局部 `Overlay.wrap` 方案，使值提示 portal 归属于滑块的局部 overlay；官方 Material 绘制、键盘、拖动、值提示与可调节语义全部保留。没有关闭无障碍，也没有改 SDK。
 - 展示页、音乐/视频播放器、图像编辑器的官方滑块共用该组件，标准模板和包导出同步。推入页面、桌面弹窗、键盘调整和拖动显示值提示的回归测试逐包检查节点可达性，全部通过。
 - 当前 Windows Release 的实际网格拖动、键盘调整和 Esc 返回产生 0 次 AXTree 错误；增量语义包回归 2/2 通过。UIA 只暴露 Flutter view，MSAA 属性读取未完成，因此没有声称完整读屏软件验收通过。
-- 这是 Flutter portal 的专属修复，Kotlin Compose 不增加对应实现。本修复不等于 Windows Explorer 黑屏或所有引擎无障碍崩溃都已解决；正式 Release 仍需当前消费者与平台运行证据。
+- 这是 Flutter portal 的专属修复，Kotlin Compose 不增加对应实现。当前消费者和平台运行证据已用于 v1.4.1 发布；本修复不等于 Windows Explorer 黑屏或所有引擎无障碍崩溃都已解决。
 
 ## 测试与验证证据
 - `tool/flutter_design_mcp_server.dart` 代码分析通过：`dart analyze` 0 issues。
@@ -271,3 +280,62 @@ pwsh -NoProfile -File command/Test-FlutterDesignMcpRuntime.ps1 -DtdUri $dtdUri -
   - 经排查，`google/gemini-3.8-flash-high` 属于由本地代理在模型别名层直接绑定 high thinking 的路由配置。
   - 在 `dsh-suite.patch.yml` 中该模型未声明 `reasoningEfforts` 选项映射，因此传递 explicit 参数 `--reasoning high` 会触发 `unknown reasoning effort high` 报错。
   - 在 `dsh-models.mjs` 中设置 `reasoning: null` 可避免非法传参，模型底层依然保持 fixed-high 思考输出，无隐式降级，无秘钥暴露风险。
+
+上述最后三项描述已检查的脚本配置，不构成当前请求链健康证明。2026-10-13 本次转交修订实测两个 OpenCode Go 路由各 5 次均返回 `429 / GoUsageLimitError`；Gemini 返回 `model_cooldown`，提供冷却状态与等待时间。原生子代理本轮没有返回可用进度，不能据此虚记五次失败，也不能由脚本固定 high 配置推断原生调用正常。
+
+## 下游消费与接手命令
+
+### 现有工程接入公共 package
+
+工程根目录已存在且 `pubspec.yaml` 有效后，运行已提供的入口；这里 `$consumerRoot` 应赋值为用户实际业务工程目录：
+
+```powershell
+$sourceRoot = 'D:\vibecoding\project\flutter-design\verification\nav-motion-rebased'
+pwsh -NoProfile -File "$sourceRoot/command/Update-FlutterDesign.ps1" -ProjectRoot $consumerRoot -DryRun
+pwsh -NoProfile -File "$sourceRoot/command/Update-FlutterDesign.ps1" -ProjectRoot $consumerRoot
+```
+
+业务代码使用公共入口 `import 'package:flutter_design/flutter_design.dart';`，消费 `AppTheme`、`AppWindowsShell`、标准页面 / 导航 / Toast / 弹窗 / 网格等组件。只接业务模型与回调；不要在展示应用或业务页面重写包内材质、布局、拖动条或动画逻辑。该入口建立本地 path 依赖并升级依赖解析；它不会为任意现有业务页面自动重写 Widget Tree。原生插件更新需完整 Windows 重建，hot reload 不足以更新 C++ 宿主。
+
+### 标准模板工程更新
+
+从发布的标准模板归档物化新工程后，按初始化清单完成唯一身份、签名与回执。对于已有模板工程，先查看 ownership 更新计划，再应用：
+
+```powershell
+pwsh -NoProfile -File "$sourceRoot/skill-package/flutter-app-design/tools/update_standard_template.ps1" -Root $consumerRoot -WhatIfOnly
+pwsh -NoProfile -File "$sourceRoot/skill-package/flutter-app-design/tools/update_standard_template.ps1" -Root $consumerRoot
+```
+
+更新器按 manifest 和 ownership 管理文件；已 fork 的业务自定义保留。缺失旧版本 provenance 时，使用该脚本的 `-BaselineTemplateRoot` 或 `-BaselineReleaseTag` 提供真实基线，不能从旧备份覆盖当前工程，也不能把未知文件冒认受管文件。公共 package 的更新和模板受管文件传播是两个明确入口。
+
+### MCP 接入与复验
+
+```powershell
+pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -ProjectRoot $sourceRoot
+```
+
+此命令是长期运行的 stdio MCP 服务，由 MCP 客户端管理进程和协议输入输出，监听使用无界面终端。先调用 `flutter_design.doctor` 核对 SDK 和上游，再用 `flutter_design.components` 选公共组件，`flutter_design.reference_links` 查询已有开源参考。官方 Dart 资源依赖真实 DTD 连接；无运行实例时资源为空是正常情况。第三方参考仓库列表不等于全部第三方 MCP 已安装。
+
+## 仍待解决的目标与下一步
+
+| 目标 | 当前结果 | 接手行动与证据边界 |
+| --- | --- | --- |
+| FlutterDesign MCP / Skill / package / 模板转交 | v1.4.1 正式交付，本文修订已消除“等待发布”旧状态 | 以交付树源码和对应平台报告为准；本地证据在 `.tmp`，不会作为源码归档中的运行时依赖 |
+| 老线程改动恢复 | 导航、Toast、桌面贴顶弹窗、网格尺寸与目录入口等已进入公共实现及演示 | `.tmp/branch-integration-current-20261013.json` 证明当时已提交分支历史已合入；不能据祖先关系断言主树所有未提交修改均已交付 |
+| Windows 黑屏 / 任务栏消失 / 异常重启 | **未闭环** | 最近两次 Kernel-Power 41 为 10-12 22:40 和 10-13 00:01；06:14 采样 LastBoot 仍为 00:01，Explorer 响应正常。事件只证明非正常重启，尚不能归因 Flutter、驱动、硬件或第三方 shell 扩展。继续按 provider 和时间筛选事件，关联具体复现与 WER / dump；无证据不替 DLL、不重启 Explorer / 驱动 |
+| API Reconnecting / 429 | **外部请求链仍未闭环** | guard v1.0.13 已修 429 Healthy=false、Retry-After 优先与仅 Available=true 的回退；两 Go 账号实际额度耗尽，Gemini 冷却仍有效。当前受限请求不是 shell 轻量读取命令已被证明导致断线；恢复额度后需验证实际工具流，不能用健康探针 200 或旧数据库记录代替 |
+| 完整 Windows 读屏 | 未完成完整 UIA / MSAA 读屏验收 | 已验证 Slider 增量语义包及原生拖动 / 键盘 / 返回 0 AX 错误，另补真实读屏软件验收才可扩大结论 |
+| 初始化模板示例版本 | manifest / metadata / ZIP 为 25，参考文档两处仍写 24 | 后续作独立的窄 Skill 说明修订并传播安装副本；本次不改已发布模板归档或伪造回执 |
+
+共享控件的 Kotlin 规则、23 个 widget sources 验证与 24 源文件编译已有证据；Flutter portal、Windows native shell 和桌面亚克力不强行同步到 Kotlin。Web 的 Skwasm / Noto 警告及 Android 仅 MuMu 0 的范围保留，不扩展为所有浏览器或物理设备通过。
+
+发布与接手证据补充：
+
+- `.tmp/github-release-v141-20261013.json`：正式 Release 和 11 个附件状态；发布地址可实时核对。
+- `.tmp/gate-evidence-v1.4.1.json`：当前 26 项门与逐项报告路径。表中的早期恢复记录和 `sourceFreeze` 历史说明不能覆盖后来正式发布事实。
+- `.tmp/windows-runtime-optical-final-20261013.json`：实际窗口统一标题背景、导航延伸、详情圆角、比例极限及松手 / 返回缩小、Toast、桌面弹窗与玻璃效果。
+- `.tmp/kotlin-shared-current-20261013.json`、`.tmp/recovery-kotlin-compile-fresh-evidence.log`：共享控件同步与编译范围。
+- `.tmp/transfer-doc-final-status-20261013.json`：本次轻量系统采样、实际路由限流分类及文档修订验证；不保存密钥或原始鉴权数据。
+- `.tmp/shell-crash-20261011/system-restarts-current-20261013.json`：已知非正常重启事件；旧 Explorer 转储只用于其对应历史崩溃。
+
+整体任务保持进行中。接手者优先推进有实际证据的未闭环问题；不要因为文档、Flutter Release 或 NekoCommunity 启动优化已交付而关闭 Windows / API 目标。
