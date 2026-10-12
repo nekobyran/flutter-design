@@ -326,7 +326,7 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 | API Reconnecting / 429 | **外部请求链仍未闭环** | guard v1.0.13 已修 429 Healthy=false、Retry-After 优先与仅 Available=true 的回退；两 Go 账号实际额度耗尽，Gemini 冷却仍有效。当前受限请求不是 shell 轻量读取命令已被证明导致断线；恢复额度后需验证实际工具流，不能用健康探针 200 或旧数据库记录代替 |
 | 完整 Windows 读屏 | 未完成完整 UIA / MSAA 读屏验收 | 已验证 Slider 增量语义包及原生拖动 / 键盘 / 返回 0 AX 错误，另补真实读屏软件验收才可扩大结论 |
 | 初始化模板示例版本 | 交付树与安装 Skill 的示例已对齐 25，执行时读取实际 metadata | 已发布 v1.4.1 归档保持原交付身份；不伪造回执。旧主树仍保留自身 manifest 13，不能直接当作当前模板入口 |
-| Kotlin 比例条密度语义 | 完整目标核对发现 v1.4.1 的 24dp 文档对应实现实际限幅 24px；当前已前向修正 | 通过 `LocalDensity` 将 24dp 限幅和 8/32dp 键盘步长转换为 px，密度变化更新拖动处理器。当前 Kotlin 编译、lint 与补充交付的结果见独立报告，不由旧 v1.4.1 编译通过推断高密度行为正确 |
+| Kotlin 比例条密度语义 | 完整目标核对发现 v1.4.1 的 24dp 文档对应实现实际限幅 24px；修复已补充正式发布 | 通过 `LocalDensity` 将 24dp 限幅和 8/32dp 键盘步长转换为 px，密度变化更新拖动处理器。当前 Android/Compose 夹具编译与 lint 通过，0 错误、20 警告保留；编译字节码确认密度转换，不冒认物理设备手势验收 |
 
 共享控件的 Kotlin 规则、23 个 widget sources 验证与 24 源文件编译已有证据；Flutter portal、Windows native shell 和桌面亚克力不强行同步到 Kotlin。Web 的 Skwasm / Noto 警告及 Android 仅 MuMu 0 的范围保留，不扩展为所有浏览器或物理设备通过。
 
@@ -339,5 +339,7 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 - `.tmp/transfer-doc-final-status-20261013.json`：本次轻量系统采样、实际路由限流分类及文档修订验证；不保存密钥或原始鉴权数据。
 - `.tmp/shell-crash-20261011/system-restarts-current-20261013.json`：已知非正常重启事件；旧 Explorer 转储只用于其对应历史崩溃。
 - `.tmp/kotlin-split-density-20261013.json`：本次 Kotlin 密度修复、当前编译 / lint、资产传播和补充发布状态；旧 v1.4.1 的运行证据继续只覆盖其对应实现。
+
+Kotlin / Skill 补充正式发布：[Kotlin Design density correction (2026-10-13)](https://github.com/nekobyran/flutter-design/releases/tag/kotlin-design-density-20261013)，源码 `565b719`，3 个附件：34 文件的 Kotlin Skill ZIP、更新的 Flutter 初始化说明、当前验证报告。另修复打开方式注册表的 API 23 可用性和独立页面转场缩进；没有降低 lint、提升 minSdk 或改动 Flutter 运行时源码。原 v1.4.1 的 Flutter 二进制及运行证据保持其原身份。
 
 整体任务保持进行中。接手者优先推进有实际证据的未闭环问题；不要因为文档、Flutter Release 或 NekoCommunity 启动优化已交付而关闭 Windows / API 目标。
