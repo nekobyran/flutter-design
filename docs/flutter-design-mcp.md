@@ -17,7 +17,7 @@ SDK paths, upstream availability and sanitized diagnostics.
 ## Aggregated upstreams
 
 - `dart`: https://github.com/dart-lang/ai — analyzer, symbols, tests, package management and Dart/Flutter runtime tooling.
-- `toolkit`: https://github.com/Arenukvern/mcp_flutter — semantic snapshots, interaction, logs, screenshots, hot reload/restart and dynamic app tools.
+- `toolkit` (tool prefix `fmt`): https://github.com/Arenukvern/mcp_flutter — semantic snapshots, interaction, logs, screenshots, hot reload/restart and dynamic app tools.
 - `devtools`: https://github.com/devstroop/flutter-devtools-mcp — VM Service/Inspector widget tree, selectors, screenshots/OCR, gestures and hot reload.
 - `maestro`: https://github.com/code-growers/flutter_maestro_mcp — Flutter inspection and Maestro flows.
 - `marionette`: https://github.com/leancodepl/marionette_mcp — interactive elements, tap/input/scroll, screenshots, logs and hot reload.
