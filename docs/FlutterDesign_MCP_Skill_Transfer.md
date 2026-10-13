@@ -5,7 +5,7 @@
 
 本次已验证并发布的源码工作树：`D:\vibecoding\project\flutter-design\verification\nav-motion-rebased`。以下相对路径和复验命令均以此工作树为基准。用户指定的主项目同名文档同步保留。
 
-远端 `main` 已包含交付提交 `5c2b945`。主项目本地 `main` 仍停在较早提交且有其他线程的 staged / unstaged 修改，不能直接把它当成发布源码，也不能通过 reset、clean、stash 或覆盖整树来消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；该指针不随发布归档分发，MCP 启动时应显式指定 `-ProjectRoot`。
+远端 `main` 已包含 Flutter v1.4.1 的基础交付提交 `5c2b945`、Kotlin 补充修复 `565b719` 和对应文档提交 `ed4150f`。本次修订以 `ed4150f` 为源码基线；后续文档提交不改变 v1.4.1 二进制的身份。主项目本地 `main` 仍停在较早提交且有其他线程的 staged / unstaged 修改，不能直接把它当成发布源码，也不能通过 reset、clean、stash 或覆盖整树来消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；该指针不随发布归档分发，MCP 启动时应显式指定 `-ProjectRoot`。
 
 ## 本次目标与验收状态（2026-10-13）
 
@@ -14,7 +14,7 @@
 - 已完成官方 Dart 的真实运行时资源验收：实际 Flutter 应用连接 DTD 后，从统一 MCP 列出资源并读回真实内容；协议夹具与真实运行证据分别记录。
 - 已完成模板 25 本地交付 ZIP 的独立消费者验证：334 个文件逐字节一致，实际解压后完成依赖解析、分析、插件来源核对与公共组件测试；Windows 原生能力通过传递插件依赖自动注册，消费者无需复制 runner 桥。
 - 已将安装中的 Flutter Skill 同步到 50 个组件、模板 25：82 个受管文件零漂移，模板 ZIP 135 项；仅传播已确认的上游改动，旧 runner 桥已迁入插件。
-- FlutterDesign **v1.4.1 已正式发布**，版本 `1.4.1+43`，11 个附件均为 uploaded；不是 draft 或 prerelease。发布地址：https://github.com/nekobyran/flutter-design/releases/tag/v1.4.1 。当前证据表有 26 个门项，均记录 PASS；具体范围和限制以对应报告为准，不能扩展为整机问题或完整读屏验收。
+- FlutterDesign **v1.4.1 已正式发布**，版本 `1.4.1+43`，11 个原始运行与源码交付附件均为 uploaded；不是 draft 或 prerelease。本文另作为后续转交附件提供，不改变原始二进制验收范围。发布地址：https://github.com/nekobyran/flutter-design/releases/tag/v1.4.1 。当前证据表有 26 个门项，均记录 PASS；具体范围和限制以对应报告为准，不能扩展为整机问题或完整读屏验收。
 - 本次转交文档目标包含：准确交代已交付状态、下游复用方式、初始化机制、真实验证范围以及接手步骤。Windows 黑屏 / 任务栏消失和 API Reconnecting 作为独立未完成目标保留，不随 FlutterDesign 发布而关闭。
 
 README.md 与 INSTRUCTION.md 禁止修改。核心约束：
@@ -281,7 +281,13 @@ pwsh -NoProfile -File command/Test-FlutterDesignMcpRuntime.ps1 -DtdUri $dtdUri -
   - 在 `dsh-suite.patch.yml` 中该模型未声明 `reasoningEfforts` 选项映射，因此传递 explicit 参数 `--reasoning high` 会触发 `unknown reasoning effort high` 报错。
   - 在 `dsh-models.mjs` 中设置 `reasoning: null` 可避免非法传参，模型底层依然保持 fixed-high 思考输出，无隐式降级，无秘钥暴露风险。
 
-上述最后三项描述已检查的脚本配置，不构成当前请求链健康证明。2026-10-13 本次转交修订实测两个 OpenCode Go 路由各 5 次均返回 `429 / GoUsageLimitError`；Gemini 返回 `model_cooldown`，提供冷却状态与等待时间。原生子代理本轮没有返回可用进度，不能据此虚记五次失败，也不能由脚本固定 high 配置推断原生调用正常。
+上述最后三项描述已检查的脚本配置，不构成当前请求链健康证明。两个 OpenCode Go 路由此前生成请求返回 `429 / GoUsageLimitError`；后续官方 usage 查询均为 HTTP 200，但两个独立账户的月窗口均为 100%、`rate-limited`，不是生成调用健康。两路重置时间分别为 UTC `2026-11-02T10:59:17Z` 与 `2026-10-27T14:37:36Z`，不继续对它们发送生成请求。另一个同模型备用路由的实际 Responses 调用为 403，也不能用模型列表 200 代替验收。
+
+2026-10-13 12:34 的 Gemini 真实 SSE 验证仍为 FAIL：普通、思考和工具请求均 HTTP 429，错误码 `provider_retry_after`，首个请求要求等待约 86,081 秒。证据为 `D:\vibecoding\project\codex-cockpit-guard\verification\gateway\current-routing-audit-20261013\gemini-after-reboot-1227.json`；其中没有成功工具调用。当时验证器在第一轮 429 后仍发出后续请求，这个本地缺陷已在 [guard v1.0.16](https://github.com/nekobyran/codex-cockpit-guard/releases/tag/v1.0.16)、源码 `565d4ea` 修复：普通或思考请求 429 后停止该模型后续生成，记录 skipped 并保留 FAIL；其他独立模型继续验证。
+
+真实 localhost HTTP / SSE 回归 5/5 通过：首请求 429 只发 1 个 POST，思考请求 429 只发 2 个 POST，第二个普通请求 429 也停止余下请求；健康路径保留 4 个 POST、思考事件、函数调用和工具回传，另一个健康模型继续完成。修复前相同用例实际观察到多余 POST，修复后满足上述计数。报告为 `D:\vibecoding\project\codex-cockpit-guard\verification\gateway\current-routing-audit-20261013\sse-rate-limit-regression.json`，Python 编译检查通过；发布脚本还通过 31 个 PowerShell 文件语法门及 131 个 JSON 解析门。本次回归未调用受限供应商，不意味着其额度恢复或实际请求链已健康。
+
+guard 的 [v1.0.15](https://github.com/nekobyran/codex-cockpit-guard/releases/tag/v1.0.15)、源码 `650e748` 已为 44 的 Chat 上游配置直接加载函数定义和 Responses Lite，当前 v1.0.16 保留这些改动及 v1.0.13 的限流分类修复。本轮原生 44 子代理实际仍在工具注册阶段返回 `unsupported_tool`（Responses `tool_search`），重试一次后同错；这不能冒认为已恢复，也不能归类为供应商额度或源码错误。11 / 22 无可用执行输出时只记执行未完成，不虚构失败次数；执行句柄消失后专家接手了本次局部修复。最新用户规则为快速子代理 11 / 22 / 44 / Gemini、high 思考，失败重试一次后换模型；叶子代理不得派生。
 
 ## 下游消费与接手命令
 
@@ -322,13 +328,23 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 | --- | --- | --- |
 | FlutterDesign MCP / Skill / package / 模板转交 | v1.4.1 正式交付，本文修订已消除“等待发布”旧状态 | 以交付树源码和对应平台报告为准；本地证据在 `.tmp`，不会作为源码归档中的运行时依赖 |
 | 老线程改动恢复 | 导航、Toast、桌面贴顶弹窗、网格尺寸与目录入口等已进入公共实现及演示 | `.tmp/branch-integration-current-20261013.json` 证明当时已提交分支历史已合入；不能据祖先关系断言主树所有未提交修改均已交付 |
-| Windows 黑屏 / 任务栏消失 / 异常重启 | **未闭环** | 最近两次 Kernel-Power 41 为 10-12 22:40 和 10-13 00:01；06:14 采样 LastBoot 仍为 00:01，Explorer 响应正常。事件只证明非正常重启，尚不能归因 Flutter、驱动、硬件或第三方 shell 扩展。继续按 provider 和时间筛选事件，关联具体复现与 WER / dump；无证据不替 DLL、不重启 Explorer / 驱动 |
-| API Reconnecting / 429 | **外部请求链仍未闭环** | guard v1.0.13 已修 429 Healthy=false、Retry-After 优先与仅 Available=true 的回退；两 Go 账号实际额度耗尽，Gemini 冷却仍有效。当前受限请求不是 shell 轻量读取命令已被证明导致断线；恢复额度后需验证实际工具流，不能用健康探针 200 或旧数据库记录代替 |
+| Windows 黑屏 / 任务栏消失 / 异常重启 | **未闭环，已有新 BugCheck 证据** | 10-13 12:20:15.5 启动，12:20:17 Kernel-Power 41 的 BugcheckCode=257，即 `0x101 CLOCK_WATCHDOG_TIMEOUT`，P4=0xc 指向逻辑处理器 12；尚未确认 P/E 核拓扑。同期 volmgr 46 / 161 表明转储初始化及写入失败。启用小型转储与日志后仍没有新 dump，不能据此归因 Flutter、某驱动或 Intel 退化。继续建立可用 dump 捕获并按微软调试建议分析 |
+| API Reconnecting / 429 | **本地验证器缺陷已修，外部请求链仍未闭环** | guard 已正式 v1.0.16，429 后停止该模型生成的真实 localhost 回归 5/5 通过；两 Go 月额度满，Gemini 12:34 真实生成仍 429，原生 44 仍有工具注册拒绝。继续分别验证协议适配和恢复额度后的完整 SSE / 思考 / 工具回传。尚未证明轻量 shell 读取命令导致断线；不使用探针 200 或旧数据库记录代替 |
 | 完整 Windows 读屏 | 未完成完整 UIA / MSAA 读屏验收 | 已验证 Slider 增量语义包及原生拖动 / 键盘 / 返回 0 AX 错误，另补真实读屏软件验收才可扩大结论 |
 | 初始化模板示例版本 | 交付树与安装 Skill 的示例已对齐 25，执行时读取实际 metadata | 已发布 v1.4.1 归档保持原交付身份；不伪造回执。旧主树仍保留自身 manifest 13，不能直接当作当前模板入口 |
 | Kotlin 比例条密度语义 | 完整目标核对发现 v1.4.1 的 24dp 文档对应实现实际限幅 24px；修复已补充正式发布 | 通过 `LocalDensity` 将 24dp 限幅和 8/32dp 键盘步长转换为 px，密度变化更新拖动处理器。当前 Android/Compose 夹具编译与 lint 通过，0 错误、20 警告保留；编译字节码确认密度转换，不冒认物理设备手势验收 |
 
 共享控件的 Kotlin 规则、23 个 widget sources 验证与 24 源文件编译已有证据；Flutter portal、Windows native shell 和桌面亚克力不强行同步到 Kotlin。Web 的 Skwasm / Noto 警告及 Android 仅 MuMu 0 的范围保留，不扩展为所有浏览器或物理设备通过。
+
+### 当前 Windows 证据与具体接手方案
+
+- 当前硬件为 Intel i5-13600KF、14 核 / 20 逻辑处理器，SMBIOS 主板字符串为 `CVN B760M FROZEN WIFI D5`。已找到官方 D5 V20 型号页 919；刷写前仍需确认实物修订号。BIOS 日期为 2022-12-06，AMI SMBIOS 字符串为 `5.27`，不能将它与厂商发行编号直接比较；当前及前一微码均为 `0x107`。
+- 微软 [0x101 文档](https://github.com/MicrosoftDocs/windows-driver-docs/blob/staging/windows-driver-docs-pr/debugger/bug-check-0x101---clock-watchdog-timeout.md) 说明该错误是辅助处理器未及时处理预期时钟中断，P4 是挂起处理器索引。取得实际 dump 后使用 `!analyze`、`!pcr`、`!prcb`、`!irql` 等分析；目前只有事件参数，尚不能确认挂起代码。
+- C 盘 pagefile 为 32,768 MB。CrashDumpEnabled=3、LogEvent=1、AutoReboot=0，小型转储目录为 `D:\vibecoding\project\flutter-design\build\crashes\kernel`，当前 dump 数为 0。`DumpStack.log.tmp` 存在且为 12,288 字节，只读打开被拒绝；未修改 ACL 或驱动。完整 DISM ScanHealth 已 exit 0，只证明组件库未发现损坏。
+- 已通过 [七彩虹精确型号官方页](https://www.colorful.cn/home/DownLoadInfo?id=919&mid=84) 取得 BIOS 1016（2025-10-23）官方 ZIP，28,272,561 字节、14 个条目，能正常打开。包内包含型号一致的 BIN / CAP、EFI 文件、`startup.nsh` 和两份 PDF 教程；已只读检查目录、脚本及教程，没有执行 EFI。官方 1015 明确包含 `0x12F`，1016 发行说明只列新 UI / APO，尚未确认包内微码，不能写成已经升级。
+- 1016 发行说明要求 UEFI DOS 更新并禁止刷回旧 UI BIOS。包内快速教程要求把 EFI 文件夹置于 FAT32 U 盘根目录，关闭 ME 写保护后保存，再从 F11 选择 UEFI U 盘；进入 Shell 会自动开始写入。固件写入及重启需最终明确批准；当前未准备 U 盘、未启动刷写介质、未执行更新。批准前先确认实物型号与可用介质，批准后按官方教程完成，再核对 BIOS / 微码、转储捕获及真实工作负载是否复现。旧固件是维护缺口，不等于已证明黑屏根因。
+
+验证器 429 停止请求已交付。下一步优先级为：原生工具协议验证 → dump 捕获与系统根因取证 → 获批准后执行官方固件维护并复验。文档转交完成与上述运行问题闭环分别记录；不通过降低性能、强制蓝屏或压力测试代替根因处理。
 
 发布与接手证据补充：
 
@@ -339,6 +355,8 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 - `.tmp/transfer-doc-final-status-20261013.json`：本次轻量系统采样、实际路由限流分类及文档修订验证；不保存密钥或原始鉴权数据。
 - `.tmp/shell-crash-20261011/system-restarts-current-20261013.json`：已知非正常重启事件；旧 Explorer 转储只用于其对应历史崩溃。
 - `.tmp/kotlin-split-density-20261013.json`：本次 Kotlin 密度修复、当前编译 / lint、资产传播和补充发布状态；旧 v1.4.1 的运行证据继续只覆盖其对应实现。
+- `.tmp/hardware-watchdog-20261013/current-evidence.json`：当前硬件、微码、12:20 的三个系统事件、页文件与小型转储配置的实际读回。
+- `.tmp/hardware-watchdog-20261013/firmware-source.json`、`.tmp/hardware-watchdog-20261013/archive-entries.json`、`.tmp/hardware-watchdog-20261013/firmware-review.json`：官方 1016 来源、成功下载状态、包目录及可审查更新方案；没有固件执行或根因已解决的声明。
 
 Kotlin / Skill 补充正式发布：[Kotlin Design density correction (2026-10-13)](https://github.com/nekobyran/flutter-design/releases/tag/kotlin-design-density-20261013)，源码 `565b719`，3 个附件：34 文件的 Kotlin Skill ZIP、更新的 Flutter 初始化说明、当前验证报告。另修复打开方式注册表的 API 23 可用性和独立页面转场缩进；没有降低 lint、提升 minSdk 或改动 Flutter 运行时源码。原 v1.4.1 的 Flutter 二进制及运行证据保持其原身份。
 
