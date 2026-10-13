@@ -5,9 +5,52 @@
 
 本次已验证并发布的源码工作树：`D:\vibecoding\project\flutter-design\verification\nav-motion-rebased`。以下相对路径和复验命令均以此工作树为基准。用户指定的主项目同名文档同步保留。
 
-远端 `main` 已包含 Flutter v1.4.1 的基础交付提交 `5c2b945`、Kotlin 补充修复 `565b719` 和对应文档提交 `ed4150f`。本次修订以 `ed4150f` 为源码基线；后续文档提交不改变 v1.4.1 二进制的身份。主项目本地 `main` 仍停在较早提交且有其他线程的 staged / unstaged 修改，不能直接把它当成发布源码，也不能通过 reset、clean、stash 或覆盖整树来消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；该指针不随发布归档分发，MCP 启动时应显式指定 `-ProjectRoot`。
+本轮源码基线为 `d6dc0d6`，2026-10-14 fetch 后与远端 main 为 0/0；它已包含 v1.4.1 与 Kotlin 补充交付。当前交付目标更新为 **1.5.0+44 / 模板 27 / MCP 2.2.0**。主项目本地 main 有其他线程的 staged / unstaged 修改，不能通过 reset、clean、stash 或覆盖整树消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；MCP 启动时显式指定 `-ProjectRoot`。
 
-## 本次目标与验收状态（2026-10-13）
+## 最新目标（2026-10-14）
+
+本节更新早期目标，历史版本的运行截图只证明其对应二进制。正式发布状态与本轮最终证据在本节末更新。
+
+| 目标 | 当前实现与验证边界 |
+| --- | --- |
+| 桌面全局文字 | 应用偏好与系统非线性 TextScaler 合成一次，不乘 DPR；官方 shared_preferences 存储，根作用域覆盖导航、菜单、弹窗与通知；移动端保留系统文字语义。 |
+| 桌面页面与侧栏 | 标准主从、设置、聊天/工程侧栏、上下文侧栏与页面头共享桌面导航宽度及紧凑几何；从页保持不透明与桌面圆角，实际比例继续支持 1:6～6:1。 |
+| 可复用组合动画 | 公共 AppMotionEffects / AppMotionEffectController / AppMotionValues / AppMotionDamping 提供三种阻尼、渐隐、位移、圆角、缩放、旋转；从当前值与速度重定向，保持同一 child/state，减少动态效果直接收敛。Kotlin 对应实现使用官方 Compose Animatable / graphicsLayer。 |
+| 无缝动画 | 沿用 AppSeamlessCard 与 AppCardMorphRevealTransition 的几何交接；组合绘制动效不再建立第二套卡片形变引擎。 |
+| Skill 与查询 | 组件使用条目从 Skill 根及分区迁到 components/component_requirements.json 与查询资料；77 个中英文条目、568 个原要求块。MCP/CLI 共用一个 pure Dart provider，空 names 列表发现、非空批量查询，未知名称明确报错。Kotlin requirements 按平台返回，不接收 Flutter 桌面规则。 |
+| 展示核心 | FlutterDesignShowcaseApp 与 runFlutterDesignShowcase 为公共核心入口；main 仅调用公共 bootstrap。组件目录显示中文及真实英文 API 名，共享查询名称数据；依赖工程正确加载包内规则资源。 |
+
+### 查询方式
+
+MCP 一次查询多个名称：
+
+```json
+{"name":"flutter_design.components","arguments":{"names":["组合动效","AppResponsiveGrid","无缝卡片"]}}
+```
+
+已依赖 FlutterDesign 的工程：
+
+```bash
+dart run flutter_design:flutter_design_components AppMotionEffects AppResponsiveGrid
+```
+
+每个查询结果包含 chineseName、englishName、usage、requirements、publicImport、sourcePath 与 platforms。initialize.instructions 和 tools/list 的组件工具描述携带 canonical 基本技能文本；查询结果也返回 basicSkillText 与 basicRequirements。Skill 负责初始化及一般架构/性能/可访问性策略，组件具体要求由查询维护。
+
+### 新建工程如何自动解决基础问题
+
+标准模板 27 通过 manifest 复制受管理公共实现、插件与启动接线，原生插件由 pub get 的官方依赖图注册。Material surface 层级采用共享主题及系统动态色；底层背景、导航材质与不透明内容表面由根壳和主题共同划分。标题背景与所属页面延伸到窗口顶端，交互内容消费一次安全区。文字偏好在原生首帧前加载，在 Web 首帧后加载；桌面几何与字号分离。模板更新器按内容基线前向更新受管文件，业务修改保留为 fork，不能把模板 baseline 当真实工程完成回执。
+
+### 本轮验证进度
+
+源码及二进制验收已完成，正式目标为 v1.5.0。359 项根回归已执行：358 项在全量运行通过，唯一模板所有权断言在文档同步期间遇到字节基线变化，重新同步后由 canonical CLI 单独复验 2/2 通过；同时独立检查 100 个受管文件、60 个镜像、153 个 ZIP entry 与所有权内容，漂移为零。源码及解压 ZIP 的独立消费者均通过分析、公共动效/展示资源/文字/组件测试，真实解压包能运行批量 CLI 查询。Kotlin 动效编译和 24 个源资产检查通过，独立模板分析及 10/10 测试通过。
+
+Windows Release 实际检查了三种阻尼及组合属性目标、双语目录、统一页面头背景、桌面设置形态、80/100/150% 文字和重启保留 150%，最后恢复 100%；首次验收发现演示消费者固定初始宽度覆盖公共默认，已前向改为仅记住用户调整并重建。窗口极宽时默认宽度仍受 1:6 的实际比例下限约束。原前台 LanzouYOU 已恢复，新 FlutterDesign 客户端留在后台运行。窗口内的其他程序错误弹窗只临时最小化，完成后原样恢复，没有替它处理系统故障。
+
+Android 三种 ABI Release、Windows Release、Web Wasm 均已重建成功。MuMu 0（127.0.0.1:16384）安装/启动及双语目录检查使用新版 1.5.0；最终 arm64 包读回 versionCode=6044（build-number=4044 加 ABI 偏移），同签名覆盖安装成功。该实例随后被并发蓝奏任务切换到其他应用，因此本轮不声称已完成 Android 动效页独占运行验收；其 780×1688、density=320、rotation=0 没有改变，其他模拟器与真机未操作。旧 Android v1.4.1 截图不计入本轮新动效证据。
+
+CodexMax 已存在的 flutterdesign 注册项已更新为交付树的显式 ProjectRoot 和 D 盘 PowerShell。真实挂载服务列出 22 个聚合工具，工具列表带基本技能文本，批量查询返回 1.5.0+44 的三条目标记录及 53/23/9 条相应要求，isError=false。源码与稳定产物在正式 Release 中交付；Windows 黑屏和 API 限流目标仍独立保留。
+
+## v1.4.1 历史验收状态（2026-10-13）
 
 - 已完成 MCP 的 Tools、Resources、ResourceTemplates、消费者 Roots 聚合，以及 components / reference_links / doctor 三个直接查询工具。
 - 已完成 Skill 选型规则减重，索引现有 50 个组件（新增官方滑块的公共语义宿主）；根文件维持英文、13 个规范分区和 6144 字节上限。
@@ -19,7 +62,7 @@
 
 README.md 与 INSTRUCTION.md 禁止修改。核心约束：
 - FlutterDesign 是本地可复用的 package / plugin / CLI / MCP / Skill 集合。
-- 展示应用只展示，不承载核心实现。
+- 展示应用是 FlutterDesign 公共核心入口；实际视觉与交互消费同一可复用组件，其他工程可直接引用完整入口。
 - 能做 package 的优先 package；否则才用 plugin / CLI / MCP。
 - 所有能力必须本地运行，不依赖云端运行时。
 - Flutter 与 Kotlin Design 的共享控件规则需要同步。
@@ -30,7 +73,7 @@ README.md 与 INSTRUCTION.md 禁止修改。核心约束：
 入口：command\Invoke-FlutterDesignMcp.ps1
 服务端：tool\flutter_design_mcp_server.dart
 自动化测试：command\Test-FlutterDesignMcp.ps1
-版本：FlutterDesign MCP 2.1.0（已实测通过，配置单一来源 command\flutter-design-mcp-upstreams.json 已同步）
+版本：FlutterDesign MCP 2.2.0（批量组件与基本技能发现已通过真实协议夹具；配置单一来源 command\flutter-design-mcp-upstreams.json）
 
 已验证核心能力：
 - MCP initialize 正常，协商 Tools、Resources（含 ResourceTemplates）与 Roots 能力。
@@ -40,7 +83,7 @@ README.md 与 INSTRUCTION.md 禁止修改。核心约束：
   - `flutter_design.upstreams`：展示官方与第三方 MCP 状态、仓库、命令与可用性。
   - `flutter_design.refresh`：平滑重启上游 MCP 并重新发现工具/资源。
   - `flutter_design.sync_upstreams`：从 GitHub 源码构建/更新本地二进制。
-  - `flutter_design.components`：低 token 直出 50 个组件元数据与选型策略。
+  - `flutter_design.components`：发现 77 个双语条目，按中文/英文名称批量返回使用要求及平台契约。
   - `flutter_design.reference_links`：直出参考 GitHub 仓库列表。
   - `flutter_design.doctor`：健康体检，报告 Flutter/Dart SDK 真实路径、上游状态与脱敏诊断。
 - 官方 Dart / Flutter MCP 上游工具 14 项（analyze_files, dtd, flutter_driver_command, get_runtime_errors, hot_reload, hot_restart, lsp, pub, pub_dev_search, read_package_uris, rip_grep_packages, roots, vm_service, widget_inspector）在真实 stdio 下成功聚合，总工具数达 22 项。
@@ -239,6 +282,24 @@ pwsh -NoProfile -File command/Test-FlutterPackage.ps1 -SkipRootTests
 
 ## 桌面滑块无障碍树修复
 
+### 新增目标：桌面 DPI 与全局文字大小
+
+用户在 2026-10-13 明确要求桌面缩放同时处理全局文字大小。本轮源码已将紧凑控件密度与默认排版分开，删除旧统一字体缩小系数，桌面中英文、dense 与 tall 排版使用同一角色字号，保留各脚本字重、行高与 glyph fallback。公共 `AppTextScale` 在窗口壳、Navigator、菜单、弹窗和 Toast 上方合成应用偏好与系统 `TextScaler`，保留系统非线性曲线、嵌套时只合成一次。显示 DPI 继续由原生窗口和 Flutter 引擎负责，不参与应用字号的重复乘法；移动端应用比例保持 1。
+
+`AppTextScalePreferences` 通过官方 `shared_preferences` 保存偏好，滑动只预览，释放、键盘提交和恢复默认才写入。标准设置的“外观 → 显示 → 文字大小”消费公共 `AppTextScaleSetting`。`AppResponsiveGrid.scaleWithText` 可选地调整文字卡片的宽度约束与高度，媒体宽高比保持原值；主从标题的标准高度改为最小高度，导航行、选中框、拖动坐标共用实际文字测量结果。Kotlin 对应网格和主从标题同步无障碍布局契约，Flutter/Windows 的 DPI 和偏好接线不复制到 Kotlin。
+
+新建工程通过标准模板 26 自动接入：`main.dart` 创建公共偏好 controller，原生端在首帧前加载，Web 在首帧后加载；应用根部接入 `AppTextScale`，主题使用 `AppTheme.create`，系统文字更新继续来自 Flutter 官方 Windows watcher。常规页面只消费公共 API。模板维护源、安装 Skill、组件索引和 manifest 均已同步，索引 53 项、86 个受管文件、模板 ZIP 138 项，逐字节核对零漂移；根 Skill 和初始化回执未改。
+
+本轮已通过 73 项字体、DPI、非线性缩放、设置拖动、导航选中/拖动、卡片布局和既有导航回归，代码分析 0 issue。完整 package 与独立 ZIP 消费者门项、Windows 新构建及实际文字设置验收仍在进行；最终发布前更新本段，不把 v1.4.1 的旧二进制或模拟器截图算作新版本证据。
+
+已检查开源依据：[Flutter Windows SettingsPlugin](https://github.com/flutter/flutter/blob/master/engine/src/flutter/shell/platform/windows/settings_plugin.cc) 已读取并监听 Windows Accessibility `TextScaleFactor`，直接复用其 `MediaQuery` 更新；[fluent_ui Typography](https://github.com/bdlukaa/fluent_ui/blob/master/lib/src/styles/typography.dart) 给出了适合桌面阅读的角色字号参考。公共实现、显示设置、标准模板及安装 Skill 应一起交付，并验证中文本地化、非线性系统文字缩放、DPI 组合和大字号布局；不能把正文缩小或关闭无障碍缩放当作修复。
+
+### 当前 Android 模拟器实际复验
+
+2026-10-13 22:21–22:39，已在原有 MuMu 0（`127.0.0.1:16384`）对当前 `1.4.1 / versionCode 4043` 实际触摸及旋转测试。竖屏底部导航、横屏侧栏、一级分类切换、设置保存 Toast、恢复默认确认窗、统一标题底色、宽屏详情圆角、主从 1:6 与 6:1、比例条松手及返回再进入恢复细条、独立主从路由和网格滑块状态保留均通过。三张比例条截图的实际同色核心宽度均为 6 个物理像素，释放与重新进入相同；不是沿用旧报告。
+
+网格建议宽度由 380 调到 450 dp，横屏文章卡实际宽度由 399 变到 434 dp，旋转后仍保留 450 dp。当前应用进程日志未匹配 fatal、Unhandled Exception、Flutter error 或 RenderFlex overflow；Activity Manager 显示启动以来无 ANR。已恢复原尺寸覆盖 `780x1688`、密度 320、旋转 0，保留模拟器和应用运行；16416 的其他工程及物理设备未操作。证据：`.tmp/android-emulator-current-20261013-1818/report.json`、`handle-measurements.json` 和 `root-*.png`。该范围不证明 Windows 原生材质、系统黑屏根因或尚未交付的桌面文字修复。
+
 - 已复现 Flutter 3.47.5 的上游问题 [#190357](https://github.com/flutter/flutter/issues/190357)：官方 `Slider` 放入新路由或弹窗时，增量语义包包含没有父节点的空节点，Windows AXTree 会拒绝更新。只看最终 Dart 语义树或窗口画面无法证明此问题不存在。
 - 公共 `AppSliderOverlay` 复用上游的局部 `Overlay.wrap` 方案，使值提示 portal 归属于滑块的局部 overlay；官方 Material 绘制、键盘、拖动、值提示与可调节语义全部保留。没有关闭无障碍，也没有改 SDK。
 - 展示页、音乐/视频播放器、图像编辑器的官方滑块共用该组件，标准模板和包导出同步。推入页面、桌面弹窗、键盘调整和拖动显示值提示的回归测试逐包检查节点可达性，全部通过。
@@ -328,7 +389,7 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 | --- | --- | --- |
 | FlutterDesign MCP / Skill / package / 模板转交 | v1.4.1 正式交付，本文修订已消除“等待发布”旧状态 | 以交付树源码和对应平台报告为准；本地证据在 `.tmp`，不会作为源码归档中的运行时依赖 |
 | 老线程改动恢复 | 导航、Toast、桌面贴顶弹窗、网格尺寸与目录入口等已进入公共实现及演示 | `.tmp/branch-integration-current-20261013.json` 证明当时已提交分支历史已合入；不能据祖先关系断言主树所有未提交修改均已交付 |
-| Windows 黑屏 / 任务栏消失 / 异常重启 | **未闭环，已有新 BugCheck 证据** | 10-13 12:20:15.5 启动，12:20:17 Kernel-Power 41 的 BugcheckCode=257，即 `0x101 CLOCK_WATCHDOG_TIMEOUT`，P4=0xc 指向逻辑处理器 12；尚未确认 P/E 核拓扑。同期 volmgr 46 / 161 表明转储初始化及写入失败。启用小型转储与日志后仍没有新 dump，不能据此归因 Flutter、某驱动或 Intel 退化。继续建立可用 dump 捕获并按微软调试建议分析 |
+| Windows 黑屏 / 任务栏消失 / 异常重启 | **未闭环，已有新 BugCheck 证据** | 10-13 12:20:15.5 启动，12:20:17 Kernel-Power 41 的 BugcheckCode=257，即 `0x101 CLOCK_WATCHDOG_TIMEOUT`，P4=0xc 指向逻辑处理器 12；尚未确认 P/E 核拓扑。同期 volmgr 46 / 161 表明转储初始化及写入失败。10-13 17:42 已为 Explorer 与 DWM 启用本地小型转储（DumpType 1 / DumpCount 3 / DumpFolder `build\crashes\shell`，此前不存在），微软文档说明该配置独立于 WER；全局 WER 服务仍为 Disabled（WerSvcStartType=Disabled、GlobalWerDisabled=1）。当前尚未产生实际新转储（ActualDumpCreated=false），`volmgr` 未闭环（KernelVolmgrResolved=false）。仍不能据此归因 Flutter、某驱动或 Intel 退化；继续建立可用 dump 捕获并按微软调试建议分析。10-13 18:01 起又记录两次 Kernel-Power 41（BugcheckCode=257）：18:11:03 P4=0x12（逻辑处理器 18）、18:12:06 P4=0xe 且 WHEABootErrorCount=1；两次均伴随 volmgr 46 / 161 对 `\Device\HarddiskVolume5` 的 status `0x00000053`。已获得真实小型内核转储 `101326-8921-01.dmp`（5,365,134 字节，18:11:07 写入 `build\crashes\kernel`），`!analyze` 符号匹配成功：BugCheck 101、P4=0x12、挂起 PRCB `ffff96804c551180`、检测点 `nt!KeAccumulateTicks+0x6eb`、桶 `CLOCK_WATCHDOG_TIMEOUT_nt!KeAccumulateTicks`。`nt` 只是检测/触发点而非根因，小型转储缺页，无法据此将挂起归因到具体驱动；证据见 `.tmp/hardware-watchdog-20261013/kernel-dump-verified.json` |
 | API Reconnecting / 429 | **本地验证器缺陷已修，外部请求链仍未闭环** | guard 已正式 v1.0.16，429 后停止该模型生成的真实 localhost 回归 5/5 通过；两 Go 月额度满，Gemini 12:34 真实生成仍 429，原生 44 仍有工具注册拒绝。继续分别验证协议适配和恢复额度后的完整 SSE / 思考 / 工具回传。尚未证明轻量 shell 读取命令导致断线；不使用探针 200 或旧数据库记录代替 |
 | 完整 Windows 读屏 | 未完成完整 UIA / MSAA 读屏验收 | 已验证 Slider 增量语义包及原生拖动 / 键盘 / 返回 0 AX 错误，另补真实读屏软件验收才可扩大结论 |
 | 初始化模板示例版本 | 交付树与安装 Skill 的示例已对齐 25，执行时读取实际 metadata | 已发布 v1.4.1 归档保持原交付身份；不伪造回执。旧主树仍保留自身 manifest 13，不能直接当作当前模板入口 |
@@ -340,9 +401,10 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 
 - 当前硬件为 Intel i5-13600KF、14 核 / 20 逻辑处理器，SMBIOS 主板字符串为 `CVN B760M FROZEN WIFI D5`。已找到官方 D5 V20 型号页 919；刷写前仍需确认实物修订号。BIOS 日期为 2022-12-06，AMI SMBIOS 字符串为 `5.27`，不能将它与厂商发行编号直接比较；当前及前一微码均为 `0x107`。
 - 微软 [0x101 文档](https://github.com/MicrosoftDocs/windows-driver-docs/blob/staging/windows-driver-docs-pr/debugger/bug-check-0x101---clock-watchdog-timeout.md) 说明该错误是辅助处理器未及时处理预期时钟中断，P4 是挂起处理器索引。取得实际 dump 后使用 `!analyze`、`!pcr`、`!prcb`、`!irql` 等分析；目前只有事件参数，尚不能确认挂起代码。
-- C 盘 pagefile 为 32,768 MB。CrashDumpEnabled=3、LogEvent=1、AutoReboot=0，小型转储目录为 `D:\vibecoding\project\flutter-design\build\crashes\kernel`，当前 dump 数为 0。`DumpStack.log.tmp` 存在且为 12,288 字节，只读打开被拒绝；未修改 ACL 或驱动。完整 DISM ScanHealth 已 exit 0，只证明组件库未发现损坏。
-- 已通过 [七彩虹精确型号官方页](https://www.colorful.cn/home/DownLoadInfo?id=919&mid=84) 取得 BIOS 1016（2025-10-23）官方 ZIP，28,272,561 字节、14 个条目，能正常打开。包内包含型号一致的 BIN / CAP、EFI 文件、`startup.nsh` 和两份 PDF 教程；已只读检查目录、脚本及教程，没有执行 EFI。官方 1015 明确包含 `0x12F`，1016 发行说明只列新 UI / APO，尚未确认包内微码，不能写成已经升级。
+- C 盘 pagefile 为 32,768 MB（本轮未扩容 C 盘页面文件；D 盘可用约 100.29 GB，足以容纳内核转储）。LogEvent=1、AutoReboot=0 不变；10-13 20:12 将 CrashDumpEnabled 从 3（小内存转储）改为 2（内核内存转储），DumpFile 由 `%SystemRoot%\MEMORY.DMP` 改到 `D:\vibecoding\project\flutter-design\build\crashes\kernel\MEMORY.DMP`，MinidumpDir 指向同一目录。该配置尚未被任何真实崩溃验证，需下一次真实 BugCheck 才能确认写入路径与 DumpFilters 生效，不得声称它产生了现有转储；证据见 `.tmp/hardware-watchdog-20261013/kernel-capture-upgrade.json`。`DumpStack.log.tmp` 存在且为 12,288 字节，只读打开被拒绝；未修改 ACL 或驱动。完整 DISM ScanHealth 已 exit 0，只证明组件库未发现损坏。
+- 已通过 [七彩虹精确型号官方页](https://www.colorful.cn/home/DownLoadInfo?id=919&mid=84) 取得 BIOS 1016（2025-10-23）官方 ZIP，28,272,561 字节、14 个条目，能正常打开。包内包含型号一致的 BIN / CAP、EFI 文件、`startup.nsh` 和两份 PDF 教程；已只读检查目录、脚本及教程，没有执行 EFI。对包内 16,777,216 字节 BIN 只读解析发现 CPU 签名 `B0671` 含两条 `0x12F` 微码头记录，日期 2025-03-17（偏移 11366400、12123136；dataBytes 219044 / totalBytes 219136），另有一条较旧 `0x104` 微码（偏移 12615680，日期 2022-04-19）。当前系统仍运行 `0x107`，尚未刷写或执行，不能写成已经升级。
 - 1016 发行说明要求 UEFI DOS 更新并禁止刷回旧 UI BIOS。包内快速教程要求把 EFI 文件夹置于 FAT32 U 盘根目录，关闭 ME 写保护后保存，再从 F11 选择 UEFI U 盘；进入 Shell 会自动开始写入。固件写入及重启需最终明确批准；当前未准备 U 盘、未启动刷写介质、未执行更新。批准前先确认实物型号与可用介质，批准后按官方教程完成，再核对 BIOS / 微码、转储捕获及真实工作负载是否复现。旧固件是维护缺口，不等于已证明黑屏根因。
+- 用户问「你刷 bios 干什么」不是刷写授权；固件更新仍待定，当前不催促批准，优先软件转储与 API 取证。固件解析只读进行，固件执行 / 重启 / 已应用微码状态均未发生，后续仅在拿到明确批准后才按官方教程执行。
 
 验证器 429 停止请求已交付。下一步优先级为：原生工具协议验证 → dump 捕获与系统根因取证 → 获批准后执行官方固件维护并复验。文档转交完成与上述运行问题闭环分别记录；不通过降低性能、强制蓝屏或压力测试代替根因处理。
 
@@ -357,6 +419,10 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 - `.tmp/kotlin-split-density-20261013.json`：本次 Kotlin 密度修复、当前编译 / lint、资产传播和补充发布状态；旧 v1.4.1 的运行证据继续只覆盖其对应实现。
 - `.tmp/hardware-watchdog-20261013/current-evidence.json`：当前硬件、微码、12:20 的三个系统事件、页文件与小型转储配置的实际读回。
 - `.tmp/hardware-watchdog-20261013/firmware-source.json`、`.tmp/hardware-watchdog-20261013/archive-entries.json`、`.tmp/hardware-watchdog-20261013/firmware-review.json`：官方 1016 来源、成功下载状态、包目录及可审查更新方案；没有固件执行或根因已解决的声明。
+- `.tmp/hardware-watchdog-20261013/local-shell-capture.json`：Explorer 与 DWM 本地小型转储的实际读回；参考微软 [collecting-user-mode-dumps](https://github.com/MicrosoftDocs/win32/blob/docs/desktop-src/wer/collecting-user-mode-dumps.md) 说明该配置独立于 WER disabled，全局 WER 服务仍为 Disabled，WerSvcChanged=false，无新转储、KernelVolmgrResolved=false。
+- `.tmp/hardware-watchdog-20261013/microcode-header-candidates.json`：官方 1016 包内 CPU 签名 B0671 的两条 `0x12F` 与一条 `0x104` 微码头候选；checksum/firmware 执行/已应用状态均为 false，不构成已升级声明。
+- `.tmp/hardware-watchdog-20261013/kernel-capture-upgrade.json`：本轮 CrashControl 改动前后值、DumpFile 新路径、pagefile 与 D 盘容量的实际读回；明确该配置尚未被真实崩溃验证。
+- `.tmp/hardware-watchdog-20261013/kernel-dump-verified.json`：18:11 真实小型内核转储的实际分析读回（BugCheck 101 / P4=0x12 / 符号匹配桶），并记录 `nt` 仅为检测点、小型转储缺页无法归因具体驱动、且该转储不由本轮配置产生的边界。
 
 Kotlin / Skill 补充正式发布：[Kotlin Design density correction (2026-10-13)](https://github.com/nekobyran/flutter-design/releases/tag/kotlin-design-density-20261013)，源码 `565b719`，3 个附件：34 文件的 Kotlin Skill ZIP、更新的 Flutter 初始化说明、当前验证报告。另修复打开方式注册表的 API 23 可用性和独立页面转场缩进；没有降低 lint、提升 minSdk 或改动 Flutter 运行时源码。原 v1.4.1 的 Flutter 二进制及运行证据保持其原身份。
 

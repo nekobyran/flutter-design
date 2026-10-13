@@ -1,5 +1,5 @@
 {
-  "version": "1.4.1+43",
+  "version": "1.5.0+44",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -26,139 +26,185 @@
       "name": "AppSliderOverlay",
       "asset": "assets/shared/widgets/app_slider_overlay.dart",
       "category": "control",
-      "notes": "官方 Material Slider 的公共局部 Overlay 宿主；保留绘制、键盘、拖动、值提示和可调节语义，避免桌面推入路由时生成孤立无障碍节点。"
+      "notes": "官方 Material Slider 的公共局部 Overlay 宿主；保留绘制、键盘、拖动、值提示和可调节语义，避免桌面推入路由时生成孤立无障碍节点。",
+      "chineseName": "滑块语义宿主",
+      "englishName": "AppSliderOverlay"
     },
     {
       "name": "AppAdaptiveActionMenu",
       "asset": "assets/shared/widgets/adaptive_action_menu.dart",
       "category": "actions",
-      "notes": "自有自适应动作菜单；业务直接使用公共 API。"
+      "notes": "自有自适应动作菜单；业务直接使用公共 API。",
+      "chineseName": "自适应动作菜单",
+      "englishName": "AppAdaptiveActionMenu"
     },
     {
       "name": "AppMasterDetailContentViewport",
       "asset": "assets/shared/widgets/adaptive_master_detail_layout.dart",
       "category": "layout",
-      "notes": "公共窄 pane 横向内容视口；保留子树与纵向滚动状态，不限制 1:6～6:1 的真实 pane 比例。"
+      "notes": "公共窄 pane 横向内容视口；保留子树与纵向滚动状态，不限制 1:6～6:1 的真实 pane 比例。",
+      "chineseName": "主从内容视口",
+      "englishName": "AppMasterDetailContentViewport"
     },
     {
       "name": "AppAnchoredDropdown",
       "asset": "assets/shared/widgets/app_anchored_dropdown.dart",
       "category": "selection",
-      "notes": "自有锚定下拉菜单；触发器卡片原位无缝放大成菜单，保持同一原点与宽度、圆角不变，选中项留在触发卡片原位，上下项目按距离逐个渐隐出现，关闭时反向收回。"
+      "notes": "自有锚定下拉菜单；触发器卡片原位无缝放大成菜单，保持同一原点与宽度、圆角不变，选中项留在触发卡片原位，上下项目按距离逐个渐隐出现，关闭时反向收回。",
+      "chineseName": "锚定下拉弹出",
+      "englishName": "AppAnchoredDropdown"
     },
     {
       "name": "AppFadeExpandTransition",
       "asset": "assets/shared/widgets/app_fade_expand_transition.dart",
       "category": "motion",
-      "notes": "可复用向下淡出伸展/收起组件；同文件还提供 AppCardMorphRevealTransition 原位卡片框变形与 AppStaggeredFadeReveal 逐个渐隐出现，均支持 reduced-motion。"
+      "notes": "可复用向下淡出伸展/收起组件；同文件还提供 AppCardMorphRevealTransition 原位卡片框变形与 AppStaggeredFadeReveal 逐个渐隐出现，均支持 reduced-motion。",
+      "chineseName": "渐隐展开过渡",
+      "englishName": "AppFadeExpandTransition"
     },
     {
       "name": "AppAdaptiveMasterDetailLayout",
       "asset": "assets/shared/widgets/adaptive_master_detail_layout.dart",
       "category": "layout",
-      "notes": "标准路由型主从并列布局。"
+      "notes": "标准路由型主从并列布局。",
+      "chineseName": "标准主从页面",
+      "englishName": "AppAdaptiveMasterDetailLayout"
     },
     {
       "name": "AppPinnedMultiSelectLayout",
       "asset": "assets/shared/widgets/adaptive_multi_select_action_bar.dart",
       "category": "selection",
-      "notes": "固定多选操作栏宿主布局。"
+      "notes": "固定多选操作栏宿主布局。",
+      "chineseName": "固定多选布局",
+      "englishName": "AppPinnedMultiSelectLayout"
     },
     {
       "name": "AppAdaptiveMultiSelectActionBar",
       "asset": "assets/shared/widgets/adaptive_multi_select_action_bar.dart",
       "category": "selection",
-      "notes": "跨桌面与移动端的多选操作栏。"
+      "notes": "跨桌面与移动端的多选操作栏。",
+      "chineseName": "自适应多选操作栏",
+      "englishName": "AppAdaptiveMultiSelectActionBar"
     },
     {
       "name": "AppAdaptiveNavigationBar",
       "asset": "assets/shared/widgets/adaptive_navigation_bar.dart",
       "category": "navigation",
-      "notes": "移动端与桌面端共用的自适应主导航。"
+      "notes": "移动端与桌面端共用的自适应主导航。",
+      "chineseName": "自适应主导航栏",
+      "englishName": "AppAdaptiveNavigationBar"
     },
     {
       "name": "AppAcrylicMaterial",
       "asset": "assets/shared/widgets/app_acrylic_material.dart",
       "category": "material",
-      "notes": "向子树传递原生材质是否真实可见的共享状态。"
+      "notes": "向子树传递原生材质是否真实可见的共享状态。",
+      "chineseName": "亚克力材质作用域",
+      "englishName": "AppAcrylicMaterial"
     },
     {
       "name": "AppAdaptiveConversationSidebar",
       "asset": "assets/shared/widgets/app_adaptive_conversation_sidebar.dart",
       "category": "navigation",
-      "notes": "一个组件覆盖聊天与工程侧栏形态；横竖屏自适应由 package 负责。"
+      "notes": "一个组件覆盖聊天与工程侧栏形态；横竖屏自适应由 package 负责。",
+      "chineseName": "聊天与工程侧栏",
+      "englishName": "AppAdaptiveConversationSidebar"
     },
     {
       "name": "AppCategoryBar",
       "asset": "assets/shared/widgets/app_category_bar.dart",
       "category": "navigation",
-      "notes": "一级分类栏。"
+      "notes": "一级分类栏。",
+      "chineseName": "一级分类标签栏",
+      "englishName": "AppCategoryBar"
     },
     {
       "name": "AppCircularCapacityIndicator",
       "asset": "assets/shared/widgets/app_circular_capacity_indicator.dart",
       "category": "progress",
-      "notes": "仅绘制使用量高亮圆弧、无完整底轨的圆圈容量控件；中央显示占用百分比，进度变化平滑动画，颜色按 Material primary、secondary、tertiary 层级切换。"
+      "notes": "仅绘制使用量高亮圆弧、无完整底轨的圆圈容量控件；中央显示占用百分比，进度变化平滑动画，颜色按 Material primary、secondary、tertiary 层级切换。",
+      "chineseName": "圆圈容量指示器",
+      "englishName": "AppCircularCapacityIndicator"
     },
     {
       "name": "AppContentPageSwitcher",
       "asset": "assets/shared/widgets/app_content_page_switcher.dart",
       "category": "navigation",
-      "notes": "稳定页面壳内的内容替换。"
+      "notes": "稳定页面壳内的内容替换。",
+      "chineseName": "同页内容切换",
+      "englishName": "AppContentPageSwitcher"
     },
     {
       "name": "AppMasterDetailPageRoute",
       "asset": "assets/shared/widgets/app_master_detail_page_route.dart",
       "category": "navigation",
-      "notes": "标准路由型主从页面转场；空间移动过程中 detail surface 同步渐显，并统一 compact/wide 几何迁移。"
+      "notes": "标准路由型主从页面转场；空间移动过程中 detail surface 同步渐显，并统一 compact/wide 几何迁移。",
+      "chineseName": "主从页面路由",
+      "englishName": "AppMasterDetailPageRoute"
     },
     {
       "name": "AppVerticalSplitRatioHandle",
       "asset": "assets/shared/widgets/app_vertical_split_ratio_handle.dart",
       "category": "layout",
-      "notes": "可复用竖向比例拖动栏；包含 hover/focus/drag 状态动画、1:1 直接拖动、边界阻尼与弹簧回位。"
+      "notes": "可复用竖向比例拖动栏；包含 hover/focus/drag 状态动画、1:1 直接拖动、边界阻尼与弹簧回位。",
+      "chineseName": "竖向比例调节条",
+      "englishName": "AppVerticalSplitRatioHandle"
     },
     {
       "name": "AppCustomPaintedSignalControl",
       "asset": "assets/shared/widgets/app_custom_painted_control.dart",
       "category": "control",
-      "notes": "仅用于 Material 没有等价语义的自绘信号控件。"
+      "notes": "仅用于 Material 没有等价语义的自绘信号控件。",
+      "chineseName": "自绘信号控件",
+      "englishName": "AppCustomPaintedSignalControl"
     },
     {
       "name": "AppDynamicIslandMessage",
       "asset": "assets/shared/widgets/app_dynamic_island_message.dart",
       "category": "notification",
-      "notes": "应用内与平台浮窗共用的灵动岛消息组件。"
+      "notes": "应用内与平台浮窗共用的灵动岛消息组件。",
+      "chineseName": "灵动岛消息",
+      "englishName": "AppDynamicIslandMessage"
     },
     {
       "name": "AppFilePickerButton",
       "asset": "assets/shared/widgets/app_file_picker.dart",
       "category": "file",
-      "notes": "应用自绘文件选择入口。"
+      "notes": "应用自绘文件选择入口。",
+      "chineseName": "自绘文件选择器",
+      "englishName": "AppFilePickerButton"
     },
     {
       "name": "AppImageViewerEditor",
       "asset": "assets/shared/widgets/app_image_viewer_editor.dart",
       "category": "media",
-      "notes": "图片查看与编辑控制层。"
+      "notes": "图片查看与编辑控制层。",
+      "chineseName": "图片查看与编辑器",
+      "englishName": "AppImageViewerEditor"
     },
     {
       "name": "AppLiquidGlassPage",
       "asset": "assets/shared/widgets/app_liquid_glass_bottom_bar.dart",
       "category": "page",
-      "notes": "液态玻璃背景捕获宿主，单次挂载真实页面，底栏使用上游 shader 折射。"
+      "notes": "液态玻璃背景捕获宿主，单次挂载真实页面，底栏使用上游 shader 折射。",
+      "chineseName": "液态玻璃页面宿主",
+      "englishName": "AppLiquidGlassPage"
     },
     {
       "name": "AppLiquidGlassBottomBar",
       "asset": "assets/shared/widgets/app_liquid_glass_bottom_bar.dart",
       "category": "navigation",
-      "notes": "FlutterDesign 自有液态玻璃底部导航。"
+      "notes": "FlutterDesign 自有液态玻璃底部导航。",
+      "chineseName": "液态玻璃底栏",
+      "englishName": "AppLiquidGlassBottomBar"
     },
     {
       "name": "AppMasterDetailPaneHeader",
       "asset": "assets/shared/widgets/app_master_detail_pane_header.dart",
       "category": "page",
-      "notes": "主从 pane 的标准页面头。"
+      "notes": "主从 pane 的标准页面头。",
+      "chineseName": "主从页面标题",
+      "englishName": "AppMasterDetailPaneHeader"
     },
     {
       "name": "showAppMaterialDialog",
@@ -166,73 +212,97 @@
       "category": "dialog",
       "replaces": [
         "自有模态流程中的 showDialog"
-      ]
+      ],
+      "chineseName": "自有模态弹窗",
+      "englishName": "showAppMaterialDialog"
     },
     {
       "name": "AppMaterialNameDialog",
       "asset": "assets/shared/widgets/app_material_dialog.dart",
       "category": "dialog",
-      "notes": "标准命名输入模态。"
+      "notes": "标准命名输入模态。",
+      "chineseName": "标准命名弹窗",
+      "englishName": "AppMaterialNameDialog"
     },
     {
       "name": "AppMusicPlayer",
       "asset": "assets/shared/widgets/app_music_player.dart",
       "category": "media",
-      "notes": "音乐播放控制层。"
+      "notes": "音乐播放控制层。",
+      "chineseName": "音乐播放器",
+      "englishName": "AppMusicPlayer"
     },
     {
       "name": "AppMoreWaysToOpenButton",
       "asset": "assets/shared/widgets/app_open_with.dart",
       "category": "file",
-      "notes": "应用自绘的更多方式打开入口。"
+      "notes": "应用自绘的更多方式打开入口。",
+      "chineseName": "更多方式打开",
+      "englishName": "AppMoreWaysToOpenButton"
     },
     {
       "name": "AppPageHeader",
       "asset": "assets/shared/widgets/app_page_header.dart",
       "category": "page",
-      "notes": "标准页面标题、安全区与自动返回入口。"
+      "notes": "标准页面标题、安全区与自动返回入口。",
+      "chineseName": "标准页面标题栏",
+      "englishName": "AppPageHeader"
     },
     {
       "name": "AppResponsiveGrid",
       "asset": "assets/shared/widgets/app_responsive_grid.dart",
       "category": "layout",
-      "notes": "按可用内容宽度解析桌面内容密度与网格布局；支持逐卡片尺寸约束（最小/首选/最大宽度、高度与宽高比、flex）与保持状态的惰性重排。"
+      "notes": "按可用内容宽度解析桌面内容密度与网格布局；支持逐卡片尺寸约束（最小/首选/最大宽度、高度与宽高比、flex）与保持状态的惰性重排。",
+      "chineseName": "响应式卡片网格",
+      "englishName": "AppResponsiveGrid"
     },
     {
       "name": "AppResponsiveGridItemSizing",
       "asset": "assets/shared/widgets/app_responsive_grid.dart",
       "category": "layout",
-      "notes": "AppResponsiveGrid 的逐卡片尺寸约束描述；可声明最小/首选/最大宽度、固定高度、宽高比与 flex。"
+      "notes": "AppResponsiveGrid 的逐卡片尺寸约束描述；可声明最小/首选/最大宽度、固定高度、宽高比与 flex。",
+      "chineseName": "卡片尺寸约束",
+      "englishName": "AppResponsiveGridItemSizing"
     },
     {
       "name": "AppPagedProjectList",
       "asset": "assets/shared/widgets/app_paged_project_list.dart",
       "category": "list",
-      "notes": "固定每页数量并按实际可用宽度自适应列数的项目列表；底部提供第一页、上一页、下一页、最后一页和当前页/总页数。"
+      "notes": "固定每页数量并按实际可用宽度自适应列数的项目列表；底部提供第一页、上一页、下一页、最后一页和当前页/总页数。",
+      "chineseName": "分页项目列表",
+      "englishName": "AppPagedProjectList"
     },
     {
       "name": "AppSeamlessCard",
       "asset": "assets/shared/widgets/app_seamless_card.dart",
       "category": "surface",
-      "notes": "连续几何交接的无缝卡片。"
+      "notes": "连续几何交接的无缝卡片。",
+      "chineseName": "无缝卡片",
+      "englishName": "AppSeamlessCard"
     },
     {
       "name": "AppSidebarLayout",
       "asset": "assets/shared/widgets/app_sidebar_layout.dart",
       "category": "navigation",
-      "notes": "桌面侧边栏与正文的自适应布局。"
+      "notes": "桌面侧边栏与正文的自适应布局。",
+      "chineseName": "侧边栏页面",
+      "englishName": "AppSidebarLayout"
     },
     {
       "name": "AppSidebarMasterDetailLayout",
       "asset": "assets/shared/widgets/app_sidebar_master_detail_layout.dart",
       "category": "navigation",
-      "notes": "持续上下文型主从布局。"
+      "notes": "持续上下文型主从布局。",
+      "chineseName": "侧边栏上下文主从",
+      "englishName": "AppSidebarMasterDetailLayout"
     },
     {
       "name": "AppTextEditor",
       "asset": "assets/shared/widgets/app_text_editor.dart",
       "category": "editor",
-      "notes": "文本编辑控制层。"
+      "notes": "文本编辑控制层。",
+      "chineseName": "文本编辑器",
+      "englishName": "AppTextEditor"
     },
     {
       "name": "AppToastHost",
@@ -241,95 +311,326 @@
       "replaces": [
         "SnackBar"
       ],
-      "notes": "统一管理 Toast 堆叠、生命周期与交互。"
+      "notes": "统一管理 Toast 堆叠、生命周期与交互。",
+      "chineseName": "轻量通知宿主",
+      "englishName": "AppToastHost"
     },
     {
       "name": "AppToastScope",
       "asset": "assets/shared/widgets/app_toast.dart",
       "category": "notification",
-      "notes": "根级共享反馈作用域；放在 Navigator 之上，让所有路由共用一个反馈控制器。"
+      "notes": "根级共享反馈作用域；放在 Navigator 之上，让所有路由共用一个反馈控制器。",
+      "chineseName": "共享通知作用域",
+      "englishName": "AppToastScope"
     },
     {
       "name": "AppToastController",
       "asset": "assets/shared/widgets/app_toast.dart",
       "category": "notification",
-      "notes": "Toast 队列与生命周期的唯一控制器；由应用根创建与释放。"
+      "notes": "Toast 队列与生命周期的唯一控制器；由应用根创建与释放。",
+      "chineseName": "轻量通知控制器",
+      "englishName": "AppToastController"
     },
     {
       "name": "AppVideoPlayer",
       "asset": "assets/shared/widgets/app_video_player.dart",
       "category": "media",
-      "notes": "视频播放控制层。"
+      "notes": "视频播放控制层。",
+      "chineseName": "视频播放器",
+      "englishName": "AppVideoPlayer"
     },
     {
       "name": "AppWavyProgressIndicator",
       "asset": "assets/shared/widgets/app_wavy_progress_indicator.dart",
       "category": "progress",
-      "notes": "FlutterDesign 自有的 Material 3 Expressive 风格线性与环形波浪进度。"
+      "notes": "FlutterDesign 自有的 Material 3 Expressive 风格线性与环形波浪进度。",
+      "chineseName": "波浪进度指示器",
+      "englishName": "AppWavyProgressIndicator"
     },
     {
       "name": "WindowsBackdropMaterial",
       "asset": "assets/shared/widgets/windows_backdrop_material.dart",
       "category": "material",
-      "notes": "Windows 根背景材质层；非 IO 平台安全退化。"
+      "notes": "Windows 根背景材质层；非 IO 平台安全退化。",
+      "chineseName": "窗口底层材质",
+      "englishName": "WindowsBackdropMaterial"
     },
     {
       "name": "AppWebShowcaseServer",
       "asset": "assets/shared/platform/app_web_showcase_server.dart",
       "category": "web",
-      "notes": "在原生化进程内从本机回环地址托管已构建的 Web 展示产物；读取 address 取当前 URL，应用退出时调用 stop 释放监听。"
+      "notes": "在原生化进程内从本机回环地址托管已构建的 Web 展示产物；读取 address 取当前 URL，应用退出时调用 stop 释放监听。",
+      "chineseName": "本地展示服务",
+      "englishName": "AppWebShowcaseServer"
     },
     {
       "name": "WindowChrome",
       "asset": "assets/shared/window_chrome.dart",
       "category": "shell",
-      "notes": "Windows 自绘标题栏、caption 视觉状态与顶部安全区。"
+      "notes": "Windows 自绘标题栏、caption 视觉状态与顶部安全区。",
+      "chineseName": "自绘窗口标题栏",
+      "englishName": "WindowChrome"
     },
     {
       "name": "AppWindowsShell",
       "asset": "assets/shared/windows_app_shell.dart",
       "category": "shell",
-      "notes": "复用 WindowChrome 与分层 Esc 策略的桌面应用壳。"
+      "notes": "复用 WindowChrome 与分层 Esc 策略的桌面应用壳。",
+      "chineseName": "桌面窗口壳",
+      "englishName": "AppWindowsShell"
     },
     {
       "name": "AppDetachableSessionRegistry",
       "asset": "assets/package/app_detachable_session.dart",
       "category": "workspace",
-      "notes": "与具体窗口插件解耦的可拆分会话生命周期。"
+      "notes": "与具体窗口插件解耦的可拆分会话生命周期。",
+      "chineseName": "可拆分会话注册表",
+      "englishName": "AppDetachableSessionRegistry"
     },
     {
       "name": "AppTabbedWorkspaceController",
       "asset": "assets/package/app_tabbed_workspace.dart",
       "category": "workspace",
-      "notes": "标签页与宿主窗口 ownership 控制器。"
+      "notes": "标签页与宿主窗口 ownership 控制器。",
+      "chineseName": "标签工作区控制器",
+      "englishName": "AppTabbedWorkspaceController"
     },
     {
       "name": "AppIndependentPageTransitionsBuilder",
       "asset": "assets/theme/app_page_transitions.dart",
       "category": "motion",
-      "notes": "独立页面共享转场实现。"
+      "notes": "独立页面共享转场实现。",
+      "chineseName": "独立页面转场",
+      "englishName": "AppIndependentPageTransitionsBuilder"
     },
     {
       "name": "AppTheme",
       "asset": "assets/theme/app_theme.dart",
       "category": "theme",
-      "notes": "FlutterDesign Material 3 主题与 surface 层级入口。"
+      "notes": "FlutterDesign Material 3 主题与 surface 层级入口。",
+      "chineseName": "统一主题",
+      "englishName": "AppTheme"
     },
     {
       "name": "AppWindowsBackdropController",
       "asset": "assets/shared/platform/app_windows_backdrop_controller.dart",
       "category": "material",
-      "notes": "原生材质生命周期与240ms可中断渐变；关闭先恢复不透明再释放刷子。"
+      "notes": "原生材质生命周期与240ms可中断渐变；关闭先恢复不透明再释放刷子。",
+      "chineseName": "窗口材质控制器",
+      "englishName": "AppWindowsBackdropController"
     },
     {
       "name": "AppSettingsPage",
       "asset": "assets/shared/widgets/app_settings_page.dart",
       "category": "page",
-      "notes": "标准设置页面 2；一级分类、固定保存/恢复默认操作、无分割线分区与高亮总标题。"
+      "notes": "标准设置页面 2；一级分类、固定保存/恢复默认操作、无分割线分区与高亮总标题。",
+      "chineseName": "标准分类设置页面",
+      "englishName": "AppSettingsPage"
+    },
+    {
+      "name": "AppTextScale",
+      "asset": "assets/shared/widgets/app_text_scale.dart",
+      "category": "theme",
+      "notes": "公共全局文字作用域；保留系统非线性缩放，独立应用偏好，不乘显示 DPI。",
+      "chineseName": "全局文字缩放",
+      "englishName": "AppTextScale"
+    },
+    {
+      "name": "AppTextScaleSetting",
+      "asset": "assets/shared/widgets/app_text_scale_setting.dart",
+      "category": "settings",
+      "notes": "标准文字大小设置；滑动即时预览，释放保存，支持恢复默认。",
+      "chineseName": "文字大小设置项",
+      "englishName": "AppTextScaleSetting"
+    },
+    {
+      "name": "AppTextScalePreferences",
+      "asset": "assets/shared/platform/app_text_scale_preferences.dart",
+      "category": "platform",
+      "notes": "官方 shared_preferences 的公共文字偏好 adapter；与系统显示设置隔离。",
+      "chineseName": "文字大小偏好",
+      "englishName": "AppTextScalePreferences"
+    },
+    {
+      "name": "AppMotionEffects",
+      "asset": "assets/motion/app_motion_effects.dart",
+      "category": "motion",
+      "notes": "组合动效",
+      "chineseName": "组合动效",
+      "englishName": "AppMotionEffects"
+    },
+    {
+      "name": "AppMotionEffectController",
+      "asset": "assets/motion/app_motion_effects.dart",
+      "category": "motion",
+      "notes": "连续动效控制器",
+      "chineseName": "连续动效控制器",
+      "englishName": "AppMotionEffectController"
+    },
+    {
+      "name": "AppMotionValues",
+      "asset": "assets/motion/app_motion_effects.dart",
+      "category": "motion",
+      "notes": "动效属性",
+      "chineseName": "动效属性",
+      "englishName": "AppMotionValues"
+    },
+    {
+      "name": "AppMotionDamping",
+      "asset": "assets/motion/app_motion_effects.dart",
+      "category": "motion",
+      "notes": "阻尼类型",
+      "chineseName": "阻尼类型",
+      "englishName": "AppMotionDamping"
+    },
+    {
+      "name": "FlutterDesignShowcaseApp",
+      "asset": "../../lib/src/app.dart",
+      "category": "core",
+      "notes": "组件展示应用",
+      "chineseName": "组件展示应用",
+      "englishName": "FlutterDesignShowcaseApp"
+    },
+    {
+      "name": "runFlutterDesignShowcase",
+      "asset": "../../lib/src/app.dart",
+      "category": "core",
+      "notes": "一键启动展示应用",
+      "chineseName": "一键启动展示应用",
+      "englishName": "runFlutterDesignShowcase"
+    },
+    {
+      "name": "AppCardMorphRevealTransition",
+      "asset": "assets/shared/widgets/app_fade_expand_transition.dart",
+      "category": "motion",
+      "notes": "无缝卡片形变交接",
+      "chineseName": "无缝卡片形变交接",
+      "englishName": "AppCardMorphRevealTransition"
     }
   ],
   "standardTemplateAutoUpdate": {
     "manifest": "standard_template_manifest.json",
-    "releaseTag": "v1.4.1"
-  }
+    "releaseTag": "v1.5.0"
+  },
+  "standard_components": [
+    {
+      "name": "FilledButton",
+      "category": "material",
+      "notes": "填充按钮",
+      "chineseName": "填充按钮",
+      "englishName": "FilledButton"
+    },
+    {
+      "name": "OutlinedButton",
+      "category": "material",
+      "notes": "描边按钮",
+      "chineseName": "描边按钮",
+      "englishName": "OutlinedButton"
+    },
+    {
+      "name": "IconButton",
+      "category": "material",
+      "notes": "图标按钮",
+      "chineseName": "图标按钮",
+      "englishName": "IconButton"
+    },
+    {
+      "name": "Switch",
+      "category": "material",
+      "notes": "开关",
+      "chineseName": "开关",
+      "englishName": "Switch"
+    },
+    {
+      "name": "Slider",
+      "category": "material",
+      "notes": "滑块",
+      "chineseName": "滑块",
+      "englishName": "Slider"
+    },
+    {
+      "name": "ChoiceChip",
+      "category": "material",
+      "notes": "单选标签",
+      "chineseName": "单选标签",
+      "englishName": "ChoiceChip"
+    },
+    {
+      "name": "FilterChip",
+      "category": "material",
+      "notes": "多选标签",
+      "chineseName": "多选标签",
+      "englishName": "FilterChip"
+    },
+    {
+      "name": "TextField",
+      "category": "material",
+      "notes": "文本输入框",
+      "chineseName": "文本输入框",
+      "englishName": "TextField"
+    },
+    {
+      "name": "SegmentedButton",
+      "category": "material",
+      "notes": "分段选择按钮",
+      "chineseName": "分段选择按钮",
+      "englishName": "SegmentedButton"
+    },
+    {
+      "name": "Checkbox",
+      "category": "material",
+      "notes": "复选框",
+      "chineseName": "复选框",
+      "englishName": "Checkbox"
+    },
+    {
+      "name": "Radio",
+      "category": "material",
+      "notes": "单选框",
+      "chineseName": "单选框",
+      "englishName": "Radio"
+    },
+    {
+      "name": "FloatingActionButton",
+      "category": "material",
+      "notes": "悬浮主操作按钮",
+      "chineseName": "悬浮主操作按钮",
+      "englishName": "FloatingActionButton"
+    },
+    {
+      "name": "NavigationBar",
+      "category": "material",
+      "notes": "标准底部导航",
+      "chineseName": "标准底部导航",
+      "englishName": "NavigationBar"
+    },
+    {
+      "name": "NavigationRail",
+      "category": "material",
+      "notes": "标准侧边导航",
+      "chineseName": "标准侧边导航",
+      "englishName": "NavigationRail"
+    },
+    {
+      "name": "AlertDialog",
+      "category": "material",
+      "notes": "标准对话框参考",
+      "chineseName": "标准对话框参考",
+      "englishName": "AlertDialog"
+    },
+    {
+      "name": "Card",
+      "category": "material",
+      "notes": "内容卡片",
+      "chineseName": "内容卡片",
+      "englishName": "Card"
+    },
+    {
+      "name": "ListTile",
+      "category": "material",
+      "notes": "列表条目",
+      "chineseName": "列表条目",
+      "englishName": "ListTile"
+    }
+  ]
 }

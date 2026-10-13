@@ -5,9 +5,6 @@ import '../shared/platform/app_platform_profile.dart';
 import 'app_page_transitions.dart';
 import 'app_ui_tokens.dart';
 
-/// Shorthand for [AppUiTokens.desktopDensityScale].
-const double kDesktopDensityScale = AppUiTokens.desktopDensityScale;
-
 @immutable
 class AppMaterialSurfaceTokens
     extends ThemeExtension<AppMaterialSurfaceTokens> {
@@ -210,6 +207,7 @@ abstract final class AppTheme {
     );
     final theme = ThemeData(
       useMaterial3: true,
+      platform: resolvedPlatform,
       brightness: resolvedBrightness,
       colorScheme: scheme,
       // A transparent window shows the desktop through the page background.
@@ -360,71 +358,44 @@ abstract final class AppTheme {
     );
   }
 
-  /// Applies the compact desktop density: tightened control metrics plus the
-  /// [AppUiTokens.desktopDensityScale] type ramp.
-  ///
-  /// The scale is applied to [Typography] rather than to `ThemeData.textTheme`.
-  /// `ThemeData.localize` rebuilds the text theme from typography, so scaling
-  /// the resolved text theme alone would be discarded the moment a locale or
-  /// script geometry is applied.
+  /// Compact controls and readable desktop typography are separate policies.
+  /// Geometry lives in Typography so localization retains it, including CJK.
   static ThemeData _withDesktopDensity(ThemeData theme) {
     return theme.copyWith(
       visualDensity: VisualDensity.compact,
-      typography: _scaleTypography(theme.typography),
+      listTileTheme: theme.listTileTheme.copyWith(
+        minTileHeight: AppUiTokens.desktopItemMinHeight,
+        minLeadingWidth: 24,
+        horizontalTitleGap: 10,
+        minVerticalPadding: 6,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+      ),
+      typography: theme.typography.copyWith(
+        englishLike: _desktopGeometry(theme.typography.englishLike),
+        dense: _desktopGeometry(theme.typography.dense),
+        tall: _desktopGeometry(theme.typography.tall),
+      ),
     );
   }
 
-  /// Scales every non-null fontSize in [typography]'s geometries.
-  ///
-  /// [TextTheme.apply] asserts that all roles carry a size, and a geometry can
-  /// legitimately hold nulls, so each style is scaled individually.
-  static Typography _scaleTypography(Typography typography) {
-    final scale = kDesktopDensityScale;
-    TextTheme scaleRamp(TextTheme ramp) => TextTheme(
-      displayLarge: _scaled(ramp.displayLarge, scale),
-      displayMedium: _scaled(ramp.displayMedium, scale),
-      displaySmall: _scaled(ramp.displaySmall, scale),
-      headlineLarge: _scaled(ramp.headlineLarge, scale),
-      headlineMedium: _scaled(ramp.headlineMedium, scale),
-      headlineSmall: _scaled(ramp.headlineSmall, scale),
-      titleLarge: _scaled(ramp.titleLarge, scale),
-      titleMedium: _scaled(ramp.titleMedium, scale),
-      titleSmall: _scaled(ramp.titleSmall, scale),
-      bodyLarge: _scaled(ramp.bodyLarge, scale),
-      bodyMedium: _scaled(ramp.bodyMedium, scale),
-      bodySmall: _scaled(ramp.bodySmall, scale),
-      labelLarge: _scaled(ramp.labelLarge, scale),
-      labelMedium: _scaled(ramp.labelMedium, scale),
-      labelSmall: _scaled(ramp.labelSmall, scale),
-    );
-    TextTheme scaleGeometry(TextTheme geometry) => TextTheme(
-      displayLarge: _scaled(geometry.displayLarge, scale),
-      displayMedium: _scaled(geometry.displayMedium, scale),
-      displaySmall: _scaled(geometry.displaySmall, scale),
-      headlineLarge: _scaled(geometry.headlineLarge, scale),
-      headlineMedium: _scaled(geometry.headlineMedium, scale),
-      headlineSmall: _scaled(geometry.headlineSmall, scale),
-      titleLarge: _scaled(geometry.titleLarge, scale),
-      titleMedium: _scaled(geometry.titleMedium, scale),
-      titleSmall: _scaled(geometry.titleSmall, scale),
-      bodyLarge: _scaled(geometry.bodyLarge, scale),
-      bodyMedium: _scaled(geometry.bodyMedium, scale),
-      bodySmall: _scaled(geometry.bodySmall, scale),
-      labelLarge: _scaled(geometry.labelLarge, scale),
-      labelMedium: _scaled(geometry.labelMedium, scale),
-      labelSmall: _scaled(geometry.labelSmall, scale),
-    );
-    return typography.copyWith(
-      black: scaleRamp(typography.black),
-      white: scaleRamp(typography.white),
-      englishLike: scaleGeometry(typography.englishLike),
-      dense: scaleGeometry(typography.dense),
-      tall: scaleGeometry(typography.tall),
-    );
-  }
-
-  static TextStyle? _scaled(TextStyle? style, double factor) {
-    if (style == null || style.fontSize == null) return style;
-    return style.apply(fontSizeFactor: factor);
-  }
+  // Reuses the desktop role approach of fluent_ui's Windows type ramp while
+  // retaining Material roles, weights, colors and script-specific baselines.
+  // App and system text preferences belong to AppTextScale, not this ramp.
+  static TextTheme _desktopGeometry(TextTheme geometry) => geometry.copyWith(
+    displayLarge: geometry.displayLarge?.copyWith(fontSize: 48),
+    displayMedium: geometry.displayMedium?.copyWith(fontSize: 40),
+    displaySmall: geometry.displaySmall?.copyWith(fontSize: 32),
+    headlineLarge: geometry.headlineLarge?.copyWith(fontSize: 28),
+    headlineMedium: geometry.headlineMedium?.copyWith(fontSize: 24),
+    headlineSmall: geometry.headlineSmall?.copyWith(fontSize: 22),
+    titleLarge: geometry.titleLarge?.copyWith(fontSize: 20),
+    titleMedium: geometry.titleMedium?.copyWith(fontSize: 14),
+    titleSmall: geometry.titleSmall?.copyWith(fontSize: 14),
+    bodyLarge: geometry.bodyLarge?.copyWith(fontSize: 14),
+    bodyMedium: geometry.bodyMedium?.copyWith(fontSize: 14),
+    bodySmall: geometry.bodySmall?.copyWith(fontSize: 12),
+    labelLarge: geometry.labelLarge?.copyWith(fontSize: 14),
+    labelMedium: geometry.labelMedium?.copyWith(fontSize: 12),
+    labelSmall: geometry.labelSmall?.copyWith(fontSize: 12),
+  );
 }

@@ -20,7 +20,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
     });
-    await tester.pumpWidget(const LumaShowcaseApp());
+    await tester.pumpWidget(const FlutterDesignShowcaseApp());
     await tester.pumpAndSettle();
     final navigator = tester.state<NavigatorState>(
       find.byType(Navigator).first,

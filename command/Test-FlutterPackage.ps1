@@ -154,6 +154,11 @@ function New-PackageArchive {
         (Join-Path $root 'pubspec.yaml')
     ) -Destination $stage
     Copy-Item -LiteralPath (Join-Path $root 'lib') -Destination $stage -Recurse
+    Copy-Item -LiteralPath (Join-Path $root 'bin') -Destination $stage -Recurse
+    Copy-Item -LiteralPath (Join-Path $root 'components') -Destination $stage -Recurse
+    $queryToolTarget = Join-Path $stage 'tool'
+    New-Item -ItemType Directory -Force -Path $queryToolTarget | Out-Null
+    Copy-Item -LiteralPath (Join-Path $root 'tool/flutter_design_component_query.dart') -Destination $queryToolTarget
 
     # Only the consumer updater wrapper ships with the package; the build and
     # deployment command directory stays out of the archive.
@@ -405,6 +410,17 @@ function Test-PackageArchiveConsumption {
             }
             Invoke-Step 'package-consumer-pub-get' { flutter pub get }
             Invoke-Step 'package-consumer-analyze' { flutter analyze --no-pub }
+            Invoke-Step 'package-consumer-component-query' {
+                $queryLines = @(& dart run flutter_design:flutter_design_components AppMotionEffects AppResponsiveGrid)
+                if ($LASTEXITCODE -ne 0) { throw 'The extracted package component CLI failed.' }
+                $query = ($queryLines -join "`n") | ConvertFrom-Json -Depth 64
+                if ($query.mode -ne 'query' -or $query.componentCount -ne 2 -or
+                    @($query.components[0].requirements).Count -eq 0) {
+                    throw 'The extracted package did not return the requested component requirements.'
+                }
+                Write-Output "PACKAGE_CONSUMER_QUERY=version$($query.version); components=$($query.componentCount); requirements=present"
+                $global:LASTEXITCODE = 0
+            }
 
             # The plugin has to resolve inside the extracted archive: that is the
             # proof the ZIP delivers the native plugin itself instead of reaching

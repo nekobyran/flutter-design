@@ -24,7 +24,7 @@ For routine iteration with a valid current receipt, do not reread Initialization
 
 - Complete Initialization path: load `references/initialization.md` completely and execute its entire checklist before feature work.
 - Routine path: validate `.kotlin-app-design-init.json` against the real project without loading Initialization, then load only the required reference partition or partitions.
-- Reusable custom Kotlin controls: select only task-required files from `assets/widgets/`; replace their example package before use and retain only dependencies required by the selected controls.
+- Component discovery: query FlutterDesign MCP `flutter_design.components` or CLI with several Chinese/English names. Read the returned Kotlin usage, requirements and source contracts before integration. Component recipes belong to the query, not this skill.
 - Validate this skill with `scripts/verify_skill.ps1`.
 - `references/SKILL.zh-CN.md` is a non-canonical Chinese reading aid. The English root and English reference files remain authoritative.
 
@@ -96,7 +96,7 @@ The normal single-domain path is root + receipt + one reference. Load multiple r
 
 **Conditions**: A task requires behavior supplied by an existing widget asset and no equivalent Material 3, Compose Foundation, AndroidX, or platform primitive is suitable.
 
-**Action**: Treat `assets/widgets/` as a selective source of reusable custom Kotlin controls, not as a package to import wholesale. Reuse only task-required files, replace example package declarations, preserve documented contracts, and adapt integration without duplicating parallel controls. The presence of an asset does not override the platform-primitive rule.
+**Action**: Use FlutterDesign MCP/CLI batch discovery and read the Kotlin platform requirements. Query data owns component selection and integration requirements; this skill only owns project initialization and general Android policy.
 
 **Evidence**: Implementation notes identify each selected asset, its reuse reason, package adaptation, required dependencies, and the verification performed in the target project.
 

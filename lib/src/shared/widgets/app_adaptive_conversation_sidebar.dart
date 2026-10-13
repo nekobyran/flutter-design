@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_ui_tokens.dart';
 
 import 'adaptive_master_detail_layout.dart';
 import 'app_master_detail_pane_header.dart';
@@ -63,7 +64,7 @@ class AppAdaptiveConversationSidebar extends StatefulWidget {
     this.topActions = const [],
     this.emptyDetail,
     this.masterWidth,
-    this.breakpoint = 840,
+    this.breakpoint,
   }) : variant = AppConversationSidebarVariant.chat,
        groups = const [];
 
@@ -78,7 +79,7 @@ class AppAdaptiveConversationSidebar extends StatefulWidget {
     this.topActions = const [],
     this.emptyDetail,
     this.masterWidth,
-    this.breakpoint = 840,
+    this.breakpoint,
   }) : variant = AppConversationSidebarVariant.project,
        items = const [];
 
@@ -94,7 +95,7 @@ class AppAdaptiveConversationSidebar extends StatefulWidget {
   final List<Widget> topActions;
   final Widget? emptyDetail;
   final double? masterWidth;
-  final double breakpoint;
+  final double? breakpoint;
 
   @override
   State<AppAdaptiveConversationSidebar> createState() =>
@@ -151,7 +152,10 @@ class _AppAdaptiveConversationSidebarState
     final selected = _selectedItem;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= widget.breakpoint;
+        final wide =
+            constraints.maxWidth >=
+            (widget.breakpoint ??
+                AppAdaptiveMasterDetailLayout.breakpointFor(context));
         final master = _ConversationMasterPane(
           title: widget.title,
           subtitle: widget.subtitle,
@@ -171,7 +175,7 @@ class _AppAdaptiveConversationSidebarState
 
         return AppAdaptiveMasterDetailLayout(
           masterWidth: widget.masterWidth,
-          detailRadius: 24,
+          roundedDetail: true,
           masterColor: Theme.of(context).colorScheme.surface,
           detailColor: Theme.of(context).colorScheme.surfaceContainerLow,
           master: master,
@@ -273,6 +277,7 @@ class _ConversationProjectGroupTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final reduce = MediaQuery.disableAnimationsOf(context);
+    final desktop = AppUiTokens.usesDesktopLayout(context);
     return Column(
       key: ValueKey('app-conversation-group-${group.id}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -280,49 +285,61 @@ class _ConversationProjectGroupTile extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(
+              desktop ? AppUiTokens.desktopSurfaceRadius : 18,
+            ),
             onTap: onToggle,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  if (group.icon != null) ...[
-                    Icon(group.icon, size: 20, color: scheme.primary),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          group.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (group.subtitle != null)
+              padding: EdgeInsets.symmetric(
+                horizontal: desktop ? 10 : 12,
+                vertical: desktop ? 8 : 10,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: desktop
+                      ? AppUiTokens.desktopItemMinHeight - 16
+                      : 0,
+                ),
+                child: Row(
+                  children: [
+                    if (group.icon != null) ...[
+                      Icon(group.icon, size: 20, color: scheme.primary),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            group.subtitle!,
+                            group.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                      ],
+                          if (group.subtitle != null)
+                            Text(
+                              group.subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  AnimatedRotation(
-                    turns: expanded ? .25 : 0,
-                    duration: reduce
-                        ? Duration.zero
-                        : const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
-                    child: const Icon(Icons.chevron_right_rounded),
-                  ),
-                ],
+                    AnimatedRotation(
+                      turns: expanded ? .25 : 0,
+                      duration: reduce
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      child: const Icon(Icons.chevron_right_rounded),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -379,6 +396,7 @@ class _ConversationItemTile extends StatelessWidget {
     final foreground = selected
         ? scheme.onSecondaryContainer
         : scheme.onSurface;
+    final desktop = AppUiTokens.usesDesktopLayout(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Semantics(
@@ -387,63 +405,85 @@ class _ConversationItemTile extends StatelessWidget {
         label: item.title,
         child: Material(
           color: selected ? scheme.secondaryContainer : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(
+            desktop ? AppUiTokens.desktopSurfaceRadius : 20,
+          ),
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(
+              desktop ? AppUiTokens.desktopSurfaceRadius : 20,
+            ),
             onTap: item.enabled ? onSelected : null,
             child: Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: dense ? 10 : 12,
-                vertical: dense ? 8 : 10,
+                horizontal: desktop || dense ? 10 : 12,
+                vertical: desktop || dense ? 8 : 10,
               ),
-              child: Row(
-                children: [
-                  if (item.icon != null || !dense) ...[
-                    CircleAvatar(
-                      radius: dense ? 16 : 20,
-                      backgroundColor: selected
-                          ? scheme.onSecondaryContainer.withValues(alpha: .12)
-                          : scheme.surfaceContainerHighest,
-                      child: Icon(
-                        item.icon ?? Icons.chat_bubble_rounded,
-                        size: dense ? 17 : 20,
-                        color: selected ? foreground : scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: foreground,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w600,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: desktop
+                      ? AppUiTokens.desktopItemMinHeight - 16
+                      : 0,
+                ),
+                child: Row(
+                  children: [
+                    if (item.icon != null || !dense || desktop) ...[
+                      if (desktop)
+                        Icon(
+                          item.icon ?? Icons.chat_bubble_rounded,
+                          size: 18,
+                          color: foreground,
+                        )
+                      else
+                        CircleAvatar(
+                          radius: dense ? 16 : 20,
+                          backgroundColor: selected
+                              ? scheme.onSecondaryContainer.withValues(
+                                  alpha: .12,
+                                )
+                              : scheme.surfaceContainerHighest,
+                          child: Icon(
+                            item.icon ?? Icons.chat_bubble_rounded,
+                            size: dense ? 17 : 20,
+                            color: selected
+                                ? foreground
+                                : scheme.onSurfaceVariant,
                           ),
                         ),
-                        if (item.subtitle != null) ...[
-                          const SizedBox(height: 2),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            item.subtitle!,
+                            item.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: selected
-                                  ? foreground.withValues(alpha: .78)
-                                  : scheme.onSurfaceVariant,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: foreground,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
                             ),
                           ),
+                          if (item.subtitle != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              item.subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: selected
+                                    ? foreground.withValues(alpha: .78)
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

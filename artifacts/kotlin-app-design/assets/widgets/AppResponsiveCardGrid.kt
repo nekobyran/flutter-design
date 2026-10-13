@@ -13,6 +13,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.Dp
@@ -56,20 +58,34 @@ fun AppResponsiveCardGrid(
     horizontalSpacing: Dp = 14.dp,
     verticalSpacing: Dp = 14.dp,
     defaultHeight: Dp = 184.dp,
+    scaleWithText: Boolean = false,
     scrollState: ScrollState = rememberScrollState(),
     reducedMotion: Boolean = flutterDesignReducedMotion(),
     itemKey: (Int) -> Any = { it },
     content: @Composable (Int) -> Unit,
 ) {
     require(itemCount >= 0 && maxColumns > 0)
+    val density = LocalDensity.current
+    val bodySize = MaterialTheme.typography.bodyMedium.fontSize
+    val textScale = if (scaleWithText) {
+        max(1f, with(density) { bodySize.toDp().value / bodySize.value })
+    } else 1f
     BoxWithConstraints(modifier) {
         val bounds = resolveCardBounds(
             maxWidth.value,
-            List(itemCount, itemSizing),
+            List(itemCount) { index ->
+                val sizing = itemSizing(index)
+                sizing.copy(
+                    minWidth = sizing.minWidth * textScale,
+                    preferredWidth = sizing.preferredWidth * textScale,
+                    maxWidth = sizing.maxWidth * textScale,
+                    height = sizing.height?.times(textScale),
+                )
+            },
             maxColumns,
             horizontalSpacing.value,
             verticalSpacing.value,
-            defaultHeight.value,
+            defaultHeight.value * textScale,
         )
         val motion = if (reducedMotion) snap<Float>() else tween(
             FlutterDesignMotion.GridReflowMillis,

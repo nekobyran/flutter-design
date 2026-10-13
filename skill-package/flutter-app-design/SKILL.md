@@ -13,7 +13,7 @@ Initialization is required for first bootstrap, invalid/missing/stale receipt, p
 
 - **Initialization**: apply Receipt gate before feature work.
 - **Routine**: validate the receipt, then apply Partition router.
-- **Inputs**: templates may accelerate setup but never replace the project receipt. For routine product code, prefer the public package API through `package:flutter_design/flutter_design.dart`; use exported app-owned components directly and do not restate or copy their internal geometry, timing, animation, or implementation parameters. `assets/samples/standard_adaptive_page.dart` and `assets/` are initialization/template-maintenance sources only.
+- **Discovery**: use FlutterDesign MCP `flutter_design.components` or CLI `dart run flutter_design:flutter_design_components NAME...` before component selection or integration. Batch Chinese/English names in one call. Results include usage, requirements, public imports, sources and platform contracts. MCP initialize and component discovery return this basic skill text. Component-specific requirements belong only to query data, never this root or its partitions.
 - **Localization**: regenerate `references/SKILL.zh-CN.md` from this final root as a non-canonical mirror; never route to or embed it.
 
 ## Rule Properties
@@ -52,7 +52,7 @@ Rules are **initialization-only**, **ongoing**, or **conditional/migration**, ea
 | Pages, settings, master-detail, layout hierarchy | `references/pages-layout.md` |
 | Motion policy, curves, performance, reduced motion | `references/motion-core.md` |
 | Drag, swipe, spring, velocity, rubber-band | `references/motion-gesture.md` |
-| Component/dialog/menu/tooltip/toast recipes | `references/motion-recipes.md` |
+| Motion integration policy | `references/motion-recipes.md` |
 | Page/sidebar/content/master-detail transitions | `references/motion-navigation.md` |
 | Motion review, audit, vocabulary, validation | `references/motion-review.md` |
 | Android/mobile, edge-to-edge, delivery, high refresh | `references/mobile.md` |

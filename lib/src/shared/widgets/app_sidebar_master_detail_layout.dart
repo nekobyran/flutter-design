@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../theme/app_ui_tokens.dart';
 
 import 'app_sidebar_layout.dart';
 import 'app_vertical_split_ratio_handle.dart';
@@ -21,8 +22,8 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
     this.wideSidebarExpanded = true,
     this.sidebarKey,
     this.detailKey,
-    this.breakpoint = 840,
-    this.sidebarWidth = 288,
+    this.breakpoint,
+    this.sidebarWidth,
     this.sidebarMinWidth,
     this.sidebarMaxWidth,
     this.onSidebarWidthChanged,
@@ -43,8 +44,8 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
   final bool wideSidebarExpanded;
   final Key? sidebarKey;
   final Key? detailKey;
-  final double breakpoint;
-  final double sidebarWidth;
+  final double? breakpoint;
+  final double? sidebarWidth;
   final double? sidebarMinWidth;
   final double? sidebarMaxWidth;
   final ValueChanged<double>? onSidebarWidthChanged;
@@ -57,6 +58,13 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final desktop = AppUiTokens.usesDesktopLayout(context);
+    final defaultWidth = desktop
+        ? AppUiTokens.desktopSidebarWidthFor(MediaQuery.sizeOf(context).width)
+        : 288.0;
+    final resolvedWidth = sidebarWidth ?? defaultWidth;
+    final resolvedBreakpoint =
+        breakpoint ?? (desktop ? AppUiTokens.desktopPaneBreakpoint : 840.0);
     // Context sidebar and detail content are content surfaces, not navigation:
     // both keep opaque semantic Material roles instead of revealing the desktop
     // material, which belongs to the window root and the navigation only.
@@ -64,7 +72,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
     final detailSurface = detailColor ?? scheme.surface;
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= breakpoint) {
+        if (constraints.maxWidth >= resolvedBreakpoint) {
           final reducedMotion = MediaQuery.disableAnimationsOf(context);
           final target = wideSidebarExpanded ? 1.0 : 0.0;
           return TweenAnimationBuilder<double>(
@@ -82,13 +90,17 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
               final adjustable = onSidebarWidthChanged != null;
               final minWidth =
                   sidebarMinWidth ??
-                  (adjustable ? constraints.maxWidth / 7 : 216.0);
+                  (adjustable
+                      ? constraints.maxWidth / 7
+                      : desktop
+                      ? AppUiTokens.desktopSidebarCompactWidth
+                      : 216.0);
               final maxWidth =
                   sidebarMaxWidth ??
                   (adjustable
                       ? constraints.maxWidth * 6 / 7
                       : math.min(520.0, constraints.maxWidth - 360));
-              final width = sidebarWidth.clamp(minWidth, maxWidth).toDouble();
+              final width = resolvedWidth.clamp(minWidth, maxWidth).toDouble();
               final resize = adjustable && progress >= .98;
               final sidebarOffset =
                   -width * appSidebarParallaxFactor * (1 - progress);
@@ -124,6 +136,17 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
                       child: Material(
                         key: detailKey,
                         color: detailSurface,
+                        borderRadius: desktop
+                            ? const BorderRadius.only(
+                                topLeft: Radius.circular(
+                                  AppUiTokens.desktopSurfaceRadius,
+                                ),
+                                bottomLeft: Radius.circular(
+                                  AppUiTokens.desktopSurfaceRadius,
+                                ),
+                              )
+                            : null,
+                        clipBehavior: desktop ? Clip.antiAlias : Clip.none,
                         child: detail,
                       ),
                     ),
@@ -139,7 +162,7 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
                           minRatio: minWidth / constraints.maxWidth,
                           maxRatio: maxWidth / constraints.maxWidth,
                           resetRatio:
-                              288.0.clamp(minWidth, maxWidth) /
+                              defaultWidth.clamp(minWidth, maxWidth) /
                               constraints.maxWidth,
                           semanticsLabel: '调整主列表与详情比例',
                           onRatioChanged: (ratio) => onSidebarWidthChanged!(
@@ -155,8 +178,8 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
           );
         }
 
-        final resolvedSidebarWidth = sidebarWidth.clamp(
-          216.0,
+        final resolvedSidebarWidth = resolvedWidth.clamp(
+          desktop ? AppUiTokens.desktopSidebarCompactWidth : 216.0,
           constraints.maxWidth * 0.88,
         );
         final reducedMotion = MediaQuery.disableAnimationsOf(context);
@@ -193,6 +216,14 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
                 key: sidebarKey,
                 color: wideSidebarSurface,
                 elevation: compactSidebarOpen ? 8 : 0,
+                borderRadius: desktop
+                    ? const BorderRadius.horizontal(
+                        right: Radius.circular(
+                          AppUiTokens.desktopSurfaceRadius,
+                        ),
+                      )
+                    : null,
+                clipBehavior: desktop ? Clip.antiAlias : Clip.none,
                 child: sidebar,
               ),
             ),

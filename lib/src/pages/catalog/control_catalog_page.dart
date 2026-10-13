@@ -48,6 +48,7 @@ class ControlCatalogPage extends StatelessWidget {
                 cardKey: ValueKey('control-card-${definition.id}'),
                 icon: definition.icon,
                 title: definition.title,
+                englishName: definition.englishName,
                 subtitle: definition.subtitle,
                 owned: definition.owned,
                 actionLabel: '进入测试',

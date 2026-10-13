@@ -18,7 +18,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(const LumaShowcaseApp());
+      await tester.pumpWidget(const FlutterDesignShowcaseApp());
       await tester.pumpAndSettle();
 
       expect(navigationDestination('控件'), findsOneWidget);
@@ -48,7 +48,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const LumaShowcaseApp());
+    await tester.pumpWidget(const FlutterDesignShowcaseApp());
     await tester.pumpAndSettle();
     await tester.tap(navigationDestination('页面'));
     await tester.pumpAndSettle();
@@ -67,7 +67,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const LumaShowcaseApp());
+    await tester.pumpWidget(const FlutterDesignShowcaseApp());
     await tester.pumpAndSettle();
 
     expect(

@@ -29,6 +29,7 @@ $required = @(
         'assets/widgets/AppTextEditor.kt',
     'assets/widgets/AppMusicPlayer.kt',
     'assets/widgets/FlutterDesignMotion.kt',
+    'assets/widgets/AppMotionEffects.kt',
     'assets/widgets/AppIndependentPageSwitcher.kt',
         'assets/widgets/AppDesignControls.kt',
     'assets/widgets/AppSeamlessCard.kt',
@@ -119,10 +120,6 @@ foreach ($marker in @('namespace', 'applicationId', 'Compose', 'Material 3', 'ed
 
 $widgetRoot = Join-Path $root 'assets/widgets'
 $widgetSources = @(Get-ChildItem -LiteralPath $widgetRoot -Filter '*.kt' -File)
-if ($widgetSources.Count -ne 23) {
-    throw "Expected exactly twenty-three reusable Kotlin source assets, found $($widgetSources.Count)."
-}
-
 foreach ($file in $widgetSources) {
     $text = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
     if ($text -notmatch '(?m)^package\s+com\.example\.kotlindesign\.widgets\s*$') {

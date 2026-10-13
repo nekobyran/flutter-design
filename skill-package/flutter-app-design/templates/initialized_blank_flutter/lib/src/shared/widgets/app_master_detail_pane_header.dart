@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_ui_tokens.dart';
+
 const appMasterDetailSelectionDuration = Duration(milliseconds: 160);
 
 /// Shared pane header geometry for both master-detail page families.
@@ -42,6 +44,8 @@ class AppMasterDetailPaneHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final desktop = AppUiTokens.usesDesktopLayout(context);
+    final leadingSize = desktop ? AppUiTokens.desktopHeaderLeadingSize : 48.0;
     final navigator = Navigator.maybeOf(context);
     final effectiveLeading =
         leading ??
@@ -58,20 +62,29 @@ class AppMasterDetailPaneHeader extends StatelessWidget {
       top: safeAreaTop,
       right: safeAreaRight,
       bottom: false,
-      child: SizedBox(
-        height: subtitle == null ? 72 : 84,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: desktop
+              ? subtitle == null
+                    ? AppUiTokens.desktopPaneHeaderHeight
+                    : AppUiTokens.desktopPaneHeaderSubtitleHeight
+              : subtitle == null
+              ? 72
+              : 84,
+        ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
           child: Row(
             children: [
               SizedBox(
-                width: 48,
-                height: 48,
+                width: leadingSize,
+                height: leadingSize,
                 child: effectiveLeading ?? const SizedBox.shrink(),
               ),
               const SizedBox(width: 4),
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -119,7 +132,7 @@ class AppMasterDetailSelectionTile extends StatelessWidget {
     this.subtitle,
     this.leading,
     this.trailing,
-    this.minTileHeight = 56,
+    this.minTileHeight,
   });
 
   final bool selected;
@@ -128,15 +141,18 @@ class AppMasterDetailSelectionTile extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
   final VoidCallback onTap;
-  final double minTileHeight;
+  final double? minTileHeight;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final desktop = AppUiTokens.usesDesktopLayout(context);
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(
+        desktop ? AppUiTokens.desktopSurfaceRadius : 20,
+      ),
     );
     final targetColor = selected
         ? scheme.secondaryContainer
@@ -154,7 +170,9 @@ class AppMasterDetailSelectionTile extends StatelessWidget {
             shape: shape,
           ),
           child: ListTile(
-            minTileHeight: minTileHeight,
+            minTileHeight:
+                minTileHeight ??
+                (desktop ? AppUiTokens.desktopItemMinHeight : 56),
             selected: selected,
             selectedTileColor: Colors.transparent,
             tileColor: Colors.transparent,

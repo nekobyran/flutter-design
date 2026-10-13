@@ -64,15 +64,18 @@ void main() {
           expect(tester.widget<AppPageHeader>(header).title, definition.title);
           expect(find.byType(AppBar), findsNothing, reason: definition.id);
           expect(tester.getRect(header).top, 0, reason: definition.id);
-          final background = tester.widget<ColoredBox>(
-            find
-                .descendant(of: header, matching: find.byType(ColoredBox))
-                .first,
+          expect(
+            find.descendant(of: header, matching: find.byType(ColoredBox)),
+            findsNothing,
+            reason:
+                'desktop header inherits its page surface: ${definition.id}',
           );
           expect(
-            background.color,
-            theme.scaffoldBackgroundColor,
-            reason: definition.id,
+            find.descendant(
+              of: header,
+              matching: find.byType(AppMasterDetailPaneHeader),
+            ),
+            findsOneWidget,
           );
           expect(
             tester.getTopLeft(find.text(definition.title)).dy,
@@ -129,8 +132,8 @@ void main() {
     expect(
       tester.widget<Material>(detail).borderRadius,
       const BorderRadius.only(
-        topLeft: Radius.circular(24),
-        bottomLeft: Radius.circular(24),
+        topLeft: Radius.circular(AppUiTokens.desktopSurfaceRadius),
+        bottomLeft: Radius.circular(AppUiTokens.desktopSurfaceRadius),
       ),
     );
     for (final title in ['设置', '外观']) {

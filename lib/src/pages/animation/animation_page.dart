@@ -58,6 +58,7 @@ class _AnimationPageState extends State<AnimationPage> {
         id: 'motion-scenes',
         icon: Icons.auto_awesome_rounded,
         title: '统一 Motion 场景目录',
+        englishName: 'AppMotionScenes',
         subtitle: '八类场景共享 MotionSpec、控制器与 MorphProgress，可中断重定向',
         pageBuilder: _buildMotionScenesPage,
       ),
@@ -65,6 +66,7 @@ class _AnimationPageState extends State<AnimationPage> {
         id: 'sidebar-motion',
         icon: Icons.view_sidebar_outlined,
         title: '侧边栏展开 / 收起',
+        englishName: 'AppSidebarLayout',
         subtitle: '稳定标题下，侧边栏移动 0.5W、正文移动 1.0W 的视差运动',
         pageBuilder: _buildSidebarMotionPage,
       ),
@@ -101,6 +103,7 @@ class _AnimationPageState extends State<AnimationPage> {
                 cardKey: ValueKey('animation-card-${entry.id}'),
                 icon: entry.icon,
                 title: entry.title,
+                englishName: entry.englishName,
                 subtitle: entry.subtitle,
                 owned: entry.owned,
                 actionLabel: '播放动画',
@@ -121,6 +124,7 @@ class _AnimationCatalogEntry {
     required this.id,
     required this.icon,
     required this.title,
+    this.englishName,
     required this.subtitle,
     required this.pageBuilder,
     this.owned = true,
@@ -130,6 +134,7 @@ class _AnimationCatalogEntry {
     : id = 'dynamic-island',
       icon = Icons.sensors_rounded,
       title = '灵动岛消息动画',
+      englishName = 'AppDynamicIslandMessage',
       subtitle = '紧凑态可直接触发并连续变形成消息态',
       pageBuilder = _buildDynamicIslandPage,
       owned = true;
@@ -138,6 +143,7 @@ class _AnimationCatalogEntry {
     : id = 'material-dialog',
       icon = Icons.web_asset_rounded,
       title = '自有 Material 弹窗动画',
+      englishName = 'showAppMaterialDialog',
       subtitle = '进入 0.80→1.00 放大 + 淡入；退出只淡出',
       pageBuilder = _buildMaterialDialogPage,
       owned = true;
@@ -147,6 +153,7 @@ class _AnimationCatalogEntry {
       id: definition.id,
       icon: definition.icon,
       title: definition.title,
+      englishName: definition.englishName,
       subtitle: definition.subtitle,
       owned: definition.owned,
       pageBuilder: (_) => ControlTestPage(definition: definition),
@@ -156,6 +163,7 @@ class _AnimationCatalogEntry {
   final String id;
   final IconData icon;
   final String title;
+  final String? englishName;
   final String subtitle;
   final bool owned;
   final WidgetBuilder pageBuilder;
@@ -205,6 +213,13 @@ class _MaterialDialogCatalogCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'showAppMaterialDialog',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.primary,
                 ),
               ),
               const SizedBox(height: 6),

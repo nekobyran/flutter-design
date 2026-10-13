@@ -33,7 +33,7 @@ void main() {
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
       });
-      await tester.pumpWidget(const LumaShowcaseApp());
+      await tester.pumpWidget(const FlutterDesignShowcaseApp());
       await tester.pumpAndSettle();
 
       List<ColoredBox> underlays({required bool root}) {

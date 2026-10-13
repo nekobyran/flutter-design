@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'flutter_design_component_query.dart';
+
 const _protocolVersion = '2025-06-18';
 
 // Local resource URIs are owned by this server. Upstream resources are
@@ -132,8 +134,9 @@ class FlutterDesignMcpServer {
               'name': 'flutter-design',
               'version': config['serverVersion'] ?? '2.1.0',
             },
-            'instructions':
-                'FlutterDesign unified MCP. Local automation tools, local flutter-design:// resources, and consumer roots are always available; official and third-party Flutter MCP tools and resources are exposed under flutter_design.<prefix>.<tool> and flutter-design+<prefix>://<encoded-upstream-uri> when their local upstream server is available.',
+            'instructions': await FlutterDesignComponentQuery(
+              projectRoot,
+            ).basicSkillText(),
           },
         };
       case 'notifications/initialized':
@@ -226,10 +229,21 @@ class FlutterDesignMcpServer {
     },
     {
       'name': 'flutter_design.components',
-      'title': 'List FlutterDesign app-owned components',
+      'title': 'Query FlutterDesign components and usage requirements',
       'description':
-          'Returns the component index version, selection policy, replaced standard controls, and app-owned component names without running the CLI.',
-      'inputSchema': _emptySchema,
+          'Query multiple Chinese or English component names in one call. Each result includes public API, usage, requirements, source and platform contracts. Omit names to list components. Basic skill instructions accompany discovery and results.',
+      'inputSchema': {
+        'type': 'object',
+        'properties': {
+          'names': {
+            'type': 'array',
+            'items': {'type': 'string'},
+            'description':
+                'Chinese names or English API names; empty means list.',
+          },
+        },
+        'additionalProperties': false,
+      },
     },
     {
       'name': 'flutter_design.reference_links',
@@ -249,6 +263,12 @@ class FlutterDesignMcpServer {
 
   Future<List<Map<String, dynamic>>> _listTools() async {
     final tools = _ownedTools();
+    final componentTool = tools.firstWhere(
+      (tool) => tool['name'] == 'flutter_design.components',
+    );
+    componentTool['description'] =
+        '${componentTool['description']}\n\n'
+        '${await FlutterDesignComponentQuery(projectRoot).basicSkillText()}';
 
     toolRoutes.clear();
     await Future.wait(
@@ -316,7 +336,8 @@ class FlutterDesignMcpServer {
     }
     if (name == 'flutter_design.components') {
       try {
-        return _toolResult(id, await _componentsPayload());
+        final names = (arguments['names'] as List? ?? const []).cast<String>();
+        return _toolResult(id, await _componentsPayload(names: names));
       } catch (error) {
         return _toolResult(id, {
           'ok': false,
@@ -819,28 +840,9 @@ class FlutterDesignMcpServer {
     return jsonDecode(await file.readAsString()) as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> _componentsPayload() async {
-    final index = await _readJsonFile(
-      '$_skillRootPath${Platform.pathSeparator}component_index.json',
-    );
-    final components =
-        index['app_owned_components'] as List<dynamic>? ?? const [];
-    final policy =
-        index['selection_policy'] as Map<String, dynamic>? ??
-        <String, dynamic>{};
-    return {
-      'version': index['version'],
-      'componentCount': components.length,
-      'selectionPolicy': policy,
-      'replacedStandardControls':
-          policy['hide_replaced_material_controls'] ?? const [],
-      'allowStandardControls': policy['allow_material_controls'] ?? const [],
-      'components': components
-          .whereType<Map>()
-          .map((item) => {'name': item['name'], 'category': item['category']})
-          .toList(),
-    };
-  }
+  Future<Map<String, dynamic>> _componentsPayload({
+    List<String> names = const [],
+  }) => FlutterDesignComponentQuery(projectRoot).query(names: names);
 
   Future<Map<String, dynamic>> _selectionPolicyPayload() async {
     final index = await _readJsonFile(

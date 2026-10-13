@@ -1,4 +1,13 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_design/flutter_design.dart'
+    show
+        AppPlatformProfile,
+        AppTextScalePreferences,
+        AppTextScaleSetting,
+        AppUiTokens;
 
 import '../../shared/widgets/adaptive_master_detail_layout.dart';
 
@@ -16,6 +25,7 @@ class SettingsPage extends StatefulWidget {
     required this.onThemeModeChanged,
     this.onShowNavigationTitleChanged,
     this.onAcrylicMaterialChanged,
+    this.textPreferences,
   });
 
   final ThemeMode themeMode;
@@ -33,6 +43,7 @@ class SettingsPage extends StatefulWidget {
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<bool>? onShowNavigationTitleChanged;
   final ValueChanged<bool>? onAcrylicMaterialChanged;
+  final AppTextScalePreferences? textPreferences;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -40,9 +51,9 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   static const double _masterDetailBreakpoint = 920;
-  static double _rememberedSettingsMasterWidth = 360;
+  static double? _rememberedSettingsMasterWidth;
 
-  double _settingsMasterWidth = _rememberedSettingsMasterWidth;
+  double? _settingsMasterWidth = _rememberedSettingsMasterWidth;
 
   final GlobalKey _detailPaneCaptureKey = GlobalKey();
   final ValueNotifier<Rect?> _detailPaneRect = ValueNotifier<Rect?>(null);
@@ -93,8 +104,13 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  double _breakpointFor(BuildContext context) =>
+      AppUiTokens.usesDesktopLayout(context)
+      ? AppAdaptiveMasterDetailLayout.breakpointFor(context)
+      : _masterDetailBreakpoint;
+
   bool _isWide(BuildContext context) =>
-      MediaQuery.sizeOf(context).width >= _masterDetailBreakpoint;
+      MediaQuery.sizeOf(context).width >= _breakpointFor(context);
 
   @override
   void didChangeDependencies() {
@@ -157,13 +173,14 @@ class _SettingsPageState extends State<SettingsPage> {
     }
 
     late final AppMasterDetailPageRoute<void> route;
+    final breakpoint = _breakpointFor(context);
     route = AppMasterDetailPageRoute<void>(
       settings: const RouteSettings(name: 'settings-detail'),
       entryOriginLeft: orientationOriginLeft,
       targetPaneRect: _detailPaneRect,
       pageBuilder: (routeContext, animation, secondaryAnimation) {
         return _SettingsCompactDetailHost(
-          breakpoint: _masterDetailBreakpoint,
+          breakpoint: breakpoint,
           onBecameWide: () => route.collapseToPane(routeContext),
           child: StatefulBuilder(
             builder: (routeContext, setRouteState) {
@@ -222,7 +239,7 @@ class _SettingsPageState extends State<SettingsPage> {
     return AppAdaptiveMasterDetailLayout(
       outerPadding: EdgeInsets.zero,
       gap: 0,
-      detailRadius: 24,
+      roundedDetail: true,
       detailColor: Theme.of(context).colorScheme.surfaceContainerLow,
       masterWidth: _settingsMasterWidth,
       onMasterWidthChanged: (value) =>
@@ -390,10 +407,28 @@ class _SettingsPageState extends State<SettingsPage> {
                       : '当前平台不支持桌面毛玻璃材质',
                 ),
               ),
-              const ListTile(
+              if (widget.textPreferences != null &&
+                  AppPlatformProfile.usesDesktopLayout(
+                    platform: defaultTargetPlatform,
+                  ))
+                AnimatedBuilder(
+                  animation: widget.textPreferences!,
+                  builder: (context, _) => AppTextScaleSetting(
+                    scale: widget.textPreferences!.scale,
+                    onChanged: widget.textPreferences!.preview,
+                    onChangeEnd: (value) =>
+                        unawaited(widget.textPreferences!.save(value)),
+                  ),
+                ),
+              ListTile(
                 title: Text('界面密度'),
-                subtitle: Text('标准'),
-                trailing: Icon(Icons.chevron_right_rounded),
+                subtitle: Text(
+                  AppPlatformProfile.usesDesktopLayout(
+                        platform: defaultTargetPlatform,
+                      )
+                      ? '桌面紧凑'
+                      : '标准触控',
+                ),
               ),
             ],
           ),

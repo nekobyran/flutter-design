@@ -31,6 +31,7 @@ class ShowcaseCatalogGrid extends StatelessWidget {
       maxItemWidth: maxCardWidth,
       maxColumns: maxColumns,
       itemExtent: cardExtent,
+      scaleWithText: true,
       itemCount: itemCount,
       itemBuilder: itemBuilder,
     );
@@ -43,6 +44,7 @@ class ShowcaseCatalogCard extends StatelessWidget {
     this.cardKey,
     required this.icon,
     required this.title,
+    this.englishName,
     required this.subtitle,
     required this.onTap,
     this.owned = false,
@@ -53,6 +55,7 @@ class ShowcaseCatalogCard extends StatelessWidget {
   final Key? cardKey;
   final IconData icon;
   final String title;
+  final String? englishName;
   final String subtitle;
   final VoidCallback onTap;
   final bool owned;
@@ -98,6 +101,17 @@ class ShowcaseCatalogCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
+              if (englishName != null) ...[
+                Text(
+                  englishName!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.primary,
+                  ),
+                ),
+                const SizedBox(height: 6),
+              ],
               Text(
                 subtitle,
                 maxLines: 2,

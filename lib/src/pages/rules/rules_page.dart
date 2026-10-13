@@ -118,15 +118,44 @@ class _RulesPageState extends State<RulesPage> {
   }
 }
 
-class _RawRuleText extends StatelessWidget {
+class _RawRuleText extends StatefulWidget {
   const _RawRuleText({required this.source});
 
   final _RuleSource source;
 
   @override
+  State<_RawRuleText> createState() => _RawRuleTextState();
+}
+
+class _RawRuleTextState extends State<_RawRuleText> {
+  late Future<String> _text;
+
+  Future<String> _loadSource() async {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final packageKey = 'packages/flutter_design/${widget.source.assetPath}';
+    // Flutter prefixes dependency assets and leaves root-app assets unprefixed.
+    final key = manifest.listAssets().contains(packageKey)
+        ? packageKey
+        : widget.source.assetPath;
+    return rootBundle.loadString(key);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _text = _loadSource();
+  }
+
+  @override
+  void didUpdateWidget(_RawRuleText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.source != oldWidget.source) _text = _loadSource();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return FutureBuilder<String>(
-      future: rootBundle.loadString(source.assetPath),
+      future: _text,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(
@@ -141,11 +170,11 @@ class _RawRuleText extends StatelessWidget {
         }
         return SelectionArea(
           child: SingleChildScrollView(
-            key: PageStorageKey('raw-rule-${source.label}'),
+            key: PageStorageKey('raw-rule-${widget.source.label}'),
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 48),
             child: SelectableText(
               snapshot.data!,
-              key: ValueKey('raw-rule-text-${source.label}'),
+              key: ValueKey('raw-rule-text-${widget.source.label}'),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontFamily: 'monospace',
                 height: 1.55,

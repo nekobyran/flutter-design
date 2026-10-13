@@ -181,7 +181,7 @@ void main() {
     });
 
     try {
-      await tester.pumpWidget(const LumaShowcaseApp());
+      await tester.pumpWidget(const FlutterDesignShowcaseApp());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 260));
 

@@ -38,10 +38,10 @@ void main() {
         'artifacts/kotlin-app-design/assets/widgets/AppDynamicIslandMessage.kt',
       ).readAsStringSync();
       final composeRules = File(
-        'artifacts/kotlin-app-design/references/compose-material3.md',
+        'components/guidance/kotlin/compose-material3.md',
       ).readAsStringSync();
       final motionRules = File(
-        'artifacts/kotlin-app-design/references/motion-performance.md',
+        'components/guidance/kotlin/motion-performance.md',
       ).readAsStringSync();
 
       for (final token in [

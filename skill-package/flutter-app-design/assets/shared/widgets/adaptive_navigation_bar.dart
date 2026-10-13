@@ -2,12 +2,18 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart'
-    show PointerScrollEvent, PointerSignalEvent;
+    show
+        GestureBinding,
+        PointerDownEvent,
+        PointerScrollEvent,
+        PointerSignalEvent,
+        VerticalDragGestureRecognizer;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart' show SpringSimulation;
 
 import '../../motion/app_motion.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/app_ui_tokens.dart';
 import '../platform/app_platform_profile.dart';
 import 'app_acrylic_material.dart';
 import 'app_vertical_split_ratio_handle.dart';
@@ -151,13 +157,13 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
        );
 
   /// Desktop sidebar width when the rail is compact (icon-only breakpoint).
-  static const sidebarCompactWidth = 196.0;
+  static const sidebarCompactWidth = AppUiTokens.desktopSidebarCompactWidth;
 
   /// Desktop sidebar width when destinations show their labels.
-  static const sidebarExpandedWidth = 224.0;
+  static const sidebarExpandedWidth = AppUiTokens.desktopSidebarExpandedWidth;
 
   /// Desktop sidebar width when only icons fit.
-  static const sidebarIconOnlyWidth = 60.0;
+  static const sidebarIconOnlyWidth = AppUiTokens.desktopSidebarIconOnlyWidth;
 
   /// Drag band for the desktop navigation sidebar.
   ///
@@ -165,10 +171,10 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   /// narrower than the label-bearing baseline, and stops before the sidebar
   /// starts to crowd the page content on a 1280 wide desktop window.
   static const sidebarResizableMinWidth = sidebarCompactWidth;
-  static const sidebarResizableMaxWidth = 320.0;
+  static const sidebarResizableMaxWidth = AppUiTokens.desktopSidebarMaxWidth;
 
-  static const sidebarWideBreakpoint = 1200.0;
-  static const sidebarRadius = 10.0;
+  static const sidebarWideBreakpoint = AppUiTokens.desktopWideBreakpoint;
+  static const sidebarRadius = AppUiTokens.desktopSurfaceRadius;
 
   /// Native desktop platforms use the sidebar. On Web the browser User-Agent
   /// decides the presentation: desktop UA => desktop, mobile UA => mobile.
@@ -185,7 +191,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   }
 
   /// Height of one destination row; matches the 36 dp desktop row rhythm.
-  static const navigationItemHeight = 36.0;
+  static const navigationItemHeight = AppUiTokens.desktopItemMinHeight;
 
   static const bottomBarHeight = 72.0;
 
@@ -202,7 +208,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   static const sidebarCapsuleGap = 6.0;
 
   /// Height of the sidebar header row (app icon plus title).
-  static const sidebarHeaderHeight = 32.0;
+  static const sidebarHeaderHeight = AppUiTokens.desktopHeaderLeadingSize;
 
   /// Size of the app icon painted in the sidebar header.
   static const sidebarHeaderIconSize = 22.0;
@@ -214,7 +220,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   static const quickActionIconSize = 18.0;
 
   /// Corner radius of a destination row.
-  static const navigationItemRadius = 10.0;
+  static const navigationItemRadius = AppUiTokens.desktopSurfaceRadius;
 
   /// Desktop sidebar interaction state-layer opacities.
   static const navigationHoverOpacity = .14;
@@ -826,9 +832,11 @@ class _SidebarHeader extends StatelessWidget {
     return Semantics(
       header: true,
       label: title,
-      child: SizedBox(
+      child: ConstrainedBox(
         key: const ValueKey('app-navigation-sidebar-header'),
-        height: AppAdaptiveNavigationBar.sidebarHeaderHeight,
+        constraints: const BoxConstraints(
+          minHeight: AppAdaptiveNavigationBar.sidebarHeaderHeight,
+        ),
         child: showTitle
             ? Row(
                 children: [
@@ -949,9 +957,25 @@ class _SidebarDestinations extends StatefulWidget {
   State<_SidebarDestinations> createState() => _SidebarDestinationsState();
 }
 
+class _IndicatorVerticalDragRecognizer extends VerticalDragGestureRecognizer {
+  _IndicatorVerticalDragRecognizer({
+    required this.containsIndicator,
+    super.debugOwner,
+  });
+
+  bool Function(double) containsIndicator;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    if (!containsIndicator(event.localPosition.dy)) return;
+    super.addAllowedPointer(event);
+  }
+}
+
 class _SidebarDestinationsState extends State<_SidebarDestinations>
     with SingleTickerProviderStateMixin {
   late final AnimationController _positionController;
+  late final ScrollController _scrollController;
   double _position = 0;
   double _dragStartPosition = 0;
   double _dragDistance = 0;
@@ -961,17 +985,19 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
   bool _dragging = false;
   bool _dragEligible = false;
   bool _indicatorPressed = false;
+  double _itemHeight = AppAdaptiveNavigationBar.navigationItemHeight;
+  List<String> _measuredLabels = const [];
+  bool? _measuredIconOnly;
+  bool _revealScheduled = false;
 
-  double get _maxPosition =>
-      (widget.destinations.length - 1) *
-      AppAdaptiveNavigationBar.navigationItemHeight;
+  double get _maxPosition => (widget.destinations.length - 1) * _itemHeight;
 
-  double _targetFor(int index) =>
-      index * AppAdaptiveNavigationBar.navigationItemHeight;
+  double _targetFor(int index) => index * _itemHeight;
 
   @override
   void initState() {
     super.initState();
+    _scrollController = ScrollController();
     _position = _targetFor(
       widget.selectedIndex,
     ).clamp(0.0, _maxPosition).toDouble();
@@ -979,14 +1005,69 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
       vsync: this,
       value: _position,
     )..addListener(_handlePositionChanged);
+    _scheduleSelectedReveal();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _updateItemHeight();
+  }
+
+  void _updateItemHeight() {
+    _measuredLabels = [for (final item in widget.destinations) item.label];
+    _measuredIconOnly = widget.iconOnly;
+    var height = AppAdaptiveNavigationBar.navigationItemHeight;
+    if (!widget.iconOnly) {
+      final style = Theme.of(
+        context,
+      ).textTheme.labelLarge!.copyWith(fontWeight: FontWeight.w700);
+      for (final destination in widget.destinations) {
+        final painter = TextPainter(
+          text: TextSpan(text: destination.label, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context),
+          maxLines: 1,
+        )..layout();
+        // Keep the normal desktop rhythm; enlarged text retains vertical inset.
+        height = math.max(height, painter.height + 12);
+        painter.dispose();
+      }
+    }
+    if (_itemHeight == height) return;
+    _positionController.stop();
+    _itemHeight = height;
+    _dragging = false;
+    _dragEligible = false;
+    _indicatorPressed = false;
+    _positionController.value = _targetFor(widget.selectedIndex);
+    _scheduleSelectedReveal();
+  }
+
+  bool _labelsChanged() {
+    if (_measuredLabels.length != widget.destinations.length) return true;
+    for (var index = 0; index < widget.destinations.length; index++) {
+      if (_measuredLabels[index] != widget.destinations[index].label) {
+        return true;
+      }
+    }
+    return false;
   }
 
   @override
   void didUpdateWidget(covariant _SidebarDestinations oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final labelsChanged = _labelsChanged();
+    if (labelsChanged || _measuredIconOnly != widget.iconOnly) {
+      _updateItemHeight();
+    }
     if (oldWidget.destinations.length != widget.destinations.length) {
       _position = _position.clamp(0.0, _maxPosition);
       _positionController.value = _position;
+    }
+    if (widget.selectedIndex != oldWidget.selectedIndex || labelsChanged) {
+      _scheduleSelectedReveal();
     }
     if (!oldWidget.interactive && widget.interactive) {
       _position = _targetFor(
@@ -1003,10 +1084,50 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _positionController
       ..removeListener(_handlePositionChanged)
       ..dispose();
     super.dispose();
+  }
+
+  void _scheduleSelectedReveal() {
+    if (_revealScheduled) return;
+    _revealScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _revealScheduled = false;
+      if (!mounted || _dragging || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      if (!position.hasViewportDimension) return;
+
+      final rowTop = _targetFor(widget.selectedIndex);
+      final rowBottom = rowTop + _itemHeight;
+      final visibleTop = position.pixels;
+      final visibleBottom = visibleTop + position.viewportDimension;
+      final double target;
+      if (rowTop < visibleTop || _itemHeight >= position.viewportDimension) {
+        target = rowTop;
+      } else if (rowBottom > visibleBottom) {
+        target = rowBottom - position.viewportDimension;
+      } else {
+        return;
+      }
+      final offset = target
+          .clamp(position.minScrollExtent, position.maxScrollExtent)
+          .toDouble();
+      if ((offset - visibleTop).abs() < .5) return;
+
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scrollController.jumpTo(offset);
+      } else {
+        final spec = AppMotionTokens.navigationContent;
+        _scrollController.animateTo(
+          offset,
+          duration: spec.durationFor(reverse: false, reduceMotion: false),
+          curve: spec.curve,
+        );
+      }
+    });
   }
 
   void _handlePositionChanged() {
@@ -1036,13 +1157,12 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
 
   bool _indicatorContains(double y) {
     const slop = 6.0;
-    return y >= _position - slop &&
-        y <= _position + AppAdaptiveNavigationBar.navigationItemHeight + slop;
+    return y >= _position - slop && y <= _position + _itemHeight + slop;
   }
 
   int _indexForPosition(double position) {
     if (widget.destinations.length <= 1) return 0;
-    return (position / AppAdaptiveNavigationBar.navigationItemHeight)
+    return (position / _itemHeight)
         .round()
         .clamp(0, widget.destinations.length - 1)
         .toInt();
@@ -1095,6 +1215,7 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
     _indicatorPressed = false;
     setState(() {});
     _animateToIndex(index, velocity: details.velocity.pixelsPerSecond.dy);
+    _scheduleSelectedReveal();
   }
 
   void _handlePanCancel() {
@@ -1107,9 +1228,15 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
     if (!widget.interactive || _dragging || event is! PointerScrollEvent) {
       return;
     }
-    final delta = event.scrollDelta.dy;
-    if (delta == 0) return;
+    if (event.scrollDelta.dy == 0) return;
+    GestureBinding.instance.pointerSignalResolver.register(
+      event,
+      _handleResolvedPointerSignal,
+    );
+  }
 
+  void _handleResolvedPointerSignal(PointerSignalEvent event) {
+    final delta = (event as PointerScrollEvent).scrollDelta.dy;
     final timestamp = event.timeStamp;
     if (_lastScrollTimestamp == null ||
         timestamp - _lastScrollTimestamp! > const Duration(milliseconds: 220)) {
@@ -1152,6 +1279,7 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
 
   Widget _destinationColumn() {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         for (var index = 0; index < widget.destinations.length; index++)
           _NavigationButton(
@@ -1160,6 +1288,7 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
             horizontal: true,
             iconOnly: widget.iconOnly,
             selectedForeground: widget.selectionForeground,
+            itemHeight: _itemHeight,
             onPressed: () => widget.onSelected(index),
           ),
       ],
@@ -1176,7 +1305,7 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
             left: 0,
             right: 0,
             top: 0,
-            height: AppAdaptiveNavigationBar.navigationItemHeight,
+            height: _itemHeight,
             child: Transform.translate(
               key: const ValueKey('app-navigation-indicator-transform'),
               offset: Offset(0, _position),
@@ -1193,27 +1322,45 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
             left: 0,
             right: 0,
             top: 0,
-            height: AppAdaptiveNavigationBar.navigationItemHeight,
+            height: _itemHeight,
             child: _selectionSurface(),
           ),
         _destinationColumn(),
       ],
     );
 
-    if (!widget.interactive) return stack;
-    return Listener(
-      key: const ValueKey('app-navigation-wheel-listener'),
-      behavior: HitTestBehavior.opaque,
-      onPointerSignal: _handlePointerSignal,
-      child: GestureDetector(
-        key: const ValueKey('app-navigation-indicator-drag-region'),
-        behavior: HitTestBehavior.translucent,
-        onPanDown: _handlePanDown,
-        onPanStart: _handlePanStart,
-        onPanUpdate: _handlePanUpdate,
-        onPanEnd: _handlePanEnd,
-        onPanCancel: _handlePanCancel,
-        child: stack,
+    if (!widget.interactive) {
+      return SingleChildScrollView(controller: _scrollController, child: stack);
+    }
+    return SingleChildScrollView(
+      controller: _scrollController,
+      child: Listener(
+        key: const ValueKey('app-navigation-wheel-listener'),
+        behavior: HitTestBehavior.opaque,
+        onPointerSignal: _handlePointerSignal,
+        child: RawGestureDetector(
+          key: const ValueKey('app-navigation-indicator-drag-region'),
+          behavior: HitTestBehavior.translucent,
+          gestures: {
+            _IndicatorVerticalDragRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  _IndicatorVerticalDragRecognizer
+                >(
+                  () => _IndicatorVerticalDragRecognizer(
+                    containsIndicator: _indicatorContains,
+                    debugOwner: this,
+                  ),
+                  (recognizer) => recognizer
+                    ..containsIndicator = _indicatorContains
+                    ..onDown = _handlePanDown
+                    ..onStart = _handlePanStart
+                    ..onUpdate = _handlePanUpdate
+                    ..onEnd = _handlePanEnd
+                    ..onCancel = _handlePanCancel,
+                ),
+          },
+          child: stack,
+        ),
       ),
     );
   }
@@ -1361,6 +1508,7 @@ class _NavigationButton extends StatelessWidget {
     required this.horizontal,
     required this.iconOnly,
     required this.selectedForeground,
+    required this.itemHeight,
     required this.onPressed,
   });
 
@@ -1369,6 +1517,7 @@ class _NavigationButton extends StatelessWidget {
   final bool horizontal;
   final bool iconOnly;
   final Color selectedForeground;
+  final double itemHeight;
   final VoidCallback onPressed;
 
   @override
@@ -1397,7 +1546,7 @@ class _NavigationButton extends StatelessWidget {
       button: true,
       label: destination.label,
       child: SizedBox(
-        height: AppAdaptiveNavigationBar.navigationItemHeight,
+        height: itemHeight,
         child: InkWell(
           key: ValueKey('app-navigation-destination-${destination.label}'),
           onTap: onPressed,

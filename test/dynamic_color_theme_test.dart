@@ -300,7 +300,7 @@ void main() {
     });
   });
 
-  group('LumaShowcaseApp wires the OS palette into both themes', () {
+  group('FlutterDesignShowcaseApp wires the OS palette into both themes', () {
     testWidgets('adopts the dynamic light and dark schemes verbatim', (
       tester,
     ) async {
@@ -333,7 +333,7 @@ void main() {
       expect(probeDark, isNotNull, reason: 'the mocked payload must resolve');
 
       methods.clear();
-      await tester.pumpWidget(const LumaShowcaseApp());
+      await tester.pumpWidget(const FlutterDesignShowcaseApp());
       await tester.pumpAndSettle();
 
       expect(
@@ -398,7 +398,7 @@ void main() {
       final methods = <String>[];
       _mockDynamicColorChannel(methods: methods, withPalette: false);
 
-      await tester.pumpWidget(const LumaShowcaseApp());
+      await tester.pumpWidget(const FlutterDesignShowcaseApp());
       await tester.pumpAndSettle();
 
       expect(methods, contains('getCorePalette'));

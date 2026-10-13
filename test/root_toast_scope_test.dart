@@ -13,7 +13,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const LumaShowcaseApp());
+    await tester.pumpWidget(const FlutterDesignShowcaseApp());
     await tester.pumpAndSettle();
 
     final shell = find.byType(AppWindowsShell);

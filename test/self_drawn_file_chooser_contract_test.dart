@@ -24,7 +24,7 @@ void main() {
       'artifacts/kotlin-app-design/assets/widgets/AppFilePicker.kt',
     ).readAsStringSync();
     final rules = File(
-      'skill-package/flutter-app-design/references/controls-navigation.md',
+      'components/component_requirements.json',
     ).readAsStringSync();
 
     expect(pubspec, isNot(contains('file_selector:')));

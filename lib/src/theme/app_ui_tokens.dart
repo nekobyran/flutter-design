@@ -1,8 +1,30 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../shared/platform/app_platform_profile.dart';
 
 abstract final class AppUiTokens {
+  static const double desktopSidebarCompactWidth = 196;
+  static const double desktopSidebarExpandedWidth = 224;
+  static const double desktopSidebarMaxWidth = 320;
+  static const double desktopSidebarIconOnlyWidth = 60;
+  static const double desktopWideBreakpoint = 1200;
+  static const double desktopPaneBreakpoint = 720;
+  static const double desktopSurfaceRadius = 10;
+  static const double desktopItemMinHeight = 36;
+  static const double desktopPaneHeaderHeight = 48;
+  static const double desktopPaneHeaderSubtitleHeight = 64;
+  static const double desktopHeaderLeadingSize = 32;
+
+  static bool usesDesktopLayout(BuildContext context) =>
+      AppPlatformProfile.usesDesktopLayout(
+        platform: Theme.of(context).platform,
+      );
+
+  static double desktopSidebarWidthFor(double windowWidth) =>
+      windowWidth >= desktopWideBreakpoint
+      ? desktopSidebarExpandedWidth
+      : desktopSidebarCompactWidth;
+
   static const double windowsTitleBarHeight = 32;
   static const double windowsCaptionButtonWidth = 46;
   static const double windowsCaptionButtonsWidth =
@@ -11,13 +33,6 @@ abstract final class AppUiTokens {
   static const double windowsMinimumHeight = 560;
   static const double windowsDefaultWidth = 1301;
   static const double windowsDefaultHeight = 855;
-
-  /// Multiplier applied to the Material type ramp on desktop platforms.
-  ///
-  /// Desktop windows sit closer to the eye and carry denser text than a phone,
-  /// so the default ramp reads oversized. 0.875 trims one eighth off every
-  /// role while keeping the ramp's internal ratios intact.
-  static const double desktopDensityScale = 0.875;
 
   /// Native platforms that get the compact desktop density. Web desktop/mobile
   /// classification is owned by [AppPlatformProfile].

@@ -240,6 +240,15 @@ while ($true) {
     Assert-True (-not [string]::IsNullOrWhiteSpace([string]$componentData.version)) 'flutter_design.components reports the index version'
     Assert-True (@($componentData.components).Count -ge 40) 'flutter_design.components returns the app-owned catalog'
     Assert-True (@($componentData.replacedStandardControls) -contains 'AlertDialog') 'flutter_design.components reports replaced standard controls'
+    $queryTool = @($tools.result.tools | Where-Object { $_.name -eq 'flutter_design.components' })[0]
+    Assert-True ($queryTool.description.Contains('Batch Chinese/English names')) 'tools/list exposes the basic skill text'
+    Assert-True ($queryTool.inputSchema.properties.names.type -eq 'array') 'component query accepts a batch'
+    $batch = Send-Mcp @{ jsonrpc = '2.0'; id = 61; method = 'tools/call'; params = @{ name = 'flutter_design.components'; arguments = @{ names = @('组合动效', 'AppResponsiveGrid', '无缝卡片') } } }
+    $batchData = $batch.result.structuredContent
+    Assert-True ($batchData.mode -eq 'query' -and @($batchData.components).Count -eq 3) 'Chinese and English component batch returns all requested records'
+    Assert-True (@($batchData.components[0].requirements).Count -gt 0 -and $batchData.components[0].publicImport -eq 'package:flutter_design/flutter_design.dart') 'component query returns usage requirements and public import'
+    $unknown = Send-Mcp @{ jsonrpc = '2.0'; id = 62; method = 'tools/call'; params = @{ name = 'flutter_design.components'; arguments = @{ names = @('UnknownComponent') } } }
+    Assert-True ($unknown.result.isError -and $unknown.result.structuredContent.error.Contains('UnknownComponent')) 'unknown component reports a named error'
 
     $references = Send-Mcp @{ jsonrpc = '2.0'; id = 7; method = 'tools/call'; params = @{ name = 'flutter_design.reference_links'; arguments = @{} } }
     $links = @($references.result.structuredContent.links)
@@ -301,7 +310,7 @@ while ($true) {
 
     $skillResource = Send-Mcp @{ jsonrpc = '2.0'; id = 13; method = 'resources/read'; params = @{ uri = 'flutter-design://skill/controls-navigation' } }
     $skillText = [string]$skillResource.result.contents[0].text
-    Assert-True ($skillText.Length -gt 500 -and $skillText -match 'component_index\.json') 'flutter-design://skill/controls-navigation serves the partition'
+    Assert-True ($skillText -match 'flutter_design\.components' -and $skillText -notmatch '\bAppAdaptiveNavigationBar\b') 'skill partition delegates component usage to queries'
 
     $maestroRead = Send-Mcp @{ jsonrpc = '2.0'; id = 14; method = 'resources/read'; params = @{ uri = $maestroUri } }
     $maestroPayload = ([string]$maestroRead.result.contents[0].text) | ConvertFrom-Json -Depth 16

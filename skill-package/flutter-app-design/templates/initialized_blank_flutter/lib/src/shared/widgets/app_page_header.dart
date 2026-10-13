@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_ui_tokens.dart';
+import 'app_master_detail_pane_header.dart';
+
 class AppPageHeader extends StatelessWidget {
   const AppPageHeader({
     super.key,
@@ -35,6 +38,14 @@ class AppPageHeader extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back_rounded),
               )
             : null);
+    if (AppUiTokens.usesDesktopLayout(context)) {
+      return AppMasterDetailPaneHeader(
+        title: title,
+        subtitle: subtitle,
+        leading: effectiveLeading,
+        actions: actions,
+      );
+    }
     return ColoredBox(
       // The header is part of the app's main background layer, not a separate
       // band: it paints the scaffold color so backdrop mode stays continuous

@@ -1403,11 +1403,11 @@ void main() {
     ).readAsStringSync();
 
     for (final token in <String>[
-      'sidebarCompactWidth = 196.0',
-      'sidebarExpandedWidth = 224.0',
-      'sidebarIconOnlyWidth = 60.0',
-      'sidebarRadius = 10.0',
-      'navigationItemHeight = 36.0',
+      'AppUiTokens.desktopSidebarCompactWidth',
+      'AppUiTokens.desktopSidebarExpandedWidth',
+      'AppUiTokens.desktopSidebarIconOnlyWidth',
+      'AppUiTokens.desktopSurfaceRadius',
+      'AppUiTokens.desktopItemMinHeight',
       'navigationIndicatorDragScale = 1.08',
       'navigationWheelStep = 24.0',
       "import '../platform/app_platform_profile.dart';",

@@ -6,12 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The desktop density treatment is part of the package's public contract: a
 /// consumer has to be able to read the tokens, reuse the layout resolvers, and
-/// get the trimmed ramp from `AppTheme.create` without reaching into `src/`.
+/// get role typography from `AppTheme.create` without reaching into `src/`.
 /// Every assertion below imports the barrel only.
 void main() {
   test('desktop density and window metrics are public tokens', () {
-    expect(AppUiTokens.desktopDensityScale, 0.875);
-    expect(kDesktopDensityScale, AppUiTokens.desktopDensityScale);
     expect(
       AppUiTokens.desktopPlatforms,
       containsAll(<TargetPlatform>[
@@ -61,36 +59,22 @@ void main() {
       seedColor: seed,
       brightness: Brightness.light,
     );
-    final geometry = Typography.material2021(
-      platform: TargetPlatform.windows,
-      colorScheme: desktop.colorScheme,
-    ).englishLike;
     final localized = ThemeData.localize(
       desktop,
       desktop.typography.geometryThemeFor(ScriptCategory.englishLike),
     );
-    const scale = AppUiTokens.desktopDensityScale;
 
     expect(desktop.visualDensity, VisualDensity.compact);
     for (final role in <String, (double?, double?)>{
-      'bodyMedium': (
-        geometry.bodyMedium!.fontSize,
-        localized.textTheme.bodyMedium?.fontSize,
-      ),
-      'titleLarge': (
-        geometry.titleLarge!.fontSize,
-        localized.textTheme.titleLarge?.fontSize,
-      ),
-      'labelLarge': (
-        geometry.labelLarge!.fontSize,
-        localized.textTheme.labelLarge?.fontSize,
-      ),
+      'bodyMedium': (14, localized.textTheme.bodyMedium?.fontSize),
+      'titleLarge': (20, localized.textTheme.titleLarge?.fontSize),
+      'labelLarge': (14, localized.textTheme.labelLarge?.fontSize),
     }.entries) {
       final (base, scaled) = role.value;
       expect(
         scaled,
-        closeTo(base! * scale, .001),
-        reason: '${role.key} must carry the $scale desktop trim',
+        base,
+        reason: '${role.key} must carry the desktop role size',
       );
     }
 
@@ -253,10 +237,18 @@ void main() {
     );
     expect(
       masterDetail.sidebarWidth,
-      inInclusiveRange(appSidebarMinWidth, appSidebarMaxWidth),
-      reason: 'the master-detail sidebar reuses the same band',
+      isNull,
+      reason: 'the default width resolves from the desktop/mobile profile',
     );
-    expect(masterDetail.breakpoint, 840);
+    expect(masterDetail.breakpoint, isNull);
+    expect(
+      AppSidebarLayout.resolveSidebarWidth(1000, desktop: true),
+      AppAdaptiveNavigationBar.sidebarCompactWidth,
+    );
+    expect(
+      AppSidebarLayout.resolveSidebarWidth(1280, desktop: true),
+      AppAdaptiveNavigationBar.sidebarExpandedWidth,
+    );
   });
 
   test('the responsive grid resolves columns from available width', () {

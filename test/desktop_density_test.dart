@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/theme/app_theme.dart';
-import 'package:flutter_design/src/theme/app_ui_tokens.dart';
 
 const Color _seedColor = Color(0xFF6750A4);
 
@@ -28,9 +27,7 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  test('desktop platforms use compact density and the 0.875 type ramp', () {
-    expect(AppUiTokens.desktopDensityScale, 0.875);
-
+  test('desktop controls are compact with readable role typography', () {
     for (final platform in _desktopPlatforms) {
       debugDefaultTargetPlatformOverride = platform;
 
@@ -39,10 +36,6 @@ void main() {
           seedColor: _seedColor,
           brightness: brightness,
         );
-        final geometry = Typography.material2021(
-          platform: platform,
-          colorScheme: theme.colorScheme,
-        ).englishLike;
         final localized = ThemeData.localize(
           theme,
           theme.typography.geometryThemeFor(ScriptCategory.englishLike),
@@ -55,27 +48,18 @@ void main() {
         );
         expect(
           localized.textTheme.bodyMedium?.fontSize,
-          closeTo(
-            geometry.bodyMedium!.fontSize! * AppUiTokens.desktopDensityScale,
-            .001,
-          ),
-          reason: 'bodyMedium must shrink on $platform',
+          14,
+          reason: 'desktop body text must remain readable on $platform',
         );
         expect(
           localized.textTheme.titleLarge?.fontSize,
-          closeTo(
-            geometry.titleLarge!.fontSize! * AppUiTokens.desktopDensityScale,
-            .001,
-          ),
-          reason: 'titleLarge must shrink on $platform',
+          20,
+          reason: 'desktop section titles stay distinct on $platform',
         );
         expect(
           localized.textTheme.labelSmall?.fontSize,
-          closeTo(
-            geometry.labelSmall!.fontSize! * AppUiTokens.desktopDensityScale,
-            .001,
-          ),
-          reason: 'labelSmall must shrink on $platform',
+          12,
+          reason: 'desktop small labels must remain readable on $platform',
         );
       }
     }

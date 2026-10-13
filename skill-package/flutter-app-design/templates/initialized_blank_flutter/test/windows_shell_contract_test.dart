@@ -95,9 +95,13 @@ void main() {
     final shellContract = File(
       'plugin/flutter_design_windows/windows/windows_shell_contract.h',
     ).readAsStringSync();
-    expect(shellContract, contains('windows_shell::kTitleBarLogicalHeight'));
+    expect(shellContract, contains('namespace windows_shell {'));
+    expect(
+      shellContract,
+      contains('inline constexpr int kTitleBarLogicalHeight ='),
+    );
     expect(shellContract, contains('kBackdropChannel'));
-    expect(shellContract, contains('kAccentEnableAcrylicBlurBehind'));
+    expect(pluginHost, contains('kAccentEnableAcrylicBlurBehind'));
 
     final openWith = File(
       'plugin/flutter_design_windows/windows/open_with_bridge.cpp',
@@ -208,9 +212,7 @@ void main() {
       );
     }
 
-    final cmake = File(
-      'windows/runner/CMakeLists.txt',
-    ).readAsStringSync();
+    final cmake = File('windows/runner/CMakeLists.txt').readAsStringSync();
     for (final token in <String>[
       'dynamic_island_message_bridge',
       'open_with_bridge',

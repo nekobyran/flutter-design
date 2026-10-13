@@ -9,7 +9,6 @@
 - 有录屏可校准时，使用稳定的文字、图标或边缘锚点跨帧比较位置、缩放和透明度；几何证据优先于单帧主观印象。
 
 ## Flutter 实现与性能
-- 使用满足行为需求的最低成本实现：简单状态优先 implicit animation/controller 和 `FadeTransition`/`ScaleTransition`/`SlideTransition`；只有可中断、手势驱动或携带速度的运动才使用可重定向 controller 或 spring simulation。基础 fade/scale 不新增动效依赖。
 - 高频路径优先 transform/opacity/clip。避免持续动画 `width/height/padding/margin/top/left` 引发反复 layout；语义明确的 collapse/accordion 可以是短、小范围例外。`AnimatedContainer` 不做“transition all”，明确列出需要变化的属性。
 - 进入/退出不要从 `scale 0` 开始。小 surface 可用轻缩放 + opacity；触发型 surface 的 origin 来自触发点/anchor；居中模态可从中心 origin。
 - 位移应相对组件、viewport 或真实 pane rect，而不是截图像素。主从和 route morph 以实际 pane/constraint 几何为准。手势更新保持局部；只有 profiling 证明需要时才加 `RepaintBoundary`。动画帧内禁止可避免的 IO、大布局工作或整树 `setState`。

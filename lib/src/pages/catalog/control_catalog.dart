@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../package/flutter_design_component_names.dart';
 
 enum ControlShowcaseArea { controls, pages, animation }
 
@@ -49,13 +50,14 @@ enum ControlDemoKind {
   toast,
   circularCapacityIndicator,
   pagedProjectList,
+  motionEffects,
 }
 
 @immutable
 class ControlDefinition {
   const ControlDefinition({
     required this.id,
-    required this.title,
+    required this.englishName,
     required this.subtitle,
     required this.icon,
     required this.kind,
@@ -65,7 +67,8 @@ class ControlDefinition {
   });
 
   final String id;
-  final String title;
+  final String englishName;
+  String get title => flutterDesignChineseNames[englishName]!;
   final String subtitle;
   final IconData icon;
   final ControlDemoKind kind;
@@ -76,8 +79,18 @@ class ControlDefinition {
 
 const controlCatalog = <ControlDefinition>[
   ControlDefinition(
+    id: 'app-motion-effects',
+    englishName: 'AppMotionEffects',
+    subtitle: '三种阻尼与五种组合属性，途中可连续重定向',
+    icon: Icons.animation_rounded,
+    kind: ControlDemoKind.motionEffects,
+    owned: true,
+    presentation: ControlDemoPresentation.fullPage,
+    area: ControlShowcaseArea.animation,
+  ),
+  ControlDefinition(
     id: 'app-master-detail',
-    title: '标准主从页面 · AppAdaptiveMasterDetailLayout',
+    englishName: 'AppAdaptiveMasterDetailLayout',
     subtitle: '独立主/从路由；宽屏并列的标准主从页面',
     icon: Icons.view_quilt_outlined,
     kind: ControlDemoKind.adaptiveMasterDetail,
@@ -87,7 +100,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-sidebar-master-detail',
-    title: 'AppSidebarMasterDetailLayout',
+    englishName: 'AppSidebarMasterDetailLayout',
     subtitle: '左侧持续列表 / 右侧详细内容的第二种主从页面',
     icon: Icons.vertical_split_rounded,
     kind: ControlDemoKind.sidebarMasterDetail,
@@ -97,7 +110,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-sidebar-layout',
-    title: 'AppSidebarLayout',
+    englishName: 'AppSidebarLayout',
     subtitle: '稳定标题 + 侧边栏 0.5W / 正文 1.0W 视差展开动画',
     icon: Icons.view_sidebar_outlined,
     kind: ControlDemoKind.sidebarLayout,
@@ -107,7 +120,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-responsive-grid',
-    title: '智能卡片布局 · AppResponsiveGrid',
+    englishName: 'AppResponsiveGrid',
     subtitle: '不同类型卡片按尺寸约束自动分配宽度与换行',
     icon: Icons.grid_view_rounded,
     kind: ControlDemoKind.responsiveGrid,
@@ -115,7 +128,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'file-picker',
-    title: 'AppFilePicker',
+    englishName: 'AppFilePickerButton',
     subtitle: '应用自绘目录浏览与文件选择窗口',
     icon: Icons.folder_open_rounded,
     kind: ControlDemoKind.filePicker,
@@ -123,7 +136,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-more-ways-open',
-    title: 'AppMoreWaysToOpen',
+    englishName: 'AppMoreWaysToOpenButton',
     subtitle: '应用自绘打开方式窗口，不调用系统 chooser',
     icon: Icons.apps_rounded,
     kind: ControlDemoKind.moreWaysToOpen,
@@ -131,7 +144,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-adaptive-conversation-sidebar',
-    title: 'AppAdaptiveConversationSidebar',
+    englishName: 'AppAdaptiveConversationSidebar',
     subtitle: '一个组件覆盖 chat 聊天侧栏与 project 工程侧栏；横屏主从，竖屏独立详情',
     icon: Icons.forum_outlined,
     kind: ControlDemoKind.adaptiveConversationSidebar,
@@ -141,7 +154,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-liquid-glass-bottom-bar',
-    title: 'AppLiquidGlassBottomBar',
+    englishName: 'AppLiquidGlassBottomBar',
     subtitle: '开源 Shader 折射真实页面内容的自有玻璃底栏',
     icon: Icons.blur_on_rounded,
     kind: ControlDemoKind.liquidGlassBottomBar,
@@ -151,7 +164,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-wavy-progress-indicator',
-    title: 'AppWavyProgressIndicator',
+    englishName: 'AppWavyProgressIndicator',
     subtitle: 'Material 3 Expressive 风格的波浪加载条与加载圈',
     icon: Icons.waves_rounded,
     kind: ControlDemoKind.wavyProgressIndicator,
@@ -159,7 +172,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-video-player',
-    title: 'AppVideoPlayer',
+    englishName: 'AppVideoPlayer',
     subtitle: 'Material 视频控制层：时间轴、倍速、音量与画面调节',
     icon: Icons.ondemand_video_rounded,
     kind: ControlDemoKind.videoPlayer,
@@ -167,7 +180,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-image-viewer-editor',
-    title: 'AppImageViewerEditor',
+    englishName: 'AppImageViewerEditor',
     subtitle: 'Material 图片查看与编辑：裁剪、旋转、缩放、调色',
     icon: Icons.photo_library_outlined,
     kind: ControlDemoKind.imageViewerEditor,
@@ -175,7 +188,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-text-editor',
-    title: 'AppTextEditor',
+    englishName: 'AppTextEditor',
     subtitle: 'Material 多行文本编辑：撤销、重做、状态与保存',
     icon: Icons.edit_note_rounded,
     kind: ControlDemoKind.textEditor,
@@ -183,7 +196,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-music-player',
-    title: 'AppMusicPlayer',
+    englishName: 'AppMusicPlayer',
     subtitle: 'Material 音乐控制层：曲目、时间轴、循环与播放列表',
     icon: Icons.library_music_outlined,
     kind: ControlDemoKind.musicPlayer,
@@ -191,56 +204,56 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'filled-button',
-    title: 'Filled Button',
+    englishName: 'FilledButton',
     subtitle: 'Material 3 主要操作按钮',
     icon: Icons.smart_button_rounded,
     kind: ControlDemoKind.filledButton,
   ),
   ControlDefinition(
     id: 'outlined-button',
-    title: 'Outlined Button',
+    englishName: 'OutlinedButton',
     subtitle: 'Material 3 普通操作按钮',
     icon: Icons.crop_16_9_rounded,
     kind: ControlDemoKind.outlinedButton,
   ),
   ControlDefinition(
     id: 'icon-button',
-    title: 'Icon Button',
+    englishName: 'IconButton',
     subtitle: '图标操作与 Tooltip',
     icon: Icons.favorite_outline_rounded,
     kind: ControlDemoKind.iconButton,
   ),
   ControlDefinition(
     id: 'switch',
-    title: 'Switch',
+    englishName: 'Switch',
     subtitle: '布尔状态切换',
     icon: Icons.toggle_on_outlined,
     kind: ControlDemoKind.switchControl,
   ),
   ControlDefinition(
     id: 'slider',
-    title: 'Slider',
+    englishName: 'Slider',
     subtitle: '连续范围选择',
     icon: Icons.tune_rounded,
     kind: ControlDemoKind.slider,
   ),
   ControlDefinition(
     id: 'choice-chip',
-    title: 'Choice Chip',
+    englishName: 'ChoiceChip',
     subtitle: '单选筛选标签',
     icon: Icons.radio_button_checked_rounded,
     kind: ControlDemoKind.choiceChip,
   ),
   ControlDefinition(
     id: 'filter-chip',
-    title: 'Filter Chip',
+    englishName: 'FilterChip',
     subtitle: '多选筛选标签',
     icon: Icons.filter_alt_outlined,
     kind: ControlDemoKind.filterChip,
   ),
   ControlDefinition(
     id: 'text-field',
-    title: 'Text Field',
+    englishName: 'TextField',
     subtitle: '文本输入与焦点状态',
     icon: Icons.text_fields_rounded,
     kind: ControlDemoKind.textField,
@@ -248,28 +261,28 @@ const controlCatalog = <ControlDefinition>[
 
   ControlDefinition(
     id: 'segmented-button',
-    title: 'Segmented Button',
+    englishName: 'SegmentedButton',
     subtitle: '并列模式选择',
     icon: Icons.view_week_outlined,
     kind: ControlDemoKind.segmentedButton,
   ),
   ControlDefinition(
     id: 'checkbox',
-    title: 'Checkbox',
+    englishName: 'Checkbox',
     subtitle: '多项勾选状态',
     icon: Icons.check_box_outlined,
     kind: ControlDemoKind.checkbox,
   ),
   ControlDefinition(
     id: 'radio',
-    title: 'Radio',
+    englishName: 'Radio',
     subtitle: '互斥单选状态',
     icon: Icons.radio_button_checked,
     kind: ControlDemoKind.radio,
   ),
   ControlDefinition(
     id: 'fab',
-    title: 'Floating Action Button',
+    englishName: 'FloatingActionButton',
     subtitle: '页面级主要操作',
     icon: Icons.add_circle_outline_rounded,
     kind: ControlDemoKind.floatingActionButton,
@@ -277,7 +290,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'navigation-bar',
-    title: 'Navigation Bar',
+    englishName: 'NavigationBar',
     subtitle: '移动端主导航',
     icon: Icons.view_day_outlined,
     kind: ControlDemoKind.navigationBar,
@@ -285,7 +298,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'navigation-rail',
-    title: 'Navigation Rail',
+    englishName: 'NavigationRail',
     subtitle: '宽屏主导航',
     icon: Icons.view_sidebar_outlined,
     kind: ControlDemoKind.navigationRail,
@@ -293,14 +306,14 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'alert-dialog',
-    title: 'Alert Dialog',
+    englishName: 'AlertDialog',
     subtitle: '标准 Material 对话框',
     icon: Icons.chat_bubble_outline_rounded,
     kind: ControlDemoKind.alertDialog,
   ),
   ControlDefinition(
     id: 'app-action-menu',
-    title: 'AppAdaptiveActionMenu',
+    englishName: 'AppAdaptiveActionMenu',
     subtitle: '自适应动作菜单与子菜单',
     icon: Icons.menu_open_rounded,
     kind: ControlDemoKind.adaptiveActionMenu,
@@ -308,7 +321,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-material-dialog',
-    title: '自有弹出 · AppMaterialDialog',
+    englishName: 'showAppMaterialDialog',
     subtitle: '统一 Material 弹窗动效',
     icon: Icons.web_asset_rounded,
     kind: ControlDemoKind.materialDialog,
@@ -317,7 +330,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-category-bar',
-    title: 'AppCategoryBar',
+    englishName: 'AppCategoryBar',
     subtitle: '一级分类标签栏',
     icon: Icons.tab_rounded,
     kind: ControlDemoKind.categoryBar,
@@ -325,7 +338,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-adaptive-navigation',
-    title: 'AppAdaptiveNavigationBar',
+    englishName: 'AppAdaptiveNavigationBar',
     subtitle: 'Rail / NavigationBar 自适应切换',
     icon: Icons.navigation_rounded,
     kind: ControlDemoKind.adaptiveNavigation,
@@ -335,7 +348,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-independent-page-transition',
-    title: 'AppIndependentPageTransition',
+    englishName: 'AppIndependentPageTransitionsBuilder',
     subtitle: 'Push 260ms / Pop 300ms 的 0.16W shared-axis + fade-through',
     icon: Icons.swipe_right_alt_rounded,
     kind: ControlDemoKind.independentPageTransition,
@@ -345,7 +358,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-multi-select-bar',
-    title: 'AppAdaptiveMultiSelectActionBar',
+    englishName: 'AppAdaptiveMultiSelectActionBar',
     subtitle: '跨平台多选操作栏',
     icon: Icons.checklist_rounded,
     kind: ControlDemoKind.adaptiveMultiSelectActionBar,
@@ -353,7 +366,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-pinned-multi-select',
-    title: 'AppPinnedMultiSelectLayout',
+    englishName: 'AppPinnedMultiSelectLayout',
     subtitle: '固定底部批量操作布局',
     icon: Icons.vertical_align_bottom_rounded,
     kind: ControlDemoKind.pinnedMultiSelectLayout,
@@ -363,7 +376,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-content-switcher',
-    title: '内容切换 · AppContentPageSwitcher',
+    englishName: 'AppContentPageSwitcher',
     subtitle: '同容器内容切换动效',
     icon: Icons.swap_horiz_rounded,
     kind: ControlDemoKind.contentPageSwitcher,
@@ -372,7 +385,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-page-header',
-    title: 'AppPageHeader',
+    englishName: 'AppPageHeader',
     subtitle: '统一页面标题与操作区',
     icon: Icons.title_rounded,
     kind: ControlDemoKind.pageHeader,
@@ -380,7 +393,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-seamless-card',
-    title: 'AppSeamlessCard',
+    englishName: 'AppSeamlessCard',
     subtitle: '源卡片连续变成模态详情或另一张目标卡片',
     icon: Icons.auto_awesome_motion_rounded,
     kind: ControlDemoKind.seamlessCard,
@@ -389,7 +402,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-dynamic-island-message',
-    title: 'AppDynamicIslandMessage',
+    englishName: 'AppDynamicIslandMessage',
     subtitle: 'WinIsland 动画契约的应用外顶层灵动岛消息',
     icon: Icons.sensors_rounded,
     kind: ControlDemoKind.dynamicIslandMessage,
@@ -399,7 +412,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-toast',
-    title: 'AppToast',
+    englishName: 'AppToastHost',
     subtitle: '底部、右上与上方三类可暂停进度通知',
     icon: Icons.notifications_active_outlined,
     kind: ControlDemoKind.toast,
@@ -409,7 +422,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-custom-painted-signal',
-    title: 'AppCustomPaintedSignalControl',
+    englishName: 'AppCustomPaintedSignalControl',
     subtitle: '无 Material 等价几何时使用的自绘状态控件',
     icon: Icons.speed_rounded,
     kind: ControlDemoKind.customPaintedSignalControl,
@@ -417,7 +430,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-circular-capacity-indicator',
-    title: 'AppCircularCapacityIndicator',
+    englishName: 'AppCircularCapacityIndicator',
     subtitle: '仅高亮使用量的圆圈容量指示器与中央占用百分比',
     icon: Icons.pie_chart_outline_rounded,
     kind: ControlDemoKind.circularCapacityIndicator,
@@ -425,7 +438,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-paged-project-list',
-    title: 'AppPagedProjectList',
+    englishName: 'AppPagedProjectList',
     subtitle: '固定每页数与响应式列数的分页项目列表',
     icon: Icons.auto_stories_outlined,
     kind: ControlDemoKind.pagedProjectList,
@@ -433,7 +446,7 @@ const controlCatalog = <ControlDefinition>[
   ),
   ControlDefinition(
     id: 'app-anchored-dropdown',
-    title: '桌面自有弹出 · AppAnchoredDropdown',
+    englishName: 'AppAnchoredDropdown',
     subtitle: '触发卡片原位展开为可交互下拉菜单',
     icon: Icons.unfold_more_rounded,
     kind: ControlDemoKind.anchoredDropdown,

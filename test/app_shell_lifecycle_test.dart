@@ -16,7 +16,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       try {
-        await tester.pumpWidget(const LumaShowcaseApp());
+        await tester.pumpWidget(const FlutterDesignShowcaseApp());
         await tester.pumpAndSettle();
 
         const labels = <String>['页面', '动画', '规则', '控件'];
@@ -68,7 +68,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     try {
-      await tester.pumpWidget(const LumaShowcaseApp());
+      await tester.pumpWidget(const FlutterDesignShowcaseApp());
       await tester.pumpAndSettle();
 
       await tester.tap(

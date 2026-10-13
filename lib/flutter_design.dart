@@ -1,4 +1,6 @@
+export 'src/app.dart' show FlutterDesignShowcaseApp, runFlutterDesignShowcase;
 export 'src/motion/app_motion.dart';
+export 'src/motion/app_motion_effects.dart';
 export 'src/motion/app_motion_scene.dart';
 
 export 'src/package/app_detachable_session.dart';
@@ -9,6 +11,7 @@ export 'src/shared/platform/app_dynamic_island_message_platform.dart';
 export 'src/shared/platform/app_file_picker_platform.dart';
 export 'src/shared/platform/app_open_with_platform.dart';
 export 'src/shared/platform/app_platform_profile.dart';
+export 'src/shared/platform/app_text_scale_preferences.dart';
 export 'src/shared/platform/app_web_showcase_server.dart';
 export 'src/shared/app_escape_dispatcher.dart';
 
@@ -45,6 +48,8 @@ export 'src/shared/widgets/app_slider_overlay.dart';
 export 'src/shared/widgets/app_sidebar_layout.dart';
 export 'src/shared/widgets/app_sidebar_master_detail_layout.dart';
 export 'src/shared/widgets/app_text_editor.dart';
+export 'src/shared/widgets/app_text_scale.dart';
+export 'src/shared/widgets/app_text_scale_setting.dart';
 export 'src/shared/widgets/app_toast.dart';
 export 'src/shared/widgets/app_video_player.dart';
 export 'src/shared/widgets/windows_backdrop_material.dart';

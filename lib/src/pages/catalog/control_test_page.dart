@@ -45,6 +45,7 @@ import '../../shared/widgets/app_video_player.dart';
 import '../../theme/app_page_transitions.dart';
 
 import 'control_catalog.dart';
+import '../animation/ready_motion_demo.dart';
 
 const _demoMusicTracks = <(String, String, Duration)>[
   ('Material Night', 'Luma Sessions', Duration(minutes: 3, seconds: 46)),
@@ -123,7 +124,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
   bool _compactSidebarOpen = false;
   bool _sidebarMasterDetailExpanded = true;
   double? _standardMasterWidth;
-  double _sidebarMasterWidth = 288;
+  double? _sidebarMasterWidth;
   bool _sidebarExpanded = false;
   int _selectedCount = 2;
   final AppToastController _toastController = AppToastController();
@@ -159,7 +160,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
 
   bool _standardIsWide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >=
-      AppAdaptiveMasterDetailLayout.expandedBreakpoint;
+      AppAdaptiveMasterDetailLayout.breakpointFor(context);
 
   @override
   void didChangeDependencies() {
@@ -219,13 +220,14 @@ class _ControlTestPageState extends State<ControlTestPage> {
     }
 
     late final AppMasterDetailPageRoute<void> route;
+    final breakpoint = AppAdaptiveMasterDetailLayout.breakpointFor(context);
     route = AppMasterDetailPageRoute<void>(
       settings: const RouteSettings(name: 'catalog-standard-master-detail'),
       entryOriginLeft: orientationOriginLeft,
       targetPaneRect: _standardDetailPaneRect,
       pageBuilder: (routeContext, animation, secondaryAnimation) {
         return _StandardCompactDetailHost(
-          breakpoint: AppAdaptiveMasterDetailLayout.expandedBreakpoint,
+          breakpoint: breakpoint,
           onBecameWide: () => route.collapseToPane(routeContext),
           child: _StandardDetailPane(
             selectedIndex: index,
@@ -395,6 +397,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
     return AppPageHeader(
       key: const ValueKey('component-page-standard-header'),
       title: definition.title,
+      subtitle: definition.englishName,
       actions: [
         if (definition.owned)
           const Padding(
@@ -413,6 +416,8 @@ class _ControlTestPageState extends State<ControlTestPage> {
     final pageKey = ValueKey('full-page-demo-${definition.id}');
 
     switch (definition.kind) {
+      case ControlDemoKind.motionEffects:
+        return ReadyMotionDemo(key: pageKey);
       case ControlDemoKind.floatingActionButton:
         return _componentPage(
           key: pageKey,
@@ -703,7 +708,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
             builder: (context, constraints) {
               final wide =
                   constraints.maxWidth >=
-                  AppAdaptiveMasterDetailLayout.expandedBreakpoint;
+                  AppAdaptiveMasterDetailLayout.breakpointFor(context);
               final visibleIndex =
                   _standardExplicitIndex ?? _standardPreviewIndex;
               if (!wide) {
@@ -722,7 +727,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
                     setState(() => _standardMasterWidth = value),
                 outerPadding: EdgeInsets.zero,
                 gap: 0,
-                detailRadius: 0,
+                roundedDetail: false,
                 masterColor: Theme.of(context).colorScheme.surfaceContainerLow,
                 detailColor: Theme.of(context).colorScheme.surface,
                 masterKey: const ValueKey('standard-master-detail-master-pane'),
@@ -939,6 +944,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
 
   Widget _buildDemo(BuildContext context, ControlDemoKind kind) {
     return switch (kind) {
+      ControlDemoKind.motionEffects => const ReadyMotionDemo(),
       ControlDemoKind.filledButton => Wrap(
         spacing: 12,
         runSpacing: 12,
@@ -2389,6 +2395,7 @@ class _ResponsiveGridDemoState extends State<_ResponsiveGridDemo> {
           child: AppResponsiveGrid(
             itemCount: 8,
             itemExtent: 112,
+            scaleWithText: true,
             padding: const EdgeInsets.all(8),
             itemSizingBuilder: _typedSizes
                 ? (_, index) => index % _sizes.length == 1

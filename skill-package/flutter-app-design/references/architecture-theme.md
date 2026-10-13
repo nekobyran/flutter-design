@@ -5,7 +5,6 @@
 ## 共享架构
 - 横/竖屏、桌面/移动必须分别设计，但复用同一 Flutter Widget Tree、状态、目的地模型和回调，只切换呈现。
 - 尽可能使用 Material 3、`ColorScheme` 和语义状态层，不自绘已有等价控件。已有 FlutterDesign package 封装时直接使用公共组件 API，业务页面只传业务模型、状态与回调；技能文本不重复组件内部参数、几何、动画实现或默认值。
-- `Esc`/返回必须由共享 `AppEscapeDispatcher` 分层处理，一次只消费一层：关闭顶层菜单/浮层 → `Navigator` 顶层 Dialog/独立路由 → 根路由上的输入法/文本编辑等当前控件本地取消 → 当前业务页的分类/导航回退 → 根路由停止。这样弹窗内输入框有焦点时 Esc 仍先关闭弹窗，而根页面编辑态不会误触发导航。`Esc` 绝不退出软件；退出仅由关闭按钮、系统关闭命令或明确退出动作触发。
 - 单文件不超过 3000 行；页面放 `lib/pages/<page>/`，共享 UI 按 `lib/shared/<capability>/` 分子模块，平台/FFI/MethodChannel 适配器集中到 `lib/shared/platform/`（已有工程允许等价的 `lib/src/shared/platform/`）。
 
 ## 薄 Dart 展示层与可信边界

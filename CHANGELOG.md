@@ -1,3 +1,17 @@
+## 1.5.0+44
+
+- Added public `AppMotionEffects`, `AppMotionEffectController`, `AppMotionValues` and `AppMotionDamping`: composable fade, logical-pixel move, corner radius, scale and radians rotation. Official analytic underdamped, critical and overdamped springs preserve each channel's current value and velocity when targets change; reduced motion settles immediately. The showcase has a real interactive consumer and Compose has the matching reusable effects.
+- Desktop master-detail, settings, page headers and sidebars now share the navigation width profile and compact geometry, with opaque secondary surfaces and desktop pane corners. Mobile geometry and the full 1:6 through 6:1 resize range remain intact.
+- Moved component usage/recipes out of Skill text into query-owned requirements. MCP 2.2.0 and the `flutter_design_components` executable share one provider and accept multiple Chinese or English names per call, returning usage, requirements, public imports and platform sources. MCP initialization and tool discovery include the basic Skill text.
+- Promoted the showcase to the public package core: `FlutterDesignShowcaseApp` and `runFlutterDesignShowcase`. Catalog Chinese labels and English API names come from the same query metadata; embedded hosts load package assets correctly.
+- Standard template 27 carries the reusable effects, updated desktop forms, text preferences and policy-only Skill partitions. Package delivery includes the CLI and requirements data for independent consumers.
+
+- Desktop controls keep compact density while shared Material typography uses readable desktop roles instead of reducing every font by one factor.
+- Added public `AppTextScale`, `AppTextScalePreferences` and `AppTextScaleSetting`. Application text preferences preserve the system nonlinear TextScaler once, do not multiply display DPI, preview immediately, save on release and restore independently of system accessibility settings.
+- The showcase standard settings page exposes the desktop text preference. The initialized template loads it before native first frame and after Web first frame; mobile presentation keeps its original system text scaling.
+- Reuses the official Flutter Windows settings watcher and official shared_preferences storage, with desktop role typography informed by fluent_ui.
+- Text-heavy responsive grids can opt into `scaleWithText`; shared pane headers grow naturally with text. Desktop navigation rows, selected indicators and drag coordinates share measured text geometry. Kotlin's reusable grid and pane header follow the same accessibility contract.
+
 ## 1.4.1+43
 
 - Added public `AppSliderOverlay`, using the upstream local-overlay ownership solution for Flutter #190357. Official Slider painting, keyboard input, value indicators and adjustable semantics are preserved; showcase/media sliders no longer serialize orphan nodes in pushed pages or dialogs. Incremental semantics packets are verified during keyboard and drag interaction. The standard template is now version 25 with 82 managed files and 135 archive entries.

@@ -26,9 +26,9 @@ void main() {
     final controlsText = tester.widget<SelectableText>(
       find.byKey(const ValueKey('raw-rule-text-控件')),
     );
-    expect(controlsText.data, contains('## Package 优先规则'));
-    expect(controlsText.data, contains('AppAdaptiveActionMenu'));
-    expect(controlsText.data, contains('技能文本不列出构造参数'));
+    expect(controlsText.data, contains('flutter_design.components'));
+    expect(controlsText.data, isNot(contains('AppAdaptiveActionMenu')));
+    expect(controlsText.data, contains('不维护组件用法'));
 
     await tester.tap(find.text('初始化'));
     await tester.pumpAndSettle();

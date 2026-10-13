@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_design/flutter_design.dart'
+    show AppTextScalePreferences;
 
 import '../../shared/widgets/app_page_header.dart';
 import '../../shared/widgets/app_settings_page.dart';
@@ -18,6 +20,7 @@ class PagesPage extends StatelessWidget {
     required this.onThemeModeChanged,
     this.onShowNavigationTitleChanged,
     this.onAcrylicMaterialChanged,
+    this.textPreferences,
   });
 
   final ThemeMode themeMode;
@@ -27,6 +30,7 @@ class PagesPage extends StatelessWidget {
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final ValueChanged<bool>? onShowNavigationTitleChanged;
   final ValueChanged<bool>? onAcrylicMaterialChanged;
+  final AppTextScalePreferences? textPreferences;
 
   @override
   Widget build(BuildContext context) {
@@ -35,8 +39,10 @@ class PagesPage extends StatelessWidget {
         cardKey: const ValueKey('standard-settings-page-entry'),
         icon: Icons.settings_outlined,
         title: '标准设置页面',
+        englishName: 'Master-detail Settings',
         subtitle: '宽屏主从并列；紧凑屏进入独立分区页面并保留返回语义',
         pageBuilder: (_) => SettingsPage(
+          textPreferences: textPreferences,
           themeMode: themeMode,
           showNavigationTitle: showNavigationTitle,
           acrylicMaterialEnabled: acrylicMaterialEnabled,
@@ -50,6 +56,7 @@ class PagesPage extends StatelessWidget {
         cardKey: ValueKey('standard-settings-page-2-entry'),
         icon: Icons.tune_rounded,
         title: '标准设置页面 2',
+        englishName: 'AppSettingsPage',
         subtitle: '一级分类标签栏切换；右侧保存与确认恢复默认',
         pageBuilder: _buildSettingsPage2,
       ),
@@ -57,6 +64,7 @@ class PagesPage extends StatelessWidget {
         cardKey: const ValueKey('standard-list-page-entry'),
         icon: Icons.view_list_outlined,
         title: '标准列表页面',
+        englishName: 'Standard List Page',
         subtitle: '统一标题、内容留白、列表状态与页面级操作位置',
         pageBuilder: (_) => const _StandardListPage(),
       ),
@@ -64,6 +72,7 @@ class PagesPage extends StatelessWidget {
         cardKey: const ValueKey('standard-empty-page-entry'),
         icon: Icons.article_outlined,
         title: '标准空页面',
+        englishName: 'Blank Page',
         subtitle: '真实独立页面；使用全局独立页面 shared-axis / fade-through 转场',
         pageBuilder: (_) => const _StandardEmptyPage(),
       ),
@@ -84,6 +93,7 @@ class PagesPage extends StatelessWidget {
                 cardKey: entry.cardKey,
                 icon: entry.icon,
                 title: entry.title,
+                englishName: entry.englishName,
                 subtitle: entry.subtitle,
                 owned: entry.owned,
                 actionLabel: entry.owned ? '打开页面' : '打开',
@@ -104,6 +114,7 @@ class _PageCatalogEntry {
     required this.cardKey,
     required this.icon,
     required this.title,
+    this.englishName,
     required this.subtitle,
     required this.pageBuilder,
     this.owned = true,
@@ -114,6 +125,7 @@ class _PageCatalogEntry {
       cardKey: ValueKey('page-card-${definition.id}'),
       icon: definition.icon,
       title: definition.title,
+      englishName: definition.englishName,
       subtitle: definition.subtitle,
       owned: definition.owned,
       pageBuilder: (_) => ControlTestPage(definition: definition),
@@ -123,6 +135,7 @@ class _PageCatalogEntry {
   final Key cardKey;
   final IconData icon;
   final String title;
+  final String? englishName;
   final String subtitle;
   final bool owned;
   final WidgetBuilder pageBuilder;

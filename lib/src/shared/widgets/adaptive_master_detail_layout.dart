@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../theme/app_ui_tokens.dart';
+
 import 'app_acrylic_material.dart';
 import 'app_vertical_split_ratio_handle.dart';
 
@@ -18,7 +20,8 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
     this.onMasterWidthChanged,
     this.onMasterResizeEnd,
     this.gap = 0,
-    this.detailRadius = 0,
+    this.detailRadius,
+    this.roundedDetail = false,
     this.outerPadding = EdgeInsets.zero,
     this.masterColor,
     this.detailColor,
@@ -34,7 +37,8 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
   final ValueChanged<double>? onMasterWidthChanged;
   final VoidCallback? onMasterResizeEnd;
   final double gap;
-  final double detailRadius;
+  final double? detailRadius;
+  final bool roundedDetail;
   final EdgeInsetsGeometry outerPadding;
   final Color? masterColor;
   final Color? detailColor;
@@ -44,12 +48,35 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
       expandedMasterWidth = 360,
       largeMasterWidth = 412;
 
-  static double defaultMasterWidthFor(double windowWidth) =>
-      windowWidth >= largeBreakpoint ? largeMasterWidth : expandedMasterWidth;
+  static double defaultMasterWidthFor(
+    double windowWidth, {
+    bool desktop = false,
+  }) => desktop
+      ? AppUiTokens.desktopSidebarWidthFor(windowWidth)
+      : windowWidth >= largeBreakpoint
+      ? largeMasterWidth
+      : expandedMasterWidth;
+
+  static double breakpointFor(BuildContext context) =>
+      AppUiTokens.usesDesktopLayout(context)
+      ? AppUiTokens.desktopPaneBreakpoint
+      : expandedBreakpoint;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final desktop = AppUiTokens.usesDesktopLayout(context);
+    final radius =
+        detailRadius ??
+        (desktop
+            ? AppUiTokens.desktopSurfaceRadius
+            : roundedDetail
+            ? 24.0
+            : 0.0);
+    final defaultWidth = defaultMasterWidthFor(
+      MediaQuery.sizeOf(context).width,
+      desktop: desktop,
+    );
     final masterSurface =
         masterColor ?? AppAcrylicMaterial.layerFill(context, colors.surface);
     // The secondary detail pane is a content surface, not the window root or
@@ -71,13 +98,18 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
         final handleWidth = resize ? appVerticalSplitRatioHandleHitWidth : gap;
         final resizableExtent = math.max(1.0, contentWidth - handleWidth);
         final minAllowed =
-            masterMinWidth ?? (resize ? resizableExtent / 7 : 300.0);
+            masterMinWidth ??
+            (resize
+                ? resizableExtent / 7
+                : desktop
+                ? AppUiTokens.desktopSidebarCompactWidth
+                : 300.0);
         final maxAllowed =
             masterMaxWidth ??
             (resize
                 ? resizableExtent * 6 / 7
                 : math.min(520.0, math.max(minAllowed, resizableExtent - 360)));
-        final raw = masterWidth ?? defaultMasterWidthFor(constraints.maxWidth);
+        final raw = masterWidth ?? defaultWidth;
         final target = raw.clamp(minAllowed, maxAllowed).toDouble();
 
         Widget buildRow(double width) {
@@ -99,14 +131,12 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
                   maxRatio: (maxAllowed / resizableExtent)
                       .clamp(0.0, 1.0)
                       .toDouble(),
-                  resetRatio:
-                      (defaultMasterWidthFor(constraints.maxWidth) /
-                              resizableExtent)
-                          .clamp(
-                            minAllowed / resizableExtent,
-                            maxAllowed / resizableExtent,
-                          )
-                          .toDouble(),
+                  resetRatio: (defaultWidth / resizableExtent)
+                      .clamp(
+                        minAllowed / resizableExtent,
+                        maxAllowed / resizableExtent,
+                      )
+                      .toDouble(),
                   availableExtent: resizableExtent,
                   onRatioChanged: (ratio) =>
                       onMasterWidthChanged!(ratio * resizableExtent),
@@ -120,10 +150,10 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
                   color: detailSurface,
 
                   borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(detailRadius),
-                    bottomLeft: Radius.circular(detailRadius),
+                    topLeft: Radius.circular(radius),
+                    bottomLeft: Radius.circular(radius),
                   ),
-                  clipBehavior: detailRadius > 0 ? Clip.antiAlias : Clip.none,
+                  clipBehavior: radius > 0 ? Clip.antiAlias : Clip.none,
                   child: detail,
                 ),
               ),

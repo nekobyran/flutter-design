@@ -7,6 +7,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app_shell.dart';
+import 'runtime/flutter_web_faststart_runtime.dart';
+import 'shared/platform/app_platform_profile.dart';
+import 'shared/platform/app_text_scale_preferences.dart';
+import 'shared/widgets/app_text_scale.dart';
 import 'shared/platform/app_web_showcase_server.dart';
 import 'shared/platform/app_windows_backdrop_platform.dart';
 import 'shared/platform/app_windows_backdrop_controller.dart';
@@ -15,14 +19,39 @@ import 'shared/widgets/app_toast.dart';
 import 'shared/windows_app_shell.dart';
 import 'theme/app_theme.dart';
 
-class LumaShowcaseApp extends StatefulWidget {
-  const LumaShowcaseApp({super.key});
-
-  @override
-  State<LumaShowcaseApp> createState() => _LumaShowcaseAppState();
+/// Start the complete package-owned showcase with native setup and preferences.
+Future<void> runFlutterDesignShowcase() async {
+  final preferences = AppTextScalePreferences();
+  await runFlutterDesignFastStartApp(
+    app: FlutterDesignShowcaseApp._prepared(preferences),
+    nativeSetup: () => AppWebShowcaseServer.start(),
+    initialize: () async {
+      if (AppPlatformProfile.usesDesktopLayout(
+        platform: defaultTargetPlatform,
+      )) {
+        await preferences.load();
+      }
+    },
+  );
 }
 
-class _LumaShowcaseAppState extends State<LumaShowcaseApp>
+/// The showcase is a public core consumer, embeddable in other Flutter hosts.
+class FlutterDesignShowcaseApp extends StatefulWidget {
+  const FlutterDesignShowcaseApp({super.key, this.textPreferences})
+    : _ownsPreferences = textPreferences == null;
+
+  const FlutterDesignShowcaseApp._prepared(this.textPreferences)
+    : _ownsPreferences = true;
+
+  final AppTextScalePreferences? textPreferences;
+  final bool _ownsPreferences;
+
+  @override
+  State<FlutterDesignShowcaseApp> createState() =>
+      _FlutterDesignShowcaseAppState();
+}
+
+class _FlutterDesignShowcaseAppState extends State<FlutterDesignShowcaseApp>
     with SingleTickerProviderStateMixin {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final AppShellController _shellController = AppShellController();
@@ -34,6 +63,7 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp>
 
   Color _seedColor = const Color(0xFF6750A4);
   bool _showNavigationTitle = true;
+  late final AppTextScalePreferences _textPreferences;
 
   late final AppWindowsBackdropController _windowsBackdrop;
   Brightness? _lastPlatformBrightness;
@@ -57,6 +87,8 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp>
   @override
   void initState() {
     super.initState();
+    _textPreferences = widget.textPreferences ?? AppTextScalePreferences();
+    _textPreferences.addListener(_updateTextScale);
     _appLifecycleListener = AppLifecycleListener(
       onExitRequested: () async {
         await AppWebShowcaseServer.stop();
@@ -90,12 +122,16 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp>
     if (mounted) setState(() {});
   }
 
+  void _updateTextScale() => setState(() {});
+
   void _setAcrylicMaterialEnabled(bool value) {
     unawaited(_windowsBackdrop.setEnabled(value));
   }
 
   @override
   void dispose() {
+    _textPreferences.removeListener(_updateTextScale);
+    if (widget._ownsPreferences) _textPreferences.dispose();
     _appLifecycleListener.dispose();
     _toastController.dispose();
     _windowsBackdrop.removeListener(_updateWindowsBackdrop);
@@ -138,31 +174,43 @@ class _LumaShowcaseAppState extends State<LumaShowcaseApp>
 
         builder: (context, child) {
           final content = child ?? const SizedBox.shrink();
-          return AppToastScope(
-            controller: _toastController,
-            child: AppWindowsShell(
-              navigatorKey: _navigatorKey,
-              title: 'Flutter Design 控件库',
-              closeTopTransientLayer: AppMenuLayer.closeTop,
-              onRootEscape: _shellController.handleEscape,
-              nativeMaterialVisible: _windowsBackdrop.nativeActive,
-              materialAnimation: _windowsBackdrop.progress,
-              // The desktop material lives under the client area as a native
-              // DWM backdrop, so the shell renders on top of it directly: the
-              // only translucent layers are the navigation fill and the
-              // Material surface tokens, and every content surface above them
-              // stays opaque.
-              //
-              // The toast host stays inside the shell so it inherits the
-              // WindowChrome caption inset: a top-right toast has to clear the
-              // custom caption instead of covering it. The scope stays outside
-              // the shell, above the Navigator, so every route shares one
-              // feedback controller.
-              child: AppToastHost(controller: _toastController, child: content),
+          return AppTextScale(
+            scale:
+                AppPlatformProfile.usesDesktopLayout(
+                  platform: defaultTargetPlatform,
+                )
+                ? _textPreferences.scale
+                : 1,
+            child: AppToastScope(
+              controller: _toastController,
+              child: AppWindowsShell(
+                navigatorKey: _navigatorKey,
+                title: 'Flutter Design 控件库',
+                closeTopTransientLayer: AppMenuLayer.closeTop,
+                onRootEscape: _shellController.handleEscape,
+                nativeMaterialVisible: _windowsBackdrop.nativeActive,
+                materialAnimation: _windowsBackdrop.progress,
+                // The desktop material lives under the client area as a native
+                // DWM backdrop, so the shell renders on top of it directly: the
+                // only translucent layers are the navigation fill and the
+                // Material surface tokens, and every content surface above them
+                // stays opaque.
+                //
+                // The toast host stays inside the shell so it inherits the
+                // WindowChrome caption inset: a top-right toast has to clear the
+                // custom caption instead of covering it. The scope stays outside
+                // the shell, above the Navigator, so every route shares one
+                // feedback controller.
+                child: AppToastHost(
+                  controller: _toastController,
+                  child: content,
+                ),
+              ),
             ),
           );
         },
         home: AppShell(
+          textPreferences: _textPreferences,
           controller: _shellController,
           themeMode: _themeMode,
           seedColor: _seedColor,

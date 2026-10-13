@@ -1,7 +1,7 @@
 # 初始化
 
 > 规则类型：**仅初始化**；除非某条规则明确标记为**条件/迁移**。  
-> 初始化 schema：`1`。技能标记：`flutter-app-design@init-1`。当前模板标记：`initialized-blank-flutter@25`。
+> 初始化 schema：`1`。技能标记：`flutter-app-design@init-1`。当前模板标记：`initialized-blank-flutter@27`。
 
 ## 新项目强制规则
 
@@ -23,7 +23,7 @@
   "skillMarker": "flutter-app-design@init-1",
   "state": "complete",
   "platforms": ["windows", "android", "web"],
-  "template": {"id": "initialized-blank-flutter", "version": 25},
+  "template": {"id": "initialized-blank-flutter", "version": 27},
   "completedChecks": [],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
@@ -40,11 +40,11 @@
 ### 1. Flutter 共享壳与架构
 - 建立正常目录与职责边界：页面位于 `lib/pages/<page>/`，共享 UI 位于 `lib/shared/<capability>/`，平台/FFI/MethodChannel adapter 位于 `lib/shared/platform/`（或项目既有的 `lib/src/... ` 等价结构），主题/动效 token 位于 `lib/theme/`。Dart 页面和 Widget 只负责渲染、导航、动效、可访问性、输入接线与视图瞬时状态；确定性的协议/网络/解析/授权/业务校验/重试/存储/文件/进程/密码学/模型转换/算法逻辑放 Rust shared core；真正依赖 OS 的能力保持在窄 platform adapter。
 - 接入 Material 3 主题、`ColorScheme`、不透明 route/surface 基线和共享独立页面转场，并关闭 debug banner。
-- 接入共享 `AppEscapeDispatcher`；应用/窗口壳只接线一次。后续 Esc 行为由 `architecture-theme.md` 与 `desktop.md` 管理。
+- 查询初始化涉及的公共能力并按返回要求接线；源代码和验证结果为事实依据。
 - 建立稳定自适应 shell，在横/竖屏、桌面/移动之间复用同一 Widget Tree、状态、目的地模型和回调。空白工程不要预加载所有可选展示控件。
 
 ### 2. Windows 结构初始化
-- 使用公共 `AppWindowsShell`、`WindowChrome` 与共享主题；Windows 原生壳由 `flutter_design` 的传递依赖 `flutter_design_windows` 提供，`pub get` 通过官方插件图自动注册，runner 保持 stock Flutter 宿主。标题栏几何、caption 命中区、窗口尺寸、DPI、Snap、系统菜单、DWM 圆角及安全区以 package/plugin 源码和测试为唯一事实源，技能文本不复制内部参数。
+- 查询初始化涉及的公共能力并按返回要求接线；源代码和验证结果为事实依据。
 - 当前标准模板内置同一 plugin 和相对 path 依赖；已有工程优先接入公共 package，模板工程仅由 manifest 更新器传播受管理文件并保持业务自定义为 fork。禁止复制旧内联 runner 桥；原生插件升级后完整重建 Windows，并验证 Dart/native 契约。业务页面不手写标题栏尺寸、caption 参数、resize border 或安全区常量。
 - 保持所需 Windows 原生链接、caption MethodChannel 与共享壳契约一致，并验证普通/最大化窗口、DPI 变化和系统窗口交互。后续桌面行为由 `desktop.md` 管理。
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../motion/app_motion.dart';
+import '../../theme/app_ui_tokens.dart';
 
 const appSidebarOpenDuration = AppMotionTokens.navigationSidebarOpenDuration;
 const appSidebarCloseDuration = AppMotionTokens.navigationSidebarCloseDuration;
@@ -31,7 +32,7 @@ class AppSidebarLayout extends StatefulWidget {
     required this.header,
     required this.sidebar,
     required this.child,
-    this.headerHeight = 64,
+    this.headerHeight,
     this.sidebarWidth,
     this.contentColor,
     this.sidebarColor,
@@ -41,12 +42,13 @@ class AppSidebarLayout extends StatefulWidget {
   final Widget header;
   final Widget sidebar;
   final Widget child;
-  final double headerHeight;
+  final double? headerHeight;
   final double? sidebarWidth;
   final Color? contentColor;
   final Color? sidebarColor;
 
-  static double resolveSidebarWidth(double maxWidth) {
+  static double resolveSidebarWidth(double maxWidth, {bool desktop = false}) {
+    if (desktop) return AppUiTokens.desktopSidebarWidthFor(maxWidth);
     return (maxWidth * appSidebarViewportFraction)
         .clamp(appSidebarMinWidth, appSidebarMaxWidth)
         .toDouble();
@@ -108,10 +110,16 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
     final sidebarSurface = widget.sidebarColor ?? scheme.surfaceContainerLow;
     return Column(
       children: [
-        SizedBox(
+        ConstrainedBox(
           key: const ValueKey('app-sidebar-stable-header'),
-          height: widget.headerHeight,
-          width: double.infinity,
+          constraints: BoxConstraints(
+            minHeight:
+                widget.headerHeight ??
+                (AppUiTokens.usesDesktopLayout(context)
+                    ? AppUiTokens.desktopPaneHeaderHeight
+                    : 64),
+            minWidth: double.infinity,
+          ),
           child: ColoredBox(color: contentSurface, child: widget.header),
         ),
         Expanded(
@@ -119,7 +127,12 @@ class _AppSidebarLayoutState extends State<AppSidebarLayout>
             builder: (context, constraints) {
               final width =
                   widget.sidebarWidth ??
-                  AppSidebarLayout.resolveSidebarWidth(constraints.maxWidth);
+                  AppSidebarLayout.resolveSidebarWidth(
+                    AppUiTokens.usesDesktopLayout(context)
+                        ? MediaQuery.sizeOf(context).width
+                        : constraints.maxWidth,
+                    desktop: AppUiTokens.usesDesktopLayout(context),
+                  );
               return ClipRect(
                 child: AnimatedBuilder(
                   animation: _motion,

@@ -56,13 +56,15 @@ void main() {
     tester,
   ) async {
     expect(controlCatalog.take(2).map((item) => item.id).toList(), [
+      'app-motion-effects',
       'app-master-detail',
-      'app-sidebar-master-detail',
     ]);
     await pumpCatalog(tester, const Size(430, 900));
 
-    expect(find.text('AppFilePicker'), findsOneWidget);
-    expect(find.text('AppMoreWaysToOpen'), findsOneWidget);
+    expect(find.text('AppFilePickerButton'), findsOneWidget);
+    expect(find.text('自绘文件选择器'), findsOneWidget);
+    expect(find.text('AppMoreWaysToOpenButton'), findsOneWidget);
+    expect(find.text('更多方式打开'), findsOneWidget);
 
     // 430 - 40 padding = 390 usable px: two columns at ~188 px.
     expect(catalogColumns(tester), 2);

@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 25
+    "version": 27
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.4.1",
-    "updateAsset": "flutter-app-design-standard-template-v1.4.1.zip"
+    "releaseTag": "v1.5.0",
+    "updateAsset": "flutter-app-design-standard-template-v1.5.0.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -27,7 +27,8 @@
   "pubspecDependencies": {
     "liquid_glass_widgets": "1.11.0",
     "cupertino_icons": "1.0.8",
-    "flutter_design_windows": "{path: plugin/flutter_design_windows}"
+    "flutter_design_windows": "{path: plugin/flutter_design_windows}",
+    "shared_preferences": "2.5.5"
   },
   "files": [
     {
@@ -439,6 +440,96 @@
       "source": "assets/plugin/flutter_design_windows/windows/windows_shell_contract.h",
       "target": "plugin/flutter_design_windows/windows/windows_shell_contract.h",
       "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/shared/widgets/app_text_scale.dart",
+      "target": "lib/src/shared/widgets/app_text_scale.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_text_scale_setting.dart",
+      "target": "lib/src/shared/widgets/app_text_scale_setting.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/platform/app_text_scale_preferences.dart",
+      "target": "lib/src/shared/platform/app_text_scale_preferences.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "references/desktop.md",
+      "target": "skill-package/flutter-app-design/references/desktop.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "assets/motion/app_motion_effects.dart",
+      "target": "lib/src/motion/app_motion_effects.dart",
+      "kind": "motion"
+    },
+    {
+      "source": "assets/package/flutter_design_component_names.dart",
+      "target": "lib/src/package/flutter_design_component_names.dart",
+      "kind": "metadata"
+    },
+    {
+      "source": "references/architecture-theme.md",
+      "target": "skill-package/flutter-app-design/references/architecture-theme.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/component-index.md",
+      "target": "skill-package/flutter-app-design/references/component-index.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/initialization.md",
+      "target": "skill-package/flutter-app-design/references/initialization.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/mobile.md",
+      "target": "skill-package/flutter-app-design/references/mobile.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/motion-core.md",
+      "target": "skill-package/flutter-app-design/references/motion-core.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/motion-gesture.md",
+      "target": "skill-package/flutter-app-design/references/motion-gesture.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/motion-navigation.md",
+      "target": "skill-package/flutter-app-design/references/motion-navigation.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/motion-recipes.md",
+      "target": "skill-package/flutter-app-design/references/motion-recipes.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/motion-review.md",
+      "target": "skill-package/flutter-app-design/references/motion-review.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/SKILL.zh-CN.md",
+      "target": "skill-package/flutter-app-design/references/SKILL.zh-CN.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "references/web-performance.md",
+      "target": "skill-package/flutter-app-design/references/web-performance.md",
+      "kind": "skill-reference"
+    },
+    {
+      "source": "SKILL.md",
+      "target": "skill-package/flutter-app-design/SKILL.md",
+      "kind": "skill"
     }
   ]
 }

@@ -267,6 +267,7 @@ class AppResponsiveGrid extends StatefulWidget {
     this.mainAxisSpacing = 14,
     this.padding = EdgeInsets.zero,
     this.itemExtent = 184,
+    this.scaleWithText = false,
     this.scrollPhysics,
     this.controller,
     this.shrinkWrap = false,
@@ -286,6 +287,11 @@ class AppResponsiveGrid extends StatefulWidget {
   final double mainAxisSpacing;
   final EdgeInsets padding;
   final double itemExtent;
+
+  /// Scale card width constraints and explicit heights with the effective body
+  /// text size. Leave this off for image-only grids. Display DPI is already
+  /// handled by Flutter's logical coordinates and is never applied here.
+  final bool scaleWithText;
   final ScrollPhysics? scrollPhysics;
   final ScrollController? controller;
   final bool shrinkWrap;
@@ -326,11 +332,19 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
         0.0,
         constraints.maxWidth - widget.padding.horizontal,
       );
+      final bodySize = Theme.of(context).textTheme.bodyMedium!.fontSize!;
+      final textScale = widget.scaleWithText
+          ? math.max(
+              1.0,
+              MediaQuery.textScalerOf(context).scale(bodySize) / bodySize,
+            )
+          : 1.0;
+      final itemExtent = widget.itemExtent * textScale;
       final sizes = widget.itemSizingBuilder == null
           ? null
           : [
               for (var i = 0; i < widget.itemCount; i++)
-                widget.itemSizingBuilder!(context, i),
+                _scaleSizing(widget.itemSizingBuilder!(context, i), textScale),
             ];
       final previous = _to;
       final rtl = Directionality.of(context) == TextDirection.rtl;
@@ -338,8 +352,8 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
           ? previous == null || _sizing != null
                 ? resolveAdaptiveColumnCount(
                     availableWidth: width,
-                    minItemWidth: widget.minItemWidth,
-                    maxItemWidth: widget.maxItemWidth,
+                    minItemWidth: widget.minItemWidth * textScale,
+                    maxItemWidth: widget.maxItemWidth * textScale,
                     spacing: widget.crossAxisSpacing,
                     minColumns: widget.minColumns,
                     maxColumns: widget.maxColumns,
@@ -347,8 +361,8 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
                 : resolveAdaptiveColumnCountFrom(
                     availableWidth: width,
                     previousColumns: previous.columns,
-                    minItemWidth: widget.minItemWidth,
-                    maxItemWidth: widget.maxItemWidth,
+                    minItemWidth: widget.minItemWidth * textScale,
+                    maxItemWidth: widget.maxItemWidth * textScale,
                     hysteresis: widget.hysteresis,
                     spacing: widget.crossAxisSpacing,
                     minColumns: widget.minColumns,
@@ -356,8 +370,8 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
                   )
           : 1;
       final layout = sizes == null
-          ? _uniformLayout(width, columns, rtl)
-          : _sizedLayout(width, sizes, rtl);
+          ? _uniformLayout(width, columns, rtl, itemExtent)
+          : _sizedLayout(width, sizes, rtl, itemExtent);
       final rearranged =
           previous != null &&
           (previous.columns != layout.columns ||
@@ -387,7 +401,7 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
                 crossAxisCount: columns,
                 crossAxisSpacing: widget.crossAxisSpacing,
                 mainAxisSpacing: widget.mainAxisSpacing,
-                mainAxisExtent: widget.itemExtent,
+                mainAxisExtent: itemExtent,
               )
             : _SizedGridDelegate(layout),
         itemCount: widget.itemCount,
@@ -425,7 +439,12 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
     },
   );
 
-  AppResponsiveGridLayout _uniformLayout(double width, int columns, bool rtl) {
+  AppResponsiveGridLayout _uniformLayout(
+    double width,
+    int columns,
+    bool rtl,
+    double itemExtent,
+  ) {
     final itemWidth = resolveAdaptiveItemWidth(
       availableWidth: width,
       columns: columns,
@@ -439,9 +458,9 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
                     itemWidth -
                     (i % columns) * (itemWidth + widget.crossAxisSpacing)
               : (i % columns) * (itemWidth + widget.crossAxisSpacing),
-          (i ~/ columns) * (widget.itemExtent + widget.mainAxisSpacing),
+          (i ~/ columns) * (itemExtent + widget.mainAxisSpacing),
           itemWidth,
-          widget.itemExtent,
+          itemExtent,
         ),
     ];
     return AppResponsiveGridLayout(
@@ -457,6 +476,7 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
     double width,
     List<AppResponsiveGridItemSizing> sizes,
     bool rtl,
+    double itemExtent,
   ) {
     final rects = <Rect>[];
     final starts = <int>[];
@@ -504,7 +524,7 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
         final cardHeight =
             spec.height ??
             (spec.aspectRatio == null
-                ? widget.itemExtent
+                ? itemExtent
                 : cardWidth / spec.aspectRatio!);
         rects.add(
           Rect.fromLTWH(
@@ -583,6 +603,18 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
     );
   }
 }
+
+AppResponsiveGridItemSizing _scaleSizing(
+  AppResponsiveGridItemSizing sizing,
+  double scale,
+) => AppResponsiveGridItemSizing(
+  minWidth: sizing.minWidth * scale,
+  preferredWidth: sizing.preferredWidth * scale,
+  maxWidth: sizing.maxWidth * scale,
+  height: sizing.height == null ? null : sizing.height! * scale,
+  aspectRatio: sizing.aspectRatio,
+  flex: sizing.flex,
+);
 
 bool _sameInts(List<int> a, List<int> b) {
   if (a.length != b.length) return false;

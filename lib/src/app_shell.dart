@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_design/flutter_design.dart'
+    show AppTextScalePreferences;
 
 import 'pages/animation/animation_page.dart';
 import 'pages/catalog/control_catalog_page.dart';
@@ -28,6 +30,7 @@ class AppShell extends StatefulWidget {
     required this.onSeedColorChanged,
     required this.onShowNavigationTitleChanged,
     this.onAcrylicMaterialChanged,
+    this.textPreferences,
   });
 
   final AppShellController controller;
@@ -40,6 +43,7 @@ class AppShell extends StatefulWidget {
   final ValueChanged<Color> onSeedColorChanged;
   final ValueChanged<bool> onShowNavigationTitleChanged;
   final ValueChanged<bool>? onAcrylicMaterialChanged;
+  final AppTextScalePreferences? textPreferences;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -88,6 +92,7 @@ class _AppShellState extends State<AppShell> {
     final pages = <Widget>[
       const ControlCatalogPage(),
       PagesPage(
+        textPreferences: widget.textPreferences,
         themeMode: widget.themeMode,
         showNavigationTitle: widget.showNavigationTitle,
         acrylicMaterialEnabled: widget.acrylicMaterialEnabled,
