@@ -52,6 +52,16 @@ Android 三种 ABI Release、Windows Release、Web Wasm 均已重建成功。MuM
 
 CodexMax 已存在的 flutterdesign 注册项已更新为交付树的显式 ProjectRoot 和 D 盘 PowerShell。真实挂载服务列出 22 个聚合工具，工具列表带基本技能文本，批量查询返回 1.5.0+44 的三条目标记录及 53/23/9 条相应要求，isError=false。源码与稳定产物在正式 Release 中交付；Windows 黑屏和 API 限流目标仍独立保留。
 
+### 续轮状态核对（2026-10-14 07:00）
+
+- 真实 GitHub Release 再次读回：v1.5.0 非 draft、非 prerelease，源提交为 `e1aa7f3`，10 个附件全部 uploaded。三项桌面文字、桌面页面形态及组合动效/查询目标已通过带原目标文本的 context 更新，并读回 `completed`。此前只传 `--context-status` 的调用属于读取操作，即使返回 `ok=true` 也没有改状态；以后写后必须读回目标状态。整个 Windows / API 目标仍为 current。
+- 用户已授权向「打开 CodexMax 窗口登录」任务协调约两分钟桌面验收。授权到达时此前验收已经完成、前台和桌面锁均已恢复，因此没有发送过时的暂停请求；授权仅限该任务的相关协调。
+- 本轮再次读取真实 Application Error 1000：FlutterDesign 在 10-13 23:52 与 10-14 02:24、CodexMax 在 10-14 01:39 与 01:50 发生 `flutter_windows.dll / c0000005`，偏移分别为 `0x1551f` 与 `0x1552f`。对应完整用户态转储实际存在于主项目 `build/crashes/`，需匹配模块来源并分析异常栈，不能用窗口验收截图排除这些崩溃，也不能据此直接归因为整机黑屏。07:00 附近的进程读回未见两应用；此前“留在后台运行”只描述当时验收结束状态。
+- 对 10-13 20:12 之后的事件作实际时间及 provider 筛选，本轮没有查到新增 Kernel-Power、volmgr、Display 或 WHEA 事件。Explorer 从 18:12 持续运行，内核转储配置仍为 2；没有新的实际内核转储。这些观察不能证明系统故障已根治，也没有触发蓝屏、重启或固件写入。
+- NekoCommunity 独立启动目标已有真实 Flutter 首帧报告及正式 v0.1.14 Release，本轮重新确认源码提交是远端 main 祖先；线上 `/community/`、`/123456/` 及四个 JS/Wasm 资源返回 200，`.mjs` 为 JavaScript MIME，两个 Wasm 为 `application/wasm` 且原始响应头 `Content-Encoding: br`。匿名启动的三样本本地中位数为 216.66/192.83ms，仅与提供的 366.3/340.1ms 本地基线比较，不把 WAN、HTML FCP 或新功能分支算进该证据。
+
+后续先处理新引擎转储与原生工具协议。供应商的 Retry-After 和月额度约束继续有效，不对尚在冷却期的生成路由连续探测。
+
 ## v1.4.1 历史验收状态（2026-10-13）
 
 - 已完成 MCP 的 Tools、Resources、ResourceTemplates、消费者 Roots 聚合，以及 components / reference_links / doctor 三个直接查询工具。
