@@ -42,6 +42,8 @@ dart run flutter_design:flutter_design_components AppMotionEffects AppResponsive
 
 ### 本轮验证进度
 
+**正式发布已完成：** [FlutterDesign v1.5.0](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.0)，源提交 `e1aa7f3` 已推到 main，正式 Release 非 draft、非 prerelease。10 个附件包含 Windows/Web/三个 Android ABI、公共 package、模板 27、Kotlin Skill、转交文档和逐项验证报告。后续仅文档状态提交不改变该二进制来源。
+
 源码及二进制验收已完成，正式目标为 v1.5.0。359 项根回归已执行：358 项在全量运行通过，唯一模板所有权断言在文档同步期间遇到字节基线变化，重新同步后由 canonical CLI 单独复验 2/2 通过；同时独立检查 100 个受管文件、60 个镜像、153 个 ZIP entry 与所有权内容，漂移为零。源码及解压 ZIP 的独立消费者均通过分析、公共动效/展示资源/文字/组件测试，真实解压包能运行批量 CLI 查询。Kotlin 动效编译和 24 个源资产检查通过，独立模板分析及 10/10 测试通过。
 
 Windows Release 实际检查了三种阻尼及组合属性目标、双语目录、统一页面头背景、桌面设置形态、80/100/150% 文字和重启保留 150%，最后恢复 100%；首次验收发现演示消费者固定初始宽度覆盖公共默认，已前向改为仅记住用户调整并重建。窗口极宽时默认宽度仍受 1:6 的实际比例下限约束。原前台 LanzouYOU 已恢复，新 FlutterDesign 客户端留在后台运行。窗口内的其他程序错误弹窗只临时最小化，完成后原样恢复，没有替它处理系统故障。
