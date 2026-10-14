@@ -66,7 +66,7 @@ CodexMax 已存在的 flutterdesign 注册项已更新为交付树的显式 Proj
 
 实际用户态转储 `flutter_design.exe.29252.dmp` 证明最新交付树的 Windows Release 在正常退出路径调用了 `FlutterDesktopMessengerSetCallback+0x26`，异常为 `c0000005`、读地址 `0x1e8`，下一帧来自公共 `flutter_design_windows_plugin`。Flutter 官方引擎析构先断开 messenger，随后销毁注册器持有的插件；原 `WindowChromeHost` 析构仍调用两次 `SetMethodCallHandler(nullptr)`，触发失效 messenger 访问。修复按官方插件的注册器所有权逻辑，保留 `Detach()` 对原生窗口钩子与资源的释放，将消息 handler 的销毁留给引擎。没有修改 Flutter SDK、关闭无障碍或改变运行中材质行为。
 
-- 已正式发布 [FlutterDesign v1.5.1](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.1)：源码 `57e7d18` 已推到 main，Release 非 draft、非 prerelease，6 个附件均已读回 `uploaded`。根 package 为 `1.5.1+45`、Windows 插件 `1.5.1`、模板 `28`；MCP 仍为 `2.2.0`，77 个双语组件及批量使用要求保留。
+- 已正式发布 [FlutterDesign v1.5.1](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.1)：源码 `57e7d18` 已推到 main，Release 非 draft、非 prerelease；原始 6 个附件与本轮新增的启动截图共 7 项，均已读回 `uploaded`。根 package 为 `1.5.1+45`、Windows 插件 `1.5.1`、模板 `28`；MCP 仍为 `2.2.0`，77 个双语组件及批量使用要求保留。
 - Windows Release 构建通过（57.6 秒），EXE 实际 FileVersion 为 `1.5.1+45`。源码与解压 ZIP 的独立消费者通过，公共 Windows 宿主与 package parity 测试 4/4 通过。最终两次真实 `WM_CLOSE` 的退出码均为 0，原前台句柄与验收后句柄相同，桌面锁已释放。模板 100 个受管文件、153 个归档项目及内容所有权核对无漂移。
 - 本次仅改 Windows 插件销毁及传播元数据，Android、Web、Kotlin 的实现未变。没有新建这些平台的 v1.5.1 二进制，其正式 v1.5.0 产物仍保持原版本；也未声称独立 ZIP 消费者的 Windows EXE 已编译。
 - 22:01:13 的启动记录上一次 07:32:11 关机异常，Kernel-Power 41 的 BugcheckCode 为 0、所有参数为 0；不能据此断言新的 `0x101`。22:01:29 的 User32 1074 明确记录 TrustedInstaller 发起计划内系统升级重启，当前开机时间为 22:01:49。没有找到本次新的内核或用户态转储。两条 Application 1000 的 provider 是 `CodexSandboxService.OpenAI.Codex`，匿名 Data 内容为沙箱服务运行，属于服务记录，不能当作 Application Error 崩溃。
