@@ -66,12 +66,13 @@ CodexMax 已存在的 flutterdesign 注册项已更新为交付树的显式 Proj
 
 实际用户态转储 `flutter_design.exe.29252.dmp` 证明最新交付树的 Windows Release 在正常退出路径调用了 `FlutterDesktopMessengerSetCallback+0x26`，异常为 `c0000005`、读地址 `0x1e8`，下一帧来自公共 `flutter_design_windows_plugin`。Flutter 官方引擎析构先断开 messenger，随后销毁注册器持有的插件；原 `WindowChromeHost` 析构仍调用两次 `SetMethodCallHandler(nullptr)`，触发失效 messenger 访问。修复按官方插件的注册器所有权逻辑，保留 `Detach()` 对原生窗口钩子与资源的释放，将消息 handler 的销毁留给引擎。没有修改 Flutter SDK、关闭无障碍或改变运行中材质行为。
 
-- 交付版本为根 package `1.5.1+45`、Windows 插件 `1.5.1`、模板 `28`；MCP 仍为 `2.2.0`，77 个双语组件及批量使用要求保留。正式 Release 发布回读将在本节记录。
+- 已正式发布 [FlutterDesign v1.5.1](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.1)：源码 `57e7d18` 已推到 main，Release 非 draft、非 prerelease，6 个附件均已读回 `uploaded`。根 package 为 `1.5.1+45`、Windows 插件 `1.5.1`、模板 `28`；MCP 仍为 `2.2.0`，77 个双语组件及批量使用要求保留。
 - Windows Release 构建通过（57.6 秒），EXE 实际 FileVersion 为 `1.5.1+45`。源码与解压 ZIP 的独立消费者通过，公共 Windows 宿主与 package parity 测试 4/4 通过。最终两次真实 `WM_CLOSE` 的退出码均为 0，原前台句柄与验收后句柄相同，桌面锁已释放。模板 100 个受管文件、153 个归档项目及内容所有权核对无漂移。
 - 本次仅改 Windows 插件销毁及传播元数据，Android、Web、Kotlin 的实现未变。没有新建这些平台的 v1.5.1 二进制，其正式 v1.5.0 产物仍保持原版本；也未声称独立 ZIP 消费者的 Windows EXE 已编译。
 - 22:01:13 的启动记录上一次 07:32:11 关机异常，Kernel-Power 41 的 BugcheckCode 为 0、所有参数为 0；不能据此断言新的 `0x101`。22:01:29 的 User32 1074 明确记录 TrustedInstaller 发起计划内系统升级重启，当前开机时间为 22:01:49。没有找到本次新的内核或用户态转储。两条 Application 1000 的 provider 是 `CodexSandboxService.OpenAI.Codex`，匿名 Data 内容为沙箱服务运行，属于服务记录，不能当作 Application Error 崩溃。
 - Gemini 本轮使用已发布的 SSE 验证器执行一次有界完整调用，普通、思考、工具调用、工具回传均 HTTP 200 / `response.completed`，思考事件可见，函数实际发出并完成回传，失败数为 0。报告为 `D:\vibecoding\project\codex-cockpit-guard\verification\gateway\current-routing-audit-20261014-2346\gemini-current-sse.json`；昨日冷却不能继续当作当前失败原因。44 子代理当前真实返回 `402 insufficient_balance`，55 子代理仍 `429 Too Many Requests`，先前一次重试未恢复；其供应商额度和原生工具链未闭环。整机黑屏目标也保持未完成。早上留下的客户端已随重启消失，恢复新版后应另记录当前 PID 与窗口状态。
-- 安装中的 Flutter Skill 已从真实模板 27 基线前向更新到 28，插件及模板补丁已传播。用户主项目的 public plugin 与资产镜像仅修改同一个析构函数；其模板 13 是包含其他线程改动的本地 fork，保留原元数据及自定义，不冒称整树已升级到 28。新工程入口使用安装 Skill、权威交付树或本次模板 28 归档。用户指定的主项目同名转交文档同步最新目标与证据，保留其历史段落。
+- 安装中的 Flutter Skill 已从真实模板 27 基线前向更新到 28，插件及模板补丁已传播；100 个受管文件、153 个归档项目和所有权内容的最终核对零漂移。生成的插件头仅有行尾差异，经内容相同验证后对齐安装模板，交付树原有该文件的 dirty 状态未改。用户主项目的 public plugin 与资产镜像仅修改同一个析构函数；其模板 13 是包含其他线程改动的本地 fork，保留原元数据及自定义，不冒称整树已升级到 28。新工程入口使用安装 Skill、权威交付树或本次模板 28 归档。用户指定的主项目同名转交文档同步最新目标与证据，保留其历史段落。
+- 重启后启动客户端的短时桌面验收正在等待全局锁。用户授权的「打开 CodexMax 窗口登录」协调消息已发送；当前持锁者实际为蓝奏任务，此前授权不能自动扩大到该任务。已提出仅为这次约两分钟窗口验收协调的新授权请求，其他打包、发布与只读验证继续执行。没有争抢桌面锁或虚报当前客户端已运行。
 
 可交付附件目录为 `release/flutter-design-1.5.1/`：Windows x64、公共 package、模板 28、manifest、验证 JSON 与本文。证据在 `.tmp/windows-engine-current-20261014/`，包括异常栈、构建、独立消费者、根测试、前台恢复及本次事件记录。发布源提交与附件状态以 GitHub 正式回读为准。
 
@@ -412,12 +413,12 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 
 | 目标 | 当前结果 | 接手行动与证据边界 |
 | --- | --- | --- |
-| FlutterDesign MCP / Skill / package / 模板转交 | v1.4.1 正式交付，本文修订已消除“等待发布”旧状态 | 以交付树源码和对应平台报告为准；本地证据在 `.tmp`，不会作为源码归档中的运行时依赖 |
+| FlutterDesign MCP / Skill / package / 模板转交 | v1.5.1 正式交付；MCP 2.2.0、77 个双语条目、模板 28，6 个附件 uploaded | Windows 插件退出修复随 package/plugin/template 传播；未变的平台保持正式 v1.5.0 二进制身份。以交付树源码和对应平台报告为准 |
 | 老线程改动恢复 | 导航、Toast、桌面贴顶弹窗、网格尺寸与目录入口等已进入公共实现及演示 | `.tmp/branch-integration-current-20261013.json` 证明当时已提交分支历史已合入；不能据祖先关系断言主树所有未提交修改均已交付 |
 | Windows 黑屏 / 任务栏消失 / 异常重启 | **未闭环，已有新 BugCheck 证据** | 10-13 12:20:15.5 启动，12:20:17 Kernel-Power 41 的 BugcheckCode=257，即 `0x101 CLOCK_WATCHDOG_TIMEOUT`，P4=0xc 指向逻辑处理器 12；尚未确认 P/E 核拓扑。同期 volmgr 46 / 161 表明转储初始化及写入失败。10-13 17:42 已为 Explorer 与 DWM 启用本地小型转储（DumpType 1 / DumpCount 3 / DumpFolder `build\crashes\shell`，此前不存在），微软文档说明该配置独立于 WER；全局 WER 服务仍为 Disabled（WerSvcStartType=Disabled、GlobalWerDisabled=1）。当前尚未产生实际新转储（ActualDumpCreated=false），`volmgr` 未闭环（KernelVolmgrResolved=false）。仍不能据此归因 Flutter、某驱动或 Intel 退化；继续建立可用 dump 捕获并按微软调试建议分析。10-13 18:01 起又记录两次 Kernel-Power 41（BugcheckCode=257）：18:11:03 P4=0x12（逻辑处理器 18）、18:12:06 P4=0xe 且 WHEABootErrorCount=1；两次均伴随 volmgr 46 / 161 对 `\Device\HarddiskVolume5` 的 status `0x00000053`。已获得真实小型内核转储 `101326-8921-01.dmp`（5,365,134 字节，18:11:07 写入 `build\crashes\kernel`），`!analyze` 符号匹配成功：BugCheck 101、P4=0x12、挂起 PRCB `ffff96804c551180`、检测点 `nt!KeAccumulateTicks+0x6eb`、桶 `CLOCK_WATCHDOG_TIMEOUT_nt!KeAccumulateTicks`。`nt` 只是检测/触发点而非根因，小型转储缺页，无法据此将挂起归因到具体驱动；证据见 `.tmp/hardware-watchdog-20261013/kernel-dump-verified.json` |
-| API Reconnecting / 429 | **本地验证器缺陷已修，外部请求链仍未闭环** | guard 已正式 v1.0.16，429 后停止该模型生成的真实 localhost 回归 5/5 通过；两 Go 月额度满，Gemini 12:34 真实生成仍 429，原生 44 仍有工具注册拒绝。继续分别验证协议适配和恢复额度后的完整 SSE / 思考 / 工具回传。尚未证明轻量 shell 读取命令导致断线；不使用探针 200 或旧数据库记录代替 |
+| API Reconnecting / 429 | **Gemini 当前完整生成链通过；其他供应商与工具目标未全闭环** | guard v1.0.16 保留首个 429 后停止同模型生成的修复。10-14 本轮 Gemini 普通、思考、工具调用和回传均完成，0 失败。44 当前为真实 402 额度及钱包不足，55 为 429；两 Go 之前月额度满，恢复后需复验原生工具协议。没有证据证明轻量 shell 命令导致断线 |
 | 完整 Windows 读屏 | 未完成完整 UIA / MSAA 读屏验收 | 已验证 Slider 增量语义包及原生拖动 / 键盘 / 返回 0 AX 错误，另补真实读屏软件验收才可扩大结论 |
-| 初始化模板示例版本 | 交付树与安装 Skill 的示例已对齐 25，执行时读取实际 metadata | 已发布 v1.4.1 归档保持原交付身份；不伪造回执。旧主树仍保留自身 manifest 13，不能直接当作当前模板入口 |
+| 初始化模板示例版本 | 交付树与安装 Skill 已对齐 28，执行时读取实际 metadata | 已发布历史归档保持原交付身份；不伪造回执。旧主树仍保留自定义 manifest 13，新工程使用安装 Skill 或本次模板 28 入口 |
 | Kotlin 比例条密度语义 | 完整目标核对发现 v1.4.1 的 24dp 文档对应实现实际限幅 24px；修复已补充正式发布 | 通过 `LocalDensity` 将 24dp 限幅和 8/32dp 键盘步长转换为 px，密度变化更新拖动处理器。当前 Android/Compose 夹具编译与 lint 通过，0 错误、20 警告保留；编译字节码确认密度转换，不冒认物理设备手势验收 |
 
 共享控件的 Kotlin 规则、23 个 widget sources 验证与 24 源文件编译已有证据；Flutter portal、Windows native shell 和桌面亚克力不强行同步到 Kotlin。Web 的 Skwasm / Noto 警告及 Android 仅 MuMu 0 的范围保留，不扩展为所有浏览器或物理设备通过。
