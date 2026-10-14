@@ -294,9 +294,10 @@ WindowChromeHost::WindowChromeHost(flutter::BinaryMessenger* messenger)
 }
 
 WindowChromeHost::~WindowChromeHost() {
+  // The registrar owns this host, and the engine disconnects the messenger
+  // before destroying plugins, so the destructor only releases native hooks
+  // and other resources. The engine owns the message handlers.
   Detach();
-  backdrop_channel_.SetMethodCallHandler(nullptr);
-  caption_channel_.SetMethodCallHandler(nullptr);
 }
 
 void WindowChromeHost::AttachTo(HWND top_level) {

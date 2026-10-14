@@ -1,7 +1,7 @@
 # 初始化
 
 > 规则类型：**仅初始化**；除非某条规则明确标记为**条件/迁移**。  
-> 初始化 schema：`1`。技能标记：`flutter-app-design@init-1`。当前模板标记：`initialized-blank-flutter@27`。
+> 初始化 schema：`1`。技能标记：`flutter-app-design@init-1`。当前模板标记：`initialized-blank-flutter@28`。
 
 ## 新项目强制规则
 
@@ -23,7 +23,7 @@
   "skillMarker": "flutter-app-design@init-1",
   "state": "complete",
   "platforms": ["windows", "android", "web"],
-  "template": {"id": "initialized-blank-flutter", "version": 27},
+  "template": {"id": "initialized-blank-flutter", "version": 28},
   "completedChecks": [],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,

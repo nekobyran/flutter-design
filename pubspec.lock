@@ -92,7 +92,7 @@ packages:
       path: "plugin/flutter_design_windows"
       relative: true
     source: path
-    version: "1.4.1"
+    version: "1.5.1"
   flutter_driver:
     dependency: transitive
     description: flutter

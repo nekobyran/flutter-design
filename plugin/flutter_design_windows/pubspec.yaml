@@ -1,6 +1,6 @@
 name: flutter_design_windows
 description: "Native Windows chrome, material and shell bridges for flutter_design."
-version: 1.4.1
+version: 1.5.1
 publish_to: 'none'
 
 environment:

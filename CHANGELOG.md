@@ -1,3 +1,8 @@
+## 1.5.1+45
+
+- Fixed a native Windows shutdown crash in the reusable chrome plugin. The engine disconnects its messenger before destroying registrar-owned plugins; `WindowChromeHost` now releases only native window hooks and resources in its destructor, leaving message handlers to their engine owner.
+- The correction ships through the public Windows plugin, package and standard template 28. No Flutter SDK patch, accessibility suppression or change to running-window material behavior is involved. Android, Web and Kotlin source behavior is unchanged.
+
 ## 1.5.0+44
 
 - Added public `AppMotionEffects`, `AppMotionEffectController`, `AppMotionValues` and `AppMotionDamping`: composable fade, logical-pixel move, corner radius, scale and radians rotation. Official analytic underdamped, critical and overdamped springs preserve each channel's current value and velocity when targets change; reduced motion settles immediately. The showcase has a real interactive consumer and Compose has the matching reusable effects.

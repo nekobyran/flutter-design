@@ -5,7 +5,7 @@
 
 本次已验证并发布的源码工作树：`D:\vibecoding\project\flutter-design\verification\nav-motion-rebased`。以下相对路径和复验命令均以此工作树为基准。用户指定的主项目同名文档同步保留。
 
-本轮源码基线为 `d6dc0d6`，2026-10-14 fetch 后与远端 main 为 0/0；它已包含 v1.4.1 与 Kotlin 补充交付。当前交付目标更新为 **1.5.0+44 / 模板 27 / MCP 2.2.0**。主项目本地 main 有其他线程的 staged / unstaged 修改，不能通过 reset、clean、stash 或覆盖整树消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；MCP 启动时显式指定 `-ProjectRoot`。
+本轮发布前源码基线为 `3bbf666`，2026-10-14 23:38 fetch 后与远端 main 为 0/0；它已包含 v1.5.0 正式交付与后续证据。当前交付目标更新为 **1.5.1+45 / 模板 28 / MCP 2.2.0**，本次增量是公共 Windows 插件退出修复。主项目本地 main 有其他线程的 staged / unstaged 修改，不能通过 reset、clean、stash 或覆盖整树消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；MCP 启动时显式指定 `-ProjectRoot`。
 
 ## 最新目标（2026-10-14）
 
@@ -38,7 +38,7 @@ dart run flutter_design:flutter_design_components AppMotionEffects AppResponsive
 
 ### 新建工程如何自动解决基础问题
 
-标准模板 27 通过 manifest 复制受管理公共实现、插件与启动接线，原生插件由 pub get 的官方依赖图注册。Material surface 层级采用共享主题及系统动态色；底层背景、导航材质与不透明内容表面由根壳和主题共同划分。标题背景与所属页面延伸到窗口顶端，交互内容消费一次安全区。文字偏好在原生首帧前加载，在 Web 首帧后加载；桌面几何与字号分离。模板更新器按内容基线前向更新受管文件，业务修改保留为 fork，不能把模板 baseline 当真实工程完成回执。
+标准模板 28 通过 manifest 复制受管理公共实现、插件与启动接线，原生插件由 pub get 的官方依赖图注册。Material surface 层级采用共享主题及系统动态色；底层背景、导航材质与不透明内容表面由根壳和主题共同划分。标题背景与所属页面延伸到窗口顶端，交互内容消费一次安全区。文字偏好在原生首帧前加载，在 Web 首帧后加载；桌面几何与字号分离。模板更新器按内容基线前向更新受管文件，业务修改保留为 fork，不能把模板 baseline 当真实工程完成回执。模板 28 同步公共原生插件的销毁顺序修复，关闭窗口不再向已断开的引擎 messenger 注销 handler。
 
 ### 本轮验证进度
 
@@ -60,7 +60,20 @@ CodexMax 已存在的 flutterdesign 注册项已更新为交付树的显式 Proj
 - 对 10-13 20:12 之后的事件作实际时间及 provider 筛选，本轮没有查到新增 Kernel-Power、volmgr、Display 或 WHEA 事件。Explorer 从 18:12 持续运行，内核转储配置仍为 2；没有新的实际内核转储。这些观察不能证明系统故障已根治，也没有触发蓝屏、重启或固件写入。
 - NekoCommunity 独立启动目标已有真实 Flutter 首帧报告及正式 v0.1.14 Release，本轮重新确认源码提交是远端 main 祖先；线上 `/community/`、`/123456/` 及四个 JS/Wasm 资源返回 200，`.mjs` 为 JavaScript MIME，两个 Wasm 为 `application/wasm` 且原始响应头 `Content-Encoding: br`。匿名启动的三样本本地中位数为 216.66/192.83ms，仅与提供的 366.3/340.1ms 本地基线比较，不把 WAN、HTML FCP 或新功能分支算进该证据。
 
-后续先处理新引擎转储与原生工具协议。供应商的 Retry-After 和月额度约束继续有效，不对尚在冷却期的生成路由连续探测。
+后续按当前服务状态复验原生工具协议与生成链。昨日 Gemini 的 Retry-After 预计已于今天 12:29 到期，不能继续把旧冷却记录当作当前失败原因；使用已发布验证器执行有界请求，首个 429 后停止该模型后续生成。
+
+### v1.5.1 Windows 原生退出修复与续轮核对（2026-10-14 23:38）
+
+实际用户态转储 `flutter_design.exe.29252.dmp` 证明最新交付树的 Windows Release 在正常退出路径调用了 `FlutterDesktopMessengerSetCallback+0x26`，异常为 `c0000005`、读地址 `0x1e8`，下一帧来自公共 `flutter_design_windows_plugin`。Flutter 官方引擎析构先断开 messenger，随后销毁注册器持有的插件；原 `WindowChromeHost` 析构仍调用两次 `SetMethodCallHandler(nullptr)`，触发失效 messenger 访问。修复按官方插件的注册器所有权逻辑，保留 `Detach()` 对原生窗口钩子与资源的释放，将消息 handler 的销毁留给引擎。没有修改 Flutter SDK、关闭无障碍或改变运行中材质行为。
+
+- 交付版本为根 package `1.5.1+45`、Windows 插件 `1.5.1`、模板 `28`；MCP 仍为 `2.2.0`，77 个双语组件及批量使用要求保留。正式 Release 发布回读将在本节记录。
+- Windows Release 构建通过（57.6 秒），EXE 实际 FileVersion 为 `1.5.1+45`。源码与解压 ZIP 的独立消费者通过，公共 Windows 宿主与 package parity 测试 4/4 通过。最终两次真实 `WM_CLOSE` 的退出码均为 0，原前台句柄与验收后句柄相同，桌面锁已释放。模板 100 个受管文件、153 个归档项目及内容所有权核对无漂移。
+- 本次仅改 Windows 插件销毁及传播元数据，Android、Web、Kotlin 的实现未变。没有新建这些平台的 v1.5.1 二进制，其正式 v1.5.0 产物仍保持原版本；也未声称独立 ZIP 消费者的 Windows EXE 已编译。
+- 22:01:13 的启动记录上一次 07:32:11 关机异常，Kernel-Power 41 的 BugcheckCode 为 0、所有参数为 0；不能据此断言新的 `0x101`。22:01:29 的 User32 1074 明确记录 TrustedInstaller 发起计划内系统升级重启，当前开机时间为 22:01:49。没有找到本次新的内核或用户态转储。两条 Application 1000 的 provider 是 `CodexSandboxService.OpenAI.Codex`，匿名 Data 内容为沙箱服务运行，属于服务记录，不能当作 Application Error 崩溃。
+- Gemini 本轮使用已发布的 SSE 验证器执行一次有界完整调用，普通、思考、工具调用、工具回传均 HTTP 200 / `response.completed`，思考事件可见，函数实际发出并完成回传，失败数为 0。报告为 `D:\vibecoding\project\codex-cockpit-guard\verification\gateway\current-routing-audit-20261014-2346\gemini-current-sse.json`；昨日冷却不能继续当作当前失败原因。44 子代理当前真实返回 `402 insufficient_balance`，55 子代理仍 `429 Too Many Requests`，先前一次重试未恢复；其供应商额度和原生工具链未闭环。整机黑屏目标也保持未完成。早上留下的客户端已随重启消失，恢复新版后应另记录当前 PID 与窗口状态。
+- 安装中的 Flutter Skill 已从真实模板 27 基线前向更新到 28，插件及模板补丁已传播。用户主项目的 public plugin 与资产镜像仅修改同一个析构函数；其模板 13 是包含其他线程改动的本地 fork，保留原元数据及自定义，不冒称整树已升级到 28。新工程入口使用安装 Skill、权威交付树或本次模板 28 归档。用户指定的主项目同名转交文档同步最新目标与证据，保留其历史段落。
+
+可交付附件目录为 `release/flutter-design-1.5.1/`：Windows x64、公共 package、模板 28、manifest、验证 JSON 与本文。证据在 `.tmp/windows-engine-current-20261014/`，包括异常栈、构建、独立消费者、根测试、前台恢复及本次事件记录。发布源提交与附件状态以 GitHub 正式回读为准。
 
 ## v1.4.1 历史验收状态（2026-10-13）
 

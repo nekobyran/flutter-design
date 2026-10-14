@@ -92,14 +92,14 @@ packages:
       path: "../.."
       relative: true
     source: path
-    version: "1.5.0+44"
+    version: "1.5.1+45"
   flutter_design_windows:
     dependency: transitive
     description:
       path: "../../plugin/flutter_design_windows"
       relative: true
     source: path
-    version: "1.4.1"
+    version: "1.5.1"
   flutter_lints:
     dependency: "direct dev"
     description:

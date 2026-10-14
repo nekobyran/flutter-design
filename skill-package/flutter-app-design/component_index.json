@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0+44",
+  "version": "1.5.1+45",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -510,7 +510,7 @@
   ],
   "standardTemplateAutoUpdate": {
     "manifest": "standard_template_manifest.json",
-    "releaseTag": "v1.5.0"
+    "releaseTag": "v1.5.1"
   },
   "standard_components": [
     {
