@@ -7,11 +7,24 @@
 
 本轮发布前源码基线为 `3bbf666`，2026-10-14 23:38 fetch 后与远端 main 为 0/0；它已包含 v1.5.0 正式交付与后续证据。当前交付目标更新为 **1.5.1+45 / 模板 28 / MCP 2.2.0**，本次增量是公共 Windows 插件退出修复。主项目本地 main 有其他线程的 staged / unstaged 修改，不能通过 reset、clean、stash 或覆盖整树消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；MCP 启动时显式指定 `-ProjectRoot`。
 
+## 当前初始化验证（2026-10-16）
+
+交付树的项目回执已在真实复验后从模板 8 更新至 **模板 28 / Windows、Android、Web / 20 项完成检查**。当前正式 SDK 为 `D:/vibecoding/sdk/flutter` 的 **Flutter 3.47.7 stable / Dart 3.13.5**，本地 revision 与官方 GitHub stable 分支及 3.47.7 标签一致；旁边的 3.47.5 是保留的旧 SDK。
+
+- 当前 `dart format --output=none`、`flutter analyze` 和完整 **359 个测试**全部通过。模板 28 的 **100 个受管文件、153 个 ZIP 条目**字节及集合一致，无私有签名文件或已完成项目回执。
+- Windows Debug 当前构建通过，依据 Flutter VM 的真实“首帧已栅格化”信号验收，两轮首帧约 5.625 / 7.031 秒，普通关窗均 exit 0。早期在原生窗口创建后固定 3 秒关窗的尝试曾超时；后续测试等待实际页面就绪，关窗的 20 秒上限保持原值。
+- Web Release Wasm 已在独立目录重新构建为 **1.5.1+45**。真实无界面 Edge 中，桌面 UA 呈现左侧导航和紧凑排版，手机 UA 呈现底部导航和触控排版，均出现实际 Flutter 视图、中文和英文名称，控制台 0 errors。手机 UA 的 host platform 仍是 Win32，导航按 UA 切换。截图位于 `output/playwright/current-init-20261016/`。本地服务当前为单线程 Wasm，保留多线程隔离和 Noto fallback 的两项警告；截图中的中文正常显示。
+- Android 项目身份与当前 Release keystore / 公开 X.509 证书直接字节连续性核对通过，未改写私有材料。Dart、Android、Web 和测试源码相对 v1.5.0 无差异，仅包版本与 Windows 插件版本变更，Android 三 ABI Release 沿用正式 v1.5.0 证据；本轮未重新构建 Android。Kotlin 当前技能检查为 32 个必需文件 / 24 个控件源码，编译沿用未变的正式 v1.5.0 证据。
+
+完整记录：`.tmp/current-init-20261016/verification.json`。`.flutter-app-design-init.json` 是本地项目回执，继续从源码包和标准模板中排除。CodexMax 的父项目身份通过正式 `workflow paths` 入口刷新，托管工作树沿用该工作区身份。测试浏览器和临时本地宿主均已关闭，前台保持，锁释放。
+
+新工程先物化标准模板，再以公共 `AppTheme`、共享窗口壳、`WindowChrome` 和原生插件接线 Material 颜色与唯一根材质层；标题与主背景共用根层，导航按公共材质策略绘制，弹窗、按钮和独立详情表面保持不透明。业务页消费公共 API，模板更新器按 ownership 传播上游文件并保留 fork。真实项目身份、专用签名与适用验证完成后才写项目回执。
+
 ## 独立发布包与消费者关窗补验（2026-10-16）
 
-Windows 发布 ZIP 已补齐 EXE 同级 `web/`，共 38 个原生文件与 62 个 Web 文件，28,958,220 字节。原生文件与既有 v1.5.1 包逐字节一致，Web 文件与稳定 v1.5.0+44 构建逐字节一致；此次仅修正打包，原生二进制来源仍为 `57e7d18`，打包及组件查询契约源码为 `3fcf122`。正式入口每次重新生成 ZIP，避免复用遗漏资源的旧包。
+Windows 发布 ZIP 已补齐 EXE 同级 `web/`，共 38 个原生文件与 62 个 Web 文件，28,958,105 字节。原生文件与既有 v1.5.1 包逐字节一致；Web 已通过上面的当前初始化验证重建为 v1.5.1+45，并与归档逐字节一致。原生二进制来源仍为 `57e7d18`，Web 构建源码为 `054435a`，打包及组件查询契约源码为 `3fcf122`。正式入口每次重新生成 ZIP，避免复用遗漏资源的旧包。
 
-从解压目录实际启动两次，每次由该进程监听的本地服务返回首页、`/settings`、bootstrap、mjs、wasm 和 version.json，响应均为 200、内容与解压文件一致，Wasm MIME 为 `application/wasm`。仅放在解压包 `web/` 的临时标记也能读取，确认实际使用 EXE 旁目录。两次普通关窗均 exit 0，前台保持，桌面锁释放。证据：`.tmp/portable-web-bundle-20261016.json`、`.tmp/portable-web-runtime-20261016.json`。
+从解压目录实际启动两次，每次由该进程监听的本地服务返回首页、`/settings`、bootstrap、mjs、wasm 和 version.json，响应均为 200、内容与解压文件一致，Wasm MIME 为 `application/wasm`。仅放在解压包 `web/` 的临时标记也能读取，确认实际使用 EXE 旁目录。两次普通关窗均 exit 0，前台保持，桌面锁释放。当前包证据：`.tmp/current-init-20261016/portable-current-web.json`、`.tmp/current-init-20261016/portable-current-web-runtime.json`；额外浏览器宿主也已正常关闭。首次复用 v1.5.0 Web 的验收仍保留在旧记录中。
 
 `community_admin` 与 `community_user` 的现有 Release EXE 各补验两次普通关窗，四次均 exit 0，使用已传播的正式原生 DLL，前台保持且锁已释放。验证按单核、低优先级顺序运行；启动前 CPU 三样本为 36.28% / 46.28% / 48.44%，内存 64%。证据：`.tmp/neko-flutter-design-dtor-forward-20261015/consumer-runtime-close-20261016.json`。此证据覆盖原生退出路径；业务源码未重新构建。
 
@@ -466,7 +479,7 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 
 | 目标 | 当前结果 | 接手行动与证据边界 |
 | --- | --- | --- |
-| FlutterDesign MCP / Skill / package / 模板转交 | v1.5.1 正式交付；MCP 2.2.0、77 个双语条目、模板 28，7 个附件 uploaded（原始 6 项 + 启动截图） | Windows 插件退出修复随 package/plugin/template 传播；未变的平台保持正式 v1.5.0 二进制身份。以交付树源码和对应平台报告为准 |
+| FlutterDesign MCP / Skill / package / 模板转交 | v1.5.1 正式交付；MCP 2.2.0、77 个双语条目、模板 28，8 个附件 uploaded（含当前独立 Web Wasm ZIP 与启动截图） | Windows 插件退出修复随 package/plugin/template 传播；未变的平台保持正式 v1.5.0 二进制身份。以交付树源码和对应平台报告为准 |
 | 老线程改动恢复 | 导航、Toast、桌面贴顶弹窗、网格尺寸与目录入口等已进入公共实现及演示 | `.tmp/branch-integration-current-20261013.json` 证明当时已提交分支历史已合入；不能据祖先关系断言主树所有未提交修改均已交付 |
 | Windows 黑屏 / 任务栏消失 / 异常重启 | **未闭环，已有新 BugCheck 证据** | 10-13 12:20:15.5 启动，12:20:17 Kernel-Power 41 的 BugcheckCode=257，即 `0x101 CLOCK_WATCHDOG_TIMEOUT`，P4=0xc 指向逻辑处理器 12；尚未确认 P/E 核拓扑。同期 volmgr 46 / 161 表明转储初始化及写入失败。10-13 17:42 已为 Explorer 与 DWM 启用本地小型转储（DumpType 1 / DumpCount 3 / DumpFolder `build\crashes\shell`，此前不存在），微软文档说明该配置独立于 WER；全局 WER 服务仍为 Disabled（WerSvcStartType=Disabled、GlobalWerDisabled=1）。当前尚未产生实际新转储（ActualDumpCreated=false），`volmgr` 未闭环（KernelVolmgrResolved=false）。仍不能据此归因 Flutter、某驱动或 Intel 退化；继续建立可用 dump 捕获并按微软调试建议分析。10-13 18:01 起又记录两次 Kernel-Power 41（BugcheckCode=257）：18:11:03 P4=0x12（逻辑处理器 18）、18:12:06 P4=0xe 且 WHEABootErrorCount=1；两次均伴随 volmgr 46 / 161 对 `\Device\HarddiskVolume5` 的 status `0x00000053`。已获得真实小型内核转储 `101326-8921-01.dmp`（5,365,134 字节，18:11:07 写入 `build\crashes\kernel`），`!analyze` 符号匹配成功：BugCheck 101、P4=0x12、挂起 PRCB `ffff96804c551180`、检测点 `nt!KeAccumulateTicks+0x6eb`、桶 `CLOCK_WATCHDOG_TIMEOUT_nt!KeAccumulateTicks`。`nt` 只是检测/触发点而非根因，小型转储缺页，无法据此将挂起归因到具体驱动；证据见 `.tmp/hardware-watchdog-20261013/kernel-dump-verified.json` |
 | API Reconnecting / 429 | **Gemini 生成与 DSH 原生工具回传通过；Go 生成未恢复，且出现独立并发门槛** | guard v1.0.16 保留首个 429 后停止同模型生成的修复。10-14 Gemini 原路由、10-15 修正 HTTP 协议后的备用入口均完成普通、思考、工具调用及回传，0 失败。10-16 DSH 原生 `read` 工具往返 15,487ms 完成、end_turn、答案精确匹配、主线程独立复核通过；44 与 55 本轮原生只读工具分别执行成功，44 未再 402、55 未再 429。随后 `native_artifact44` 遇到真实 `tier_limit_exceeded` membership 并发上限 11/10，重置 UTC `2026-10-15T16:50:30Z`；根收缩并发后重试一次成功，该门槛不写成持续阻塞。两个 Go 账号官方用量仍为 100% / `rate-limited`，本轮未向 Go 发送生成，不记生成恢复 |
