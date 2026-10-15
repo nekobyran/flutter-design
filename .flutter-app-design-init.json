@@ -4,35 +4,39 @@
   "state": "complete",
   "platforms": [
     "windows",
-    "android"
+    "android",
+    "web"
   ],
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 8
+    "version": 28
   },
   "completedChecks": [
-    "flutter-stable-3.47.5-verified",
-    "dart-format-lib-test-clean",
+    "flutter-stable-3.47.7-official-branch-tag-and-channel-verified",
+    "dart-format-lib-test-no-changes",
     "flutter-analyze-no-issues",
-    "flutter-test-160-pass",
-    "material-hierarchy-adopts-os-palette-verbatim-pass",
-    "windows-desktop-material-layer-visible-on-screen-pass",
-    "windows-release-build-pass",
-    "thin-dart-boundary-pass",
-    "windows-debug-build-pass",
-    "windows-debug-launch-process-pass",
-    "windows-custom-titlebar-and-shell-source-contract-pass",
-    "android-edge-to-edge-and-high-refresh-source-contract-pass",
-    "android-release-signing-direct-certificate-continuity-pass",
-    "android-release-split-abi-build-pass",
-    "android-release-apksigner-pass",
-    "template-v8-desktop-material-layer-and-opaque-content-surfaces",
-    "template-v8-secret-file-scan-pass",
-    "template-v8-zip-byte-parity-pass",
-    "template-runtime-bridge-parity-pass"
+    "flutter-test-359-pass",
+    "public-initialization-components-batch-query-pass",
+    "thin-ui-and-typed-platform-boundary-pass",
+    "material-root-titlebar-and-route-surface-contract-tests-pass",
+    "windows-debug-current-build-pass",
+    "windows-debug-first-rasterized-frame-and-normal-close-two-cycles-pass",
+    "windows-release-v1.5.1-binary-and-runtime-inherited",
+    "android-identity-materialized-and-edge-to-edge-high-refresh-source-pass",
+    "android-release-signing-direct-x509-certificate-byte-continuity-pass",
+    "android-three-abi-release-v1.5.0-inherited-with-unchanged-dart-android-source",
+    "web-current-release-wasm-and-jsinterop-build-pass",
+    "web-real-desktop-mobile-ua-navigation-density-render-pass",
+    "template-v28-100-managed-files-byte-parity-pass",
+    "template-v28-153-entry-set-and-byte-parity-pass",
+    "template-v28-private-material-and-completed-receipt-exclusion-pass",
+    "kotlin-32-required-files-24-widget-sources-verification-pass",
+    "portable-windows-native38-web62-byte-and-loopback-service-pass"
   ],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
-  "verifiedAt": "2026-10-02T02:57:37.8899137+08:00",
-  "verificationNote": "Template v8 carries the Material hierarchy and desktop material fix: AppTheme.create adopts an injected OS dynamic palette verbatim (no seed re-derivation, no re-alpha), the root scaffold and page header paint nothing in backdrop mode while navigation keeps .72 and the material token keeps .42, and every content surface (cards, menus, dialogs, inputs, pushed pages) stays opaque. Windows adds the wallpaperPath bridge plus a Flutter-side wallpaper material layer, and the native backdrop order is accent clear -> extend frame -> caption colour -> system backdrop type. Verified on Flutter stable 3.47.5 with dart format clean, flutter analyze clean, the full 160-test suite passing, a Windows release build, a byte-parity template v8 zip (88 entries) with a clean secret scan, and an on-screen correlation showing the release window background matches 0.58 x blurred desktop wallpaper + 0.42 x surface within 2 percent across twelve stations. Android entries are inherited from the v5 verification because no Android source changed in this pass; the Android release signing materialization and continuity anchors are unchanged."
+  "verifiedAt": "2026-10-15T19:19:54.410855+00:00",
+  "verificationNote": "Current initialization verified on canonical Flutter3.47.7 stable. Current format/analyze/359 tests, Windows Debug build and first-rasterized-frame normal-close checks, Web Release Wasm build and real desktop/mobile browser render, template28 exact byte/entry parity and current direct certificate continuity pass. Unchanged Android source reuses formal v1.5.0 three-ABI Release evidence; unchanged Windows Release binaries retain v1.5.1 source57e7d18. No new Android build or whole-system/API root-cause completion claimed.",
+  "verificationEvidence": "https://github.com/nekobyran/flutter-design/releases/download/v1.5.1/flutter-design-v1.5.1-verification.json",
+  "verificationLocalEvidence": ".tmp/current-init-20261016/verification.json"
 }
