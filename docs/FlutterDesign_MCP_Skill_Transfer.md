@@ -7,6 +7,16 @@
 
 本轮发布前源码基线为 `3bbf666`，2026-10-14 23:38 fetch 后与远端 main 为 0/0；它已包含 v1.5.0 正式交付与后续证据。当前交付目标更新为 **1.5.1+45 / 模板 29 / MCP 2.2.0**，本版包含公共 Windows 插件退出修复，本次补齐公共 Web 缩放与模板 Web 引导。主项目本地 main 有其他线程的 staged / unstaged 修改，不能通过 reset、clean、stash 或覆盖整树消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；MCP 启动时显式指定 `-ProjectRoot`。
 
+## 移动底栏与侧边栏旋转验收（2026-10-16）
+
+**该项已通过真实浏览器验收。** 当前正式 v1.5.1 Web Wasm（源码 `c8703f6`）在同一移动 UA 会话中完成 480×900 → 900×500 → 480×900：底栏可见地斜向旋转，侧栏同步展开；返回竖屏时反向旋转并收回侧栏。36 张原生合成帧保留了完整往返，产品动画速度保持原值。
+
+“规则”导航及用户主动选中的“手势”子标签、正文在往返后保持。三个端点均只有一个 Flutter 视图；横屏导航的可访问角色是 button，选中状态按截图确认。控制台 0 errors、保留 2 项既有 warnings。该证据覆盖浏览器移动模拟环境，物理 Android 与 GPU 性能未在本轮测试。
+
+实现继续由公共 `AppAdaptiveNavigationBar` 提供，展示应用只消费组件。代码、测试、原生二进制和模板未变，沿用此前 359 项回归及 Kotlin 正式编译结果；模板 29 的有效回执保持原样。仅关闭任务流目标 `goal-44468-1791023297210479500`，其他目标继续保留。
+
+本地证据：`.tmp/navigation-orientation-20261016/verification.json`、`runtime.json`、`semantics.json`；截图：`output/playwright/navigation-orientation-20261016/`。本轮浏览器验收未操作用户桌面或 MuMu。
+
 ## Web 缩放遗漏修复与模板 29（2026-10-16）
 
 当前交付增量为 **1.5.1+45 / 模板 29**。公共 FastStart 生成器统一覆盖 `html`、`body`、`flutter-view` 与 `flt-semantics` 的 `touch-action: none`，恢复浏览器原生双指缩放。Flutter 引擎的可访问 viewport 保留，单指继续交给 Flutter；没有 JavaScript 手势拦截或语义节点排除。
