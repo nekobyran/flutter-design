@@ -84,6 +84,20 @@ CodexMax 已存在的 flutterdesign 注册项已更新为交付树的显式 Proj
 
 直接依赖主项目路径的公共消费者另实测 5/5 通过，覆盖展示核心资源、组合动效、文字与 Windows 公共壳；第一次 `--no-pub` 遇到缺少消费者自己的 package_config，依赖物化后通过，未修改 Flutter SDK。主项目自定义模板 13 与其本地修改继续保留；这个消费者检查不扩大为主项目完整构建通过。
 
+### 双 Go 目录修复与重启后状态（2026-10-15 23:00）
+
+本轮将脚本与实际 profile 分开检查后确认：`dsh-suite.patch.yml` 已有两个 Go 和本地 Gemini，但当前 desktop profile 缺 `opencode`，官方 Web 合成树没有这三路 provider 覆盖。已复用官方 DeepSeek Harness 的 llm-pi-ai provider patch 契约，仅补缺失声明。desktop 补第一路 Go，web 补脚本已有三路；原有 provider、插件、权限、其他文本及凭据保持不变，第二次 apply 和重启后预览均无新增修改。旧 SDK 的自定义 profile 未覆盖。
+
+修复已正式交付 [guard v1.0.17](https://github.com/nekobyran/codex-cockpit-guard/releases/tag/v1.0.17)，源码 `1d1b64d` 已推 master，两个附件均 `uploaded`，Release 非 draft、非 prerelease。`fix-dsh-go-profiles.py` 默认预览，`--apply` 才写入；对应 README 已按最新用户规则记录 [官方开源参考](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/llm/llm-pi-ai/README.md)。这不是新的 FlutterDesign 二进制版本。
+
+- 官方 Web 配置合成 exit 0；用修复后的 Web provider patch 启动真实 ACP 会话，模型目录返回 `opencode`、`opencode-go` 两个 `deepseek-v4.1-flash` 和 `google/gemini-3.8-flash-high`。随后在真实 DSH 桌面模型选择器看到两个 Go 条目和 Gemini，没有改变原会话的模型选择。完整诊断截图含原会话内容并受另一个程序错误弹窗局部遮挡，只保留本地，不作为公开 Release 截图。桌面 profile 的 CLI dump 被 Electron 专属管理限制拒绝，不能把这个拒绝写成 provider 编译失败。
+- 23:06 官方只读 usage 再次返回 200：两个 Go 凭据仍不同、均匹配 Cockpit 保存的两个 key，月额度都为 100% / `rate-limited`，重置时间未变。目录恢复与生成恢复分别记录；本次目录验证未向两个 Go 入口发送生成请求。
+- 今晚新开机时间为 22:45:36。22:44 的 Kernel-Power 41 参数为 BugcheckCode 0，随后 22:44:34 与 22:45:20 的 User32 1074 均记录 TrustedInstaller 发起计划内系统升级重启。没有新内核转储，原 CrashDumpEnabled 2 与 D 盘转储路径仍在，BIOS 日期仍为 2022-12-06；本任务未执行刷写或重启。这些事实不能关闭历史 `0x101` 和黑屏目标。
+- 新发现 05:07 的 `community_admin.exe.47244.dmp`：异常栈同样落在 `FlutterDesktopMessengerSetCallback+0x26` 的空 messenger 访问，下一帧为公共 Windows 插件。转储中插件构建时间为 04:11:56，而当前磁盘插件构建时间为 09:54:14，已是不同构建；不能据旧转储宣称当前消费者二进制仍复现，也不能据时间差宣称已解决。该用户态退出异常与整机故障分别追踪。
+- 桌面锁已按用户偏好自然取得并释放，原前台句柄 `198086` 已恢复。凌晨旧 PID 随重启消失；当前重新启动的 FlutterDesign 为 PID `35216`、版本 `1.5.1+45`、标题 `Luma UI Lab`，实际进程正常响应。当前启动读回不替代此前对应版本的视觉和关闭路径证据。
+
+目录修复公开证据见 guard 的 `verification/gateway/dsh-profile-routing-20261015.json`；当前系统事件、新转储栈与 usage 均在 FlutterDesign 的 `.tmp/windows-engine-current-20261014/` 中。API 实际生成、供应商额度、原生工具协议和整机根因仍按各自证据继续推进。
+
 可交付附件目录为 `release/flutter-design-1.5.1/`：Windows x64、公共 package、模板 28、manifest、验证 JSON 与本文。证据在 `.tmp/windows-engine-current-20261014/`，包括异常栈、构建、独立消费者、根测试、前台恢复及本次事件记录。发布源提交与附件状态以 GitHub 正式回读为准。
 
 ## v1.4.1 历史验收状态（2026-10-13）
