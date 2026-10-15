@@ -5,6 +5,7 @@ Reusable Flutter/Material 3 baseline for Windows, Android, and Web. It intention
 ## What is already provisioned
 
 - Material 3 `ColorScheme` theme, opaque surfaces, shared page-transition baseline, and `debugShowCheckedModeBanner: false`.
+- Ready-to-build `web/index.html` and `web/flutter_bootstrap.js` with the shared FastStart loader, a real Flutter first-frame handoff, and native browser pinch zoom. One-finger gestures remain available to Flutter. Both Web files are managed by the standard template updater.
 - Material hierarchy parity with Android/Kotlin: an injected OS dynamic palette is adopted verbatim (no seed re-derivation, no re-alpha), and the desktop material is confined to the root background, the navigation bars, and the transparent title-bar overlay (`windows_backdrop_material.dart` plus `micaSurface .42` / `acrylicOverlay .58` / `navigationSurface .72`) while dialogs, menus, cards, buttons, inputs, and pushed pages stay opaque.
 - Shared layered Escape dispatcher and reusable Windows app shell.
 - Windows custom title bar keeps the standard `WS_OVERLAPPEDWINDOW` style for native window semantics while suppressing visible non-client caption/frame painting after DWM first refusal; native resize/caption hit testing and Snap/system-menu semantics stay intact, page/surface backgrounds paint from y=0, and the transparent Flutter title-bar overlay injects the matching MediaQuery safe-area inset so interactive content stays below the drag strip.
@@ -50,7 +51,7 @@ flutter run -d <android-device>
 
 ## Standard template auto-update
 
-This template is marked as `initialized-blank-flutter@24`. Standard reusable files listed in `standard_template_manifest.json` can be refreshed by the FlutterDesign skill updater without touching project identity, signing files, receipts, business pages, build caches, or `.dart_tool`. Keep business code out of listed standard files or intentionally fork them before removing them from the local manifest.
+This template is marked as `initialized-blank-flutter@29`. Standard reusable files listed in `standard_template_manifest.json` can be refreshed by the FlutterDesign skill updater without touching project identity, signing files, receipts, business pages, build caches, or `.dart_tool`. Keep business code out of listed standard files or intentionally fork them before removing them from the local manifest.
 
 
 ## Standard adaptive conversation sidebar

@@ -5,9 +5,20 @@
 
 本次已验证并发布的源码工作树：`D:\vibecoding\project\flutter-design\verification\nav-motion-rebased`。以下相对路径和复验命令均以此工作树为基准。用户指定的主项目同名文档同步保留。
 
-本轮发布前源码基线为 `3bbf666`，2026-10-14 23:38 fetch 后与远端 main 为 0/0；它已包含 v1.5.0 正式交付与后续证据。当前交付目标更新为 **1.5.1+45 / 模板 28 / MCP 2.2.0**，本次增量是公共 Windows 插件退出修复。主项目本地 main 有其他线程的 staged / unstaged 修改，不能通过 reset、clean、stash 或覆盖整树消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；MCP 启动时显式指定 `-ProjectRoot`。
+本轮发布前源码基线为 `3bbf666`，2026-10-14 23:38 fetch 后与远端 main 为 0/0；它已包含 v1.5.0 正式交付与后续证据。当前交付目标更新为 **1.5.1+45 / 模板 29 / MCP 2.2.0**，本版包含公共 Windows 插件退出修复，本次补齐公共 Web 缩放与模板 Web 引导。主项目本地 main 有其他线程的 staged / unstaged 修改，不能通过 reset、clean、stash 或覆盖整树消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；MCP 启动时显式指定 `-ProjectRoot`。
 
-## 当前初始化验证（2026-10-16）
+## Web 缩放遗漏修复与模板 29（2026-10-16）
+
+当前交付增量为 **1.5.1+45 / 模板 29**。公共 FastStart 生成器统一覆盖 `html`、`body`、`flutter-view` 与 `flt-semantics` 的 `touch-action: none`，恢复浏览器原生双指缩放。Flutter 引擎的可访问 viewport 保留，单指继续交给 Flutter；没有 JavaScript 手势拦截或语义节点排除。
+
+- **遗漏原因**：旧工作区存在缩放覆盖，交付线却没有；恢复审查曾将这项差异归为模板冲突，插件说明页仍标为已内置。本次逐项审查剩余 7 处 Dart 差异，恢复这一真实缺口，保留新版 Slider Overlay、Web Focus、原生打开方式惰性初始化与插件路径。当前两树没有仅存于一方的 Dart 文件，不能据此关闭尚未识别原名的“内容条”目标。
+- **新工程自动接入**：模板现在实际包含 `web/index.html` 和 `web/flutter_bootstrap.js`，由 manifest 与 ownership 管理；102 个受管文件、155 个 ZIP 条目字节及集合一致，已安装技能也同步到 29。新工程使用模板即带修复；已有 FlutterDesign 依赖工程可执行 `dart run flutter_design:flutter_design_web_faststart --project-root .` 后重新构建 Web。Material 颜色、统一根背景、标题栏与导航材质仍由公共主题、共享壳及原生插件提供，弹窗、按钮和独立详情面保持不透明。
+- **最终验证**：完整 359 项回归通过；语义补充修正后，3 项生成器用例及 2 项归档用例分别通过，最终 format 无变化、analyze 0 issues。两次组合归档测试宿主曾提前结束，失败日志保留；根因尚未确认。展示应用与解压模板均实际构建 Wasm 并渲染 Flutter 首帧，手机双指均从 1.0× 放大至约 3.34×；启用语义后的单指滑动移动 Flutter 列表，浏览器页面没有平移；Tab / Enter 可激活聚焦卡片。桌面 UA 保持侧栏与紧凑排版，中文及英文 API 名可见，控制台 0 errors、保留 2 项既有 warnings。语义激活使用引擎占位元素中心 click 事件，不等同于物理 TalkBack / VoiceOver 验收。
+- **桌面与剩余范围**：等待独占锁自然释放后，实际 1.5.1+45 窗口确认导航延伸到顶端、设置详情圆角及比例条拖后松手缩回细条，客户端已最小化。自动恢复原前台曾被 Windows 任务切换界面阻挡；后续只读观察已是 MuMu 前台，保持该新状态。原生二进制和 Android/Kotlin 控件源码未变，沿用对应正式构建证据；整机黑屏、API 额度/限流及未识别的“内容条”继续保持未闭环。
+
+完整本地证据：`.tmp/web-zoom-20261016/verification.json`；图像：`output/playwright/web-zoom-20261016/` 与 `output/desktop-v151-*.png`。正式附件中的验证 JSON 记录最新 Web/模板源码提交与各产物身份，原生二进制来源继续是 `57e7d18`。
+
+## 前轮初始化验证（2026-10-16，模板 28）
 
 交付树的项目回执已在真实复验后从模板 8 更新至 **模板 28 / Windows、Android、Web / 20 项完成检查**。当前正式 SDK 为 `D:/vibecoding/sdk/flutter` 的 **Flutter 3.47.7 stable / Dart 3.13.5**，本地 revision 与官方 GitHub stable 分支及 3.47.7 标签一致；旁边的 3.47.5 是保留的旧 SDK。
 
@@ -65,7 +76,7 @@ dart run flutter_design:flutter_design_components AppMotionEffects AppResponsive
 
 ### 新建工程如何自动解决基础问题
 
-标准模板 28 通过 manifest 复制受管理公共实现、插件与启动接线，原生插件由 pub get 的官方依赖图注册。Material surface 层级采用共享主题及系统动态色；底层背景、导航材质与不透明内容表面由根壳和主题共同划分。标题背景与所属页面延伸到窗口顶端，交互内容消费一次安全区。文字偏好在原生首帧前加载，在 Web 首帧后加载；桌面几何与字号分离。模板更新器按内容基线前向更新受管文件，业务修改保留为 fork，不能把模板 baseline 当真实工程完成回执。模板 28 同步公共原生插件的销毁顺序修复，关闭窗口不再向已断开的引擎 messenger 注销 handler。
+标准模板 29 通过 manifest 复制受管理公共实现、插件与启动接线，原生插件由 pub get 的官方依赖图注册。Material surface 层级采用共享主题及系统动态色；底层背景、导航材质与不透明内容表面由根壳和主题共同划分。标题背景与所属页面延伸到窗口顶端，交互内容消费一次安全区。文字偏好在原生首帧前加载，在 Web 首帧后加载；桌面几何与字号分离。模板更新器按内容基线前向更新受管文件，业务修改保留为 fork，不能把模板 baseline 当真实工程完成回执。模板 28 同步公共原生插件的销毁顺序修复，关闭窗口不再向已断开的引擎 messenger 注销 handler。
 
 ### 本轮验证进度
 

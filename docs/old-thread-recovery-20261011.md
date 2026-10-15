@@ -202,3 +202,10 @@
 5. **产物新鲜度（A5 栅格/文件头 + E3 插件化）**：A5 改动 `app_open_with.dart` 及技能/模板镜像，E3 又把原生迁到 plugin 并动了 `pubspec.yaml`、`.pubignore`、Windows 相关测试。两者落地前取得的定向 `flutter analyze`、307 项测试、Windows exe、模板 FinalSync、Windows 原生 harness 与 Android/Web 产物都只代表旧源码。`rootAnalyze`、`rootTestSuite`、`templateSync`、`windowsReleaseBuild`、`openWithNative` 已回退为 pending（旧值保留在 `.tmp/gate-evidence-v1.4.1.json` 的 `priorRecoveryPasses`），其中 `templateSync` 需等 D 重新 Sync 镜像，任何门都不得用旧构建替代。
 6. **版本码语义（split-per-abi）**：官方 `FlutterPlugin.kt:673` 把 split 产物的版本码改写为 `abiVersionCode * 1000 + base`，所以 base 43 的 x86_64 split 在 aapt 里就是 4043。最终 split 构建保持 base 43，不额外加 build-number 4043；普通 MuMu 装 x86_64 split 即 4043，可直接覆盖版本码 43 的 probe 安装。
 7. **插件化后的接入与打包面（文档已前向更新，剩验证项）**：`docs/component-package.md` 与 `docs/material-surface-contract.md` 已按新裁定改写为"UI package 依赖自有 Windows plugin"（`path: plugin/flutter_design_windows`、经 Flutter 插件图自动注册、标准模板内置同一插件与相对 path 依赖），旧的"不是 Windows plugin / 未来需 pub add"措辞已删除；`docs/handover-windows-caption-and-package-parity.md` 加了带日期的前向更新指针，其余保留为该日审计记录。`.pubignore` 的 `/windows/` 与 `.gitignore` 的对应规则**必须保留**：它们只排除仓库根的 stock host，避免把 `windows/flutter/ephemeral/**` 这类 SDK 缓存带进发布；嵌套 `plugin/flutter_design_windows/windows/**` 不受影响，已由 `build/package/flutter_design-1.4.1+43.zip`（331 entries、plugin 14 条、根 `windows/` 0 条）实物证实。仍需验证：新 archive 的 package gate，以及标准模板是否已内置 `plugin/**`（交付模板当前还没有，等 native/template freeze）。root 转达的 B 结果（Automation PASS 50 项 + strict UTF-8、plugin staging 14 / 缓存 0、upload 去掉独立 tag）在原生 worker 日志到达前只作记录，不作门证据。
+
+
+## E5. 2026-10-16 补正：Web 缩放差异是有效遗漏
+
+上表把 `web_faststart_template.dart` 的 viewport / touch-action 删除归为模板冲突，这一判断已被真实浏览器验证纠正：发布页原生双指保持 1.0×；恢复宿主覆盖后达到约 3.34×。启用语义后，Flutter 的可滚动 `flt-semantics` 又会设置 none，已一并通过公共生成器修复。viewport 继续由 Flutter 引擎提供。
+
+本次 7 处 Dart 差异中，其余是应保留的新版接线；主从、导航、Toast、桌面弹出与混合卡片等既有恢复记录继续适用，未知“内容条”原名仍不作推断。模板 29 补入两个受管 Web 引导文件；真实解压模板 Wasm 构建、首帧与原生双指缩放已验证。最终证据见 `.tmp/web-zoom-20261016/verification.json` 和最新转交文档。

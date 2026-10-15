@@ -9,7 +9,7 @@
   ],
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 28
+    "version": 29
   },
   "completedChecks": [
     "flutter-stable-3.47.7-official-branch-tag-and-channel-verified",
@@ -27,16 +27,21 @@
     "android-three-abi-release-v1.5.0-inherited-with-unchanged-dart-android-source",
     "web-current-release-wasm-and-jsinterop-build-pass",
     "web-real-desktop-mobile-ua-navigation-density-render-pass",
-    "template-v28-100-managed-files-byte-parity-pass",
-    "template-v28-153-entry-set-and-byte-parity-pass",
-    "template-v28-private-material-and-completed-receipt-exclusion-pass",
+    "template-v29-102-managed-files-byte-parity-pass",
+    "template-v29-155-entry-set-and-byte-parity-pass",
+    "template-v29-private-material-and-completed-receipt-exclusion-pass",
     "kotlin-32-required-files-24-widget-sources-verification-pass",
-    "portable-windows-native38-web62-byte-and-loopback-service-pass"
+    "portable-windows-native38-web62-byte-and-loopback-service-pass",
+    "web-native-two-touch-browser-pinch-with-enabled-semantics-pass",
+    "web-enabled-semantics-trusted-single-touch-flutter-scroll-and-tab-enter-pass",
+    "template-v29-extracted-consumer-wasm-build-first-frame-and-native-pinch-pass",
+    "installed-skill-v29-102-managed-155-archive-byte-parity-pass",
+    "final-generator-three-cases-and-two-isolated-parity-cases-pass"
   ],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
-  "verifiedAt": "2026-10-15T19:19:54.410855+00:00",
-  "verificationNote": "Current initialization verified on canonical Flutter3.47.7 stable. Current format/analyze/359 tests, Windows Debug build and first-rasterized-frame normal-close checks, Web Release Wasm build and real desktop/mobile browser render, template28 exact byte/entry parity and current direct certificate continuity pass. Unchanged Android source reuses formal v1.5.0 three-ABI Release evidence; unchanged Windows Release binaries retain v1.5.1 source57e7d18. No new Android build or whole-system/API root-cause completion claimed.",
+  "verifiedAt": "2026-10-15T20:36:27.065398+00:00",
+  "verificationNote": "Template29 Web migration verified: 102 managed files and155 archive entries exact bytes; current format/analyze, full359 regression plus final3 generator cases and2 individually isolated parity cases pass. Current showcase and extracted-template Wasm build/render and real mobile pinch/Flutter swipe/Tab-Enter pass. Combined parity hosts exited early twice; original logs retained and root cause unproven. Unchanged native Windows/Android/Kotlin source reuses prior formal build, signing and normal-close evidence. Desktop visible v1.5.1+45 verification completed after natural lock release; foreground restoration initially failed, later passive observation found MuMu foreground and it was preserved. API/system goals remain open.",
   "verificationEvidence": "https://github.com/nekobyran/flutter-design/releases/download/v1.5.1/flutter-design-v1.5.1-verification.json",
-  "verificationLocalEvidence": ".tmp/current-init-20261016/verification.json"
+  "verificationLocalEvidence": ".tmp/web-zoom-20261016/verification.json"
 }

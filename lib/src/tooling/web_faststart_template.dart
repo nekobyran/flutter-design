@@ -232,6 +232,10 @@ String _headBlock(List<String> assets, String newline) {
     '  :root { color-scheme: light dark; --flutter-faststart-surface: #fffbfe; --flutter-faststart-on-surface: #1c1b1f; --flutter-faststart-primary: #6750a4; --flutter-faststart-secondary-container: #e8def8; }',
     '  @media (prefers-color-scheme: dark) { :root { --flutter-faststart-surface: #1c1b1f; --flutter-faststart-on-surface: #e6e1e5; --flutter-faststart-primary: #d0bcff; --flutter-faststart-secondary-container: #4a4458; } }',
     '  html, body { margin: 0; min-width: 100%; min-height: 100%; background: var(--flutter-faststart-surface); color: var(--flutter-faststart-on-surface); }',
+    // Flutter sets touch-action:none on the body or embedded flutter-view.
+    // Allow browser pinch zoom while keeping one-finger gestures in Flutter.
+    // Scrollable semantics nodes set none again when accessibility is enabled.
+    '  html, body, flutter-view, flt-semantics { touch-action: pinch-zoom !important; }',
     '  #flutter-faststart-shell { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; background: var(--flutter-faststart-surface); color: var(--flutter-faststart-on-surface); font: 600 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }',
     '  #flutter-faststart-shell .flutter-faststart-content { display: flex; flex-direction: column; align-items: center; gap: 14px; }',
     '  #flutter-faststart-shell .flutter-faststart-indicator { width: 48px; height: 48px; animation: flutter-faststart-rotate 1.15s linear infinite; transform-origin: center; }',
