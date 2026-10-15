@@ -17,6 +17,10 @@ Windows 发布 ZIP 已补齐 EXE 同级 `web/`，共 38 个原生文件与 62 �
 
 组件查询 `AppWebShowcaseServer` 现在返回 `web/portable-showcase` 要求：Windows 随包包含完整 Web 运行资源，并从解压目录验收。源码 ZIP 同步该查询数据及 README，其余条目内容保持原样；仓库的打包工具通过仓库入口调用。
 
+### DSH 目录误报修复（2026-10-16）
+
+[guard v1.0.18](https://github.com/nekobyran/codex-cockpit-guard/releases/tag/v1.0.18) 已正式发布，源码 `3f8480f`。旧检查只认独立 `- image`，把实际 `input: [text, image]` 误报为缺失并反复记录 FIX；新检测同时支持 `input` / `inputModalities` 的 block/flow 列表，并精确区分输入、输出及无关嵌套字段。15 个真实函数夹具和干净源码 ZIP 夹具均通过；当前配置另作只读核对，两条图片输入均为 OK。现有计划任务每分钟启动新 Apply 进程，源码更新自然生效；未重启守卫或网关，未改写 profile，未调用受限模型。此修复覆盖目录误报，Go 生成额度与复杂任务超时仍单独跟踪。
+
 ## 最新目标（2026-10-14）
 
 本节更新早期目标，历史版本的运行截图只证明其对应二进制。正式发布状态与本轮最终证据在本节末更新。
@@ -27,7 +31,7 @@ Windows 发布 ZIP 已补齐 EXE 同级 `web/`，共 38 个原生文件与 62 �
 | 桌面页面与侧栏 | 标准主从、设置、聊天/工程侧栏、上下文侧栏与页面头共享桌面导航宽度及紧凑几何；从页保持不透明与桌面圆角，实际比例继续支持 1:6～6:1。 |
 | 可复用组合动画 | 公共 AppMotionEffects / AppMotionEffectController / AppMotionValues / AppMotionDamping 提供三种阻尼、渐隐、位移、圆角、缩放、旋转；从当前值与速度重定向，保持同一 child/state，减少动态效果直接收敛。Kotlin 对应实现使用官方 Compose Animatable / graphicsLayer。 |
 | 无缝动画 | 沿用 AppSeamlessCard 与 AppCardMorphRevealTransition 的几何交接；组合绘制动效不再建立第二套卡片形变引擎。 |
-| Skill 与查询 | 组件使用条目从 Skill 根及分区迁到 components/component_requirements.json 与查询资料；77 个中英文条目、568 个原要求块。MCP/CLI 共用一个 pure Dart provider，空 names 列表发现、非空批量查询，未知名称明确报错。Kotlin requirements 按平台返回，不接收 Flutter 桌面规则。 |
+| Skill 与查询 | 组件使用条目从 Skill 根及分区迁到 components/component_requirements.json 与查询资料；77 个中英文条目、569 个要求块（含本次随包 Web 契约）。MCP/CLI 共用一个 pure Dart provider，空 names 列表发现、非空批量查询，未知名称明确报错。Kotlin requirements 按平台返回，不接收 Flutter 桌面规则。 |
 | 展示核心 | FlutterDesignShowcaseApp 与 runFlutterDesignShowcase 为公共核心入口；main 仅调用公共 bootstrap。组件目录显示中文及真实英文 API 名，共享查询名称数据；依赖工程正确加载包内规则资源。 |
 
 ### 查询方式
