@@ -7,6 +7,16 @@
 
 本轮发布前源码基线为 `3bbf666`，2026-10-14 23:38 fetch 后与远端 main 为 0/0；它已包含 v1.5.0 正式交付与后续证据。当前交付目标更新为 **1.5.1+45 / 模板 29 / MCP 2.2.0**，本版包含公共 Windows 插件退出修复，本次补齐公共 Web 缩放与模板 Web 引导。主项目本地 main 有其他线程的 staged / unstaged 修改，不能通过 reset、clean、stash 或覆盖整树消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；MCP 启动时显式指定 `-ProjectRoot`。
 
+## 标准设置页面 2 逐项验收（2026-10-16）
+
+**分类设置页及“页面”目录入口共 7 条要求已验收通过。** 当前正式 Web v1.5.1（源码 `c8703f6`）中，一级分类切换正常，宽屏保存/恢复默认固定在分类栏右侧；600px 窄屏改用带中文语义的图标按钮。修改外观与动效值后，保存触发提示；恢复默认先显示公共 Material 确认弹窗，取消保留修改，确认后恢复外观和动效默认值。分区标题采用主题 primary 强调色，正文没有分割线，页头与页面背景统一。
+
+展示入口通过公共 `AppSettingsPage`、`AppSettingsCategory`、`AppSettingsSection` 实现，仅持有业务字段及回调。该入口位于“页面”目录，卡片同时显示中文与英文 API 名。保存契约由业务回调承担，本次没有将提示等同于磁盘持久化。
+
+4 个公共依赖文件与技能资产、模板源码、已安装技能、正式模板 ZIP、正式 package ZIP 的 **20 项字节比较全部一致**，manifest 29 管理路径正确。Kotlin 的对应分类、保存/恢复确认与分区标题实现已同步，正式 Kotlin ZIP 字节一致。组件、演示、测试和 Kotlin 源码相对正式 v1.5.0 基线未变，沿用已有 Kotlin BUILD SUCCESSFUL 与当前 **359 项回归（含 4 项设置组件用例）**的实际通过记录。
+
+本轮证据：`.tmp/requirements-current-20261016/settings-verification.json`、`settings-parity.json`、`settings-interactions.json`、`settings-restored.json`；截图：`output/playwright/settings-contract-20261016/`。本轮实际运行范围为桌面 UA Web 的宽窄布局；原生 Windows、Android 与 MuMu 未重新操作。测试浏览器及本地服务已关闭，初始化回执保持模板 29。
+
 ## 移动底栏与侧边栏旋转验收（2026-10-16）
 
 **该项已通过真实浏览器验收。** 当前正式 v1.5.1 Web Wasm（源码 `c8703f6`）在同一移动 UA 会话中完成 480×900 → 900×500 → 480×900：底栏可见地斜向旋转，侧栏同步展开；返回竖屏时反向旋转并收回侧栏。36 张原生合成帧保留了完整往返，产品动画速度保持原值。
