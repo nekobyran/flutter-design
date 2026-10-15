@@ -100,6 +100,17 @@ CodexMax 已存在的 flutterdesign 注册项已更新为交付树的显式 Proj
 
 可交付附件目录为 `release/flutter-design-1.5.1/`：Windows x64、公共 package、模板 28、manifest、验证 JSON 与本文。证据在 `.tmp/windows-engine-current-20261014/`，包括异常栈、构建、独立消费者、根测试、前台恢复及本次事件记录。发布源提交与附件状态以 GitHub 正式回读为准。
 
+### 原生工具回传与消费者修复核对（2026-10-16）
+
+DSH 自身的 `google-generative-ai` / `v1beta` 适配器完成一次带工具的真实往返：`google/gemini-3.8-flash-high` 调用 `read` 读取本任务新建的标记文件，`tool/result` 含标记，`stopReason=end_turn`、答案精确匹配，耗时 15,487ms，共 23 个事件、仅 1 次 `tool/call` 且属于本任务。主线程用同一多帧 Zstd 逻辑独立复核唯一会话，`primaryReview=true`；脱敏元数据见 `.tmp/api-current-20261014-2335/google-tool-root-review.json`。
+
+- guard 目录修复已正式交付 v1.0.17（源码 `1d1b64d`、证据提交 `ecec96d`），两个附件 uploaded、Release 非 draft 非 prerelease，README 记录 DSH 官方开源参考。修复只补 desktop 缺失的第一路 Go 与 web 缺失的三路声明，凭据与既有 provider 未改，官方 web 合成 exit 0、桌面模型选择器读到对应条目。公开证据为 `D:/vibecoding/project/codex-cockpit-guard/verification/gateway/dsh-profile-routing-20261015.json`。
+- 两个 Go 账号 23:06 的官方只读用量仍为 HTTP 200、月窗口 100% / `rate-limited`，重置时间为 UTC `2026-11-02T10:59:17Z` 与 `2026-10-27T14:37:36Z`。本轮未向 Go 发送生成，不记生成恢复。
+- `native_artifact44` 一次 `tier_limit_exceeded`（membership 并发上限 11/10，重置 UTC `2026-10-15T16:50:30Z`），收缩并发后重试成功。
+- 消费者普通副本（非 junction）`neko community/project/community-flutter/packages/flutter_design`（`1.2.5+30`）只对析构函数做最小前向修复，`window_chrome_host.cpp` 与已发布上游同为 21,760 字节且逐字节一致。`native_artifact44` 直接复用正式 v1.5.1 稳定 DLL：三处 `flutter_windows.dll` 逐字节全等，新旧插件 1 个注册导出与全部导入（含 20 个 flutter 入口）一致、依赖文件齐备；`community_admin` 与 `community_user` 两个 runner/Release 插件由 146,944 字节换为 146,432 字节并与正式源 DLL 相同，部署仅替换两个 app 的原生插件 DLL，其余产物未动，未编译，也未改 Dart / 版本 / 业务资源。关窗 runtime QA 仍 pending，尚无实际关窗通过证据。证据在 `.tmp/neko-flutter-design-dtor-forward-20261015/`：`consumer-forward-report.json`、`released-dll-reuse.json`。
+- 两个消费者 exe 的实际关窗 runtime QA 继续 queued：`GetSystemTimes` 复测 100% 占用且空闲时间零累积，`IDLEDISABLE` 当前交流/直流均为 `0x0`（未禁用闲置），读数不是电源方案采样假象；内存可用 12,242MB、占用 62% 合格。CPU 门禁为总占用 <90% 且至少单核余量，届时再持自然空闲锁验收。证据在 `.tmp/neko-flutter-design-dtor-forward-20261015/runtime-resource-gate.json`。
+- 10-15 22:44:01 Kernel-Power 41 的 BugcheckCode 为 0，22:44:34 与 22:45:20 两次 User32 1074 为 TrustedInstaller 计划升级重启，22:45:36 干净启动；无新内核转储，BIOS 日期仍为 2022-12-06，本任务未刷写或重启。44 的资源读回为内存提交约 60%、CPU 持续 100%；`git.exe` / `git-remote-https.exe` 的 `0xC0000142` popup 多次出现仍未归因，10-16 最小诊断中两树各一次 `--version` exit 0、两 helper 无参数走 usage exit 1，Popup 26 计数不变，本上下文未复现，静态导入也不支持缺 DLL 或跨树解析成因，触发条件未定。整机黑屏目标未闭环；`0x101` 的 `P1=0xa` 是看门狗 tick 间隔，挂起处理器索引在 `P4`，日志静默不界定宕机时刻。
+
 ## v1.4.1 历史验收状态（2026-10-13）
 
 - 已完成 MCP 的 Tools、Resources、ResourceTemplates、消费者 Roots 聚合，以及 components / reference_links / doctor 三个直接查询工具。
@@ -437,10 +448,11 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 
 | 目标 | 当前结果 | 接手行动与证据边界 |
 | --- | --- | --- |
-| FlutterDesign MCP / Skill / package / 模板转交 | v1.5.1 正式交付；MCP 2.2.0、77 个双语条目、模板 28，6 个附件 uploaded | Windows 插件退出修复随 package/plugin/template 传播；未变的平台保持正式 v1.5.0 二进制身份。以交付树源码和对应平台报告为准 |
+| FlutterDesign MCP / Skill / package / 模板转交 | v1.5.1 正式交付；MCP 2.2.0、77 个双语条目、模板 28，7 个附件 uploaded（原始 6 项 + 启动截图） | Windows 插件退出修复随 package/plugin/template 传播；未变的平台保持正式 v1.5.0 二进制身份。以交付树源码和对应平台报告为准 |
 | 老线程改动恢复 | 导航、Toast、桌面贴顶弹窗、网格尺寸与目录入口等已进入公共实现及演示 | `.tmp/branch-integration-current-20261013.json` 证明当时已提交分支历史已合入；不能据祖先关系断言主树所有未提交修改均已交付 |
 | Windows 黑屏 / 任务栏消失 / 异常重启 | **未闭环，已有新 BugCheck 证据** | 10-13 12:20:15.5 启动，12:20:17 Kernel-Power 41 的 BugcheckCode=257，即 `0x101 CLOCK_WATCHDOG_TIMEOUT`，P4=0xc 指向逻辑处理器 12；尚未确认 P/E 核拓扑。同期 volmgr 46 / 161 表明转储初始化及写入失败。10-13 17:42 已为 Explorer 与 DWM 启用本地小型转储（DumpType 1 / DumpCount 3 / DumpFolder `build\crashes\shell`，此前不存在），微软文档说明该配置独立于 WER；全局 WER 服务仍为 Disabled（WerSvcStartType=Disabled、GlobalWerDisabled=1）。当前尚未产生实际新转储（ActualDumpCreated=false），`volmgr` 未闭环（KernelVolmgrResolved=false）。仍不能据此归因 Flutter、某驱动或 Intel 退化；继续建立可用 dump 捕获并按微软调试建议分析。10-13 18:01 起又记录两次 Kernel-Power 41（BugcheckCode=257）：18:11:03 P4=0x12（逻辑处理器 18）、18:12:06 P4=0xe 且 WHEABootErrorCount=1；两次均伴随 volmgr 46 / 161 对 `\Device\HarddiskVolume5` 的 status `0x00000053`。已获得真实小型内核转储 `101326-8921-01.dmp`（5,365,134 字节，18:11:07 写入 `build\crashes\kernel`），`!analyze` 符号匹配成功：BugCheck 101、P4=0x12、挂起 PRCB `ffff96804c551180`、检测点 `nt!KeAccumulateTicks+0x6eb`、桶 `CLOCK_WATCHDOG_TIMEOUT_nt!KeAccumulateTicks`。`nt` 只是检测/触发点而非根因，小型转储缺页，无法据此将挂起归因到具体驱动；证据见 `.tmp/hardware-watchdog-20261013/kernel-dump-verified.json` |
-| API Reconnecting / 429 | **Gemini 与修正后的本地备用入口完整生成链通过；其他供应商与工具目标未全闭环** | guard v1.0.16 保留首个 429 后停止同模型生成的修复。10-14 Gemini 原路由、10-15 修正 HTTP 协议后的备用入口均完成普通、思考、工具调用及回传，0 失败。两个 Go 账号本轮官方用量读回仍为月额度 100%；44 当前真实 402、55 最近执行仍为 429，恢复后需复验原生工具协议。尚未证明轻量 shell 命令导致断线 |
+| API Reconnecting / 429 | **Gemini 生成与 DSH 原生工具回传通过；Go 生成未恢复，且出现独立并发门槛** | guard v1.0.16 保留首个 429 后停止同模型生成的修复。10-14 Gemini 原路由、10-15 修正 HTTP 协议后的备用入口均完成普通、思考、工具调用及回传，0 失败。10-16 DSH 原生 `read` 工具往返 15,487ms 完成、end_turn、答案精确匹配、主线程独立复核通过；44 与 55 本轮原生只读工具分别执行成功，44 未再 402、55 未再 429。随后 `native_artifact44` 遇到真实 `tier_limit_exceeded` membership 并发上限 11/10，重置 UTC `2026-10-15T16:50:30Z`；根收缩并发后重试一次成功，该门槛不写成持续阻塞。两个 Go 账号官方用量仍为 100% / `rate-limited`，本轮未向 Go 发送生成，不记生成恢复 |
+| 消费者插件 DLL 复用与关窗 | **已换用正式稳定 DLL；关窗 runtime 仍 queued（CPU 100%）** | `native_artifact44` 复用正式 v1.5.1 `flutter_design_windows_plugin.dll`：三处 `flutter_windows.dll` 逐字节全等、导出/导入与依赖一致，`community_admin` / `community_user` 两处 runner/Release 插件由 146,944 换为 146,432 字节并与正式源 DLL 相同，部署仅替换两个 app 的原生插件 DLL。实际关窗 runtime QA 仍 pending：`GetSystemTimes` 100% 且空闲零累积、`IDLEDISABLE`=0x0、内存占用 62%，门禁 <90% 未过（`.tmp/neko-flutter-design-dtor-forward-20261015/runtime-resource-gate.json`），不能据此关闭消费者退出目标 |
 | 完整 Windows 读屏 | 未完成完整 UIA / MSAA 读屏验收 | 已验证 Slider 增量语义包及原生拖动 / 键盘 / 返回 0 AX 错误，另补真实读屏软件验收才可扩大结论 |
 | 初始化模板示例版本 | 交付树与安装 Skill 已对齐 28，执行时读取实际 metadata | 已发布历史归档保持原交付身份；不伪造回执。旧主树仍保留自定义 manifest 13，新工程使用安装 Skill 或本次模板 28 入口 |
 | Kotlin 比例条密度语义 | 完整目标核对发现 v1.4.1 的 24dp 文档对应实现实际限幅 24px；修复已补充正式发布 | 通过 `LocalDensity` 将 24dp 限幅和 8/32dp 键盘步长转换为 px，密度变化更新拖动处理器。当前 Android/Compose 夹具编译与 lint 通过，0 错误、20 警告保留；编译字节码确认密度转换，不冒认物理设备手势验收 |
