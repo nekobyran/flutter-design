@@ -1548,7 +1548,8 @@
         "flutter/controls-navigation:1",
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
-        "flutter/controls-navigation:4"
+        "flutter/controls-navigation:4",
+        "web/portable-showcase"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
@@ -6496,6 +6497,12 @@
       "source": "public-package-contract",
       "section": "core/showcase",
       "text": "The showcase is part of the public FlutterDesign core. Import FlutterDesignShowcaseApp for embedding, or call runFlutterDesignShowcase for native/web setup plus desktop preference startup. lib/main.dart only calls this public entry. Catalogs display Chinese labels and actual English API names from the shared query metadata; new components require query metadata and a real interactive showcase entry.",
+      "ruleType": "ongoing"
+    },
+    "web/portable-showcase": {
+      "source": "public-package-contract",
+      "section": "web/portable-showcase",
+      "text": "Windows distributions must include the complete built Web showcase in web/ beside the executable, including index.html, flutter_bootstrap.js and all referenced JS/Wasm/assets. AppWebShowcaseServer resolves that directory first. Verify the extracted distribution by launching its executable and requesting the loopback home page, bootstrap and actual runtime resources; a service running from the development tree does not establish portable delivery.",
       "ruleType": "ongoing"
     }
   }

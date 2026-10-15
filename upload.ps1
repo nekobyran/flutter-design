@@ -116,6 +116,12 @@ try {
         '-NoProfile', '-File', (Join-Path $root 'command/Invoke-FlutterClient.ps1'),
         '-Action', 'BuildAndroidReleaseSlim'
     )
+    Push-Location -LiteralPath $root
+    try {
+        Invoke-Step 'web-release-build' 'D:\vibecoding\sdk\flutter\bin\flutter.bat' @(
+            'build', 'web', '--release', '--wasm'
+        )
+    } finally { Pop-Location }
 
     foreach ($file in $relativeFiles) {
         $current = [IO.File]::ReadAllBytes((Join-Path $root $file))
@@ -136,6 +142,8 @@ try {
     $artifacts = @(
         "build/package/flutter_design-$($versionMatch.Groups['version'].Value).zip",
         'build/windows/x64/runner/Release/flutter_design.exe',
+        'build/web/index.html',
+        'build/web/flutter_bootstrap.js',
         'build/app/outputs/flutter-apk/app-arm64-v8a-release.apk',
         'build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk',
         'build/app/outputs/flutter-apk/app-x86_64-release.apk'

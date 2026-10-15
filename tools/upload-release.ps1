@@ -147,9 +147,7 @@ if (-not (Test-Path -LiteralPath $windowsRelease -PathType Container)) {
     throw 'Windows Release output is missing: build/windows/x64/runner/Release'
 }
 $windowsZip = Join-Path $root "build/package/flutter_design-$version-windows-x64.zip"
-if (-not (Test-Path -LiteralPath $windowsZip -PathType Leaf)) {
-    Compress-Archive -Path (Join-Path $windowsRelease '*') -DestinationPath $windowsZip -CompressionLevel Optimal
-}
+& (Join-Path $PSScriptRoot 'New-WindowsReleaseArchive.ps1') -WindowsReleasePath $windowsRelease -DestinationPath $windowsZip
 
 $artifacts = @(
     $windowsZip

@@ -14,3 +14,9 @@ kotlin与flutter两个design必须同步更改，尤其同步改控件，kotlin�
 - [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)（Apache-2.0）：Kotlin 侧经 Maven 坐标 `io.github.kyant0:backdrop:1.0.6` 使用其 backdrop。
 
 详细说明见 [docs/liquid-glass-upstream.md](docs/liquid-glass-upstream.md)。
+
+## Windows 独立发布包
+
+`upload.cmd` 构建 Windows 与 Web，再由 `tools/New-WindowsReleaseArchive.ps1` 每次重新生成归档。ZIP 根目录保留 EXE、DLL 和 `data/`，同级 `web/` 包含完整 Web 构建；`AppWebShowcaseServer` 优先读取此目录。验收须解压运行，核对本地展示服务能返回首页、bootstrap 和实际 JS/Wasm 资源。
+
+已有稳定构建可直接打包：`pwsh -File tools/New-WindowsReleaseArchive.ps1 -DestinationPath build/package/flutter-design-windows.zip`。归档使用 [dotnet/runtime](https://github.com/dotnet/runtime)（MIT）的 `System.IO.Compression.ZipArchive` / `ZipFileExtensions`；夹具检查运行 `pwsh -File tools/Test-WindowsReleaseArchive.ps1`。
