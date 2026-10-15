@@ -111,6 +111,10 @@ DSH 自身的 `google-generative-ai` / `v1beta` 适配器完成一次带工具�
 - 两个消费者 exe 的实际关窗 runtime QA 继续 queued：`GetSystemTimes` 复测 100% 占用且空闲时间零累积，`IDLEDISABLE` 当前交流/直流均为 `0x0`（未禁用闲置），读数不是电源方案采样假象；内存可用 12,242MB、占用 62% 合格。CPU 门禁为总占用 <90% 且至少单核余量，届时再持自然空闲锁验收。证据在 `.tmp/neko-flutter-design-dtor-forward-20261015/runtime-resource-gate.json`。
 - 10-15 22:44:01 Kernel-Power 41 的 BugcheckCode 为 0，22:44:34 与 22:45:20 两次 User32 1074 为 TrustedInstaller 计划升级重启，22:45:36 干净启动；无新内核转储，BIOS 日期仍为 2022-12-06，本任务未刷写或重启。44 的资源读回为内存提交约 60%、CPU 持续 100%；`git.exe` / `git-remote-https.exe` 的 `0xC0000142` popup 多次出现仍未归因，10-16 最小诊断中两树各一次 `--version` exit 0、两 helper 无参数走 usage exit 1，Popup 26 计数不变，本上下文未复现，静态导入也不支持缺 DLL 或跨树解析成因，触发条件未定。整机黑屏目标未闭环；`0x101` 的 `P1=0xa` 是看门狗 tick 间隔，挂起处理器索引在 `P4`，日志静默不界定宕机时刻。
 
+### 开源归属补齐（2026-10-16）
+
+按最新用户要求，README.md 在原有说明后追加真实开源归属；INSTRUCTION.md 保持原文。液态玻璃导航参考 [1wc10086/Han1mePlus](https://github.com/1wc10086/Han1mePlus)（AGPL-3.0）的集成路线，实际复用独立依赖 [sdegenaar/liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets)（MIT，本工程固定 `1.11.0`，Han1mePlus 声明 `^0.27.0`；适配层委托 `GlassPage` / `GlassTabBar.bottom`）与 Kotlin 的 [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)（Apache-2.0，`io.github.kyant0:backdrop:1.0.6`）。详见 `docs/liquid-glass-upstream.md`。本次仅文档更改，v1.5.1 二进制不变。
+
 ## v1.4.1 历史验收状态（2026-10-13）
 
 - 已完成 MCP 的 Tools、Resources、ResourceTemplates、消费者 Roots 聚合，以及 components / reference_links / doctor 三个直接查询工具。
@@ -121,7 +125,7 @@ DSH 自身的 `google-generative-ai` / `v1beta` 适配器完成一次带工具�
 - FlutterDesign **v1.4.1 已正式发布**，版本 `1.4.1+43`，11 个原始运行与源码交付附件均为 uploaded；不是 draft 或 prerelease。本文另作为后续转交附件提供，不改变原始二进制验收范围。发布地址：https://github.com/nekobyran/flutter-design/releases/tag/v1.4.1 。当前证据表有 26 个门项，均记录 PASS；具体范围和限制以对应报告为准，不能扩展为整机问题或完整读屏验收。
 - 本次转交文档目标包含：准确交代已交付状态、下游复用方式、初始化机制、真实验证范围以及接手步骤。Windows 黑屏 / 任务栏消失和 API Reconnecting 作为独立未完成目标保留，不随 FlutterDesign 发布而关闭。
 
-README.md 与 INSTRUCTION.md 禁止修改。核心约束：
+保留 README.md 原有说明；按最新用户要求追加真实开源归属。INSTRUCTION.md 保持原文。核心约束：
 - FlutterDesign 是本地可复用的 package / plugin / CLI / MCP / Skill 集合。
 - 展示应用是 FlutterDesign 公共核心入口；实际视觉与交互消费同一可复用组件，其他工程可直接引用完整入口。
 - 能做 package 的优先 package；否则才用 plugin / CLI / MCP。
