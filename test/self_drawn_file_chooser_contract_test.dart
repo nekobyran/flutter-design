@@ -20,9 +20,6 @@ void main() {
     final androidActivity = File(
       'android/app/src/main/kotlin/cc/nekobyran/flutter_design/MainActivity.kt',
     ).readAsStringSync();
-    final kotlinPicker = File(
-      'artifacts/kotlin-app-design/assets/widgets/AppFilePicker.kt',
-    ).readAsStringSync();
     final rules = File(
       'components/component_requirements.json',
     ).readAsStringSync();
@@ -41,11 +38,6 @@ void main() {
     expect(windowsOpenWith, contains('SHDefExtractIconW'));
     expect(windowsOpenWith, contains('SHLoadIndirectString'));
 
-    expect(
-      kotlinPicker,
-      isNot(contains('ActivityResultContracts.OpenDocument')),
-    );
-    expect(kotlinPicker, isNot(contains('rememberLauncherForActivityResult')));
     expect(rules, contains('不得静默回退系统 picker'));
     expect(rules, contains('禁止用系统 chooser 冒充应用自绘列表'));
   });

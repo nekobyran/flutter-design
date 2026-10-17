@@ -64,38 +64,6 @@ the standard shared title background and live content underneath the lens.
 Screenshot: .tmp/showcase-glass-debug-control.png. The showcase was left
 running after verification.
 
-## Kotlin navigation counterpart
-
-`artifacts/kotlin-app-design/assets/widgets/AppLiquidGlassBottomBar.kt` now
-uses Apache-2.0 AndroidLiquidGlass / Backdrop 1.0.6 from
-https://github.com/Kyant0/AndroidLiquidGlass/tree/1.0.6, through the Maven
-coordinate `io.github.kyant0:backdrop:1.0.6`. The former gradient-only glass
-surfaces are removed. `AppLiquidGlassPage` remembers one layer backdrop,
-mounts the body once, and passes the backdrop to a bottom navigation slot.
-The bar applies upstream vibrancy, blur and lens effects. Its selected pill
-is an ordinary Material `primaryContainer` surface; other content does not
-receive glass.
-
-Upstream `Blur.kt` omits blur below Android API 31; `Lens.kt` omits refraction
-below API 33. These platform differences remain explicit in the widget and
-skill documentation. This is a shared integration and navigation contract,
-not a claim that Flutter and Android produce identical optical output.
-
-The existing `verification/kotlin-wave-liquid-fixture` independently compiles
-both the widget and `LiquidGlassConsumer.kt`, which invokes the wrapper and
-bar with controlled selection. `:app:compileDebugKotlin` passed. Full
-`:app:assembleDebug` first exposed the fixture's stale API 36 / AGP 9.0.1
-configuration: the existing Material 3 1.5.0-alpha29 dependency requires API
-37 and AGP 9.1+. Forward updating this fixture to API 37, AGP 9.1.0 and its
-Gradle 9.3.1 wrapper produced `BUILD SUCCESSFUL` in 33 seconds. Kotlin remains
-2.3.20. The build emits an AGP tested-SDK-range warning without an AAR
-metadata failure. Output: `app/build/outputs/aar/app-debug.aar` in that fixture.
-Kotlin skill verification also passes.
-
-No selected MuMu emulator was connected during this verification. Kotlin
-runtime optical acceptance, Flutter Android/Web visual verification and
-formal release delivery remain outstanding.
-
 ## Delivery validation on 2026-10-10
 
 - Flutter full test suite: 271 passed.

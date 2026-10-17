@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
@@ -117,14 +115,5 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
-  });
-
-  test('Kotlin public page stack retains saveable destination state', () {
-    final source = File(
-      'artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt',
-    ).readAsStringSync();
-
-    expect(source, contains('rememberSaveableStateHolder()'));
-    expect(source, contains('stateHolder.SaveableStateProvider(pageIndex)'));
   });
 }

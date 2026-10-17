@@ -1418,8 +1418,8 @@ class _ControlTestPageState extends State<ControlTestPage> {
               items: [
                 AppConversationSidebarItem(
                   id: 'design',
-                  title: '设计同步',
-                  subtitle: 'Flutter / Kotlin 组件一致性',
+                  title: '组件设计',
+                  subtitle: '可复用组件与动效',
                   icon: Icons.auto_awesome_rounded,
                 ),
                 AppConversationSidebarItem(

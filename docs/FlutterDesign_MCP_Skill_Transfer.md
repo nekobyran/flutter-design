@@ -1,11 +1,32 @@
 # FlutterDesign MCP / Skill 强化转交文档
 
-## 项目
-本地项目：D:\vibecoding\project\flutter-design
+## 2026-10-17 工程边界
 
-本次已验证并发布的源码工作树：`D:\vibecoding\project\flutter-design\verification\nav-motion-rebased`。以下相对路径和复验命令均以此工作树为基准。用户指定的主项目同名文档同步保留。
+Kotlin Design 独立维护于 `D:/vibecoding/project/kotlin-design-template/skill-package/kotlin-app-design`，不由 FlutterDesign 管理，也不再与 FlutterDesign 双向同步。本文只描述 FlutterDesign、Flutter 标准模板、MCP 与 Skill；此前 Kotlin 正式 Release 仅作为历史交付事实保留。
 
-本轮发布前源码基线为 `3bbf666`，2026-10-14 23:38 fetch 后与远端 main 为 0/0；它已包含 v1.5.0 正式交付与后续证据。当前交付目标更新为 **1.5.1+45 / 模板 29 / MCP 2.2.0**，本版包含公共 Windows 插件退出修复，本次补齐公共 Web 缩放与模板 Web 引导。主项目本地 main 有其他线程的 staged / unstaged 修改，不能通过 reset、clean、stash 或覆盖整树消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；MCP 启动时显式指定 `-ProjectRoot`。
+## 本轮 Kotlin 拆分完成（2026-10-17）
+
+本轮已完成 Kotlin 资产从 FlutterDesign 的拆分。独立工程为 `D:/vibecoding/project/kotlin-design-template`，可复用 Skill 位于 `skill-package/kotlin-app-design` 并自包含 32 个组件及其规则、资产和本地查询 CLI。
+
+本次 source-scoped 交付只包含 Kotlin 独立源码拆分；Web 布局视口与标准模板 30 仍为本地待另行交付内容，不在本次提交或发布范围内。
+
+- 组件查询：`pwsh -NoProfile -File D:/vibecoding/project/kotlin-design-template/skill-package/kotlin-app-design/scripts/query_components.ps1 NAME...`。
+- 原有 Kotlin 与 Flutter 同步规则、FlutterDesign parity 门禁及旧 parity 命令已撤销；Kotlin 构建和验证只读取 K 工程自身内容。
+- 分类栏拖动回归证据已迁到 `D:/vibecoding/project/kotlin-design-template/verification/category-drag-20261016`，包含 red/green JUnit、fixture 结果、日志和命令取消记录。
+- Gradle 最终验证尚待主线程完成。本轮拆分完成不代表 Gradle、设备光学或发布验收通过，也不声称已经发布。
+
+## 当前修复：Web 布局视口（2026-10-16）
+
+当前交付基线为 **1.5.1+45 / 标准模板 30 / MCP 2.2.0**。模板 29 先前只确认浏览器缩放倍率和基本输入，未验证放大后的画布尺寸与合成画面；该证据不足以认定留白问题已解决。本轮按实际渲染重新修复和验收。
+
+- **Web 根因与修复**：Flutter 默认全页尺寸跟随 `visualViewport`，浏览器放大后画布再次缩小。公共 FastStart 改用 Flutter 官方 `initializeEngine({hostElement})`，让画布由 `100vw × 100dvh` 布局容器承载；HTML/body 保持完整尺寸，viewport 参数沿用 Flutter 官方可访问配置。原生输入宿主同样声明 `touch-action: pinch-zoom`，单指事件由 Flutter 接收。共享 `AppWindowsShell` 的 Web adapter 合并键盘遮挡与引擎 inset，取较大值，保持 Navigator、焦点和编辑状态。
+- **实际 Web 验收**：当前客户端已重启为 PID 48044；2026-10-17 续作时旧 PID 35216 已不存在。服务 [http://127.0.0.1:18765/](http://127.0.0.1:18765/) 的首页、bootstrap、JS、MJS、Wasm 与 version.json 六个资源均返回 200 且字节一致，MIME 正确；此前 62 个资源的一致性记录保留为历史证据。手机双指从 1× 到 3.3398×，Host/Flutter view 始终为 360×732；合成截图可读，单指实际滚动 Flutter 列表，页面滚动为 0。桌面 UA 的侧栏、中文/英文组件名和 Tab/Enter 打开卡片通过，控制台 0 errors、2 warnings。
+- **新工程与模板**：模板 30 的 105 个受管文件、158 个归档条目与 ownership 内容逐字节一致；已安装 Skill 同步。实际解压消费者独立构建 Wasm，出现 Ready；原生双指缩放及双指平移后，放大文字/图标清晰，画布尺寸不变，控制台 0 errors。模板使用公共启动器和共享壳；已有工程运行 `dart run flutter_design:flutter_design_web_faststart --project-root .`，并在 `MaterialApp.builder` 接入公共 `AppWindowsShell` 后重新构建 Web。主题、统一根背景和 Windows 原生材质继续由公共 package/plugin 接线。
+- **键盘与测试证据**：模拟 300px visualViewport 遮挡时，编辑区域从 527px 收至 300px，画布仍高 732px；恢复后保留同一 DOM 输入节点、焦点、文本和 Enter 编辑，横竖屏往返保持状态。物理 IME 尚未测试。新增真实 Scaffold 避让与 inset 合并测试；冻结源码后 11 项定向测试通过，最终 3 项生成器测试、Dart VM 两项资产/归档检查通过，analyze 0 issues。早先全量运行记录为 357 项通过，生成器失败发生于运行期间源码变更，另外三项目录用例随后补测通过；不能将该次运行记为单次全量 361 项全绿。纯 IO 校验改用官方 `package:test`，断言不变；保留原失败日志。
+Windows 当前 Debug 使用项目规范入口构建成功。桌面锁自然释放后，两个隐藏测试实例均报告实际 Flutter 首帧，普通 WM_CLOSE 两次均 exit 0；前台保持，桌面锁已解除。现有原生 Release 继续保留 `57e7d18` 的二进制身份，Web 资源和模板源码身份按本次正式附件记录。
+
+本轮证据位于 `.tmp/web-host-20261016/`，图像位于 `output/playwright/web-host-20261016/`。整机黑屏/异常重启、API 额度与限流、未明确原名的“内容条”仍按原任务保留。未进行固件、重启或安全设置变更。
+
 
 ## 标准设置页面 2 逐项验收（2026-10-16）
 
@@ -13,7 +34,7 @@
 
 展示入口通过公共 `AppSettingsPage`、`AppSettingsCategory`、`AppSettingsSection` 实现，仅持有业务字段及回调。该入口位于“页面”目录，卡片同时显示中文与英文 API 名。保存契约由业务回调承担，本次没有将提示等同于磁盘持久化。
 
-4 个公共依赖文件与技能资产、模板源码、已安装技能、正式模板 ZIP、正式 package ZIP 的 **20 项字节比较全部一致**，manifest 29 管理路径正确。Kotlin 的对应分类、保存/恢复确认与分区标题实现已同步，正式 Kotlin ZIP 字节一致。组件、演示、测试和 Kotlin 源码相对正式 v1.5.0 基线未变，沿用已有 Kotlin BUILD SUCCESSFUL 与当前 **359 项回归（含 4 项设置组件用例）**的实际通过记录。
+4 个公共依赖文件与技能资产、模板源码、已安装技能、正式模板 ZIP、正式 package ZIP 的 **20 项字节比较全部一致**，manifest 29 管理路径正确。组件、演示和测试源码相对正式 v1.5.0 基线未变，沿用当前 **359 项回归（含 4 项设置组件用例）**的实际通过记录。
 
 本轮证据：`.tmp/requirements-current-20261016/settings-verification.json`、`settings-parity.json`、`settings-interactions.json`、`settings-restored.json`；截图：`output/playwright/settings-contract-20261016/`。本轮实际运行范围为桌面 UA Web 的宽窄布局；原生 Windows、Android 与 MuMu 未重新操作。测试浏览器及本地服务已关闭，初始化回执保持模板 29。
 
@@ -23,18 +44,20 @@
 
 “规则”导航及用户主动选中的“手势”子标签、正文在往返后保持。三个端点均只有一个 Flutter 视图；横屏导航的可访问角色是 button，选中状态按截图确认。控制台 0 errors、保留 2 项既有 warnings。该证据覆盖浏览器移动模拟环境，物理 Android 与 GPU 性能未在本轮测试。
 
-实现继续由公共 `AppAdaptiveNavigationBar` 提供，展示应用只消费组件。代码、测试、原生二进制和模板未变，沿用此前 359 项回归及 Kotlin 正式编译结果；模板 29 的有效回执保持原样。仅关闭任务流目标 `goal-44468-1791023297210479500`，其他目标继续保留。
+实现继续由公共 `AppAdaptiveNavigationBar` 提供，展示应用只消费组件。代码、测试、原生二进制和模板未变，沿用此前 359 项回归结果；模板 29 的有效回执保持原样。仅关闭任务流目标 `goal-44468-1791023297210479500`，其他目标继续保留。
 
 本地证据：`.tmp/navigation-orientation-20261016/verification.json`、`runtime.json`、`semantics.json`；截图：`output/playwright/navigation-orientation-20261016/`。本轮浏览器验收未操作用户桌面或 MuMu。
 
-## Web 缩放遗漏修复与模板 29（2026-10-16）
+## 模板 29 历史记录与验收更正（2026-10-16）
+
+该轮只确认倍率和基本输入；缩放后留白的验收由上方模板 30 的画布及合成截图证据替代。下文保留当时交付经过。
 
 当前交付增量为 **1.5.1+45 / 模板 29**。公共 FastStart 生成器统一覆盖 `html`、`body`、`flutter-view` 与 `flt-semantics` 的 `touch-action: none`，恢复浏览器原生双指缩放。Flutter 引擎的可访问 viewport 保留，单指继续交给 Flutter；没有 JavaScript 手势拦截或语义节点排除。
 
 - **遗漏原因**：旧工作区存在缩放覆盖，交付线却没有；恢复审查曾将这项差异归为模板冲突，插件说明页仍标为已内置。本次逐项审查剩余 7 处 Dart 差异，恢复这一真实缺口，保留新版 Slider Overlay、Web Focus、原生打开方式惰性初始化与插件路径。当前两树没有仅存于一方的 Dart 文件，不能据此关闭尚未识别原名的“内容条”目标。
 - **新工程自动接入**：模板现在实际包含 `web/index.html` 和 `web/flutter_bootstrap.js`，由 manifest 与 ownership 管理；102 个受管文件、155 个 ZIP 条目字节及集合一致，已安装技能也同步到 29。新工程使用模板即带修复；已有 FlutterDesign 依赖工程可执行 `dart run flutter_design:flutter_design_web_faststart --project-root .` 后重新构建 Web。Material 颜色、统一根背景、标题栏与导航材质仍由公共主题、共享壳及原生插件提供，弹窗、按钮和独立详情面保持不透明。
 - **最终验证**：完整 359 项回归通过；语义补充修正后，3 项生成器用例及 2 项归档用例分别通过，最终 format 无变化、analyze 0 issues。两次组合归档测试宿主曾提前结束，失败日志保留；根因尚未确认。展示应用与解压模板均实际构建 Wasm 并渲染 Flutter 首帧，手机双指均从 1.0× 放大至约 3.34×；启用语义后的单指滑动移动 Flutter 列表，浏览器页面没有平移；Tab / Enter 可激活聚焦卡片。桌面 UA 保持侧栏与紧凑排版，中文及英文 API 名可见，控制台 0 errors、保留 2 项既有 warnings。语义激活使用引擎占位元素中心 click 事件，不等同于物理 TalkBack / VoiceOver 验收。
-- **桌面与剩余范围**：等待独占锁自然释放后，实际 1.5.1+45 窗口确认导航延伸到顶端、设置详情圆角及比例条拖后松手缩回细条，客户端已最小化。自动恢复原前台曾被 Windows 任务切换界面阻挡；后续只读观察已是 MuMu 前台，保持该新状态。原生二进制和 Android/Kotlin 控件源码未变，沿用对应正式构建证据；整机黑屏、API 额度/限流及未识别的“内容条”继续保持未闭环。
+- **桌面与剩余范围**：等待独占锁自然释放后，实际 1.5.1+45 窗口确认导航延伸到顶端、设置详情圆角及比例条拖后松手缩回细条，客户端已最小化。自动恢复原前台曾被 Windows 任务切换界面阻挡；后续只读观察已是 MuMu 前台，保持该新状态。原生二进制和 Flutter 源码未变，沿用对应正式构建证据；整机黑屏、API 额度/限流及未识别的“内容条”继续保持未闭环。
 
 完整本地证据：`.tmp/web-zoom-20261016/verification.json`；图像：`output/playwright/web-zoom-20261016/` 与 `output/desktop-v151-*.png`。正式附件中的验证 JSON 记录最新 Web/模板源码提交与各产物身份，原生二进制来源继续是 `57e7d18`。
 
@@ -45,7 +68,7 @@
 - 当前 `dart format --output=none`、`flutter analyze` 和完整 **359 个测试**全部通过。模板 28 的 **100 个受管文件、153 个 ZIP 条目**字节及集合一致，无私有签名文件或已完成项目回执。
 - Windows Debug 当前构建通过，依据 Flutter VM 的真实“首帧已栅格化”信号验收，两轮首帧约 5.625 / 7.031 秒，普通关窗均 exit 0。早期在原生窗口创建后固定 3 秒关窗的尝试曾超时；后续测试等待实际页面就绪，关窗的 20 秒上限保持原值。
 - Web Release Wasm 已在独立目录重新构建为 **1.5.1+45**。真实无界面 Edge 中，桌面 UA 呈现左侧导航和紧凑排版，手机 UA 呈现底部导航和触控排版，均出现实际 Flutter 视图、中文和英文名称，控制台 0 errors。手机 UA 的 host platform 仍是 Win32，导航按 UA 切换。截图位于 `output/playwright/current-init-20261016/`。本地服务当前为单线程 Wasm，保留多线程隔离和 Noto fallback 的两项警告；截图中的中文正常显示。
-- Android 项目身份与当前 Release keystore / 公开 X.509 证书直接字节连续性核对通过，未改写私有材料。Dart、Android、Web 和测试源码相对 v1.5.0 无差异，仅包版本与 Windows 插件版本变更，Android 三 ABI Release 沿用正式 v1.5.0 证据；本轮未重新构建 Android。Kotlin 当前技能检查为 32 个必需文件 / 24 个控件源码，编译沿用未变的正式 v1.5.0 证据。
+- Android 项目身份与当前 Release keystore / 公开 X.509 证书直接字节连续性核对通过，未改写私有材料。Dart、Android、Web 和测试源码相对 v1.5.0 无差异，仅包版本与 Windows 插件版本变更，Android 三 ABI Release 沿用正式 v1.5.0 证据；本轮未重新构建 Android。
 
 完整记录：`.tmp/current-init-20261016/verification.json`。`.flutter-app-design-init.json` 是本地项目回执，继续从源码包和标准模板中排除。CodexMax 的父项目身份通过正式 `workflow paths` 入口刷新，托管工作树沿用该工作区身份。测试浏览器和临时本地宿主均已关闭，前台保持，锁释放。
 
@@ -73,9 +96,9 @@ Windows 发布 ZIP 已补齐 EXE 同级 `web/`，共 38 个原生文件与 62 �
 | --- | --- |
 | 桌面全局文字 | 应用偏好与系统非线性 TextScaler 合成一次，不乘 DPR；官方 shared_preferences 存储，根作用域覆盖导航、菜单、弹窗与通知；移动端保留系统文字语义。 |
 | 桌面页面与侧栏 | 标准主从、设置、聊天/工程侧栏、上下文侧栏与页面头共享桌面导航宽度及紧凑几何；从页保持不透明与桌面圆角，实际比例继续支持 1:6～6:1。 |
-| 可复用组合动画 | 公共 AppMotionEffects / AppMotionEffectController / AppMotionValues / AppMotionDamping 提供三种阻尼、渐隐、位移、圆角、缩放、旋转；从当前值与速度重定向，保持同一 child/state，减少动态效果直接收敛。Kotlin 对应实现使用官方 Compose Animatable / graphicsLayer。 |
+| 可复用组合动画 | 公共 AppMotionEffects / AppMotionEffectController / AppMotionValues / AppMotionDamping 提供三种阻尼、渐隐、位移、圆角、缩放、旋转；从当前值与速度重定向，保持同一 child/state，减少动态效果直接收敛。 |
 | 无缝动画 | 沿用 AppSeamlessCard 与 AppCardMorphRevealTransition 的几何交接；组合绘制动效不再建立第二套卡片形变引擎。 |
-| Skill 与查询 | 组件使用条目从 Skill 根及分区迁到 components/component_requirements.json 与查询资料；77 个中英文条目、569 个要求块（含本次随包 Web 契约）。MCP/CLI 共用一个 pure Dart provider，空 names 列表发现、非空批量查询，未知名称明确报错。Kotlin requirements 按平台返回，不接收 Flutter 桌面规则。 |
+| Skill 与查询 | 组件使用条目从 Skill 根及分区迁到 components/component_requirements.json 与查询资料；77 个中英文条目、查询数据保留 Flutter 平台契约与 Web 规则。MCP/CLI 共用一个 pure Dart provider，空 names 列表发现、非空批量查询，未知名称明确报错。 |
 | 展示核心 | FlutterDesignShowcaseApp 与 runFlutterDesignShowcase 为公共核心入口；main 仅调用公共 bootstrap。组件目录显示中文及真实英文 API 名，共享查询名称数据；依赖工程正确加载包内规则资源。 |
 
 ### 查询方式
@@ -100,9 +123,9 @@ dart run flutter_design:flutter_design_components AppMotionEffects AppResponsive
 
 ### 本轮验证进度
 
-**正式发布已完成：** [FlutterDesign v1.5.0](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.0)，源提交 `e1aa7f3` 已推到 main，正式 Release 非 draft、非 prerelease。10 个附件包含 Windows/Web/三个 Android ABI、公共 package、模板 27、Kotlin Skill、转交文档和逐项验证报告。后续仅文档状态提交不改变该二进制来源。
+**正式发布已完成：** [FlutterDesign v1.5.0](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.0)，源提交 `e1aa7f3` 已推到 main，正式 Release 非 draft、非 prerelease。10 个附件包含 Windows/Web/三个 Android ABI、公共 package、模板 27、转交文档和逐项验证报告。后续仅文档状态提交不改变该二进制来源。
 
-源码及二进制验收已完成，正式目标为 v1.5.0。359 项根回归已执行：358 项在全量运行通过，唯一模板所有权断言在文档同步期间遇到字节基线变化，重新同步后由 canonical CLI 单独复验 2/2 通过；同时独立检查 100 个受管文件、60 个镜像、153 个 ZIP entry 与所有权内容，漂移为零。源码及解压 ZIP 的独立消费者均通过分析、公共动效/展示资源/文字/组件测试，真实解压包能运行批量 CLI 查询。Kotlin 动效编译和 24 个源资产检查通过，独立模板分析及 10/10 测试通过。
+源码及二进制验收已完成，正式目标为 v1.5.0。359 项根回归已执行：358 项在全量运行通过，唯一模板所有权断言在文档同步期间遇到字节基线变化，重新同步后由 canonical CLI 单独复验 2/2 通过；同时独立检查 100 个受管文件、60 个镜像、153 个 ZIP entry 与所有权内容，漂移为零。源码及解压 ZIP 的独立消费者均通过分析、公共动效/展示资源/文字/组件测试，真实解压包能运行批量 CLI 查询，独立模板分析及 10/10 测试通过。
 
 Windows Release 实际检查了三种阻尼及组合属性目标、双语目录、统一页面头背景、桌面设置形态、80/100/150% 文字和重启保留 150%，最后恢复 100%；首次验收发现演示消费者固定初始宽度覆盖公共默认，已前向改为仅记住用户调整并重建。窗口极宽时默认宽度仍受 1:6 的实际比例下限约束。原前台 LanzouYOU 已恢复，新 FlutterDesign 客户端留在后台运行。窗口内的其他程序错误弹窗只临时最小化，完成后原样恢复，没有替它处理系统故障。
 
@@ -126,7 +149,7 @@ CodexMax 已存在的 flutterdesign 注册项已更新为交付树的显式 Proj
 
 - 已正式发布 [FlutterDesign v1.5.1](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.1)：源码 `57e7d18` 已推到 main，Release 非 draft、非 prerelease；原始 6 个附件与本轮新增的启动截图共 7 项，均已读回 `uploaded`。根 package 为 `1.5.1+45`、Windows 插件 `1.5.1`、模板 `28`；MCP 仍为 `2.2.0`，77 个双语组件及批量使用要求保留。
 - Windows Release 构建通过（57.6 秒），EXE 实际 FileVersion 为 `1.5.1+45`。源码与解压 ZIP 的独立消费者通过，公共 Windows 宿主与 package parity 测试 4/4 通过。最终两次真实 `WM_CLOSE` 的退出码均为 0，原前台句柄与验收后句柄相同，桌面锁已释放。模板 100 个受管文件、153 个归档项目及内容所有权核对无漂移。
-- 本次仅改 Windows 插件销毁及传播元数据，Android、Web、Kotlin 的实现未变。没有新建这些平台的 v1.5.1 二进制，其正式 v1.5.0 产物仍保持原版本；也未声称独立 ZIP 消费者的 Windows EXE 已编译。
+- 本次仅改 Windows 插件销毁及传播元数据，Android 与 Web 的实现未变。没有新建这些平台的 v1.5.1 二进制，其正式 v1.5.0 产物仍保持原版本；也未声称独立 ZIP 消费者的 Windows EXE 已编译。
 - 22:01:13 的启动记录上一次 07:32:11 关机异常，Kernel-Power 41 的 BugcheckCode 为 0、所有参数为 0；不能据此断言新的 `0x101`。22:01:29 的 User32 1074 明确记录 TrustedInstaller 发起计划内系统升级重启，当前开机时间为 22:01:49。没有找到本次新的内核或用户态转储。两条 Application 1000 的 provider 是 `CodexSandboxService.OpenAI.Codex`，匿名 Data 内容为沙箱服务运行，属于服务记录，不能当作 Application Error 崩溃。
 - Gemini 本轮使用已发布的 SSE 验证器执行一次有界完整调用，普通、思考、工具调用、工具回传均 HTTP 200 / `response.completed`，思考事件可见，函数实际发出并完成回传，失败数为 0。报告为 `D:\vibecoding\project\codex-cockpit-guard\verification\gateway\current-routing-audit-20261014-2346\gemini-current-sse.json`；昨日冷却不能继续当作当前失败原因。44 子代理当前真实返回 `402 insufficient_balance`，55 子代理仍 `429 Too Many Requests`，先前一次重试未恢复；其供应商额度和原生工具链未闭环。整机黑屏目标也保持未完成。早上留下的客户端已随重启消失，恢复新版后应另记录当前 PID 与窗口状态。
 - 安装中的 Flutter Skill 已从真实模板 27 基线前向更新到 28，插件及模板补丁已传播；100 个受管文件、153 个归档项目和所有权内容的最终核对零漂移。生成的插件头仅有行尾差异，经内容相同验证后对齐安装模板，交付树原有该文件的 dirty 状态未改。用户主项目的 public plugin 与资产镜像仅修改同一个析构函数；其模板 13 是包含其他线程改动的本地 fork，保留原元数据及自定义，不冒称整树已升级到 28。新工程入口使用安装 Skill、权威交付树或本次模板 28 归档。用户指定的主项目同名转交文档同步最新目标与证据，保留其历史段落。
@@ -152,7 +175,7 @@ CodexMax 已存在的 flutterdesign 注册项已更新为交付树的显式 Proj
 - 23:06 官方只读 usage 再次返回 200：两个 Go 凭据仍不同、均匹配 Cockpit 保存的两个 key，月额度都为 100% / `rate-limited`，重置时间未变。目录恢复与生成恢复分别记录；本次目录验证未向两个 Go 入口发送生成请求。
 - 今晚新开机时间为 22:45:36。22:44 的 Kernel-Power 41 参数为 BugcheckCode 0，随后 22:44:34 与 22:45:20 的 User32 1074 均记录 TrustedInstaller 发起计划内系统升级重启。没有新内核转储，原 CrashDumpEnabled 2 与 D 盘转储路径仍在，BIOS 日期仍为 2022-12-06；本任务未执行刷写或重启。这些事实不能关闭历史 `0x101` 和黑屏目标。
 - 新发现 05:07 的 `community_admin.exe.47244.dmp`：异常栈同样落在 `FlutterDesktopMessengerSetCallback+0x26` 的空 messenger 访问，下一帧为公共 Windows 插件。转储中插件构建时间为 04:11:56，而当前磁盘插件构建时间为 09:54:14，已是不同构建；不能据旧转储宣称当前消费者二进制仍复现，也不能据时间差宣称已解决。该用户态退出异常与整机故障分别追踪。
-- 桌面锁已按用户偏好自然取得并释放，原前台句柄 `198086` 已恢复。凌晨旧 PID 随重启消失；当前重新启动的 FlutterDesign 为 PID `35216`、版本 `1.5.1+45`、标题 `Luma UI Lab`，实际进程正常响应。当前启动读回不替代此前对应版本的视觉和关闭路径证据。
+- 桌面锁已按用户偏好自然取得并释放，原前台句柄 `198086` 已恢复。凌晨旧 PID 随重启消失；随后记录的 FlutterDesign 为 PID `35216`、版本 `1.5.1+45`、标题 `Luma UI Lab`，该进程已在 2026-10-17 续作时不存在；当前客户端重启为 PID `48044`，前台保持。当前启动读回不替代此前对应版本的视觉和关闭路径证据。
 
 目录修复公开证据见 guard 的 `verification/gateway/dsh-profile-routing-20261015.json`；当前系统事件、新转储栈与 usage 均在 FlutterDesign 的 `.tmp/windows-engine-current-20261014/` 中。API 实际生成、供应商额度、原生工具协议和整机根因仍按各自证据继续推进。
 
@@ -171,9 +194,20 @@ DSH 自身的 `google-generative-ai` / `v1beta` 适配器完成一次带工具�
 
 ### 开源归属补齐（2026-10-16）
 
-按最新用户要求，README.md 在原有说明后追加真实开源归属；INSTRUCTION.md 保持原文。液态玻璃导航参考 [1wc10086/Han1mePlus](https://github.com/1wc10086/Han1mePlus)（AGPL-3.0）的集成路线，实际复用独立依赖 [sdegenaar/liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets)（MIT，本工程固定 `1.11.0`，Han1mePlus 声明 `^0.27.0`；适配层委托 `GlassPage` / `GlassTabBar.bottom`）与 Kotlin 的 [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)（Apache-2.0，`io.github.kyant0:backdrop:1.0.6`）。详见 `docs/liquid-glass-upstream.md`。本次仅文档更改，v1.5.1 二进制不变。
+按最新用户要求，README.md 在原有说明后追加真实开源归属；INSTRUCTION.md 保持原文。液态玻璃导航参考 [1wc10086/Han1mePlus](https://github.com/1wc10086/Han1mePlus)（AGPL-3.0）的集成路线，实际复用独立依赖 [sdegenaar/liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets)（MIT，本工程固定 `1.11.0`，Han1mePlus 声明 `^0.27.0`；适配层委托 `GlassPage` / `GlassTabBar.bottom`）。README 已移除 Kotlin 专属上游，独立 Kotlin 工程入口单独列在项目边界处。详见 `docs/liquid-glass-upstream.md`。本次仅文档更改，v1.5.1 二进制不变。
 
-## v1.4.1 历史验收状态（2026-10-13）
+## 早期转交记录
+
+以下内容保留此前工作历史，当前状态以上方最新目标为准。
+
+## 项目
+本地项目：D:\vibecoding\project\flutter-design
+
+本次已验证并发布的源码工作树：`D:\vibecoding\project\flutter-design\verification\nav-motion-rebased`。以下相对路径和复验命令均以此工作树为基准。用户指定的主项目同名文档同步保留。
+
+远端 `main` 已包含 Flutter v1.4.1 的基础交付提交 `5c2b945` 和对应文档提交 `ed4150f`。本次修订以 `ed4150f` 为源码基线；后续文档提交不改变 v1.4.1 二进制的身份。主项目本地 `main` 仍停在较早提交且有其他线程的 staged / unstaged 修改，不能直接把它当成发布源码，也不能通过 reset、clean、stash 或覆盖整树来消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；该指针不随发布归档分发，MCP 启动时应显式指定 `-ProjectRoot`。
+
+## 本次目标与验收状态（2026-10-13）
 
 - 已完成 MCP 的 Tools、Resources、ResourceTemplates、消费者 Roots 聚合，以及 components / reference_links / doctor 三个直接查询工具。
 - 已完成 Skill 选型规则减重，索引现有 50 个组件（新增官方滑块的公共语义宿主）；根文件维持英文、13 个规范分区和 6144 字节上限。
@@ -188,7 +222,6 @@ DSH 自身的 `google-generative-ai` / `v1beta` 适配器完成一次带工具�
 - 展示应用是 FlutterDesign 公共核心入口；实际视觉与交互消费同一可复用组件，其他工程可直接引用完整入口。
 - 能做 package 的优先 package；否则才用 plugin / CLI / MCP。
 - 所有能力必须本地运行，不依赖云端运行时。
-- Flutter 与 Kotlin Design 的共享控件规则需要同步。
 - 不覆盖其他并发线程修改，只允许 forward edit。
 
 ## 当前 FlutterDesign MCP 状态
@@ -385,7 +418,7 @@ Workspace (2):
 ## 新建工程自动解决层级色与亚克力的方式
 
 1. 从标准模板 25 创建工程，并按 Initialization 清单物化工程身份、签名及回执；现有工程可接入 `flutter_design` 公共 package。模板新增公共滑块语义宿主，现有 82 个受管文件。初始化由 Skill 指导执行模板物化和适用验证，不存在名为 `Initialize-FlutterProject.ps1` 的通用一键初始化脚本；模板自身 baseline 不能冒充新项目完成回执。
-2. `AppTheme.create` 统一 Material 3 surface/container 角色，直接采用可用的系统动态调色板，使共享规则与 Kotlin 的 Material 3 语义对齐。页面消费共享主题和页面头，不自行推导另一套层级色或给标题栏添加底色。
+2. `AppTheme.create` 统一 Material 3 surface/container 角色，直接采用可用的系统动态调色板。页面消费共享主题和页面头，不自行推导另一套层级色或给标题栏添加底色。
 3. `AppWindowsShell` / `WindowChrome` 提供常驻共享底层背景及透明标题 overlay；`AppWindowsBackdropController` 和公共材质组件负责原生启用结果与渐变进度。页面切换复用这个底层，不在每个页面重新加载亚克力。
 4. Windows caption、backdrop、打开方式和应用外浮窗由 `flutter_design_windows` 插件承载。package 的相对 path 依赖经 `pub get` 自动传播到官方插件注册图，标准模板内置同一插件；原生更新后完整重建 Windows。
 5. 亚克力只用于主底层背景与导航表面；按钮、卡片、弹窗、菜单和详情内容面保持各自的不透明 Material surface。标题 overlay 继承其下方背景，页面标题统一使用公共页面头。
@@ -405,29 +438,11 @@ pwsh -NoProfile -File command/Test-FlutterPackage.ps1 -SkipRootTests
 
 ## 桌面滑块无障碍树修复
 
-### 新增目标：桌面 DPI 与全局文字大小
-
-用户在 2026-10-13 明确要求桌面缩放同时处理全局文字大小。本轮源码已将紧凑控件密度与默认排版分开，删除旧统一字体缩小系数，桌面中英文、dense 与 tall 排版使用同一角色字号，保留各脚本字重、行高与 glyph fallback。公共 `AppTextScale` 在窗口壳、Navigator、菜单、弹窗和 Toast 上方合成应用偏好与系统 `TextScaler`，保留系统非线性曲线、嵌套时只合成一次。显示 DPI 继续由原生窗口和 Flutter 引擎负责，不参与应用字号的重复乘法；移动端应用比例保持 1。
-
-`AppTextScalePreferences` 通过官方 `shared_preferences` 保存偏好，滑动只预览，释放、键盘提交和恢复默认才写入。标准设置的“外观 → 显示 → 文字大小”消费公共 `AppTextScaleSetting`。`AppResponsiveGrid.scaleWithText` 可选地调整文字卡片的宽度约束与高度，媒体宽高比保持原值；主从标题的标准高度改为最小高度，导航行、选中框、拖动坐标共用实际文字测量结果。Kotlin 对应网格和主从标题同步无障碍布局契约，Flutter/Windows 的 DPI 和偏好接线不复制到 Kotlin。
-
-新建工程通过标准模板 26 自动接入：`main.dart` 创建公共偏好 controller，原生端在首帧前加载，Web 在首帧后加载；应用根部接入 `AppTextScale`，主题使用 `AppTheme.create`，系统文字更新继续来自 Flutter 官方 Windows watcher。常规页面只消费公共 API。模板维护源、安装 Skill、组件索引和 manifest 均已同步，索引 53 项、86 个受管文件、模板 ZIP 138 项，逐字节核对零漂移；根 Skill 和初始化回执未改。
-
-本轮已通过 73 项字体、DPI、非线性缩放、设置拖动、导航选中/拖动、卡片布局和既有导航回归，代码分析 0 issue。完整 package 与独立 ZIP 消费者门项、Windows 新构建及实际文字设置验收仍在进行；最终发布前更新本段，不把 v1.4.1 的旧二进制或模拟器截图算作新版本证据。
-
-已检查开源依据：[Flutter Windows SettingsPlugin](https://github.com/flutter/flutter/blob/master/engine/src/flutter/shell/platform/windows/settings_plugin.cc) 已读取并监听 Windows Accessibility `TextScaleFactor`，直接复用其 `MediaQuery` 更新；[fluent_ui Typography](https://github.com/bdlukaa/fluent_ui/blob/master/lib/src/styles/typography.dart) 给出了适合桌面阅读的角色字号参考。公共实现、显示设置、标准模板及安装 Skill 应一起交付，并验证中文本地化、非线性系统文字缩放、DPI 组合和大字号布局；不能把正文缩小或关闭无障碍缩放当作修复。
-
-### 当前 Android 模拟器实际复验
-
-2026-10-13 22:21–22:39，已在原有 MuMu 0（`127.0.0.1:16384`）对当前 `1.4.1 / versionCode 4043` 实际触摸及旋转测试。竖屏底部导航、横屏侧栏、一级分类切换、设置保存 Toast、恢复默认确认窗、统一标题底色、宽屏详情圆角、主从 1:6 与 6:1、比例条松手及返回再进入恢复细条、独立主从路由和网格滑块状态保留均通过。三张比例条截图的实际同色核心宽度均为 6 个物理像素，释放与重新进入相同；不是沿用旧报告。
-
-网格建议宽度由 380 调到 450 dp，横屏文章卡实际宽度由 399 变到 434 dp，旋转后仍保留 450 dp。当前应用进程日志未匹配 fatal、Unhandled Exception、Flutter error 或 RenderFlex overflow；Activity Manager 显示启动以来无 ANR。已恢复原尺寸覆盖 `780x1688`、密度 320、旋转 0，保留模拟器和应用运行；16416 的其他工程及物理设备未操作。证据：`.tmp/android-emulator-current-20261013-1818/report.json`、`handle-measurements.json` 和 `root-*.png`。该范围不证明 Windows 原生材质、系统黑屏根因或尚未交付的桌面文字修复。
-
 - 已复现 Flutter 3.47.5 的上游问题 [#190357](https://github.com/flutter/flutter/issues/190357)：官方 `Slider` 放入新路由或弹窗时，增量语义包包含没有父节点的空节点，Windows AXTree 会拒绝更新。只看最终 Dart 语义树或窗口画面无法证明此问题不存在。
 - 公共 `AppSliderOverlay` 复用上游的局部 `Overlay.wrap` 方案，使值提示 portal 归属于滑块的局部 overlay；官方 Material 绘制、键盘、拖动、值提示与可调节语义全部保留。没有关闭无障碍，也没有改 SDK。
 - 展示页、音乐/视频播放器、图像编辑器的官方滑块共用该组件，标准模板和包导出同步。推入页面、桌面弹窗、键盘调整和拖动显示值提示的回归测试逐包检查节点可达性，全部通过。
 - 当前 Windows Release 的实际网格拖动、键盘调整和 Esc 返回产生 0 次 AXTree 错误；增量语义包回归 2/2 通过。UIA 只暴露 Flutter view，MSAA 属性读取未完成，因此没有声称完整读屏软件验收通过。
-- 这是 Flutter portal 的专属修复，Kotlin Compose 不增加对应实现。当前消费者和平台运行证据已用于 v1.4.1 发布；本修复不等于 Windows Explorer 黑屏或所有引擎无障碍崩溃都已解决。
+- 这是 Flutter portal 的专属修复。当前消费者和平台运行证据已用于 v1.4.1 发布；本修复不等于 Windows Explorer 黑屏或所有引擎无障碍崩溃都已解决。
 
 ## 测试与验证证据
 - `tool/flutter_design_mcp_server.dart` 代码分析通过：`dart analyze` 0 issues。
@@ -517,9 +532,7 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 | 消费者插件 DLL 复用与关窗 | **正式 DLL 已传播，实际关窗通过** | `community_admin` / `community_user` 两处插件与正式 v1.5.1 DLL 逐字节一致；各两次普通 WM_CLOSE 均 exit 0，前台保持且锁释放。证据：`.tmp/neko-flutter-design-dtor-forward-20261015/consumer-runtime-close-20261016.json`；业务源码未重新构建 |
 | 完整 Windows 读屏 | 未完成完整 UIA / MSAA 读屏验收 | 已验证 Slider 增量语义包及原生拖动 / 键盘 / 返回 0 AX 错误，另补真实读屏软件验收才可扩大结论 |
 | 初始化模板示例版本 | 交付树与安装 Skill 已对齐 28，执行时读取实际 metadata | 已发布历史归档保持原交付身份；不伪造回执。旧主树仍保留自定义 manifest 13，新工程使用安装 Skill 或本次模板 28 入口 |
-| Kotlin 比例条密度语义 | 完整目标核对发现 v1.4.1 的 24dp 文档对应实现实际限幅 24px；修复已补充正式发布 | 通过 `LocalDensity` 将 24dp 限幅和 8/32dp 键盘步长转换为 px，密度变化更新拖动处理器。当前 Android/Compose 夹具编译与 lint 通过，0 错误、20 警告保留；编译字节码确认密度转换，不冒认物理设备手势验收 |
-
-共享控件的 Kotlin 规则、23 个 widget sources 验证与 24 源文件编译已有证据；Flutter portal、Windows native shell 和桌面亚克力不强行同步到 Kotlin。Web 的 Skwasm / Noto 警告及 Android 仅 MuMu 0 的范围保留，不扩展为所有浏览器或物理设备通过。
+Web 的 Skwasm / Noto 警告及 Android 仅 MuMu 0 的范围保留，不扩展为所有浏览器或物理设备通过。
 
 ### 当前 Windows 证据与具体接手方案
 
@@ -537,10 +550,8 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 - `.tmp/github-release-v141-20261013.json`：正式 Release 和 11 个附件状态；发布地址可实时核对。
 - `.tmp/gate-evidence-v1.4.1.json`：当前 26 项门与逐项报告路径。表中的早期恢复记录和 `sourceFreeze` 历史说明不能覆盖后来正式发布事实。
 - `.tmp/windows-runtime-optical-final-20261013.json`：实际窗口统一标题背景、导航延伸、详情圆角、比例极限及松手 / 返回缩小、Toast、桌面弹窗与玻璃效果。
-- `.tmp/kotlin-shared-current-20261013.json`、`.tmp/recovery-kotlin-compile-fresh-evidence.log`：共享控件同步与编译范围。
 - `.tmp/transfer-doc-final-status-20261013.json`：本次轻量系统采样、实际路由限流分类及文档修订验证；不保存密钥或原始鉴权数据。
 - `.tmp/shell-crash-20261011/system-restarts-current-20261013.json`：已知非正常重启事件；旧 Explorer 转储只用于其对应历史崩溃。
-- `.tmp/kotlin-split-density-20261013.json`：本次 Kotlin 密度修复、当前编译 / lint、资产传播和补充发布状态；旧 v1.4.1 的运行证据继续只覆盖其对应实现。
 - `.tmp/hardware-watchdog-20261013/current-evidence.json`：当前硬件、微码、12:20 的三个系统事件、页文件与小型转储配置的实际读回。
 - `.tmp/hardware-watchdog-20261013/firmware-source.json`、`.tmp/hardware-watchdog-20261013/archive-entries.json`、`.tmp/hardware-watchdog-20261013/firmware-review.json`：官方 1016 来源、成功下载状态、包目录及可审查更新方案；没有固件执行或根因已解决的声明。
 - `.tmp/hardware-watchdog-20261013/local-shell-capture.json`：Explorer 与 DWM 本地小型转储的实际读回；参考微软 [collecting-user-mode-dumps](https://github.com/MicrosoftDocs/win32/blob/docs/desktop-src/wer/collecting-user-mode-dumps.md) 说明该配置独立于 WER disabled，全局 WER 服务仍为 Disabled，WerSvcChanged=false，无新转储、KernelVolmgrResolved=false。
@@ -548,6 +559,6 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 - `.tmp/hardware-watchdog-20261013/kernel-capture-upgrade.json`：本轮 CrashControl 改动前后值、DumpFile 新路径、pagefile 与 D 盘容量的实际读回；明确该配置尚未被真实崩溃验证。
 - `.tmp/hardware-watchdog-20261013/kernel-dump-verified.json`：18:11 真实小型内核转储的实际分析读回（BugCheck 101 / P4=0x12 / 符号匹配桶），并记录 `nt` 仅为检测点、小型转储缺页无法归因具体驱动、且该转储不由本轮配置产生的边界。
 
-Kotlin / Skill 补充正式发布：[Kotlin Design density correction (2026-10-13)](https://github.com/nekobyran/flutter-design/releases/tag/kotlin-design-density-20261013)，源码 `565b719`，3 个附件：34 文件的 Kotlin Skill ZIP、更新的 Flutter 初始化说明、当前验证报告。另修复打开方式注册表的 API 23 可用性和独立页面转场缩进；没有降低 lint、提升 minSdk 或改动 Flutter 运行时源码。原 v1.4.1 的 Flutter 二进制及运行证据保持其原身份。
+历史补充发布 [Kotlin Design density correction (2026-10-13)](https://github.com/nekobyran/flutter-design/releases/tag/kotlin-design-density-20261013) 保留为正式 Release 事实，源码 `565b719`。Kotlin 附件自此归独立工程维护；原 v1.4.1 的 Flutter 二进制及运行证据保持其原身份。
 
 整体任务保持进行中。接手者优先推进有实际证据的未闭环问题；不要因为文档、Flutter Release 或 NekoCommunity 启动优化已交付而关闭 Windows / API 目标。

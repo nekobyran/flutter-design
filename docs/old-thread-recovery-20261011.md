@@ -1,12 +1,14 @@
 # 旧线程遗漏恢复审计（2026-10-11）
 
+> 2026-10-17：KotlinDesign 已归入独立工程 `D:/vibecoding/project/kotlin-design-template`，下方记录只保留 Flutter 恢复经过；Kotlin 编译或同步不再是 FlutterDesign 的验收门禁。
+
 ## 当前状态更新（2026-10-13）
 
 下面保留原审计过程；涉及旧门禁或旧裁定的条目以本节和当前交付证据为准。
 
 - 用户新增的转交目标取代 E2 的旧“不恢复”裁定。`FlutterDesign_MCP_Skill_Transfer.md` 已恢复并完成 MCP、Skill、原生插件接入及独立 ZIP 消费验收说明；MCP 2.1.0 实际配置共 22 个工具，真实 DTD 资源读取通过。
 - 原生能力已由传递插件依赖自动注册。独立消费者实测 7 个打开方式、5 个成功解码且包含 alpha 的图标，夹具未修改；当前模板 25 本地 ZIP 的 334 个文件逐字节一致，实际解压消费者门通过。安装 Skill 也已同步到 50 个组件、模板 25、82 个受管文件零漂移。
-- 当前根测试 316 项、完整分析、模板 25（82 个受管文件、135 个 ZIP 条目、零漂移）、Kotlin 编译及共享资产验证已有 PASS 证据。Windows、Web Wasm 和 Android 三 ABI Release 构建均完成，Android 原项目签名 v2/v3 验证通过。
+- 当前根测试 316 项、完整分析、模板 25（82 个受管文件、135 个 ZIP 条目、零漂移）、共享资产验证已有 PASS 证据。Windows、Web Wasm 和 Android 三 ABI Release 构建均完成，Android 原项目签名 v2/v3 验证通过。
 - Windows 已实际验收共享亚克力、统一透明标题、导航及设置 pane 背景延伸、圆角不透明内容、比例极限和松手/返回细条、Toast、桌面贴顶弹窗、液态玻璃 Shader，以及真实应用图标的自绘打开方式。Android 最终 4043 APK 的横竖屏、尺寸网格、设置页面 2、分类栏、保存 Toast 和移动弹窗已操作验收；旋转设置和原模拟器停机状态已恢复。
 - Web 首帧焦点及无条件创建原生临时文件的问题已前向修复，当前 Wasm Release 在新浏览器会话实测首帧、网格滑块鼠标/键盘、返回、设置及桌面确认弹窗通过，0 errors；Skwasm 单线程与 Noto 缺字警告仍在。
 - Windows 原生 AXTree 更新错误已定位到 Flutter 官方 Slider portal 的孤立增量节点；公共 `AppSliderOverlay` 复用上游 `Overlay.wrap` 修复，当前包回归和实际拖动、键盘、返回均通过，0 AXTree 错误。UIA/MSAA 的完整读屏检查仍有限制。
@@ -16,7 +18,7 @@
 
 - 权威工作树（本次改动落点）：`D:\vibecoding\project\flutter-design\verification\nav-motion-rebased`
 - 来源主树（只读参考，旧线程产物）：`D:\vibecoding\project\flutter-design`
-- 审计对象：`lib/**` 的 Dart 源码差异，以及 Windows runner、Kotlin 资产、模板/技能镜像、文档与测试中与本次恢复相关的遗漏项。
+- 审计对象：`lib/**` 的 Dart 源码差异，以及 Windows runner、模板/技能镜像、文档与测试中与本次恢复相关的遗漏项。
 
 旧线程在主树上完成了导航动效、材质门、侧栏/详情内容面、液态玻璃与响应式网格等重构，但 rebase 到 `nav-motion-rebased` 时丢失了若干与"全局反馈 + 原生桥"相关的文件。本文记录全部差异的归因与当前状态，避免后续把有意保留的新版实现误当成遗漏回退。
 
@@ -47,13 +49,12 @@
 - `lib/flutter_design.dart` barrel 增加 `export 'src/shared/platform/app_web_showcase_server.dart';`。
 - 证据：`test/app_web_showcase_server_test.dart`（loopback MIME、编码后的 Windows 路径穿越被拒、`stop` 释放端口）。
 
-### A3 OpenWith 图标（Dart + Kotlin + native bridge）
+### A3 OpenWith 图标（Dart + native bridge）
 
 - `lib/src/shared/platform/app_open_with_platform.dart`：恢复 `AppOpenWithIcon`、`AppOpenWithEntry.icon`、`fromPlatformMessage` 的图标校验。
 - `lib/src/shared/widgets/app_open_with.dart`：定向移植（不整体回退），保留当前树较新的 `AppResponsiveGrid` / `showAppMaterialDialog` 调用面；新增 `_AppOpenWithIconView`（`ui.decodeImageFromPixels` + generation 防串扰 + `RawImage`，无图标时回退 `CircleAvatar`）；错误反馈回到 `AppToastScope.maybeOf(context)?.show(...)`。
 - `windows/runner/open_with_bridge.cpp`：真实图标提取（`SHLoadIndirectString` 解 `@{}`、`SHDefExtractIconW` → `ExtractIconExW` 回退、`CreateDIBSection` + `DrawIconEx`、BGRA→RGBA、无 alpha 时补 255）。
 - `windows/runner/CMakeLists.txt`：链接 `shlwapi.lib`。
-- `artifacts/kotlin-app-design/assets/widgets/AppOpenWithPicker.kt`：恢复 `icon: ImageBitmap?`、`ResolveInfo.loadIcon` 解码与 ListItem 真图标渲染。
 - Android：`android/app/src/main/kotlin/cc/nekobyran/flutter_design/MainActivity.kt` 恢复 `queryOpenWithHandlers` 的 `List<Map<String, Any?>>` 与 `loadOpenWithIcon`（40dp × density 的 RGBA 位图），模板 `com/example/initialized_blank_flutter/MainActivity.kt` 同步同一函数（包名各自保留）。两文件与主树逐字节一致。
 - 证据（单元）：`test/open_with_control_test.dart`。证据（原生）：`integration_test/open_with_native_test.dart` + `command/Test-OpenWithNative.ps1`，Windows 实测 `platform=windows handlers=7 decodedIcons=5 iconsWithAlpha=5 visibleAlphaPixels=9010`，evidence 目录 `build/native-open-with-runtime-20261011050239/evidence`。同一测试在 Android 上使用任务自有的 1x1 PNG fixture（真实 image handler），evidence 写入 `Directory.systemTemp` 并把计数打到 console；Android 结论必须由设备实跑得出，不能由 Windows 推断。
 
@@ -102,7 +103,6 @@
 | 位置 | 状态 |
 |---|---|
 | `plugin/flutter_design_windows/windows/open_with_bridge.cpp`、`windows/runner/CMakeLists.txt` | 已按插件架构恢复（A3/E3）；runner 回到 stock5，不再内联桥 |
-| `artifacts/kotlin-app-design/assets/widgets/AppOpenWithPicker.kt` | 已恢复（A3） |
 | `skill-package/flutter-app-design/assets/**` 的 7 个 mirror | 已同步（OpenWith 两件、CMakeLists、3 个 web 展示服务文件），逐字节一致 |
 | `templates/initialized_blank_flutter/` 的 7 个 target | 已同步（OpenWith 两件、CMakeLists、3 个 web 展示服务文件），逐字节一致；桥移入模板内 plugin |
 | `standard_template_manifest.json` / `.flutter-app-design-template-ownership.json` / `initialized_blank_flutter.zip` | **历史 73 files / 126 entries 与未删桥的 81/139 均已闭环**。模板闭环 pass 中：验证并移除 assets 和模板 runner 中 5 个已迁移且无 include/CMake 调用点的旧桥文件（`dynamic_island_message_bridge.{cpp,h}`、`open_with_bridge.{cpp,h}`、`windows_shell_contract.h`），保留 stock runner5 与 canonical plugin14（manifest 13 条 + 本地 `pubspec.lock`）；模板 `pubspec.yaml` 保持非 NUL 4283 字节与 `flutter_design_windows: {path: plugin/flutter_design_windows}`；实跑 `Sync-StandardTemplate.ps1` 产出 `STANDARD_TEMPLATE_SYNC_PASS=version24; files=81; ownership=content-baseline; zip_entries=134; zip_excluded=161; zip_drift=0; zip_forbidden=0`（ZIP 134 entries，精确排除 SDK 缓存/symlinks/signing secrets）；`Test-StandardTemplateOwnership.ps1` 39 项断言全部 PASS；`package_asset_parity_test` 强 stock5 与插件契约测试全部 PASS |
@@ -115,7 +115,6 @@
 | `flutter test test/root_toast_scope_test.dart test/open_with_control_test.dart test/app_web_showcase_server_test.dart` | `All tests passed!`（6 项） |
 | `command/Test-OpenWithNative.ps1`（真实 Windows 桥） | PASS，`platform=windows handlers=7 decodedIcons=5 iconsWithAlpha=5 visibleAlphaPixels=9010`，evidence `build/native-open-with-runtime-20261011050239/evidence` |
 | mirror 逐字节比对 | 14 组全部 `SAME`（assets 7 组 + 模板 7 组） |
-| Kotlin 资产 | 根已跑 verify PASS（31 requiredFiles / 23 widgetSources），日志 `.tmp/recovery-kotlin-verify.log` |
 
 ### D1 当前门状态（2026-10-11 前向更新）
 
@@ -128,7 +127,7 @@
 | 模板 FinalSync | **PASS（模板闭环 pass）**：移除 5 个旧 runner 桥文件后重新执行 `Sync-StandardTemplate.ps1`，产出 `STANDARD_TEMPLATE_SYNC_PASS=version24; files=81; ownership=content-baseline; zip_entries=134; zip_excluded=161; zip_drift=0; zip_forbidden=0`；manifest81 与 template24 对齐，runner 保持 stock5，ZIP 134 entries 精确镜像模板目录且无生成缓存/symlinks/signing secrets；模板 `pubspec.yaml` 经前向重建保持 4283 字节与合法 path 依赖；`Test-StandardTemplateOwnership.ps1` 39 项断言通过；`package_asset_parity_test.dart` 全绿（2/2 passed） |
 | Windows 构建 | **pending（最终门）**：恢复阶段曾 PASS（仅构建）——`build/windows/x64/runner/Release/flutter_design.exe` 183808 B，05:56:05，构建 579.0s，`.tmp/recovery-final-windows-build.log`；该 exe 来自 A5 栅格修复前源码，须在 C freeze 后重建，exe 启动与桌面光学仍未验收 |
 | Android release 运行时（OpenWith 链路） | PASS（非交付件）：真实设备 probe `handlers=1 iconsReturned=1 decodedIcons=1 iconsWithAlpha=1 visibleAlphaPixels=4885 lengthMismatches=0 decodeFailures=0 iconSizes=70x70 passed=true`，`.tmp/recovery-android-probe-runtime-20261011.log`、设备原始日志 `.tmp/recovery-android-probe-logcat.log`；这是本任务 probe，只覆盖图标查询/解码 channel，不是最终交付 APK。版本码语义：Flutter 官方 `FlutterPlugin.kt:673` 的 split-per-abi `output.versionCodeOverride = abiVersionCode * 1000 + base`，故 base 43 的 x86_64 split 产物 aapt 解析为 4043；最终 split 构建保持 base 43、不额外加 build-number 4043，普通 MuMu 安装 x86_64 split 即 4043，可直接覆盖版本码 43 的 probe 安装，canonical recipe 无需改动 |
-| 仍无证据（不记通过） | E3 plugin 恢复后的 Windows / consumer / package / template 全部重跑（`windowsReleaseBuild`、`windowsReleaseLaunch`、`windowsOptical`、`openWithNative`、`packageAssetParity`、`packageTests`、`packageGate`、`kotlinCompile`、`templateSync`）；`package_asset_parity_test` 修复后重跑；D 重新 Sync 后的 index 刷新（刷新新增 SnackBar 数据，非补跑）；Kotlin 设置页 2 与一级分类集成的编译与验证（等 K 报告）；Android 最终 3 ABI main APK 与签名、Android 运行 QA（等 root 授予 AndroidReady 窗口）；Windows exe 启动、Web smoke、无遮挡桌面光学复查 |
+| 仍无证据（不记通过） | E3 plugin 恢复后的 Windows / consumer / package / template 全部重跑（`windowsReleaseBuild`、`windowsReleaseLaunch`、`windowsOptical`、`openWithNative`、`packageAssetParity`、`packageTests`、`packageGate`、`templateSync`）；`package_asset_parity_test` 修复后重跑；D 重新 Sync 后的 index 刷新（刷新新增 SnackBar 数据，非补跑）；Android 最终 3 ABI main APK 与签名、Android 运行 QA（等 root 授予 AndroidReady 窗口）；Windows exe 启动、Web smoke、无遮挡桌面光学复查 |
 
 ## E. 补充审计：更新器 / 交接文档 / 原生 plugin / command 差异
 
@@ -169,7 +168,7 @@
 | 原生插件契约组（树内真实证据） | `plugin-contract-group.log`（22:50:59）→ `22 passed, exit 0`，覆盖 plugin host 契约（"Windows plugin owns its native bridges without runner sources"）、chrome initialize、Acrylic 顶栏透明、backdrop activeChanged、dynamic island 平台契约与 self-drawn chooser；Android 侧 `GeneratedPluginRegistrant.java` 同步重生成（22:44:51）。**边界**：请仍以本组 22 项为准，不再引用未落地的转达值 |
 | 插件文件计数口径 | 交付树 `plugin/flutter_design_windows/**` 实测 14 个文件 = 随包/模板发布的 13 条（`standard_template_manifest.json` 里 13 条 plugin 条目；模板目录与 canonical ZIP 各 13 条） + 本地 `pubspec.lock`；此前"14 个文件"即按 13 + lock 读 |
 
-**边界**：插件契约组已在交付树内留证（22 passed / exit 0，`plugin-contract-group.log` 22:50:59），"日志待从 native worker 取回"的限制解除；但 consumer / package / template 门（`windowsReleaseLaunch`、`windowsOptical`、`openWithNative`、`packageAssetParity`、`packageTests`、`packageGate`、`kotlinCompile`、`templateSync`）仍必须在新源码上重跑；22:45 的 `windowsReleaseBuild` 只证明该刻源码可构建（树内 exe/dll/obj 已落盘），不得替代后续门。Windows 大构建排在 AndroidReady 之前由 root 的独占窗口安排。
+**边界**：插件契约组已在交付树内留证（22 passed / exit 0，`plugin-contract-group.log` 22:50:59），"日志待从 native worker 取回"的限制解除；但 consumer / package / template 门（`windowsReleaseLaunch`、`windowsOptical`、`openWithNative`、`packageAssetParity`、`packageTests`、`packageGate`、`templateSync`）仍必须在新源码上重跑；22:45 的 `windowsReleaseBuild` 只证明该刻源码可构建（树内 exe/dll/obj 已落盘），不得替代后续门。Windows 大构建排在 AndroidReady 之前由 root 的独占窗口安排。
 
 ### E4 command 差异（工作树相对主树）
 

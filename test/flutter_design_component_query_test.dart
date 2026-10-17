@@ -70,15 +70,37 @@ void main() {
     },
   );
 
-  test('Kotlin motion contract excludes Flutter desktop policies', () async {
-    final result = await provider.query(names: ['AppMotionEffects']);
-    final component = (result['components'] as List).single as Map;
-    final kotlin = (component['platforms'] as Map)['kotlin'] as Map;
-    expect(kotlin['sourcePath'], endsWith('AppMotionEffects.kt'));
-    for (final raw in kotlin['requirements'] as List) {
-      final rule = raw as Map;
-      expect(rule['source'], isNot(contains('guidance/flutter/')));
-      expect(rule['section'], isNot('desktop/page-forms'));
+  test('queries return only resolvable Flutter contracts', () async {
+    final repositoryRoot = Directory.current.absolute.path;
+    final result = await provider.query(
+      names: ['AppMotionEffects', 'AppAdaptiveNavigationBar'],
+    );
+    final components = (result['components'] as List).cast<Map>();
+
+    for (final component in components) {
+      expect(jsonEncode(component).toLowerCase(), isNot(contains('kotlin')));
+      final platforms = (component['platforms'] as Map).cast<String, dynamic>();
+      expect(platforms.keys.toList(), ['flutter']);
+
+      final flutter = platforms['flutter'] as Map;
+      final sourcePath = flutter['sourcePath'] as String;
+      final source = File(sourcePath);
+      expect(source.absolute.path, startsWith(repositoryRoot));
+      expect(source.existsSync(), isTrue);
+
+      for (final path in (component['guidance'] as List).cast<String>()) {
+        expect(path, startsWith('components/guidance/flutter/'));
+        expect(File(path).existsSync(), isTrue);
+      }
+
+      final requirements = (flutter['requirements'] as List).cast<Map>();
+      expect(requirements, isNotEmpty);
+      for (final rule in requirements) {
+        final ruleSource = rule['source'] as String;
+        if (ruleSource == 'public-package-contract') continue;
+        expect(ruleSource, startsWith('components/guidance/flutter/'));
+        expect(File(ruleSource).existsSync(), isTrue);
+      }
     }
   });
 
