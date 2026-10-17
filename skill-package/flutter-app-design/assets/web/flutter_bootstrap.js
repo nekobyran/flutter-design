@@ -112,7 +112,9 @@ const flutterDesignFirstFrameFuture =
 _flutter.loader.load({
   onEntrypointLoaded: async function (engineInitializer) {
     flutterDesignFastStart.mark("entrypointLoaded");
-    const appRunner = await engineInitializer.initializeEngine();
+    const appRunner = await engineInitializer.initializeEngine({
+      hostElement: document.querySelector("#flutter-design-host"),
+    });
     flutterDesignFastStart.mark("engineInitialized");
     await appRunner.runApp();
     flutterDesignFastStart.mark("runAppResolved");

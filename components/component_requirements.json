@@ -1400,8 +1400,9 @@
       }
     },
     "AppWindowsShell": {
-      "usage": "复用 WindowChrome 与分层 Esc 策略的桌面应用壳。",
+      "usage": "在 MaterialApp.builder 接入共享窗口壳，复用 WindowChrome 与分层 Esc；Web 配合公共 FastStart 启动器自动处理原生缩放与键盘避让。",
       "requirementIds": [
+        "web/layout-viewport",
         "flutter/architecture-theme:13",
         "flutter/architecture-theme:14",
         "flutter/basic-troubleshooting:1",
@@ -1431,7 +1432,8 @@
         "components/guidance/flutter/basic-troubleshooting.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/desktop.md",
-        "components/guidance/flutter/initialization.md"
+        "components/guidance/flutter/initialization.md",
+        "components/guidance/flutter/web-performance.md"
       ],
       "sourcePath": "lib/src/shared/windows_app_shell.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -4157,6 +4159,12 @@
       "source": "public-package-contract",
       "section": "core/showcase",
       "text": "The showcase is part of the public FlutterDesign core. Import FlutterDesignShowcaseApp for embedding, or call runFlutterDesignShowcase for native/web setup plus desktop preference startup. lib/main.dart only calls this public entry. Catalogs display Chinese labels and actual English API names from the shared query metadata; new components require query metadata and a real interactive showcase entry.",
+      "ruleType": "ongoing"
+    },
+    "web/layout-viewport": {
+      "source": "components/guidance/flutter/web-performance.md",
+      "section": "Browser viewport and keyboard",
+      "text": "Use the public FastStart executable for the Web startup files and AppWindowsShell in MaterialApp.builder for the shared root. The official hostElement embedding keeps the Flutter layout stable during native browser pinch. The Web-only shell merges visualViewport keyboard obstruction with engine insets without accumulating them or replacing the Navigator/editor subtree. New standard-template projects include both pieces. Verify readable compositor output after pinch, single-touch Flutter input, keyboard layout and orientation state; a scale value alone does not prove correct rendering.",
       "ruleType": "ongoing"
     },
     "web/portable-showcase": {

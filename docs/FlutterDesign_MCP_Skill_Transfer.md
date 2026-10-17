@@ -1,5 +1,15 @@
 # FlutterDesign MCP / Skill 强化转交文档
 
+## 模板 30 追加验证（2026-10-17）
+
+公共 FastStart 和 AppWindowsShell 的 Web 布局视口修复已完成本轮验证：10 项相关 Flutter 测试、2 项 Dart VM 资产测试、静态分析及独立输出的 Release Wasm/JS 构建全部通过。Flutter 3.47.7 与官方最新正式 stable 标签一致。
+
+当前构建在真实无界面浏览器中验证桌面侧栏、双语组件目录、Tab/Enter 导航；手机原生双指缩放到约 3.34 倍后 Host/Flutter View 保持 360×732。单指滚动 Flutter 列表时网页滚动为 0。模拟 300px 键盘遮挡后，编辑器仍保留同一 DOM、焦点、文本和 Enter 输入；这不代表物理 IME 验收。
+
+标准模板 30 包含 105 个受管文件、158 个 ZIP 条目，逐字节检查通过；独立解压消费者的 Wasm 构建和原生缩放/平移证据保留。本轮正式交付 Web 和模板，不包含新 Windows EXE 或 Android APK。Kotlin Design 由独立工程维护，完全退出 Flutter 验证门禁。
+
+本轮完整报告随正式 Release 的 `verification-flutter30-20261017.json` 提供。历史全量执行有 357 个用例通过，运行期间生成器源码/测试曾变化，后续相关补测通过；不声称单次全量全部通过。Neko 最新部署、整机黑屏及 API 限流等总体任务仍在进行。
+
 ## 2026-10-17 工程边界
 
 Kotlin Design 独立维护于 `D:/vibecoding/project/kotlin-design-template/skill-package/kotlin-app-design`，不由 FlutterDesign 管理，也不再与 FlutterDesign 双向同步。本文只描述 FlutterDesign、Flutter 标准模板、MCP 与 Skill；此前 Kotlin 正式 Release 仅作为历史交付事实保留。

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 29
+    "version": 30
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
@@ -540,6 +540,21 @@
       "source": "SKILL.md",
       "target": "skill-package/flutter-app-design/SKILL.md",
       "kind": "skill"
+    },
+    {
+      "source": "assets/shared/web_viewport_scope.dart",
+      "target": "lib/src/shared/web_viewport_scope.dart",
+      "kind": "shell"
+    },
+    {
+      "source": "assets/shared/platform/web_viewport_insets_web.dart",
+      "target": "lib/src/shared/platform/web_viewport_insets_web.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/web_viewport_insets_stub.dart",
+      "target": "lib/src/shared/platform/web_viewport_insets_stub.dart",
+      "kind": "platform"
     }
   ]
 }

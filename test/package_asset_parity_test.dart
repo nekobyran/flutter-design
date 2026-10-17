@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 
 List<String> zipEntryNames(List<int> bytes) {
   int u16(int offset) => bytes[offset] | (bytes[offset + 1] << 8);
@@ -80,6 +80,7 @@ void main() {
       'app_escape_dispatcher.dart',
       'window_chrome.dart',
       'windows_app_shell.dart',
+      'web_viewport_scope.dart',
     ]) {
       mirrorPairs.add((
         'lib/src/shared/$name',

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 29
+    "version": 30
   },
   "skillMarker": "flutter-app-design@init-1",
   "platforms": [
@@ -57,7 +57,9 @@
     "standard-web-browser-pinch-zoom",
     "standard-web-showcase-server",
     "standard-toast-feedback-scope",
-    "standard-slider-local-overlay"
+    "standard-slider-local-overlay",
+    "standard-web-layout-viewport-host",
+    "standard-web-keyboard-insets"
   ],
   "projectIdentityMaterialized": false,
   "androidReleaseSigningMaterialized": false,

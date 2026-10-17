@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app_escape_dispatcher.dart';
+import 'platform/web_viewport_insets_stub.dart'
+    if (dart.library.js_interop) 'platform/web_viewport_insets_web.dart';
+import 'web_viewport_scope.dart';
 import 'window_chrome.dart';
 
 /// Reusable Windows/desktop application shell.
@@ -79,10 +82,12 @@ class _WebShellFocus extends StatefulWidget {
 
 class _WebShellFocusState extends State<_WebShellFocus> {
   bool _laidOut = false;
+  late final WebViewportInsets _viewportInsets;
 
   @override
   void initState() {
     super.initState();
+    _viewportInsets = WebViewportInsets();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() => _laidOut = true);
@@ -90,11 +95,20 @@ class _WebShellFocusState extends State<_WebShellFocus> {
   }
 
   @override
-  Widget build(BuildContext context) => Focus(
-    autofocus: _laidOut,
-    canRequestFocus: _laidOut,
-    descendantsAreFocusable: _laidOut,
-    descendantsAreTraversable: _laidOut,
-    child: widget.child,
+  void dispose() {
+    _viewportInsets.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => WebViewportScope(
+    bottomInset: _viewportInsets,
+    child: Focus(
+      autofocus: _laidOut,
+      canRequestFocus: _laidOut,
+      descendantsAreFocusable: _laidOut,
+      descendantsAreTraversable: _laidOut,
+      child: widget.child,
+    ),
   );
 }

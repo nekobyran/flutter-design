@@ -10,8 +10,8 @@ flutterdesign是一个组件库，本地其他项目可直接调用这里的插�
 
 - [1wc10086/Han1mePlus](https://github.com/1wc10086/Han1mePlus)（AGPL-3.0）：参考其玻璃底栏集成路线；本项目只借助同一独立玻璃库。
 - [sdegenaar/liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets)（MIT）：本工程 pubspec 固定 `liquid_glass_widgets: 1.11.0`，适配层委托上游 `GlassPage` / `GlassTabBar.bottom`；Han1mePlus 声明的对应版本为 `^0.27.0`。
+- [flutter/flutter](https://github.com/flutter/flutter)（BSD-3-Clause）：参考 [#156464](https://github.com/flutter/flutter/issues/156464) 的输入宿主限制及官方 [Web 嵌入文档](https://github.com/flutter/website/blob/main/sites/docs/src/content/platform-integration/web/embedding-flutter-web.md)，FastStart 复用 `initializeEngine({hostElement})`，以布局视口容器承载画布，并通过标准 CSS `touch-action: pinch-zoom` 保留浏览器双指缩放。单指手势仍交给 Flutter；共享壳补齐嵌入模式缺少的键盘避让。
 - 独立 Kotlin Design 工程：`D:/vibecoding/project/kotlin-design-template/skill-package/kotlin-app-design`
-- [flutter/flutter](https://github.com/flutter/flutter)（BSD-3-Clause）：Web 缩放沿用引擎的可访问 viewport 配置，参考 [#156464](https://github.com/flutter/flutter/issues/156464) 的输入宿主限制；FastStart 通过标准 CSS `touch-action: pinch-zoom` 覆盖输入宿主及可滚动语义节点的默认禁用值，双指交给浏览器缩放，单指仍交给 Flutter。
 
 详细说明见 [docs/liquid-glass-upstream.md](docs/liquid-glass-upstream.md)。
 
@@ -23,4 +23,10 @@ flutterdesign是一个组件库，本地其他项目可直接调用这里的插�
 
 ## Web 浏览器缩放
 
-新建工程使用标准模板的 `web/index.html`。现有工程执行 `dart run flutter_design:flutter_design_web_faststart --project-root .`，由公共 FastStart 工具统一更新启动页。它保留 Flutter 引擎的 viewport 设置，允许浏览器原生双指缩放，Flutter 列表仍接收单指滚动。更新后重新构建 Web，并把完整产物放入 Windows 发布包的 `web/`。
+新建工程使用标准模板的 `web/index.html` 和 `AppWindowsShell`。现有工程执行 `dart run flutter_design:flutter_design_web_faststart --project-root .`，由公共 FastStart 工具统一更新启动页；应用根 builder 接入公共 `AppWindowsShell`。
+
+启动器通过官方 `hostElement` API 把 Flutter 放入 `100vw × 100dvh` 布局容器。浏览器双指放大时，画布保持布局尺寸，避免按缩小后的可见视口再次缩小而出现留白。共享壳观察 `visualViewport`，将键盘遮挡距离与引擎已有 `viewInsets.bottom` 取较大值，保留编辑状态。此适配只在 Web 生效。更新后重新构建 Web，并把完整产物放入 Windows 发布包的 `web/`。
+
+## 组件与模板验证
+
+组件布局、状态和交互执行 `flutter test`。纯文件资产与归档校验使用 Dart 官方 [dart-lang/test](https://github.com/dart-lang/test)（BSD-3-Clause）：`dart test test/package_asset_parity_test.dart`，检查源文件字节、受管文件 ownership、原生插件镜像及模板 ZIP 条目。此用例使用 Dart VM 执行；断言与 Flutter 测试中的原校验相同。

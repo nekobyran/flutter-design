@@ -69,6 +69,21 @@ void main() {
         expect(index, contains('--flutter-faststart-on-surface'));
         expect(index, contains('--flutter-faststart-primary'));
         expect(index, contains('flutter-faststart-rotate'));
+        expect(RegExp('<meta name="viewport"').allMatches(index), hasLength(1));
+        expect(
+          index,
+          contains('width=device-width, initial-scale=1.0, maximum-scale=5.0'),
+        );
+        expect(index, isNot(contains('user-scalable=no')));
+        expect(index, contains('width: 100vw; height: 100dvh'));
+        expect(index, contains('flutter-view textarea, flutter-view input'));
+        expect(
+          index,
+          contains(
+            '<div id="flutter-design-host"></div>\n'
+            '<div id="flutter-faststart-shell"',
+          ),
+        );
 
         expect(bootstrap, contains('flutter-design-faststart:bootstrap-v2'));
         expect(bootstrap, contains('"flutter-first-frame"'));
@@ -76,6 +91,12 @@ void main() {
         expect(bootstrap, contains('flutterFirstFrameMs'));
         expect(bootstrap, contains('shellRemovedMs'));
         expect(bootstrap, contains('criticalAssetsBlockRunApp: false'));
+        expect(
+          bootstrap,
+          contains(
+            'hostElement: document.querySelector("#flutter-design-host")',
+          ),
+        );
 
         final runAppOffset = bootstrap.indexOf('await appRunner.runApp()');
         final assetWaitOffset = bootstrap.indexOf(
@@ -150,6 +171,7 @@ void _writeFixture(Directory root) {
     ..writeAsStringSync(
       '<!doctype html><html><head>'
       '<base href="\$FLUTTER_BASE_HREF">'
+      '<meta name="viewport" content="width=980, user-scalable=no">'
       '</head><body>'
       '<script>{{flutter_bootstrap_js}}</script>'
       '</body></html>',
