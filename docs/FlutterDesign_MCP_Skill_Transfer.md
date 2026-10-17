@@ -13,7 +13,8 @@ Kotlin Design 独立维护于 `D:/vibecoding/project/kotlin-design-template/skil
 - 组件查询：`pwsh -NoProfile -File D:/vibecoding/project/kotlin-design-template/skill-package/kotlin-app-design/scripts/query_components.ps1 NAME...`。
 - 原有 Kotlin 与 Flutter 同步规则、FlutterDesign parity 门禁及旧 parity 命令已撤销；Kotlin 构建和验证只读取 K 工程自身内容。
 - 分类栏拖动回归证据已迁到 `D:/vibecoding/project/kotlin-design-template/verification/category-drag-20261016`，包含 red/green JUnit、fixture 结果、日志和命令取消记录。
-- Gradle 最终验证尚待主线程完成。本轮拆分完成不代表 Gradle、设备光学或发布验收通过，也不声称已经发布。
+- 独立源码与 Skill 已正式发布：[KotlinDesign independent project (2026-10-17)](https://github.com/nekobyran/kotlin-design-template/releases/tag/kotlin-design-independent-20261017)，源码 `8d36261`；Flutter 拆分源码已推送 `1390143`。独立包包含 56 个源文件，与本地源码逐字节一致；原 Showcase 1.0.3 APK 保留。
+- 查询、Skill 结构与源码保全检查通过。GitHub CI 因账户付款或支出上限问题未启动 runner；本机 Gradle 资源合并检查受持续满载限制尚未执行，不记为通过，也不声称新 lint 或设备光学验收通过。
 
 ## 当前修复：Web 布局视口（2026-10-16）
 
