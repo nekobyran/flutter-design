@@ -12,7 +12,7 @@ dart run flutter_design:flutter_design_web_faststart --project-root .
 
 Programmatic callers may import `package:flutter_design/web_faststart.dart` and call `FlutterWebFastStartOptimizer().optimize(...)`. The FlutterDesign CLI/MCP action remains `OptimizeWebFastStart`; it delegates to the same package implementation.
 
-The optimizer owns only its marked HTML shell/head block and `web/flutter_bootstrap.js`. Unknown custom bootstrap logic is not rewritten.
+The optimizer owns its marked HTML shell/head block, the full-page viewport configuration and `web/flutter_bootstrap.js`. Viewport metadata uses Flutter's accessible full-page defaults; unknown custom bootstrap logic is not rewritten.
 
 ## Startup contract
 
@@ -26,6 +26,12 @@ The optimizer owns only its marked HTML shell/head block and `web/flutter_bootst
 - Treat `main()` awaits before `runApp()` as review candidates. The optimizer reports them but does not reorder business initialization.
 - Keep non-first-screen modules out of the startup path where application architecture supports deferred loading.
 - Use Wasm only after measurement. Do not force it globally.
+
+## Browser viewport and keyboard
+
+Use the public FastStart executable for the Web startup files and `AppWindowsShell` in `MaterialApp.builder` for the shared root. The official `hostElement` embedding keeps the Flutter layout stable during native browser pinch. The Web-only shell merges `visualViewport` keyboard obstruction with engine insets without accumulating them or replacing the Navigator/editor subtree. New standard-template projects include both pieces.
+
+Verify readable compositor output after pinch, single-touch Flutter input, keyboard layout and orientation state. A scale value alone does not prove correct rendering. A simulated keyboard inset establishes layout behavior; physical IME behavior requires a device test.
 
 ## Metrics
 

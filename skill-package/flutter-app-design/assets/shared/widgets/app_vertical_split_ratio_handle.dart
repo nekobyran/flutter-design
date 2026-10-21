@@ -12,6 +12,9 @@ const appVerticalSplitRatioHandleIdleHeight = 60.0;
 const appVerticalSplitRatioHandleHoverHeight = 62.0;
 const appVerticalSplitRatioHandleActiveHeight = 64.0;
 const appVerticalSplitRatioHandleStateDuration = Duration(milliseconds: 120);
+const appNavigationRatioHandleHitWidth = 32.0;
+
+enum AppSplitRatioHandleStyle { standard, navigation }
 
 /// Reusable vertical handle for changing the horizontal ratio of two panes.
 ///
@@ -33,6 +36,7 @@ class AppVerticalSplitRatioHandle extends StatefulWidget {
     this.maxRatio = 6 / 7,
     this.resetRatio = 0.3,
     this.semanticsLabel = '调整左右比例',
+    this.style = AppSplitRatioHandleStyle.standard,
   }) : assert(minRatio >= 0 && minRatio < maxRatio && maxRatio <= 1);
 
   final double ratio;
@@ -43,6 +47,7 @@ class AppVerticalSplitRatioHandle extends StatefulWidget {
   final double maxRatio;
   final double resetRatio;
   final String semanticsLabel;
+  final AppSplitRatioHandleStyle style;
 
   @override
   State<AppVerticalSplitRatioHandle> createState() =>
@@ -236,6 +241,29 @@ class _AppVerticalSplitRatioHandleState
     final grabbed = _dragging || _focusHighlighted;
     final hovering = _hovered && !_hoverSuppressed && !grabbed;
     final percent = (_ratio * 100).round();
+    final navigation = widget.style == AppSplitRatioHandleStyle.navigation;
+    final width = navigation
+        ? grabbed
+              ? 14.0
+              : hovering
+              ? 10.0
+              : 4.0
+        : grabbed
+        ? appVerticalSplitRatioHandleActiveWidth
+        : hovering
+        ? appVerticalSplitRatioHandleHoverWidth
+        : appVerticalSplitRatioHandleIdleWidth;
+    final height = navigation
+        ? grabbed
+              ? 72.0
+              : hovering
+              ? 64.0
+              : 56.0
+        : grabbed
+        ? appVerticalSplitRatioHandleActiveHeight
+        : hovering
+        ? appVerticalSplitRatioHandleHoverHeight
+        : appVerticalSplitRatioHandleIdleHeight;
 
     return MouseRegion(
       cursor: SystemMouseCursors.resizeColumn,
@@ -290,7 +318,9 @@ class _AppVerticalSplitRatioHandleState
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 96),
                 child: SizedBox(
-                  width: appVerticalSplitRatioHandleHitWidth,
+                  width: navigation
+                      ? appNavigationRatioHandleHitWidth
+                      : appVerticalSplitRatioHandleHitWidth,
                   child: Center(
                     child: Transform.translate(
                       offset: Offset(_overscrollController.value, 0),
@@ -300,28 +330,38 @@ class _AppVerticalSplitRatioHandleState
                             ? Duration.zero
                             : appVerticalSplitRatioHandleStateDuration,
                         curve: Curves.easeOutCubic,
-                        width: grabbed
-                            ? appVerticalSplitRatioHandleActiveWidth
-                            : hovering
-                            ? appVerticalSplitRatioHandleHoverWidth
-                            : appVerticalSplitRatioHandleIdleWidth,
-                        height: grabbed
-                            ? appVerticalSplitRatioHandleActiveHeight
-                            : hovering
-                            ? appVerticalSplitRatioHandleHoverHeight
-                            : appVerticalSplitRatioHandleIdleHeight,
+                        width: width,
+                        height: height,
                         decoration: BoxDecoration(
                           color: grabbed || hovering
                               ? scheme.primary
                               : scheme.outlineVariant,
-                          borderRadius: BorderRadius.circular(
-                            grabbed
-                                ? 6
-                                : hovering
-                                ? 4
-                                : 2,
-                          ),
+                          borderRadius: BorderRadius.circular(width / 2),
                         ),
+                        child: navigation
+                            ? Column(
+                                key: const ValueKey(
+                                  'app-navigation-resize-grip',
+                                ),
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  for (var dot = 0; dot < 3; dot++)
+                                    Container(
+                                      width: 2,
+                                      height: 2,
+                                      margin: const EdgeInsets.symmetric(
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: grabbed || hovering
+                                            ? scheme.onPrimary
+                                            : scheme.onSurfaceVariant,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                ],
+                              )
+                            : null,
                       ),
                     ),
                   ),

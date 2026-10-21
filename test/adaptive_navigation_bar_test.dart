@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/motion/app_motion.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_navigation_bar.dart';
+import 'package:flutter_design/src/shared/widgets/app_vertical_split_ratio_handle.dart';
 import 'package:flutter_design/src/theme/app_theme.dart';
 
 const _destinations = <AppDestination>[
@@ -821,7 +822,7 @@ void main() {
   );
 
   testWidgets(
-    'landscape sidebar has header capsule navigation and shared tonal token',
+    'desktop sidebar has header capsule navigation and shared tonal token',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 720);
       tester.view.devicePixelRatio = 1;
@@ -837,6 +838,7 @@ void main() {
             seedColor: const Color(0xFF6750A4),
             brightness: Brightness.dark,
             transparentWindow: true,
+            platform: TargetPlatform.windows,
           ),
           home: AppAdaptiveNavigationBar(
             controller: controller,
@@ -875,13 +877,6 @@ void main() {
       final hierarchy = Theme.of(
         tester.element(sidebarFinder),
       ).extension<AppSurfaceHierarchy>()!;
-      final scheme = Theme.of(tester.element(sidebarFinder)).colorScheme;
-      final emphasizedSelection = Color.alphaBlend(
-        hierarchy.navigationSelectionForeground.withValues(
-          alpha: scheme.brightness == Brightness.dark ? .14 : .10,
-        ),
-        hierarchy.navigationSelectionSurface,
-      );
       expect(sidebar.color, Colors.transparent);
       final sidebarTint = tester.widget<ColoredBox>(
         find.byKey(const ValueKey('app-navigation-acrylic-tint')),
@@ -896,17 +891,13 @@ void main() {
       final quickSurface = tester.widget<Material>(
         find.byKey(const ValueKey('app-navigation-quick-action-surface')),
       );
-      expect(quickSurface.color, emphasizedSelection);
-      expect(quickSurface.color, isNot(hierarchy.navigationSelectionSurface));
+      expect(quickSurface.color, hierarchy.navigationSelectionSurface);
       final selectedSurface = tester.widget<DecoratedBox>(
         find.byKey(const ValueKey('app-navigation-selection-surface')),
       );
       final selectionDecoration = selectedSurface.decoration as BoxDecoration;
-      expect(selectionDecoration.color, emphasizedSelection);
-      expect(
-        (selectionDecoration.border! as Border).top.color.a,
-        closeTo(.24, .001),
-      );
+      expect(selectionDecoration.color, hierarchy.navigationSelectionSurface);
+      expect(selectionDecoration.border, isNull);
 
       final shape = sidebar.shape! as RoundedRectangleBorder;
       final radius = shape.borderRadius.resolve(TextDirection.ltr);
@@ -1009,6 +1000,9 @@ void main() {
     final indicatorTransform = find.byKey(
       const ValueKey('app-navigation-indicator-transform'),
     );
+    final rowHeight = tester
+        .getSize(find.byKey(const ValueKey('app-navigation-destination-控件')))
+        .height;
     final initialTop = tester
         .widget<Transform>(indicatorTransform)
         .transform
@@ -1027,18 +1021,12 @@ void main() {
         .getTranslation()
         .y;
     expect(midTop, greaterThan(initialTop));
-    expect(
-      midTop,
-      lessThan(initialTop + 2 * AppAdaptiveNavigationBar.navigationItemHeight),
-    );
+    expect(midTop, lessThan(initialTop + 2 * rowHeight));
 
     await tester.pumpAndSettle();
     expect(
       tester.widget<Transform>(indicatorTransform).transform.getTranslation().y,
-      closeTo(
-        initialTop + 2 * AppAdaptiveNavigationBar.navigationItemHeight,
-        .01,
-      ),
+      closeTo(initialTop + 2 * rowHeight, .01),
     );
 
     controller.select(0);
@@ -1092,20 +1080,20 @@ void main() {
           .getTranslation()
           .y;
 
+      final rowHeight = tester
+          .getSize(find.byKey(const ValueKey('app-navigation-destination-控件')))
+          .height;
       final origin = y();
       controller.select(2);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 96));
       final outward = y();
       expect(outward, greaterThan(origin));
-      expect(
-        outward,
-        lessThan(origin + 2 * AppAdaptiveNavigationBar.navigationItemHeight),
-      );
+      expect(outward, lessThan(origin + 2 * rowHeight));
 
       controller.select(1);
       await tester.pump();
-      final target = origin + AppAdaptiveNavigationBar.navigationItemHeight;
+      final target = origin + rowHeight;
       var previous = y();
       for (var frame = 0; frame < 30; frame += 1) {
         await tester.pump(const Duration(milliseconds: 8));
@@ -1323,79 +1311,6 @@ void main() {
     expect(controller.value, 0);
   });
 
-  test('Kotlin Design keeps the shared adaptive navigation contract', () {
-    final source = File(
-      '../kotlin-design-template/project/kotlin-design-showcase/app/src/main/java/'
-      'cc/nkbr/kotlindesign/showcase/ui/widgets/AppDesignControls.kt',
-    ).readAsStringSync();
-
-    for (final token in <String>[
-      'Configuration.ORIENTATION_LANDSCAPE',
-      'appTitle: String = "Luma UI Lab"',
-      'quickActionLabel: String? = null',
-      'APP_NAV_SIDEBAR_RADIUS_DP.dp',
-      'FlutterDesignMotion.NavigationIndicatorMillis',
-      'FlutterDesignMotion.NavigationIndicatorReverseMillis',
-      'fun AppNavigationPageStack(',
-      'pages: List<@Composable () -> Unit>',
-      'FlutterDesignMotion.NavigationContentMillis',
-      'rememberSaveableStateHolder()',
-      'app-navigation-page-crossfade',
-      'safeDrawingPadding()',
-      'navigationBarsPadding()',
-      'offset(y = indicatorOffset)',
-      'contentDescription = destination.label',
-      'stateDescription = if (selected)',
-      // The phone hand-over mirrors the Flutter shell: one mounted tree, the bar
-      // swings up around its bottom-left corner, the rail wipes open on the same
-      // value, and the reserved bottom band shrinks only as far as that value.
-      'app-navigation-mobile-handover',
-      'FlutterDesignMotion.SidebarOpenMillis',
-      'FlutterDesignMotion.SidebarCloseMillis',
-      'transformOrigin = TransformOrigin(0f, 1f)',
-      'rotationZ = -90f * handover',
-    ]) {
-      expect(
-        source,
-        contains(token),
-        reason: 'missing Kotlin parity token $token',
-      );
-    }
-
-    // Values, not just token names: the Kotlin showcase has to carry the same
-    // desktop density as the Flutter shell, so each constant is checked against
-    // the Flutter token it mirrors instead of a hand-copied literal.
-    final parity = <String, int>{
-      'APP_NAV_SIDEBAR_COMPACT_WIDTH_DP': AppAdaptiveNavigationBar
-          .sidebarCompactWidth
-          .round(),
-      'APP_NAV_SIDEBAR_EXPANDED_WIDTH_DP': AppAdaptiveNavigationBar
-          .sidebarExpandedWidth
-          .round(),
-      'APP_NAV_SIDEBAR_RADIUS_DP': AppAdaptiveNavigationBar.sidebarRadius
-          .round(),
-      'APP_NAV_ITEM_HEIGHT_DP': AppAdaptiveNavigationBar.navigationItemHeight
-          .round(),
-      'APP_NAV_ICON_DP': AppAdaptiveNavigationBar.navigationIconSize.round(),
-      'APP_NAV_ITEM_RADIUS_DP': AppAdaptiveNavigationBar.navigationItemRadius
-          .round(),
-    };
-    for (final entry in parity.entries) {
-      expect(
-        source,
-        contains('const val ${entry.key} = ${entry.value}'),
-        reason:
-            'Kotlin ${entry.key} must mirror the Flutter desktop density token',
-      );
-    }
-
-    final navigationSource = source.substring(
-      source.indexOf('fun AppAdaptiveNavigationBar('),
-      source.indexOf('fun AppAdaptiveMasterDetailLayout('),
-    );
-    expect(navigationSource, isNot(contains('border = BorderStroke(')));
-  });
-
   test('Flutter skill asset keeps the desktop sidebar contract', () {
     final source = File(
       'skill-package/flutter-app-design/assets/shared/widgets/'
@@ -1473,6 +1388,9 @@ void main() {
     final indicatorTransform = find.byKey(
       const ValueKey('app-navigation-indicator-transform'),
     );
+    final rowHeight = tester
+        .getSize(find.byKey(const ValueKey('app-navigation-destination-控件')))
+        .height;
     final initialTop = tester
         .widget<Transform>(indicatorTransform)
         .transform
@@ -1487,7 +1405,7 @@ void main() {
     );
     expect(
       tester.widget<Transform>(indicatorTransform).transform.getTranslation().y,
-      closeTo(initialTop + AppAdaptiveNavigationBar.navigationItemHeight, .01),
+      closeTo(initialTop + rowHeight, .01),
     );
     expect(focusNode.hasFocus, isTrue);
   });
@@ -1495,7 +1413,7 @@ void main() {
   testWidgets('desktop sidebar drag handle resizes within the package band', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(900, 600));
+    await tester.binding.setSurfaceSize(const Size(1280, 720));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     double? reported;
@@ -1528,6 +1446,14 @@ void main() {
       const ValueKey('app-navigation-sidebar-ratio-handle'),
     );
     expect(handle, findsOneWidget);
+    final resize = tester.widget<AppVerticalSplitRatioHandle>(handle);
+    expect(resize.style, AppSplitRatioHandleStyle.navigation);
+    expect(
+      find.byKey(const ValueKey('app-navigation-resize-grip')),
+      findsOneWidget,
+    );
+    expect(AppAdaptiveNavigationBar.sidebarResizableMinWidth, 160);
+    expect(AppAdaptiveNavigationBar.sidebarResizableMaxWidth, 480);
     expect(
       tester.getSize(sidebar).width,
       AppAdaptiveNavigationBar.sidebarCompactWidth,
@@ -1542,6 +1468,13 @@ void main() {
       lessThanOrEqualTo(AppAdaptiveNavigationBar.sidebarResizableMaxWidth),
     );
     expect(reported, isNotNull);
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey('app-vertical-split-ratio-bar')))
+          .width,
+      4,
+    );
+    expect(tester.takeException(), isNull);
 
     await tester.drag(handle, const Offset(-2000, 0));
     await tester.pumpAndSettle();

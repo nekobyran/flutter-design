@@ -163,10 +163,10 @@ void main() {
           textScale: textScale,
         );
         final height = tester.getSize(find.byType(AppPageHeader)).height;
-        expect(height, greaterThanOrEqualTo(64));
+        expect(height, greaterThanOrEqualTo(56));
         expect(
           tester.getSize(find.byType(ListTile)).height,
-          greaterThanOrEqualTo(36),
+          greaterThanOrEqualTo(32),
         );
         expect(tester.takeException(), isNull);
       }

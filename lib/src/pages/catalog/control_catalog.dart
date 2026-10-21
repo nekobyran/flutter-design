@@ -51,6 +51,7 @@ enum ControlDemoKind {
   circularCapacityIndicator,
   pagedProjectList,
   motionEffects,
+  webPage,
 }
 
 @immutable
@@ -158,6 +159,16 @@ const controlCatalog = <ControlDefinition>[
     subtitle: '开源 Shader 折射真实页面内容的自有玻璃底栏',
     icon: Icons.blur_on_rounded,
     kind: ControlDemoKind.liquidGlassBottomBar,
+    owned: true,
+    presentation: ControlDemoPresentation.fullPage,
+    area: ControlShowcaseArea.pages,
+  ),
+  ControlDefinition(
+    id: 'app-web-page',
+    englishName: 'AppWebPage',
+    subtitle: '标准 Web 视图与多标签页面',
+    icon: Icons.language_rounded,
+    kind: ControlDemoKind.webPage,
     owned: true,
     presentation: ControlDemoPresentation.fullPage,
     area: ControlShowcaseArea.pages,

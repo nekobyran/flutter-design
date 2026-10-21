@@ -119,7 +119,9 @@ const flutterDesignFirstFrameFuture =
 _flutter.loader.load({
   onEntrypointLoaded: async function (engineInitializer) {
     flutterDesignFastStart.mark("entrypointLoaded");
-    const appRunner = await engineInitializer.initializeEngine();
+    const appRunner = await engineInitializer.initializeEngine({
+      hostElement: document.querySelector("#flutter-design-host"),
+    });
     flutterDesignFastStart.mark("engineInitialized");
     await appRunner.runApp();
     flutterDesignFastStart.mark("runAppResolved");
@@ -135,7 +137,16 @@ _flutter.loader.load({
 
 String updateFastStartIndexHtml(String current, List<String> assets) {
   final newline = current.contains('\r\n') ? '\r\n' : '\n';
-  var updated = current;
+  // Custom-element embedding does not apply Flutter's full-page viewport meta.
+  // Keep the official accessible configuration, replacing existing viewport
+  // tags just as FullPageEmbeddingStrategy does.
+  var updated = current.replaceAll(
+    RegExp(
+      r'''<meta\b(?=[^>]*\bname\s*=\s*["']viewport["'])[^>]*>''',
+      caseSensitive: false,
+    ),
+    '',
+  );
   final head = _headBlock(assets, newline);
   final headPattern = RegExp(
     r'<!-- flutter-design-faststart:head-begin -->.*?'
@@ -227,15 +238,23 @@ String updateFastStartIndexHtml(String current, List<String> assets) {
 String _headBlock(List<String> assets, String newline) {
   final lines = <String>[
     '<!-- flutter-design-faststart:head-begin -->',
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">',
     '<meta name="color-scheme" content="light dark">',
     '<style id="flutter-design-faststart-style">',
     '  :root { color-scheme: light dark; --flutter-faststart-surface: #fffbfe; --flutter-faststart-on-surface: #1c1b1f; --flutter-faststart-primary: #6750a4; --flutter-faststart-secondary-container: #e8def8; }',
     '  @media (prefers-color-scheme: dark) { :root { --flutter-faststart-surface: #1c1b1f; --flutter-faststart-on-surface: #e6e1e5; --flutter-faststart-primary: #d0bcff; --flutter-faststart-secondary-container: #4a4458; } }',
-    '  html, body { margin: 0; min-width: 100%; min-height: 100%; background: var(--flutter-faststart-surface); color: var(--flutter-faststart-on-surface); }',
+    '  html, body { margin: 0; width: 100%; height: 100%; background: var(--flutter-faststart-surface); color: var(--flutter-faststart-on-surface); }',
     // Flutter sets touch-action:none on the body or embedded flutter-view.
     // Allow browser pinch zoom while keeping one-finger gestures in Flutter.
     // Scrollable semantics nodes set none again when accessibility is enabled.
-    '  html, body, flutter-view, flt-semantics { touch-action: pinch-zoom !important; }',
+    '  html, body, #flutter-design-host, flutter-view, flt-semantics { touch-action: pinch-zoom !important; }',
+    // Text semantics use native scrolling inputs. Their own touch-action is
+    // resolved before the Flutter ancestor at the nearest scroll container.
+    '  flutter-view textarea, flutter-view input { touch-action: pinch-zoom !important; }',
+    // Full-page Flutter uses visualViewport dimensions on mobile. Pinching then
+    // shrinks its canvas a second time. The official embedded-view API measures
+    // this layout viewport host instead, leaving browser zoom in control.
+    '  #flutter-design-host { position: absolute; top: 0; left: 0; width: 100vw; height: 100dvh; overflow: hidden; }',
     '  #flutter-faststart-shell { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; background: var(--flutter-faststart-surface); color: var(--flutter-faststart-on-surface); font: 600 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }',
     '  #flutter-faststart-shell .flutter-faststart-content { display: flex; flex-direction: column; align-items: center; gap: 14px; }',
     '  #flutter-faststart-shell .flutter-faststart-indicator { width: 48px; height: 48px; animation: flutter-faststart-rotate 1.15s linear infinite; transform-origin: center; }',
@@ -255,6 +274,7 @@ String _headBlock(List<String> assets, String newline) {
 String _shellBlock(String newline) {
   return <String>[
     '<!-- flutter-design-faststart:begin -->',
+    '<div id="flutter-design-host"></div>',
     '<div id="flutter-faststart-shell" role="status" aria-live="polite">',
     '  <div class="flutter-faststart-content">',
     '    <svg class="flutter-faststart-indicator" viewBox="0 0 64 64" aria-hidden="true">',

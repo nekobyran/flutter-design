@@ -1,5 +1,5 @@
 {
-  "version": "1.5.1+45",
+  "version": "1.5.2+46",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -506,11 +506,35 @@
       "notes": "无缝卡片形变交接",
       "chineseName": "无缝卡片形变交接",
       "englishName": "AppCardMorphRevealTransition"
+    },
+    {
+      "name": "AppWebPage",
+      "asset": "assets/shared/widgets/app_web_page.dart",
+      "category": "page",
+      "notes": "标准内置Web页面；移动端顶部功能与底部URL、桌面端标签与URL、四导航键+favicon/title+收藏菜单，集成真实 flutter_inappwebview 6.1.5。",
+      "chineseName": "标准内置Web页面",
+      "englishName": "AppWebPage"
+    },
+    {
+      "name": "AppWebPageController",
+      "asset": "assets/package/app_web_page_controller.dart",
+      "category": "workspace",
+      "notes": "Web页面控制器；管理内置Web页面状态、会话与导航生命周期，跨平台提供统一公共 API。",
+      "chineseName": "Web页面控制器",
+      "englishName": "AppWebPageController"
+    },
+    {
+      "name": "AppWorkspaceTabBar",
+      "asset": "assets/shared/widgets/app_workspace_tab_bar.dart",
+      "category": "workspace",
+      "notes": "工作区标签栏；与 AppTabbedWorkspaceController 配合，支持标签拖动排序、异步关闭确认、可选拆窗回调，宿主经既有controller ownership API接入与横向响应式滚动。",
+      "chineseName": "工作区标签栏",
+      "englishName": "AppWorkspaceTabBar"
     }
   ],
   "standardTemplateAutoUpdate": {
     "manifest": "standard_template_manifest.json",
-    "releaseTag": "v1.5.1"
+    "releaseTag": "v1.5.2"
   },
   "standard_components": [
     {

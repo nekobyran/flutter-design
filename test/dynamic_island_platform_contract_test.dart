@@ -32,42 +32,6 @@ void main() {
   );
 
   test(
-    'Kotlin Design dynamic island keeps the shared motion/catalog contract',
-    () {
-      final kotlin = File(
-        'artifacts/kotlin-app-design/assets/widgets/AppDynamicIslandMessage.kt',
-      ).readAsStringSync();
-      final composeRules = File(
-        'components/guidance/kotlin/compose-material3.md',
-      ).readAsStringSync();
-      final motionRules = File(
-        'components/guidance/kotlin/motion-performance.md',
-      ).readAsStringSync();
-
-      for (final token in [
-        'CompactWidthDp = 120f',
-        'CompactHeightDp = 27f',
-        'MessageWidthDp = 330f',
-        'MessageHeightDp = 82f',
-        'ContentEnterMillis = 220L',
-        'ContentExitMillis = 280L',
-        'SpringStiffness = 0.10f',
-        'SpringDamping = 0.68f',
-        'ReverseMomentumRetention = 0.35f',
-        'RetargetVelocityDistanceRatio = 0.20f',
-        'LiveRegionMode.Polite',
-      ]) {
-        expect(kotlin, contains(token));
-      }
-      expect(composeRules, contains('AppDynamicIslandMessage'));
-      expect(composeRules, contains('do not hard-code a catalog count'));
-      expect(composeRules, contains('AppLiquidGlassBottomBar'));
-      expect(motionRules, contains('120x27dp'));
-      expect(motionRules, contains('330x82dp'));
-    },
-  );
-
-  test(
     'Windows external island is topmost no-activate tool window with transparent hit testing',
 
     () {

@@ -60,8 +60,8 @@ void main() {
       if (scale == 1) {
         expect(header.height, AppUiTokens.desktopPaneHeaderSubtitleHeight);
       }
-      expect(title.top, greaterThanOrEqualTo(header.top + 8));
-      expect(subtitle.bottom, lessThanOrEqualTo(header.bottom - 8));
+      expect(title.top, greaterThanOrEqualTo(header.top + 4));
+      expect(subtitle.bottom, lessThanOrEqualTo(header.bottom - 4));
       expect(tester.takeException(), isNull);
     });
   }
@@ -87,7 +87,7 @@ void main() {
       );
       final row = tester.getRect(button);
       final label = tester.getRect(find.text('Pages'));
-      if (scale == 1) expect(row.height, 36);
+      if (scale == 1) expect(row.height, AppUiTokens.desktopItemMinHeight);
       expect(label.height + 12, lessThanOrEqualTo(row.height + .01));
       final selection = find.byKey(
         const ValueKey('app-navigation-selection-surface'),
@@ -142,7 +142,7 @@ void main() {
       tester
           .getSize(find.byKey(const ValueKey('app-navigation-destination-设置')))
           .height,
-      36,
+      AppUiTokens.desktopItemMinHeight,
     );
     expect(tester.takeException(), isNull);
   });

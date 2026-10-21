@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_design/src/shared/widgets/app_acrylic_material.dart';
 import 'package:flutter_design/src/shared/widgets/app_adaptive_conversation_sidebar.dart';
 import 'package:flutter_design/src/shared/widgets/app_page_header.dart';
+import 'package:flutter_design/src/theme/app_theme.dart';
 
 const _chatItems = <AppConversationSidebarItem>[
   AppConversationSidebarItem(
@@ -48,6 +50,25 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('detail-alpha')), findsOneWidget);
+    final scheme = Theme.of(
+      tester.element(find.byKey(const ValueKey('detail-alpha'))),
+    ).colorScheme;
+    expect(
+      tester
+          .widget<Material>(
+            find.byKey(const ValueKey('app-conversation-master-surface')),
+          )
+          .color,
+      scheme.surfaceContainerLow,
+    );
+    expect(
+      tester
+          .widget<Material>(
+            find.byKey(const ValueKey('app-conversation-detail-surface')),
+          )
+          .color,
+      scheme.surfaceContainerLow,
+    );
     await tester.tap(find.byKey(const ValueKey('app-conversation-item-beta')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('detail-beta')), findsOneWidget);
@@ -131,6 +152,179 @@ void main() {
     );
   });
 
+  for (final variant in AppConversationSidebarVariant.values) {
+    Widget conversation() {
+      Widget detail(BuildContext context, AppConversationSidebarItem item) =>
+          const Center(
+            child: Material(
+              key: ValueKey('conversation-opaque-message'),
+              color: Color(0xFF233445),
+              child: Padding(
+                padding: EdgeInsets.all(12),
+                child: Text('Message'),
+              ),
+            ),
+          );
+
+      if (variant == AppConversationSidebarVariant.chat) {
+        return AppAdaptiveConversationSidebar.chat(
+          items: _chatItems,
+          selectedId: 'alpha',
+          onSelected: (_) {},
+          detailBuilder: detail,
+        );
+      }
+      return AppAdaptiveConversationSidebar.project(
+        groups: const [
+          AppConversationSidebarGroup(
+            id: 'project',
+            title: 'Project',
+            initiallyExpanded: true,
+            items: _chatItems,
+          ),
+        ],
+        selectedId: 'alpha',
+        onSelected: (_) {},
+        detailBuilder: detail,
+      );
+    }
+
+    testWidgets(
+      '$variant wide workspace reveals acrylic, message stays opaque',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final theme = AppTheme.create(
+          seedColor: const Color(0xFF6750A4),
+          brightness: Brightness.dark,
+          transparentWindow: true,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            builder: (context, child) =>
+                AppAcrylicMaterial(visible: true, child: child!),
+            home: Scaffold(body: conversation()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final master = tester.widget<Material>(
+          find.byKey(const ValueKey('app-conversation-master-surface')),
+        );
+        final detailPane = tester.widget<Material>(
+          find.byKey(const ValueKey('app-conversation-detail-surface')),
+        );
+        final navigationColor = theme
+            .extension<AppSurfaceHierarchy>()!
+            .navigationSurface;
+        expect(master.color, navigationColor);
+        expect(master.color!.a, lessThan(1));
+        expect(detailPane.color, Colors.transparent);
+        expect(
+          tester
+              .widget<Material>(
+                find.byKey(const ValueKey('conversation-opaque-message')),
+              )
+              .color,
+          const Color(0xFF233445),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('$variant compact master and pushed detail use acrylic tiers', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final theme = AppTheme.create(
+        seedColor: const Color(0xFF6750A4),
+        brightness: Brightness.dark,
+        transparentWindow: true,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          builder: (context, child) =>
+              AppAcrylicMaterial(visible: true, child: child!),
+          home: Scaffold(body: conversation()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<Material>(
+              find.byKey(
+                const ValueKey('app-conversation-compact-master-surface'),
+              ),
+            )
+            .color,
+        theme.extension<AppSurfaceHierarchy>()!.navigationSurface,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('app-conversation-item-beta')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+        Colors.transparent,
+      );
+      expect(
+        tester
+            .widget<Material>(
+              find.byKey(const ValueKey('conversation-opaque-message')),
+            )
+            .color,
+        const Color(0xFF233445),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('conversation navigation stays opaque before acrylic is live', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final theme = AppTheme.create(
+      seedColor: const Color(0xFF6750A4),
+      brightness: Brightness.dark,
+      transparentWindow: true,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        builder: (context, child) =>
+            AppAcrylicMaterial(visible: false, child: child!),
+        home: Scaffold(
+          body: AppAdaptiveConversationSidebar.chat(
+            items: _chatItems,
+            selectedId: 'alpha',
+            onSelected: (_) {},
+            detailBuilder: _detail,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final master = tester.widget<Material>(
+      find.byKey(const ValueKey('app-conversation-master-surface')),
+    );
+    final navigationToken = theme
+        .extension<AppSurfaceHierarchy>()!
+        .navigationSurface;
+    expect(master.color, navigationToken.withValues(alpha: 1));
+    expect(master.color!.a, 1);
+  });
+
   testWidgets('page header implies back only for nested pages', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -164,5 +358,28 @@ void main() {
       find.byKey(const ValueKey('app-page-header-auto-back')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('mobile page header shares the acrylic workspace underlay', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.android),
+        builder: (context, child) =>
+            AppAcrylicMaterial(visible: true, child: child!),
+        home: const Scaffold(body: AppPageHeader(title: 'Workspace')),
+      ),
+    );
+    await tester.pump();
+    final fill = tester.widget<ColoredBox>(
+      find
+          .descendant(
+            of: find.byType(AppPageHeader),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    );
+    expect(fill.color, Colors.transparent);
   });
 }

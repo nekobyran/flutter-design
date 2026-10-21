@@ -165,6 +165,9 @@ abstract final class AppTheme {
         colorScheme ??
         ColorScheme.fromSeed(seedColor: seedColor, brightness: brightness);
     final resolvedBrightness = colorScheme?.brightness ?? brightness;
+    final desktop = AppPlatformProfile.usesDesktopLayout(
+      platform: resolvedPlatform,
+    );
     final materialSurfaceTokens = AppMaterialSurfaceTokens(
       acrylicOverlay: transparentWindow
           ? scheme.surfaceContainerLow.withValues(alpha: .58)
@@ -193,8 +196,17 @@ abstract final class AppTheme {
           : scheme.outlineVariant,
       // Selection surfaces carry the selected label and icon; they stay
       // opaque so contrast survives the backdrop.
-      navigationSelectionSurface: scheme.secondaryContainer,
-      navigationSelectionForeground: scheme.onSecondaryContainer,
+      navigationSelectionSurface: desktop
+          ? Color.alphaBlend(
+              scheme.primary.withValues(
+                alpha: resolvedBrightness == Brightness.dark ? .20 : .12,
+              ),
+              scheme.surface,
+            )
+          : scheme.secondaryContainer,
+      navigationSelectionForeground: desktop
+          ? scheme.primary
+          : scheme.onSecondaryContainer,
       // Overlay surfaces back menus, dialogs and popups, which always paint
       // over content: they never take backdrop alpha. Backdrop alpha lives
       // in AppMaterialSurfaceTokens and the navigation tokens instead.
@@ -361,13 +373,109 @@ abstract final class AppTheme {
   /// Compact controls and readable desktop typography are separate policies.
   /// Geometry lives in Typography so localization retains it, including CJK.
   static ThemeData _withDesktopDensity(ThemeData theme) {
+    // On desktop, VisualDensity.compact subtracts 8dp vertically from button
+    // minimumSize and reduces padding. A base minimum height of 40dp cleanly
+    // resolves to 32dp under compact density without hard fixedSize clipping.
+    final buttonStyle = ButtonStyle(
+      visualDensity: VisualDensity.compact,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      minimumSize: const WidgetStatePropertyAll(Size(32, 40)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      ),
+    );
+    final textButtonStyle = ButtonStyle(
+      visualDensity: VisualDensity.compact,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      minimumSize: const WidgetStatePropertyAll(Size(32, 40)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      ),
+    );
+    final iconButtonStyle = ButtonStyle(
+      visualDensity: VisualDensity.compact,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      minimumSize: const WidgetStatePropertyAll(Size(40, 40)),
+      padding: const WidgetStatePropertyAll(EdgeInsets.all(4)),
+    );
+
     return theme.copyWith(
       visualDensity: VisualDensity.compact,
+      filledButtonTheme: FilledButtonThemeData(
+        style: theme.filledButtonTheme.style?.merge(buttonStyle) ?? buttonStyle,
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style:
+            theme.elevatedButtonTheme.style?.merge(buttonStyle) ?? buttonStyle,
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style:
+            theme.outlinedButtonTheme.style?.merge(buttonStyle) ?? buttonStyle,
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style:
+            theme.textButtonTheme.style?.merge(textButtonStyle) ??
+            textButtonStyle,
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style:
+            theme.iconButtonTheme.style?.merge(iconButtonStyle) ??
+            iconButtonStyle,
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style:
+            theme.segmentedButtonTheme.style?.merge(buttonStyle) ?? buttonStyle,
+      ),
+      inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+        isDense: true,
+        constraints: const BoxConstraints(
+          minHeight: AppUiTokens.desktopItemMinHeight,
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 10,
+        ),
+      ),
+      checkboxTheme: theme.checkboxTheme.copyWith(
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        splashRadius: 14,
+      ),
+      radioTheme: theme.radioTheme.copyWith(
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        splashRadius: 14,
+      ),
+      switchTheme: theme.switchTheme.copyWith(
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        splashRadius: 14,
+        padding: EdgeInsets.zero,
+      ),
+      menuButtonTheme: MenuButtonThemeData(
+        style: ButtonStyle(
+          visualDensity: VisualDensity.compact,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          ),
+        ),
+      ),
+      menuTheme: MenuThemeData(
+        style: (theme.menuTheme.style ?? const MenuStyle()).copyWith(
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(vertical: 4),
+          ),
+        ),
+      ),
+      popupMenuTheme: theme.popupMenuTheme.copyWith(
+        menuPadding: const EdgeInsets.symmetric(vertical: 4),
+      ),
       listTileTheme: theme.listTileTheme.copyWith(
         minTileHeight: AppUiTokens.desktopItemMinHeight,
         minLeadingWidth: 24,
         horizontalTitleGap: 10,
-        minVerticalPadding: 6,
+        minVerticalPadding: 4,
         contentPadding: const EdgeInsets.symmetric(horizontal: 10),
       ),
       typography: theme.typography.copyWith(
@@ -389,13 +497,13 @@ abstract final class AppTheme {
     headlineMedium: geometry.headlineMedium?.copyWith(fontSize: 24),
     headlineSmall: geometry.headlineSmall?.copyWith(fontSize: 22),
     titleLarge: geometry.titleLarge?.copyWith(fontSize: 20),
-    titleMedium: geometry.titleMedium?.copyWith(fontSize: 14),
-    titleSmall: geometry.titleSmall?.copyWith(fontSize: 14),
-    bodyLarge: geometry.bodyLarge?.copyWith(fontSize: 14),
-    bodyMedium: geometry.bodyMedium?.copyWith(fontSize: 14),
-    bodySmall: geometry.bodySmall?.copyWith(fontSize: 12),
-    labelLarge: geometry.labelLarge?.copyWith(fontSize: 14),
-    labelMedium: geometry.labelMedium?.copyWith(fontSize: 12),
-    labelSmall: geometry.labelSmall?.copyWith(fontSize: 12),
+    titleMedium: geometry.titleMedium?.copyWith(fontSize: 14, height: 20 / 14),
+    titleSmall: geometry.titleSmall?.copyWith(fontSize: 14, height: 20 / 14),
+    bodyLarge: geometry.bodyLarge?.copyWith(fontSize: 14, height: 20 / 14),
+    bodyMedium: geometry.bodyMedium?.copyWith(fontSize: 14, height: 20 / 14),
+    bodySmall: geometry.bodySmall?.copyWith(fontSize: 12, height: 16 / 12),
+    labelLarge: geometry.labelLarge?.copyWith(fontSize: 14, height: 20 / 14),
+    labelMedium: geometry.labelMedium?.copyWith(fontSize: 12, height: 16 / 12),
+    labelSmall: geometry.labelSmall?.copyWith(fontSize: 12, height: 16 / 12),
   );
 }

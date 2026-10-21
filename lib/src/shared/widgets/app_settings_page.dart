@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_ui_tokens.dart';
 import 'app_category_bar.dart';
 import 'app_content_page_switcher.dart';
 import 'app_material_dialog.dart';
@@ -180,13 +181,18 @@ class _AppSettingsCategoryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final desktop = AppUiTokens.usesDesktopLayout(context);
     return ListView(
       key: PageStorageKey('app-settings-category-${category.label}'),
-      padding: const EdgeInsets.fromLTRB(32, 28, 32, 48),
+      padding: desktop
+          ? AppUiTokens.desktopSettingsPadding
+          : const EdgeInsets.fromLTRB(32, 28, 32, 48),
       children: [
         for (final section in category.sections)
           Padding(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: EdgeInsets.only(
+              bottom: desktop ? AppUiTokens.desktopSettingsSectionGap : 24,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

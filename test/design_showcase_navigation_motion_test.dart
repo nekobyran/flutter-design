@@ -4,11 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flutter_design/src/app.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog_page.dart';
+import 'support/showcase/glass_prewarm.dart';
 import 'support/showcase/motion_showcase.dart';
 import 'package:flutter_design/src/theme/app_page_transitions.dart';
 import 'package:flutter_design/src/theme/app_theme.dart';
 
 void main() {
+  setUpAll(prewarmShowcaseGlassForWidgetTests);
+
   testWidgets('escape pops a pushed single-scroll page in one step', (
     tester,
   ) async {

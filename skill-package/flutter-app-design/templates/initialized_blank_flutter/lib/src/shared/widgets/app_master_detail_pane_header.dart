@@ -73,7 +73,7 @@ class AppMasterDetailPaneHeader extends StatelessWidget {
               : 84,
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+          padding: EdgeInsets.fromLTRB(8, desktop ? 4 : 8, 8, desktop ? 4 : 8),
           child: Row(
             children: [
               SizedBox(

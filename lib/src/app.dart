@@ -15,6 +15,7 @@ import 'shared/platform/app_web_showcase_server.dart';
 import 'shared/platform/app_windows_backdrop_platform.dart';
 import 'shared/platform/app_windows_backdrop_controller.dart';
 import 'shared/widgets/adaptive_action_menu.dart';
+import 'shared/widgets/app_liquid_glass_bottom_bar.dart';
 import 'shared/widgets/app_toast.dart';
 import 'shared/windows_app_shell.dart';
 import 'theme/app_theme.dart';
@@ -101,6 +102,9 @@ class _FlutterDesignShowcaseAppState extends State<FlutterDesignShowcaseApp>
       dark: _effectiveDark,
     )..addListener(_updateWindowsBackdrop);
     unawaited(_windowsBackdrop.initialize());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(AppLiquidGlassPage.prewarm());
+    });
   }
 
   @override
@@ -192,9 +196,8 @@ class _FlutterDesignShowcaseAppState extends State<FlutterDesignShowcaseApp>
                 materialAnimation: _windowsBackdrop.progress,
                 // The desktop material lives under the client area as a native
                 // DWM backdrop, so the shell renders on top of it directly: the
-                // only translucent layers are the navigation fill and the
-                // Material surface tokens, and every content surface above them
-                // stays opaque.
+                // navigation and primary workspaces follow the native material;
+                // secondary panes, context surfaces and controls stay opaque.
                 //
                 // The toast host stays inside the shell so it inherits the
                 // WindowChrome caption inset: a top-right toast has to clear the

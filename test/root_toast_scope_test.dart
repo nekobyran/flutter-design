@@ -4,7 +4,11 @@ import 'package:flutter_design/src/app.dart';
 import 'package:flutter_design/src/shared/widgets/app_toast.dart';
 import 'package:flutter_design/src/shared/windows_app_shell.dart';
 
+import 'support/showcase/glass_prewarm.dart';
+
 void main() {
+  setUpAll(prewarmShowcaseGlassForWidgetTests);
+
   testWidgets('root wires one toast scope above the shell navigator', (
     tester,
   ) async {

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../theme/app_ui_tokens.dart';
+
 typedef AppActionMenuButtonBuilder =
     Widget Function(BuildContext context, VoidCallback? showMenu);
 
@@ -36,9 +38,23 @@ class AppActionMenuMetrics {
   static const Offset submenuFlushOffset = Offset.zero;
 
   static AppActionMenuMetrics resolve(BuildContext context) {
+    final desktop = AppUiTokens.usesDesktopLayout(context);
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final accessibilityScale = math.sqrt(textScale.clamp(1.0, 2.0));
     final scale = accessibilityScale.clamp(1.0, 1.25).toDouble();
+
+    if (desktop) {
+      return AppActionMenuMetrics(
+        rowHeight: (32 * scale).clamp(32, 56).toDouble(),
+        horizontalPadding: (12 * scale).clamp(10, 16).toDouble(),
+        verticalPadding: (4 * scale).clamp(4, 8).toDouble(),
+        menuRadius: (8 * scale).clamp(8, 14).toDouble(),
+        itemRadius: (6 * scale).clamp(6, 10).toDouble(),
+        iconSize: (16 * scale).clamp(16, 20).toDouble(),
+        iconGap: (10 * scale).clamp(8, 14).toDouble(),
+        shortcutGap: (16 * scale).clamp(12, 20).toDouble(),
+      );
+    }
 
     return AppActionMenuMetrics(
       rowHeight: (36 * scale).clamp(36, 48).toDouble(),
@@ -218,13 +234,15 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
   }
 
   bool _isDesktop(BuildContext context) {
-    final resolved = widget.platform ?? Theme.of(context).platform;
-    return switch (resolved) {
-      TargetPlatform.windows ||
-      TargetPlatform.macOS ||
-      TargetPlatform.linux => true,
-      _ => false,
-    };
+    if (widget.platform != null) {
+      return switch (widget.platform!) {
+        TargetPlatform.windows ||
+        TargetPlatform.macOS ||
+        TargetPlatform.linux => true,
+        _ => false,
+      };
+    }
+    return AppUiTokens.usesDesktopLayout(context);
   }
 
   @override
@@ -407,8 +425,8 @@ class _AppAdaptiveActionMenuState extends State<AppAdaptiveActionMenu> {
     return ButtonStyle(
       alignment: AlignmentDirectional.centerStart,
       minimumSize: WidgetStatePropertyAll(Size(0, metrics.rowHeight)),
-      maximumSize: WidgetStatePropertyAll(
-        Size(double.infinity, metrics.rowHeight),
+      maximumSize: const WidgetStatePropertyAll(
+        Size(double.infinity, double.infinity),
       ),
       padding: WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: metrics.horizontalPadding),

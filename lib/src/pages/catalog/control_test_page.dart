@@ -19,6 +19,7 @@ import '../../shared/widgets/adaptive_action_menu.dart';
 import '../../shared/widgets/adaptive_master_detail_layout.dart';
 import '../../shared/widgets/adaptive_multi_select_action_bar.dart';
 import '../../shared/widgets/adaptive_navigation_bar.dart';
+import '../../shared/widgets/app_acrylic_material.dart';
 import '../../shared/widgets/app_adaptive_conversation_sidebar.dart';
 import '../../shared/widgets/app_category_bar.dart';
 import '../../shared/widgets/app_circular_capacity_indicator.dart';
@@ -42,6 +43,7 @@ import '../../shared/widgets/app_sidebar_master_detail_layout.dart';
 import '../../shared/widgets/app_text_editor.dart';
 import '../../shared/widgets/app_toast.dart';
 import '../../shared/widgets/app_video_player.dart';
+import '../../shared/widgets/app_web_page.dart';
 import '../../theme/app_page_transitions.dart';
 
 import 'control_catalog.dart';
@@ -568,7 +570,10 @@ class _ControlTestPageState extends State<ControlTestPage> {
       case ControlDemoKind.sidebarLayout:
         return ColoredBox(
           key: pageKey,
-          color: Theme.of(context).colorScheme.surface,
+          color: AppAcrylicMaterial.windowFill(
+            context,
+            Theme.of(context).colorScheme.surface,
+          ),
           child: SafeArea(
             child: AppSidebarLayout(
               expanded: _sidebarExpanded,
@@ -728,7 +733,10 @@ class _ControlTestPageState extends State<ControlTestPage> {
                 outerPadding: EdgeInsets.zero,
                 gap: 0,
                 roundedDetail: false,
-                masterColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                masterColor: AppAcrylicMaterial.windowFill(
+                  context,
+                  Theme.of(context).colorScheme.surfaceContainerLow,
+                ),
                 detailColor: Theme.of(context).colorScheme.surface,
                 masterKey: const ValueKey('standard-master-detail-master-pane'),
                 detailKey: const ValueKey('standard-master-detail-detail-pane'),
@@ -852,6 +860,11 @@ class _ControlTestPageState extends State<ControlTestPage> {
               ),
             ),
           ),
+        );
+      case ControlDemoKind.webPage:
+        return KeyedSubtree(
+          key: pageKey,
+          child: const AppWebPage(),
         );
       case ControlDemoKind.liquidGlassBottomBar:
         return _componentPage(
@@ -1418,8 +1431,8 @@ class _ControlTestPageState extends State<ControlTestPage> {
               items: [
                 AppConversationSidebarItem(
                   id: 'design',
-                  title: '设计同步',
-                  subtitle: 'Flutter / Kotlin 组件一致性',
+                  title: '组件设计',
+                  subtitle: '可复用组件与动效',
                   icon: Icons.auto_awesome_rounded,
                 ),
                 AppConversationSidebarItem(
@@ -1458,7 +1471,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
       ControlDemoKind.liquidGlassBottomBar => AppLiquidGlassPage(
         body: ListView.builder(
           padding: const EdgeInsets.only(bottom: 100),
-          itemCount: 12,
+          itemCount: 24,
           itemBuilder: (context, index) => ListTile(
             tileColor: index.isEven
                 ? Theme.of(context).colorScheme.primaryContainer
@@ -1943,6 +1956,8 @@ class _ControlTestPageState extends State<ControlTestPage> {
         ),
       ),
       ControlDemoKind.toast => const SizedBox.shrink(),
+      ControlDemoKind.webPage => const AppWebPage(),
+
     };
   }
 }
@@ -2276,35 +2291,14 @@ class _FullPageInlineHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface,
-      child: SizedBox(
-        height: 64,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: onBack,
-                tooltip: '返回',
-                icon: const Icon(Icons.arrow_back_rounded),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  definition.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge,
-                ),
-              ),
-              if (definition.owned) const _OwnedTestBadge(),
-              const SizedBox(width: 8),
-            ],
-          ),
-        ),
+    return AppPageHeader(
+      title: definition.title,
+      leading: IconButton(
+        onPressed: onBack,
+        tooltip: '返回',
+        icon: const Icon(Icons.arrow_back_rounded),
       ),
+      actions: definition.owned ? const [_OwnedTestBadge()] : const [],
     );
   }
 }

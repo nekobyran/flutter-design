@@ -109,7 +109,7 @@ void main() {
     expect(AppAdaptiveNavigationBar.sidebarIconOnlyWidth, 60);
     expect(AppAdaptiveNavigationBar.sidebarWideBreakpoint, 1200);
     expect(AppAdaptiveNavigationBar.sidebarRadius, 10);
-    expect(AppAdaptiveNavigationBar.navigationItemHeight, 36);
+    expect(AppAdaptiveNavigationBar.navigationItemHeight, 32);
     expect(AppAdaptiveNavigationBar.navigationItemRadius, 10);
     expect(AppAdaptiveNavigationBar.navigationIconSize, 18);
     expect(AppAdaptiveNavigationBar.quickActionIconSize, 18);

@@ -156,10 +156,7 @@ void main() {
         observed.bodyMedium!.fontFamilyFallback,
         contains('Microsoft YaHei'),
       );
-      expect(
-        observed.bodyMedium!.height,
-        Typography.material2021().geometryThemeFor(category).bodyMedium!.height,
-      );
+      expect(observed.bodyMedium!.height, 20 / 14);
       expect(tester.takeException(), isNull);
     });
   }

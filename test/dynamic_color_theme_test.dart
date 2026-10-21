@@ -8,6 +8,8 @@ import 'package:flutter_design/src/app.dart';
 import 'package:flutter_design/src/theme/app_theme.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 
+import 'support/showcase/glass_prewarm.dart';
+
 /// The method channel the `dynamic_color` plugin reads the OS palette from.
 ///
 /// The plugin registers it as an `OptionalMethodChannel`, which uses the
@@ -89,6 +91,8 @@ ColorScheme _injectedScheme(Brightness brightness) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(prewarmShowcaseGlassForWidgetTests);
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

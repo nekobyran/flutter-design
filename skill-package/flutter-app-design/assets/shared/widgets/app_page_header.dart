@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_ui_tokens.dart';
+import 'app_acrylic_material.dart';
 import 'app_master_detail_pane_header.dart';
 
 class AppPageHeader extends StatelessWidget {
@@ -47,10 +48,12 @@ class AppPageHeader extends StatelessWidget {
       );
     }
     return ColoredBox(
-      // The header is part of the app's main background layer, not a separate
-      // band: it paints the scaffold color so backdrop mode stays continuous
-      // under the window title bar instead of adding a second tonal strip.
-      color: Theme.of(context).scaffoldBackgroundColor,
+      // The header shares the primary workspace background: a regular scaffold
+      // fill outside acrylic, and no extra painted band over live material.
+      color: AppAcrylicMaterial.windowFill(
+        context,
+        Theme.of(context).scaffoldBackgroundColor,
+      ),
       child: SafeArea(
         bottom: false,
         child: Padding(

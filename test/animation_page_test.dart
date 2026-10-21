@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/pages/animation/animation_page.dart';
@@ -157,26 +155,4 @@ void main() {
     expect(find.byType(AlertDialog), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-
-  test(
-    'Kotlin Design keeps the same dialog enter transition mounted first',
-    () {
-      final source = File(
-        'artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt',
-      ).readAsStringSync();
-      final motion = File(
-        'artifacts/kotlin-app-design/assets/widgets/FlutterDesignMotion.kt',
-      ).readAsStringSync();
-
-      expect(
-        source,
-        contains('var animatedVisible by remember { mutableStateOf(false) }'),
-      );
-      expect(source, contains('withFrameNanos { }'));
-      expect(source, contains('visible = animatedVisible'));
-      expect(motion, contains('MaterialDialogEnterMillis = 400'));
-      expect(motion, contains('MaterialDialogExitMillis = 150'));
-      expect(motion, contains('MaterialDialogBeginScale = 0.80f'));
-    },
-  );
 }

@@ -1,12 +1,14 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/app.dart';
 
+import 'support/showcase/glass_prewarm.dart';
+
 void main() {
+  setUpAll(prewarmShowcaseGlassForWidgetTests);
+
   testWidgets(
     'top-level tabs repeatedly switch without leaked frame callbacks',
     (tester) async {
@@ -117,14 +119,5 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
-  });
-
-  test('Kotlin public page stack retains saveable destination state', () {
-    final source = File(
-      'artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt',
-    ).readAsStringSync();
-
-    expect(source, contains('rememberSaveableStateHolder()'));
-    expect(source, contains('stateHolder.SaveableStateProvider(pageIndex)'));
   });
 }

@@ -122,73 +122,84 @@ void main() {
     },
   );
 
-  testWidgets('route return clears restored focus and stationary mouse hover', (
-    tester,
-  ) async {
-    final navigator = GlobalKey<NavigatorState>();
-    var ratio = .3;
-    await tester.pumpWidget(
-      MaterialApp(
-        navigatorKey: navigator,
-        home: Scaffold(
-          body: StatefulBuilder(
-            builder: (context, setState) => Center(
-              child: SizedBox(
-                height: 240,
-                child: AppVerticalSplitRatioHandle(
-                  ratio: ratio,
-                  availableExtent: 800,
-                  onRatioChanged: (value) => setState(() => ratio = value),
+  for (final style in AppSplitRatioHandleStyle.values) {
+    testWidgets(
+      'route return clears restored focus and stationary mouse hover $style',
+      (tester) async {
+        final navigator = GlobalKey<NavigatorState>();
+        var ratio = .3;
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: navigator,
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) => Center(
+                  child: SizedBox(
+                    height: 240,
+                    child: AppVerticalSplitRatioHandle(
+                      style: style,
+                      ratio: ratio,
+                      availableExtent: 800,
+                      onRatioChanged: (value) => setState(() => ratio = value),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+        await tester.pumpAndSettle();
+        final handle = find.byKey(
+          const ValueKey('app-vertical-split-ratio-handle'),
+        );
+        final bar = find.byKey(const ValueKey('app-vertical-split-ratio-bar'));
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        addTearDown(mouse.removePointer);
+        final center = tester.getCenter(handle);
+        await mouse.addPointer(location: Offset.zero);
+        await mouse.moveTo(center);
+        await mouse.down(center);
+        await mouse.moveBy(const Offset(24, 0));
+        await tester.pump();
+        await mouse.moveTo(center);
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(tester.getSize(bar).width, 4);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(tester.getSize(bar).width, 4);
+        for (var visit = 0; visit < 2; visit++) {
+          navigator.currentState!.push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  const Scaffold(body: Center(child: Text('Detail'))),
+            ),
+          );
+          await tester.pumpAndSettle();
+          navigator.currentState!.pop();
+          await tester.pumpAndSettle();
+          expect(tester.getSize(bar).width, 4);
+        }
+        await mouse.moveBy(const Offset(1, 0));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSize(bar).width,
+          style == AppSplitRatioHandleStyle.navigation ? 10 : 8,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.end);
+        await tester.pumpAndSettle();
+        expect(ratio, closeTo(6 / 7, .00001));
+        expect(
+          tester.getSize(bar).width,
+          style == AppSplitRatioHandleStyle.navigation ? 14 : 12,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.home);
+        await tester.pumpAndSettle();
+        expect(ratio, closeTo(1 / 7, .00001));
+        expect(tester.takeException(), isNull);
+      },
     );
-    await tester.pumpAndSettle();
-    final handle = find.byKey(
-      const ValueKey('app-vertical-split-ratio-handle'),
-    );
-    final bar = find.byKey(const ValueKey('app-vertical-split-ratio-bar'));
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(mouse.removePointer);
-    final center = tester.getCenter(handle);
-    await mouse.addPointer(location: Offset.zero);
-    await mouse.moveTo(center);
-    await mouse.down(center);
-    await mouse.moveBy(const Offset(24, 0));
-    await tester.pump();
-    await mouse.moveTo(center);
-    await mouse.up();
-    await tester.pumpAndSettle();
-    expect(tester.getSize(bar).width, 4);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(tester.getSize(bar).width, 4);
-    for (var visit = 0; visit < 2; visit++) {
-      navigator.currentState!.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const Scaffold(body: Center(child: Text('Detail'))),
-        ),
-      );
-      await tester.pumpAndSettle();
-      navigator.currentState!.pop();
-      await tester.pumpAndSettle();
-      expect(tester.getSize(bar).width, 4);
-    }
-    await mouse.moveBy(const Offset(1, 0));
-    await tester.pumpAndSettle();
-    expect(tester.getSize(bar).width, 8);
-    await tester.sendKeyEvent(LogicalKeyboardKey.end);
-    await tester.pumpAndSettle();
-    expect(ratio, closeTo(6 / 7, .00001));
-    expect(tester.getSize(bar).width, 12);
-    await tester.sendKeyEvent(LogicalKeyboardKey.home);
-    await tester.pumpAndSettle();
-    expect(ratio, closeTo(1 / 7, .00001));
-    expect(tester.takeException(), isNull);
-  });
+  }
 
   for (final sidebar in [false, true]) {
     testWidgets(

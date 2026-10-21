@@ -5,6 +5,10 @@ export 'src/motion/app_motion_scene.dart';
 
 export 'src/package/app_detachable_session.dart';
 export 'src/package/app_tabbed_workspace.dart';
+export 'src/package/app_web_page_controller.dart';
+export 'src/shared/platform/app_web_view.dart';
+export 'src/shared/widgets/app_web_page.dart';
+export 'src/shared/widgets/app_workspace_tab_bar.dart';
 export 'src/runtime/flutter_web_faststart_runtime.dart';
 
 export 'src/shared/platform/app_dynamic_island_message_platform.dart';

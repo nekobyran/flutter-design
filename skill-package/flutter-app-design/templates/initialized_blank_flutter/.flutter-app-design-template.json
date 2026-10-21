@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 29
+    "version": 31
   },
   "skillMarker": "flutter-app-design@init-1",
   "platforms": [
@@ -57,7 +57,9 @@
     "standard-web-browser-pinch-zoom",
     "standard-web-showcase-server",
     "standard-toast-feedback-scope",
-    "standard-slider-local-overlay"
+    "standard-slider-local-overlay",
+    "standard-web-layout-viewport-host",
+    "standard-web-keyboard-insets"
   ],
   "projectIdentityMaterialized": false,
   "androidReleaseSigningMaterialized": false,
@@ -66,6 +68,6 @@
   "standardTemplateAutoUpdate": {
     "enabled": true,
     "manifest": "standard_template_manifest.json",
-    "sourceReleaseTag": "v1.5.1"
+    "sourceReleaseTag": "v1.5.2"
   }
 }

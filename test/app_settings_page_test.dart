@@ -49,6 +49,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('settings page 2 category bar reveals native acrylic', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) =>
+            AppAcrylicMaterial(visible: true, child: child!),
+        home: Scaffold(
+          body: AppSettingsPage(
+            categories: _categories,
+            onSave: () {},
+            onRestoreDefaults: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final barSurface = tester.widget<Material>(
+      find
+          .descendant(
+            of: find.byType(AppCategoryBar),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(barSurface.color, Colors.transparent);
+    await tester.tap(find.text('动效'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('app-settings-category-content-1')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('settings page 2 saves and confirms restore defaults', (
     tester,
   ) async {

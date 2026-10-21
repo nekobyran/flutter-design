@@ -15,6 +15,14 @@ class AppLiquidGlassPage extends StatelessWidget {
   final Widget body;
   final AppLiquidGlassBottomBar bottomNavigationBar;
 
+  static Future<void>? _prewarmFuture;
+
+  /// Optionally preload the upstream glass shaders before opening this page.
+  /// Call after the app's first frame to keep startup rendering responsive.
+  /// Repeated callers share the same upstream initialization.
+  static Future<void> prewarm() =>
+      _prewarmFuture ??= LiquidGlassWidgets.initialize();
+
   @override
   Widget build(BuildContext context) => GlassPage(
     background: body,

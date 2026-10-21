@@ -15,6 +15,9 @@ import 'package:flutter/gestures.dart'
         PointerSignalEvent;
 import 'package:flutter/material.dart';
 
+import '../../theme/app_ui_tokens.dart';
+import 'app_acrylic_material.dart';
+
 /// A first-level category bar with a directly draggable underline.
 ///
 /// Tapping and wheel changes use the Material [TabBar] controller and its
@@ -588,11 +591,29 @@ class _AppCategoryBarState extends State<AppCategoryBar>
     final style = theme.textTheme.labelLarge?.copyWith(
       fontWeight: FontWeight.w500,
     );
+    final desktop = AppUiTokens.usesDesktopLayout(context);
+    final textScaler = MediaQuery.textScalerOf(context);
+    var labelHeight = 0.0;
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: textScaler,
+      maxLines: 1,
+    );
+    for (final label in widget.labels) {
+      painter.text = TextSpan(text: label, style: style);
+      painter.layout();
+      labelHeight = math.max(labelHeight, painter.height);
+    }
+    painter.dispose();
+    final barHeight = math.max(
+      desktop ? AppUiTokens.desktopCategoryBarHeight : AppCategoryBar.height,
+      labelHeight + (desktop ? 16 : 24),
+    );
     _scheduleMetricsCapture();
     return Material(
-      color: colors.surface,
+      color: AppAcrylicMaterial.windowFill(context, colors.surface),
       child: SizedBox(
-        height: AppCategoryBar.height,
+        height: barHeight,
         child: Row(
           children: [
             Expanded(
@@ -657,12 +678,13 @@ class _AppCategoryBarState extends State<AppCategoryBar>
                                 // 3dp underline, 300ms Curves.ease controller.
                                 isScrollable: true,
                                 tabAlignment: TabAlignment.start,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: desktop ? 12 : 20,
                                 ),
-                                labelPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
+                                labelPadding: EdgeInsets.symmetric(
+                                  horizontal: desktop ? 10 : 12,
                                 ),
+                                textScaler: textScaler,
                                 indicatorSize: TabBarIndicatorSize.label,
                                 indicatorAnimation:
                                     TabIndicatorAnimation.elastic,
@@ -689,6 +711,9 @@ class _AppCategoryBarState extends State<AppCategoryBar>
                                   )
                                     Tab(
                                       key: _tabKeys[index],
+                                      height:
+                                          barHeight -
+                                          AppCategoryBar.indicatorThickness,
                                       text: widget.labels[index],
                                     ),
                                 ],

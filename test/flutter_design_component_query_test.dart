@@ -56,6 +56,9 @@ void main() {
           'FlutterDesignShowcaseApp',
           'runFlutterDesignShowcase',
           'Switch',
+          'AppWebPage',
+          'AppWebPageController',
+          'AppWorkspaceTabBar',
         ]),
       );
       for (final item in components) {
@@ -70,15 +73,37 @@ void main() {
     },
   );
 
-  test('Kotlin motion contract excludes Flutter desktop policies', () async {
-    final result = await provider.query(names: ['AppMotionEffects']);
-    final component = (result['components'] as List).single as Map;
-    final kotlin = (component['platforms'] as Map)['kotlin'] as Map;
-    expect(kotlin['sourcePath'], endsWith('AppMotionEffects.kt'));
-    for (final raw in kotlin['requirements'] as List) {
-      final rule = raw as Map;
-      expect(rule['source'], isNot(contains('guidance/flutter/')));
-      expect(rule['section'], isNot('desktop/page-forms'));
+  test('queries return only resolvable Flutter contracts', () async {
+    final repositoryRoot = Directory.current.absolute.path;
+    final result = await provider.query(
+      names: ['AppMotionEffects', 'AppAdaptiveNavigationBar'],
+    );
+    final components = (result['components'] as List).cast<Map>();
+
+    for (final component in components) {
+      expect(jsonEncode(component).toLowerCase(), isNot(contains('kotlin')));
+      final platforms = (component['platforms'] as Map).cast<String, dynamic>();
+      expect(platforms.keys.toList(), ['flutter']);
+
+      final flutter = platforms['flutter'] as Map;
+      final sourcePath = flutter['sourcePath'] as String;
+      final source = File(sourcePath);
+      expect(source.absolute.path, startsWith(repositoryRoot));
+      expect(source.existsSync(), isTrue);
+
+      for (final path in (component['guidance'] as List).cast<String>()) {
+        expect(path, startsWith('components/guidance/flutter/'));
+        expect(File(path).existsSync(), isTrue);
+      }
+
+      final requirements = (flutter['requirements'] as List).cast<Map>();
+      expect(requirements, isNotEmpty);
+      for (final rule in requirements) {
+        final ruleSource = rule['source'] as String;
+        if (ruleSource == 'public-package-contract') continue;
+        expect(ruleSource, startsWith('components/guidance/flutter/'));
+        expect(File(ruleSource).existsSync(), isTrue);
+      }
     }
   });
 
@@ -119,5 +144,68 @@ void main() {
     expect(requirements, contains('AppWindowsShell'));
     expect(requirements, contains('AppSettingsPage'));
     expect(requirements, contains('AppMotionEffects'));
+    expect(requirements, contains('AppWebPage'));
+    expect(requirements, contains('AppWebPageController'));
+    expect(requirements, contains('AppWorkspaceTabBar'));
+    expect(requirements, contains('web/embedded-page'));
+    expect(requirements, contains('desktop/density'));
+  });
+
+  test(
+    'queries resolve embedded web component contracts and requirements',
+    () async {
+      final result = await provider.query(
+        names: ['标准内置Web页面', 'AppWebPageController', '工作区标签栏'],
+      );
+      expect(result['mode'], 'query');
+      final components = (result['components'] as List).cast<Map>();
+      expect(components.map((item) => item['englishName']), [
+        'AppWebPage',
+        'AppWebPageController',
+        'AppWorkspaceTabBar',
+      ]);
+      for (final item in components) {
+        expect(
+          item['chineseName'],
+          flutterDesignChineseNames[item['englishName']],
+        );
+        expect(
+          item['publicImport'],
+          'package:flutter_design/flutter_design.dart',
+        );
+        expect(item['usage'], isNotEmpty);
+        final requirements = (item['requirements'] as List).cast<Map>();
+        expect(requirements, isNotEmpty);
+        expect(
+          requirements.any((rule) => rule['section'] == 'web/embedded-page'),
+          isTrue,
+        );
+      }
+      final webPage = components.first;
+      final webRule = (webPage['requirements'] as List)
+          .cast<Map>()
+          .firstWhere((rule) => rule['section'] == 'web/embedded-page');
+      expect(webRule['text'], contains('flutter_inappwebview 6.1.5'));
+      expect(webRule['text'], contains('AppWebPage'));
+    },
+  );
+
+  test('queries resolve desktop density contract for theme and scale', () async {
+    final result = await provider.query(
+      names: ['AppTheme', 'AppTextScale'],
+    );
+    final components = (result['components'] as List).cast<Map>();
+    for (final component in components) {
+      final requirements = (component['requirements'] as List).cast<Map>();
+      expect(
+        requirements.any((rule) => rule['section'] == 'desktop/density'),
+        isTrue,
+      );
+    }
+    final themeRule = (components.first['requirements'] as List)
+        .cast<Map>()
+        .firstWhere((rule) => rule['section'] == 'desktop/density');
+    expect(themeRule['text'], contains('AppPlatformProfile'));
+    expect(themeRule['text'], contains('AppTheme.create'));
   });
 }

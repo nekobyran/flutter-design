@@ -1,10 +1,57 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_design/flutter_design.dart'
+    show AppAcrylicMaterial, AppTheme;
 import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
 import 'package:flutter_design/src/pages/catalog/control_test_page.dart';
 import 'package:flutter_design/src/shared/widgets/app_master_detail_pane_header.dart';
 
 void main() {
+  testWidgets(
+    'standard master workspace reveals acrylic while detail stays opaque',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final theme = AppTheme.create(
+        seedColor: Colors.blue,
+        brightness: Brightness.dark,
+        platform: TargetPlatform.windows,
+        transparentWindow: true,
+      );
+      final definition = controlCatalog.singleWhere(
+        (item) => item.kind == ControlDemoKind.adaptiveMasterDetail,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          builder: (_, child) =>
+              AppAcrylicMaterial(visible: true, child: child!),
+          home: ControlTestPage(definition: definition),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Material>(
+              find.byKey(const ValueKey('standard-master-detail-master-pane')),
+            )
+            .color,
+        Colors.transparent,
+      );
+      expect(
+        tester
+            .widget<Material>(
+              find.byKey(const ValueKey('standard-master-detail-detail-pane')),
+            )
+            .color,
+        theme.colorScheme.surface,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('both master-detail modes paint pane surfaces from route top', (
     tester,
   ) async {

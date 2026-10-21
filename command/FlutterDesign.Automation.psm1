@@ -106,6 +106,7 @@ function Initialize-PortableWindowsToolchain {
     $fileVersion = (Get-Item -LiteralPath $msbuild).VersionInfo.FileVersion
     $match = [regex]::Match([string]$fileVersion, '^\d+\.\d+\.\d+\.\d+')
     if (-not $match.Success) { throw "MSBuild version is unavailable: $fileVersion" }
+    $env:FLUTTER_DESIGN_VS_VERSION = $match.Value
     $env:VSINSTALLDIR = "$vsRoot\"
     $env:VCINSTALLDIR = "$(Join-Path $vsRoot 'VC')\"
     $env:VCToolsInstallDir = "$($msvc.FullName)\"
@@ -131,7 +132,7 @@ function Initialize-PortableWindowsToolchain {
         $env:TMP = $cache.Temp
 
     $env:LOCALAPPDATA = $cache.LocalAppData
-        $preferredPath = @($msvcBin, $windowsSdkBin, (Split-Path -Parent $msbuild), (Join-Path $vsRoot 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin'), (Join-Path $vsRoot 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja'), (Join-Path $sdkRoot 'flutter\bin'))
+        $preferredPath = @($msvcBin, $windowsSdkBin, (Split-Path -Parent $msbuild), (Join-Path $vsRoot 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin'), (Join-Path $vsRoot 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja'), (Join-Path $sdkRoot 'flutter\bin'), (Join-Path $sdkRoot 'nuget'))
     $env:PATH = (@($preferredPath) + @($env:PATH -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique) -join ';'
     [pscustomobject]@{ visualStudio = $vsRoot; windowsSdk = $windowsSdkRoot; windowsSdkVersion = $windowsSdk.Name; msvc = $msvc.FullName; cacheRoot = $cacheRoot }
 }
@@ -215,7 +216,11 @@ function Invoke-PortableWindowsNinjaBuild {
     $executable = Join-Path $sourceBundle 'flutter_design.exe'
     Assert-Leaf $executable 'Portable Ninja Windows executable'
 
-    $canonicalBundle = Join-Path $Context.ProjectRoot ("build\\windows\\x64\\runner\\$BuildMode")
+    $canonicalBundle = [IO.Path]::GetFullPath((Join-Path $Context.ProjectRoot ("build\\windows\\x64\\runner\\$BuildMode")))
+    $resolvedRoot = [IO.Path]::GetFullPath($Context.ProjectRoot).TrimEnd('\') + '\'
+    if (-not $canonicalBundle.StartsWith($resolvedRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Windows build output must remain inside the project.'
+    }
     if (Test-Path -LiteralPath $canonicalBundle) {
         Remove-Item -LiteralPath $canonicalBundle -Recurse -Force
     }
@@ -499,7 +504,15 @@ function Invoke-FlutterDesignAction {
         $data.stdout = $processResult.stdout; $data.stderr = $processResult.stderr; $data.processExitCode = $processResult.processExitCode
         if ($processResult.processExitCode -ne 0) { return New-AutomationResult $Action $RequestId $startedAt $false 'execution_failed' ([pscustomobject]$data) (New-AutomationError 'flutter_failed' "Flutter exited with code $($processResult.processExitCode)." $null) }
 
-        if ($Action -eq 'RunWindowsDebug') { $executable = Join-Path $context.ProjectRoot 'build\windows\x64\runner\Debug\flutter_design.exe'; Assert-Leaf $executable 'Windows debug executable'; $data.launchedProcessId = (Start-Process -FilePath $executable -WindowStyle Normal -PassThru).Id }
+        if ($Action -in @('BuildWindowsDebug', 'BuildWindowsRelease', 'BuildAllDebug', 'RunWindowsDebug')) {
+            $buildMode = if ($Action -eq 'BuildWindowsRelease') { 'Release' } else { 'Debug' }
+            $executable = Join-Path $context.ProjectRoot "build\windows\x64\runner\$buildMode\flutter_design.exe"
+            Assert-Leaf $executable 'Windows executable'
+            $shortcutScript = Join-Path $PSScriptRoot 'Update-FlutterDesignShortcut.ps1'
+            Assert-Leaf $shortcutScript 'FlutterDesign shortcut updater'
+            $null = & $shortcutScript -ExecutablePath $executable
+        }
+        if ($Action -eq 'RunWindowsDebug') { $data.launchedProcessId = (Start-Process -FilePath $executable -WindowStyle Normal -PassThru).Id }
         return New-AutomationResult $Action $RequestId $startedAt $true 'success' ([pscustomobject]$data) $null
     } catch [System.ArgumentException] {
         return New-AutomationResult $Action $RequestId $startedAt $false 'invalid_request' $null (New-AutomationError 'invalid_argument' $_.Exception.Message $null)

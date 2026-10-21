@@ -74,6 +74,35 @@ void main() {
     );
   });
 
+  for (final brightness in Brightness.values) {
+    test('desktop selected label contrast stays readable $brightness', () {
+      final theme = AppTheme.create(
+        seedColor: const Color(0xFF6750A4),
+        brightness: brightness,
+        platform: TargetPlatform.windows,
+      );
+      final roles = theme.extension<AppSurfaceHierarchy>()!;
+      final a = roles.navigationSelectionSurface.computeLuminance();
+      final b = roles.navigationSelectionForeground.computeLuminance();
+      final contrast = a > b ? (a + .05) / (b + .05) : (b + .05) / (a + .05);
+      expect(contrast, greaterThanOrEqualTo(4.5));
+      final mobile = AppTheme.create(
+        seedColor: const Color(0xFF6750A4),
+        brightness: brightness,
+        platform: TargetPlatform.android,
+      );
+      final mobileRoles = mobile.extension<AppSurfaceHierarchy>()!;
+      expect(
+        mobileRoles.navigationSelectionSurface,
+        mobile.colorScheme.secondaryContainer,
+      );
+      expect(
+        mobileRoles.navigationSelectionForeground,
+        mobile.colorScheme.onSecondaryContainer,
+      );
+    });
+  }
+
   testWidgets(
     'Acrylic dialog stays opaque and blocks clicks from reaching the desktop layer',
     (tester) async {

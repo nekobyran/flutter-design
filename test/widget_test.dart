@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/app.dart';
 
+import 'support/showcase/glass_prewarm.dart';
+
 Finder navigationDestination(String label) => find.byWidgetPredicate(
   (widget) =>
       widget.key == ValueKey('app-navigation-destination-$label') ||
@@ -9,6 +11,8 @@ Finder navigationDestination(String label) => find.byWidgetPredicate(
 );
 
 void main() {
+  setUpAll(prewarmShowcaseGlassForWidgetTests);
+
   testWidgets(
     'showcase shell exposes controls pages animation plugins and rules on wide layouts',
 

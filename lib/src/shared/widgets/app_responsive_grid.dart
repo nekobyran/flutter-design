@@ -310,6 +310,7 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
   AppResponsiveGridLayout? _from;
   AppResponsiveGridLayout? _to;
   List<AppResponsiveGridItemSizing>? _sizing;
+  double? _textScale;
 
   @override
   void didUpdateWidget(AppResponsiveGrid oldWidget) {
@@ -377,7 +378,14 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
           (previous.columns != layout.columns ||
               !_sameInts(previous.rowStarts, layout.rowStarts) ||
               !_sameSizing(_sizing, sizes));
-      if (rearranged) {
+      if (_textScale != null && _textScale != textScale) {
+        // New glyph sizes cannot fit in the preceding frame's smaller cards.
+        // Apply text preference changes atomically; ordinary window reflow
+        // continues to animate positions and dimensions.
+        _from = null;
+        _to = layout;
+        _reflow.value = 1;
+      } else if (rearranged) {
         _from = _visibleLayout();
         _to = layout;
         if (widget.reflowDuration > Duration.zero &&
@@ -391,6 +399,7 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
         _to = layout;
       }
       _sizing = sizes;
+      _textScale = textScale;
       final grid = GridView.builder(
         padding: widget.padding,
         controller: widget.controller,

@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_design/src/app.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
+import 'package:flutter_design/src/pages/catalog/showcase_catalog.dart';
+import 'package:flutter_design/src/shared/widgets/app_responsive_grid.dart';
+
+import 'support/showcase/glass_prewarm.dart';
 
 Finder navigationDestination(String label) => find.byWidgetPredicate(
   (widget) =>
@@ -10,6 +14,8 @@ Finder navigationDestination(String label) => find.byWidgetPredicate(
 );
 
 void main() {
+  setUpAll(prewarmShowcaseGlassForWidgetTests);
+
   test(
     'catalog areas keep controls, pages, and animation definitions apart',
     () {
@@ -25,6 +31,7 @@ void main() {
           'app-adaptive-navigation',
           'app-pinned-multi-select',
           'app-liquid-glass-bottom-bar',
+          'app-web-page',
         },
       );
       expect(
@@ -142,4 +149,78 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'desktop density fits more cards in the same viewport than mobile',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      Widget buildCatalog(TargetPlatform platform, Key key) {
+        return MaterialApp(
+          theme: ThemeData(useMaterial3: true, platform: platform),
+          home: Scaffold(
+            body: ShowcaseCatalogGrid(
+              gridKey: key,
+              itemCount: 20,
+              itemBuilder: (context, index) {
+                return ShowcaseCatalogCard(
+                  cardKey: ValueKey('card-$index'),
+                  icon: Icons.star,
+                  title: 'Card $index',
+                  subtitle: 'Subtitle $index',
+                  onTap: () {},
+                );
+              },
+            ),
+          ),
+        );
+      }
+
+      // Desktop platform
+      await tester.pumpWidget(
+        buildCatalog(TargetPlatform.windows, const ValueKey('desktop-grid')),
+      );
+      await tester.pumpAndSettle();
+
+      final desktopGrid = tester.widget<AppResponsiveGrid>(
+        find.byKey(const ValueKey('desktop-grid')),
+      );
+      expect(desktopGrid.minItemWidth, ShowcaseCatalogGrid.desktopMinCardWidth);
+      expect(desktopGrid.maxItemWidth, ShowcaseCatalogGrid.desktopMaxCardWidth);
+      expect(desktopGrid.itemExtent, ShowcaseCatalogGrid.desktopCardExtent);
+
+      final desktopGridView = tester.widget<GridView>(find.byType(GridView));
+      final desktopDelegate =
+          desktopGridView.gridDelegate
+              as SliverGridDelegateWithFixedCrossAxisCount;
+      final desktopColumns = desktopDelegate.crossAxisCount;
+
+      // Mobile platform
+      await tester.pumpWidget(
+        buildCatalog(TargetPlatform.android, const ValueKey('mobile-grid')),
+      );
+      await tester.pumpAndSettle();
+
+      final mobileGrid = tester.widget<AppResponsiveGrid>(
+        find.byKey(const ValueKey('mobile-grid')),
+      );
+      expect(mobileGrid.minItemWidth, ShowcaseCatalogGrid.minCardWidth);
+      expect(mobileGrid.maxItemWidth, ShowcaseCatalogGrid.maxCardWidth);
+      expect(mobileGrid.itemExtent, ShowcaseCatalogGrid.cardExtent);
+
+      final mobileGridView = tester.widget<GridView>(find.byType(GridView));
+      final mobileDelegate =
+          mobileGridView.gridDelegate
+              as SliverGridDelegateWithFixedCrossAxisCount;
+      final mobileColumns = mobileDelegate.crossAxisCount;
+
+      // Desktop columns must be greater than mobile columns in the same viewport
+      expect(desktopColumns, greaterThan(mobileColumns));
+      expect(desktopColumns, 5);
+      expect(mobileColumns, 4);
+    },
+  );
 }

@@ -167,10 +167,9 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
 
   /// Drag band for the desktop navigation sidebar.
   ///
-  /// The band starts at the compact width so dragging can never produce a rail
-  /// narrower than the label-bearing baseline, and stops before the sidebar
-  /// starts to crowd the page content on a 1280 wide desktop window.
-  static const sidebarResizableMinWidth = sidebarCompactWidth;
+  /// The desktop range is 160–480dp; the layout also reserves at least 360dp
+  /// for the page content on narrow windows.
+  static const sidebarResizableMinWidth = AppUiTokens.desktopSidebarMinWidth;
   static const sidebarResizableMaxWidth = AppUiTokens.desktopSidebarMaxWidth;
 
   static const sidebarWideBreakpoint = AppUiTokens.desktopWideBreakpoint;
@@ -190,7 +189,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
     );
   }
 
-  /// Height of one destination row; matches the 36 dp desktop row rhythm.
+  /// Minimum height of one desktop destination row.
   static const navigationItemHeight = AppUiTokens.desktopItemMinHeight;
 
   static const bottomBarHeight = 72.0;
@@ -300,13 +299,26 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
     final outline =
         outlineColor ?? hierarchy?.navigationOutline ?? scheme.outlineVariant;
     final selectionForeground =
-        hierarchy?.navigationSelectionForeground ?? scheme.onSecondaryContainer;
-    final selectionSurface = Color.alphaBlend(
-      selectionForeground.withValues(
-        alpha: scheme.brightness == Brightness.dark ? .14 : .10,
-      ),
-      hierarchy?.navigationSelectionSurface ?? scheme.secondaryContainer,
-    );
+        hierarchy?.navigationSelectionForeground ??
+        (desktopNavigation ? scheme.primary : scheme.onSecondaryContainer);
+    final selectionBase =
+        hierarchy?.navigationSelectionSurface ??
+        (desktopNavigation
+            ? Color.alphaBlend(
+                scheme.primary.withValues(
+                  alpha: scheme.brightness == Brightness.dark ? .20 : .12,
+                ),
+                scheme.surface,
+              )
+            : scheme.secondaryContainer);
+    final selectionSurface = desktopNavigation
+        ? selectionBase
+        : Color.alphaBlend(
+            selectionForeground.withValues(
+              alpha: scheme.brightness == Brightness.dark ? .14 : .10,
+            ),
+            selectionBase,
+          );
 
     final targetSidebarWidth = iconOnlySidebar
         ? sidebarIconOnlyWidth
@@ -679,12 +691,13 @@ class _ResizableNavigationSidebarState
             ),
             if (showHandle)
               Positioned(
-                left: width - appVerticalSplitRatioHandleHitWidth / 2,
+                left: width - appNavigationRatioHandleHitWidth / 2,
                 top: 0,
                 bottom: 0,
-                width: appVerticalSplitRatioHandleHitWidth,
+                width: appNavigationRatioHandleHitWidth,
                 child: AppVerticalSplitRatioHandle(
                   key: const ValueKey('app-navigation-sidebar-ratio-handle'),
+                  style: AppSplitRatioHandleStyle.navigation,
                   ratio: ratio,
                   availableExtent: available,
                   minRatio: minRatio,
@@ -1017,7 +1030,9 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
   void _updateItemHeight() {
     _measuredLabels = [for (final item in widget.destinations) item.label];
     _measuredIconOnly = widget.iconOnly;
-    var height = AppAdaptiveNavigationBar.navigationItemHeight;
+    var height = AppUiTokens.usesDesktopLayout(context)
+        ? AppAdaptiveNavigationBar.navigationItemHeight
+        : 36.0;
     if (!widget.iconOnly) {
       final style = Theme.of(
         context,
@@ -1266,11 +1281,13 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
         key: const ValueKey('app-navigation-selection-surface'),
         decoration: BoxDecoration(
           color: widget.selectionSurface,
+          border: widget.interactive
+              ? null
+              : Border.all(
+                  color: widget.selectionForeground.withValues(alpha: .24),
+                ),
           borderRadius: BorderRadius.circular(
             AppAdaptiveNavigationBar.navigationItemRadius,
-          ),
-          border: Border.all(
-            color: widget.selectionForeground.withValues(alpha: .24),
           ),
         ),
       ),

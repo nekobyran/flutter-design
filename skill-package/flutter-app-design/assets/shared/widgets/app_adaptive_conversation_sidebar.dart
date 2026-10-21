@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/app_ui_tokens.dart';
 
 import 'adaptive_master_detail_layout.dart';
+import 'app_acrylic_material.dart';
 import 'app_master_detail_pane_header.dart';
 import 'app_page_header.dart';
 
@@ -133,7 +135,10 @@ class _AppAdaptiveConversationSidebarState
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (routeContext) => Scaffold(
-            backgroundColor: Theme.of(routeContext).colorScheme.surface,
+            backgroundColor: AppAcrylicMaterial.windowFill(
+              routeContext,
+              Theme.of(routeContext).colorScheme.surface,
+            ),
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -171,13 +176,33 @@ class _AppAdaptiveConversationSidebarState
           onSelected: (item) => _select(context, item, wide),
         );
 
-        if (!wide) return master;
+        final theme = Theme.of(context);
+        final scheme = theme.colorScheme;
+        final navigationSurface =
+            theme.extension<AppSurfaceHierarchy>()?.navigationSurface ??
+            scheme.surfaceContainerLow;
+        final masterSurface = AppAcrylicMaterial.navigationFill(
+          context,
+          navigationSurface,
+        );
+        if (!wide) {
+          return Material(
+            key: const ValueKey('app-conversation-compact-master-surface'),
+            color: masterSurface,
+            child: master,
+          );
+        }
 
         return AppAdaptiveMasterDetailLayout(
           masterWidth: widget.masterWidth,
           roundedDetail: true,
-          masterColor: Theme.of(context).colorScheme.surface,
-          detailColor: Theme.of(context).colorScheme.surfaceContainerLow,
+          masterKey: const ValueKey('app-conversation-master-surface'),
+          detailKey: const ValueKey('app-conversation-detail-surface'),
+          masterColor: masterSurface,
+          detailColor: AppAcrylicMaterial.windowFill(
+            context,
+            scheme.surfaceContainerLow,
+          ),
           master: master,
           detail: selected == null
               ? widget.emptyDetail ?? const _EmptyConversationDetail()

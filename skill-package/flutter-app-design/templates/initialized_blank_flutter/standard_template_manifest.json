@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 29
+    "version": 31
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.5.1",
-    "updateAsset": "flutter-app-design-standard-template-v1.5.1.zip"
+    "releaseTag": "v1.5.2",
+    "updateAsset": "flutter-app-design-standard-template-v1.5.2.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -25,6 +25,8 @@
     "requiresReceipt": true
   },
   "pubspecDependencies": {
+    "flutter_svg": "2.3.0",
+    "flutter_inappwebview": "6.1.5",
     "liquid_glass_widgets": "1.11.0",
     "cupertino_icons": "1.0.8",
     "flutter_design_windows": "{path: plugin/flutter_design_windows}",
@@ -540,6 +542,56 @@
       "source": "SKILL.md",
       "target": "skill-package/flutter-app-design/SKILL.md",
       "kind": "skill"
+    },
+    {
+      "source": "assets/shared/web_viewport_scope.dart",
+      "target": "lib/src/shared/web_viewport_scope.dart",
+      "kind": "shell"
+    },
+    {
+      "source": "assets/shared/platform/web_viewport_insets_web.dart",
+      "target": "lib/src/shared/platform/web_viewport_insets_web.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/web_viewport_insets_stub.dart",
+      "target": "lib/src/shared/platform/web_viewport_insets_stub.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/package/app_web_page_controller.dart",
+      "target": "lib/src/package/app_web_page_controller.dart",
+      "kind": "package"
+    },
+    {
+      "source": "assets/shared/widgets/app_workspace_tab_bar.dart",
+      "target": "lib/src/shared/widgets/app_workspace_tab_bar.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_web_page.dart",
+      "target": "lib/src/shared/widgets/app_web_page.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/platform/app_web_view.dart",
+      "target": "lib/src/shared/platform/app_web_view.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/app_web_view_io.dart",
+      "target": "lib/src/shared/platform/app_web_view_io.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/app_web_view_stub.dart",
+      "target": "lib/src/shared/platform/app_web_view_stub.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/app_web_view_web.dart",
+      "target": "lib/src/shared/platform/app_web_view_web.dart",
+      "kind": "platform"
     }
   ]
 }

@@ -1,5 +1,10 @@
 # Project-level configuration.
 cmake_minimum_required(VERSION 3.14)
+if(DEFINED ENV{FLUTTER_DESIGN_VS_VERSION} AND CMAKE_GENERATOR MATCHES "^Visual Studio")
+  file(TO_CMAKE_PATH "$ENV{VSINSTALLDIR}" FLUTTER_DESIGN_VS_ROOT)
+  string(REGEX REPLACE "/$" "" FLUTTER_DESIGN_VS_ROOT "${FLUTTER_DESIGN_VS_ROOT}")
+  set(CMAKE_GENERATOR_INSTANCE "${FLUTTER_DESIGN_VS_ROOT},version=$ENV{FLUTTER_DESIGN_VS_VERSION}" CACHE STRING "" FORCE)
+endif()
 project(initialized_blank_flutter LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
@@ -56,6 +61,10 @@ add_subdirectory("runner")
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)
+if(TARGET flutter_inappwebview_windows_DEPENDENCIES_DOWNLOAD)
+  set_target_properties(flutter_inappwebview_windows_DEPENDENCIES_DOWNLOAD PROPERTIES
+    VS_GLOBAL_TLogLocation "${CMAKE_BINARY_DIR}/webview-deps/$(Configuration)/")
+endif()
 
 
 # === Installation ===

@@ -51,7 +51,7 @@ flutter run -d <android-device>
 
 ## Standard template auto-update
 
-This template is marked as `initialized-blank-flutter@29`. Standard reusable files listed in `standard_template_manifest.json` can be refreshed by the FlutterDesign skill updater without touching project identity, signing files, receipts, business pages, build caches, or `.dart_tool`. Keep business code out of listed standard files or intentionally fork them before removing them from the local manifest.
+This template is marked as `initialized-blank-flutter@31`. Standard reusable files listed in `standard_template_manifest.json` can be refreshed by the FlutterDesign skill updater without touching project identity, signing files, receipts, business pages, build caches, or `.dart_tool`. Keep business code out of listed standard files or intentionally fork them before removing them from the local manifest.
 
 
 ## Standard adaptive conversation sidebar

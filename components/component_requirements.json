@@ -40,14 +40,12 @@
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
         "flutter/controls-navigation:17",
-        "flutter/motion-recipes:12",
-        "kotlin/motion-performance:20"
+        "flutter/motion-recipes:12"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/kotlin/motion-performance.md"
+        "components/guidance/flutter/motion-recipes.md"
       ],
       "sourcePath": "lib/src/shared/widgets/adaptive_action_menu.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -55,10 +53,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/adaptive_action_menu.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -113,14 +107,12 @@
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
         "flutter/controls-navigation:23",
-        "flutter/motion-recipes:15",
-        "kotlin/compose-material3:29"
+        "flutter/motion-recipes:15"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/motion-recipes.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_anchored_dropdown.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -151,10 +143,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_fade_expand_transition.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppAnchoredDropdown.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -183,14 +171,12 @@
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
         "flutter/pages-layout:15",
-        "kotlin/navigation-lists:19",
         "desktop/page-forms"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/navigation-lists.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/shared/widgets/adaptive_master_detail_layout.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -198,10 +184,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/adaptive_master_detail_layout.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -214,17 +196,11 @@
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
-        "flutter/controls-navigation:19",
-        "kotlin/compose-material3:36",
-        "kotlin/motion-performance:18",
-        "kotlin/navigation-lists:25"
+        "flutter/controls-navigation:19"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
-        "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md",
-        "components/guidance/kotlin/navigation-lists.md"
+        "components/guidance/flutter/controls-navigation.md"
       ],
       "sourcePath": "lib/src/shared/widgets/adaptive_multi_select_action_bar.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -232,10 +208,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/adaptive_multi_select_action_bar.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -248,13 +220,11 @@
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
-        "flutter/controls-navigation:19",
-        "kotlin/compose-material3:36"
+        "flutter/controls-navigation:19"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
-        "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/controls-navigation.md"
       ],
       "sourcePath": "lib/src/shared/widgets/adaptive_multi_select_action_bar.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -262,15 +232,11 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/adaptive_multi_select_action_bar.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
     "AppAdaptiveNavigationBar": {
-      "usage": "移动端与桌面端共用的自适应主导航。",
+      "usage": "自适应主导航；桌面 sidebarResizable 使用公共 navigation 握纹拖动条，在内容最小宽度允许时支持 160–480dp；选中底色使用共享主题角色一次混合，移动端保持原 Material 角色。",
       "requirementIds": [
         "flutter/architecture-theme:13",
         "flutter/architecture-theme:14",
@@ -295,17 +261,14 @@
         "flutter/pages-layout:12",
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
-        "flutter/pages-layout:15",
-        "kotlin/navigation-lists:18",
-        "kotlin/navigation-lists:25"
+        "flutter/pages-layout:15"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/desktop.md",
         "components/guidance/flutter/motion-navigation.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/navigation-lists.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/shared/widgets/adaptive_navigation_bar.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -313,10 +276,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/adaptive_navigation_bar.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -396,15 +355,11 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_adaptive_conversation_sidebar.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
     "AppCategoryBar": {
-      "usage": "一级分类栏。",
+      "usage": "一级分类标签栏；主背景跟随 AppAcrylicMaterial 渐变，材质生效时不另画不透明色带，点击、拖动与指示器由公共组件负责。",
       "requirementIds": [
         "flutter/architecture-theme:13",
         "flutter/architecture-theme:14",
@@ -428,17 +383,13 @@
         "flutter/pages-layout:12",
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
-        "flutter/pages-layout:15",
-        "kotlin/compose-material3:34",
-        "kotlin/motion-performance:17"
+        "flutter/pages-layout:15"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/desktop.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_category_bar.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -446,10 +397,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_category_bar.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -473,10 +420,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_circular_capacity_indicator.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppCircularCapacityIndicator.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -507,17 +450,14 @@
         "flutter/pages-layout:12",
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
-        "flutter/pages-layout:15",
-        "kotlin/motion-performance:8",
-        "kotlin/motion-performance:16"
+        "flutter/pages-layout:15"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/motion-navigation.md",
         "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/motion-performance.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_content_page_switcher.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -571,7 +511,7 @@
       }
     },
     "AppVerticalSplitRatioHandle": {
-      "usage": "可复用竖向比例拖动栏；包含 hover/focus/drag 状态动画、1:1 直接拖动、边界阻尼与弹簧回位。",
+      "usage": "可复用竖向比例拖动栏；standard 默认样式与 navigation 握纹样式共用 hover/focus/drag、1:1 拖动、越界阻尼与弹簧回位；松手及路由返回保持细柄。业务通过 style 选择样式，不复制手势或状态机。",
       "requirementIds": [
         "flutter/architecture-theme:13",
         "flutter/architecture-theme:14",
@@ -619,13 +559,11 @@
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
-        "flutter/controls-navigation:22",
-        "kotlin/compose-material3:37"
+        "flutter/controls-navigation:22"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
-        "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/controls-navigation.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_custom_painted_control.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -633,10 +571,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_custom_painted_control.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -652,20 +586,14 @@
         "flutter/controls-navigation:27",
         "flutter/desktop:11",
         "flutter/mobile:5",
-        "flutter/motion-recipes:16",
-        "kotlin/compose-material3:28",
-        "kotlin/compose-material3:33",
-        "kotlin/compose-material3:66",
-        "kotlin/motion-performance:14"
+        "flutter/motion-recipes:16"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/desktop.md",
         "components/guidance/flutter/mobile.md",
-        "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md"
+        "components/guidance/flutter/motion-recipes.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_dynamic_island_message.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -673,10 +601,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_dynamic_island_message.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDynamicIslandMessage.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -689,16 +613,11 @@
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
-        "flutter/controls-navigation:23",
-        "kotlin/compose-material3:29",
-        "kotlin/compose-material3:59",
-        "kotlin/data-background:18"
+        "flutter/controls-navigation:23"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
-        "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/data-background.md"
+        "components/guidance/flutter/controls-navigation.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_file_picker.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -706,10 +625,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_file_picker.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppFilePicker.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -722,14 +637,11 @@
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
-        "flutter/controls-navigation:25",
-        "kotlin/compose-material3:31",
-        "kotlin/compose-material3:62"
+        "flutter/controls-navigation:25"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
-        "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/controls-navigation.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_image_viewer_editor.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -737,15 +649,11 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_image_viewer_editor.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppImageViewerEditor.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
     "AppLiquidGlassPage": {
-      "usage": "液态玻璃背景捕获宿主，单次挂载真实页面，底栏使用上游 shader 折射。",
+      "usage": "液态玻璃导航的常驻背景宿主，保持单一正文树与真实背景采样。可在应用首帧后调用 AppLiquidGlassPage.prewarm()，复用上游 shader 初始化；预热属于可选能力，空白工程不预加载所有控件。",
       "requirementIds": [
         "flutter/architecture-theme:13",
         "flutter/architecture-theme:14",
@@ -768,14 +676,12 @@
         "flutter/pages-layout:12",
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
-        "flutter/pages-layout:15",
-        "kotlin/compose-material3:38"
+        "flutter/pages-layout:15"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_liquid_glass_bottom_bar.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -783,10 +689,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_liquid_glass_bottom_bar.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppLiquidGlassBottomBar.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -814,15 +716,12 @@
         "flutter/pages-layout:12",
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
-        "flutter/pages-layout:15",
-        "kotlin/compose-material3:27",
-        "kotlin/compose-material3:38"
+        "flutter/pages-layout:15"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_liquid_glass_bottom_bar.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -830,10 +729,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_liquid_glass_bottom_bar.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppLiquidGlassBottomBar.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -862,14 +757,12 @@
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
         "flutter/pages-layout:15",
-        "kotlin/compose-material3:20",
         "desktop/page-forms"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_master_detail_pane_header.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -877,10 +770,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_master_detail_pane_header.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -897,16 +786,14 @@
         "flutter/controls-navigation:21",
         "flutter/desktop:1",
         "flutter/motion-recipes:13",
-        "flutter/pages-layout:4",
-        "kotlin/motion-performance:19"
+        "flutter/pages-layout:4"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/desktop.md",
         "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/motion-performance.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_material_dialog.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -930,16 +817,14 @@
         "flutter/controls-navigation:21",
         "flutter/desktop:1",
         "flutter/motion-recipes:13",
-        "flutter/pages-layout:4",
-        "kotlin/motion-performance:19"
+        "flutter/pages-layout:4"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/desktop.md",
         "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/motion-performance.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_material_dialog.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -959,14 +844,11 @@
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
-        "flutter/controls-navigation:25",
-        "kotlin/compose-material3:31",
-        "kotlin/compose-material3:64"
+        "flutter/controls-navigation:25"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
-        "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/controls-navigation.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_music_player.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -974,10 +856,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_music_player.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppMusicPlayer.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -992,16 +870,13 @@
         "flutter/controls-navigation:4",
         "flutter/controls-navigation:24",
         "flutter/desktop:12",
-        "flutter/mobile:6",
-        "kotlin/compose-material3:30",
-        "kotlin/compose-material3:60"
+        "flutter/mobile:6"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/desktop.md",
-        "components/guidance/flutter/mobile.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/mobile.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_open_with.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -1009,10 +884,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_open_with.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppOpenWithPicker.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -1042,14 +913,12 @@
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
         "flutter/pages-layout:15",
-        "kotlin/compose-material3:35",
         "desktop/page-forms"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_page_header.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -1057,10 +926,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_page_header.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -1180,17 +1045,12 @@
         "flutter/controls-navigation:4",
         "flutter/controls-navigation:26",
         "flutter/motion-recipes:14",
-        "kotlin/compose-material3:32",
-        "kotlin/compose-material3:65",
-        "kotlin/motion-performance:13",
         "motion/seamless"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md"
+        "components/guidance/flutter/motion-recipes.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_seamless_card.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -1198,10 +1058,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_seamless_card.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppSeamlessCard.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -1230,20 +1086,13 @@
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
         "flutter/pages-layout:15",
-        "kotlin/motion-performance:11",
-        "kotlin/motion-performance:12",
-        "kotlin/navigation-lists:20",
-        "kotlin/navigation-lists:23",
-        "kotlin/navigation-lists:25",
         "desktop/page-forms"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/motion-navigation.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/motion-performance.md",
-        "components/guidance/kotlin/navigation-lists.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_sidebar_layout.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -1251,10 +1100,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_sidebar_layout.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -1284,18 +1129,13 @@
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
         "flutter/pages-layout:15",
-        "kotlin/motion-performance:12",
-        "kotlin/navigation-lists:20",
-        "kotlin/navigation-lists:22",
         "desktop/page-forms"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/motion-navigation.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/motion-performance.md",
-        "components/guidance/kotlin/navigation-lists.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_sidebar_master_detail_layout.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -1303,10 +1143,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_sidebar_master_detail_layout.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -1319,14 +1155,11 @@
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
-        "flutter/controls-navigation:25",
-        "kotlin/compose-material3:31",
-        "kotlin/compose-material3:63"
+        "flutter/controls-navigation:25"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
-        "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/controls-navigation.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_text_editor.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -1334,10 +1167,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_text_editor.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppTextEditor.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -1351,18 +1180,12 @@
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
         "flutter/controls-navigation:28",
-        "flutter/motion-recipes:17",
-        "kotlin/compose-material3:4",
-        "kotlin/compose-material3:32",
-        "kotlin/compose-material3:67",
-        "kotlin/motion-performance:15"
+        "flutter/motion-recipes:17"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md"
+        "components/guidance/flutter/motion-recipes.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_toast.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -1370,10 +1193,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_toast.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppToast.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -1387,18 +1206,12 @@
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
         "flutter/controls-navigation:28",
-        "flutter/motion-recipes:17",
-        "kotlin/compose-material3:4",
-        "kotlin/compose-material3:32",
-        "kotlin/compose-material3:67",
-        "kotlin/motion-performance:15"
+        "flutter/motion-recipes:17"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md"
+        "components/guidance/flutter/motion-recipes.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_toast.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -1419,18 +1232,12 @@
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
         "flutter/controls-navigation:28",
-        "flutter/motion-recipes:17",
-        "kotlin/compose-material3:4",
-        "kotlin/compose-material3:32",
-        "kotlin/compose-material3:67",
-        "kotlin/motion-performance:15"
+        "flutter/motion-recipes:17"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md"
+        "components/guidance/flutter/motion-recipes.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_toast.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -1438,10 +1245,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_toast.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppToast.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -1454,14 +1257,11 @@
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
-        "flutter/controls-navigation:25",
-        "kotlin/compose-material3:31",
-        "kotlin/compose-material3:61"
+        "flutter/controls-navigation:25"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
-        "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/controls-navigation.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_video_player.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -1469,10 +1269,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_video_player.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppVideoPlayer.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -1484,14 +1280,11 @@
         "flutter/controls-navigation:1",
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
-        "flutter/controls-navigation:4",
-        "kotlin/compose-material3:5",
-        "kotlin/compose-material3:27"
+        "flutter/controls-navigation:4"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
-        "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/controls-navigation.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_wavy_progress_indicator.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -1607,8 +1400,9 @@
       }
     },
     "AppWindowsShell": {
-      "usage": "复用 WindowChrome 与分层 Esc 策略的桌面应用壳。",
+      "usage": "在 MaterialApp.builder 接入共享窗口壳，复用 WindowChrome 与分层 Esc；Web 配合公共 FastStart 启动器自动处理原生缩放与键盘避让。",
       "requirementIds": [
+        "web/layout-viewport",
         "flutter/architecture-theme:13",
         "flutter/architecture-theme:14",
         "flutter/basic-troubleshooting:1",
@@ -1638,7 +1432,8 @@
         "components/guidance/flutter/basic-troubleshooting.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/desktop.md",
-        "components/guidance/flutter/initialization.md"
+        "components/guidance/flutter/initialization.md",
+        "components/guidance/flutter/web-performance.md"
       ],
       "sourcePath": "lib/src/shared/windows_app_shell.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -1750,7 +1545,8 @@
         "flutter/controls-navigation:4",
         "flutter/controls-navigation:32",
         "flutter/desktop:8",
-        "flutter/desktop:9"
+        "flutter/desktop:9",
+        "desktop/density"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
@@ -1832,7 +1628,8 @@
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
         "flutter/pages-layout:15",
-        "desktop/page-forms"
+        "desktop/page-forms",
+        "desktop/density"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
@@ -1845,10 +1642,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_settings_page.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppDesignControls.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -1875,7 +1668,8 @@
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
-        "flutter/desktop:8"
+        "flutter/desktop:8",
+        "desktop/density"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
@@ -1991,26 +1785,6 @@
         "flutter/motion-review:13",
         "flutter/motion-review:16",
         "flutter/pages-layout:9",
-        "kotlin/compose-material3:29",
-        "kotlin/compose-material3:32",
-        "kotlin/compose-material3:33",
-        "kotlin/compose-material3:55",
-        "kotlin/compose-material3:65",
-        "kotlin/compose-material3:66",
-        "kotlin/motion-performance:8",
-        "kotlin/motion-performance:9",
-        "kotlin/motion-performance:10",
-        "kotlin/motion-performance:14",
-        "kotlin/motion-performance:15",
-        "kotlin/motion-performance:19",
-        "kotlin/motion-performance:22",
-        "kotlin/motion-performance:24",
-        "kotlin/motion-performance:29",
-        "kotlin/motion-performance:30",
-        "kotlin/motion-performance:32",
-        "kotlin/motion-performance:34",
-        "kotlin/motion-performance:57",
-        "kotlin/navigation-lists:18",
         "motion/paint-effects",
         "motion/controller",
         "motion/seamless"
@@ -2026,10 +1800,7 @@
         "components/guidance/flutter/motion-navigation.md",
         "components/guidance/flutter/motion-recipes.md",
         "components/guidance/flutter/motion-review.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md",
-        "components/guidance/kotlin/navigation-lists.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/motion/app_motion_effects.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -2037,10 +1808,6 @@
         "flutter": {
           "sourcePath": "lib/src/motion/app_motion_effects.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppMotionEffects.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -2082,22 +1849,6 @@
         "flutter/motion-review:10",
         "flutter/motion-review:12",
         "flutter/motion-review:16",
-        "kotlin/compose-material3:29",
-        "kotlin/compose-material3:32",
-        "kotlin/compose-material3:33",
-        "kotlin/compose-material3:55",
-        "kotlin/compose-material3:65",
-        "kotlin/compose-material3:66",
-        "kotlin/motion-performance:8",
-        "kotlin/motion-performance:14",
-        "kotlin/motion-performance:15",
-        "kotlin/motion-performance:22",
-        "kotlin/motion-performance:27",
-        "kotlin/motion-performance:30",
-        "kotlin/motion-performance:32",
-        "kotlin/motion-performance:34",
-        "kotlin/motion-performance:57",
-        "kotlin/navigation-lists:18",
         "motion/paint-effects",
         "motion/controller",
         "motion/seamless"
@@ -2111,10 +1862,7 @@
         "components/guidance/flutter/motion-gesture.md",
         "components/guidance/flutter/motion-navigation.md",
         "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/flutter/motion-review.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md",
-        "components/guidance/kotlin/navigation-lists.md"
+        "components/guidance/flutter/motion-review.md"
       ],
       "sourcePath": "lib/src/motion/app_motion_effects.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -2122,10 +1870,6 @@
         "flutter": {
           "sourcePath": "lib/src/motion/app_motion_effects.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppMotionEffects.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -2165,26 +1909,6 @@
         "flutter/motion-review:13",
         "flutter/pages-layout:9",
         "flutter/pages-layout:14",
-        "kotlin/architecture-state:8",
-        "kotlin/architecture-state:14",
-        "kotlin/compose-material3:28",
-        "kotlin/compose-material3:32",
-        "kotlin/compose-material3:33",
-        "kotlin/compose-material3:34",
-        "kotlin/compose-material3:37",
-        "kotlin/compose-material3:65",
-        "kotlin/motion-performance:2",
-        "kotlin/motion-performance:9",
-        "kotlin/motion-performance:10",
-        "kotlin/motion-performance:13",
-        "kotlin/motion-performance:14",
-        "kotlin/motion-performance:19",
-        "kotlin/motion-performance:21",
-        "kotlin/motion-performance:24",
-        "kotlin/motion-performance:38",
-        "kotlin/motion-performance:39",
-        "kotlin/navigation-lists:19",
-        "kotlin/navigation-lists:30",
         "motion/paint-effects",
         "motion/controller",
         "motion/seamless"
@@ -2200,11 +1924,7 @@
         "components/guidance/flutter/motion-navigation.md",
         "components/guidance/flutter/motion-recipes.md",
         "components/guidance/flutter/motion-review.md",
-        "components/guidance/flutter/pages-layout.md",
-        "components/guidance/kotlin/architecture-state.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md",
-        "components/guidance/kotlin/navigation-lists.md"
+        "components/guidance/flutter/pages-layout.md"
       ],
       "sourcePath": "lib/src/motion/app_motion_effects.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -2212,10 +1932,6 @@
         "flutter": {
           "sourcePath": "lib/src/motion/app_motion_effects.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppMotionEffects.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -2255,22 +1971,6 @@
         "flutter/motion-review:10",
         "flutter/motion-review:12",
         "flutter/motion-review:16",
-        "kotlin/compose-material3:29",
-        "kotlin/compose-material3:32",
-        "kotlin/compose-material3:33",
-        "kotlin/compose-material3:55",
-        "kotlin/compose-material3:65",
-        "kotlin/compose-material3:66",
-        "kotlin/motion-performance:8",
-        "kotlin/motion-performance:14",
-        "kotlin/motion-performance:15",
-        "kotlin/motion-performance:22",
-        "kotlin/motion-performance:29",
-        "kotlin/motion-performance:30",
-        "kotlin/motion-performance:32",
-        "kotlin/motion-performance:34",
-        "kotlin/motion-performance:57",
-        "kotlin/navigation-lists:18",
         "motion/paint-effects",
         "motion/controller",
         "motion/seamless"
@@ -2284,10 +1984,7 @@
         "components/guidance/flutter/motion-gesture.md",
         "components/guidance/flutter/motion-navigation.md",
         "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/flutter/motion-review.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md",
-        "components/guidance/kotlin/navigation-lists.md"
+        "components/guidance/flutter/motion-review.md"
       ],
       "sourcePath": "lib/src/motion/app_motion_effects.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -2295,10 +1992,6 @@
         "flutter": {
           "sourcePath": "lib/src/motion/app_motion_effects.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppMotionEffects.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -2364,14 +2057,12 @@
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
         "flutter/motion-recipes:15",
-        "kotlin/compose-material3:29",
         "motion/seamless"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/motion-recipes.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_fade_expand_transition.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -2379,10 +2070,6 @@
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_fade_expand_transition.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
-        },
-        "kotlin": {
-          "sourcePath": "artifacts/kotlin-app-design/assets/widgets/AppAnchoredDropdown.kt",
-          "publicImport": "com.example.kotlindesign.widgets (adapt package to project)"
         }
       }
     },
@@ -2485,14 +2172,12 @@
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
-        "flutter/controls-navigation:16",
-        "kotlin/compose-material3:6"
+        "flutter/controls-navigation:16"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/basic-troubleshooting.md",
-        "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/kotlin/compose-material3.md"
+        "components/guidance/flutter/controls-navigation.md"
       ],
       "sourcePath": "https://api.flutter.dev/flutter/material/IconButton-class.html",
       "publicImport": "package:flutter/material.dart",
@@ -2530,19 +2215,14 @@
         "flutter/controls-navigation:32",
         "flutter/motion-navigation:2",
         "flutter/motion-navigation:7",
-        "flutter/motion-recipes:18",
-        "kotlin/motion-performance:8",
-        "kotlin/motion-performance:16",
-        "kotlin/navigation-lists:9"
+        "flutter/motion-recipes:18"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/basic-troubleshooting.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/motion-navigation.md",
-        "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/kotlin/motion-performance.md",
-        "components/guidance/kotlin/navigation-lists.md"
+        "components/guidance/flutter/motion-recipes.md"
       ],
       "sourcePath": "https://api.flutter.dev/flutter/material/Switch-class.html",
       "publicImport": "package:flutter/material.dart",
@@ -2887,23 +2567,14 @@
         "flutter/controls-navigation:9",
         "flutter/controls-navigation:10",
         "flutter/desktop:9",
-        "flutter/motion-navigation:9",
-        "kotlin/compose-material3:26",
-        "kotlin/compose-material3:38",
-        "kotlin/motion-performance:8",
-        "kotlin/navigation-lists:8",
-        "kotlin/navigation-lists:18",
-        "kotlin/navigation-lists:25"
+        "flutter/motion-navigation:9"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/basic-troubleshooting.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/desktop.md",
-        "components/guidance/flutter/motion-navigation.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md",
-        "components/guidance/kotlin/navigation-lists.md"
+        "components/guidance/flutter/motion-navigation.md"
       ],
       "sourcePath": "https://api.flutter.dev/flutter/material/NavigationBar-class.html",
       "publicImport": "package:flutter/material.dart",
@@ -2937,20 +2608,13 @@
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
-        "flutter/motion-navigation:7",
-        "kotlin/compose-material3:26",
-        "kotlin/motion-performance:8",
-        "kotlin/navigation-lists:8",
-        "kotlin/navigation-lists:25"
+        "flutter/motion-navigation:7"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/basic-troubleshooting.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/motion-navigation.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md",
-        "components/guidance/kotlin/navigation-lists.md"
+        "components/guidance/flutter/motion-navigation.md"
       ],
       "sourcePath": "https://api.flutter.dev/flutter/material/NavigationRail-class.html",
       "publicImport": "package:flutter/material.dart",
@@ -3026,20 +2690,13 @@
         "flutter/controls-navigation:26",
         "flutter/controls-navigation:29",
         "flutter/motion-recipes:14",
-        "flutter/motion-recipes:15",
-        "kotlin/compose-material3:19",
-        "kotlin/compose-material3:29",
-        "kotlin/compose-material3:32",
-        "kotlin/compose-material3:65",
-        "kotlin/motion-performance:13"
+        "flutter/motion-recipes:15"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/basic-troubleshooting.md",
         "components/guidance/flutter/controls-navigation.md",
-        "components/guidance/flutter/motion-recipes.md",
-        "components/guidance/kotlin/compose-material3.md",
-        "components/guidance/kotlin/motion-performance.md"
+        "components/guidance/flutter/motion-recipes.md"
       ],
       "sourcePath": "https://api.flutter.dev/flutter/material/Card-class.html",
       "publicImport": "package:flutter/material.dart",
@@ -3086,6 +2743,85 @@
         "flutter": {
           "sourcePath": "https://api.flutter.dev/flutter/material/ListTile-class.html",
           "publicImport": "package:flutter/material.dart"
+        }
+      }
+    },
+    "AppWebPage": {
+      "usage": "标准内置Web页面；移动端顶部功能与底部URL、桌面端标签与URL、四导航键+favicon/title+收藏菜单，集成真实 flutter_inappwebview 6.1.5，业务直接使用 package 公共 API。",
+      "requirementIds": [
+        "flutter/architecture-theme:13",
+        "flutter/architecture-theme:14",
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/controls-navigation:3",
+        "flutter/controls-navigation:4",
+        "flutter/pages-layout:1",
+        "flutter/pages-layout:2",
+        "desktop/page-forms",
+        "web/embedded-page"
+      ],
+      "guidance": [
+        "components/guidance/flutter/architecture-theme.md",
+        "components/guidance/flutter/controls-navigation.md",
+        "components/guidance/flutter/pages-layout.md",
+        "components/guidance/flutter/web-performance.md"
+      ],
+      "sourcePath": "lib/src/shared/widgets/app_web_page.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/shared/widgets/app_web_page.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      }
+    },
+    "AppWebPageController": {
+      "usage": "Web页面控制器；管理内置Web页面状态、会话与导航生命周期，与工作区控制器协同保持挂载树与稳定 identity，业务直接通过公共 API 控制浏览状态。",
+      "requirementIds": [
+        "flutter/architecture-theme:13",
+        "flutter/architecture-theme:14",
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/controls-navigation:3",
+        "flutter/controls-navigation:4",
+        "web/embedded-page"
+      ],
+      "guidance": [
+        "components/guidance/flutter/architecture-theme.md",
+        "components/guidance/flutter/controls-navigation.md"
+      ],
+      "sourcePath": "lib/src/package/app_web_page_controller.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/package/app_web_page_controller.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      }
+    },
+    "AppWorkspaceTabBar": {
+      "usage": "工作区标签栏；与 AppTabbedWorkspaceController 深度集成，支持标签拖动重排、异步关闭拦截、可选拆窗回调，宿主经既有controller ownership API接入和横向响应式滚动，仅根导航保留材质渐变，标签表面与菜单保持不透明。",
+      "requirementIds": [
+        "flutter/architecture-theme:13",
+        "flutter/architecture-theme:14",
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/controls-navigation:3",
+        "flutter/controls-navigation:4",
+        "desktop/page-forms",
+        "web/embedded-page"
+      ],
+      "guidance": [
+        "components/guidance/flutter/architecture-theme.md",
+        "components/guidance/flutter/controls-navigation.md",
+        "components/guidance/flutter/pages-layout.md"
+      ],
+      "sourcePath": "lib/src/shared/widgets/app_workspace_tab_bar.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/shared/widgets/app_workspace_tab_bar.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
         }
       }
     }
@@ -4477,1998 +4213,6 @@
       "text": "`criticalAssetsBlockRunApp` (must remain `false`)",
       "ruleType": "ongoing"
     },
-    "kotlin/architecture-state:1": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "UI ownership",
-      "text": "Composable functions and classic Views render state and emit callbacks. They do not directly call Retrofit services, Room DAOs, parse remote HTML/JSON, or own durable business workflows.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:2": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "UI ownership",
-      "text": "ViewModel is the screen/business-state entry point when state must survive configuration changes or coordinate repositories.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:3": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "UI ownership",
-      "text": "Keep screen UI state immutable where practical. Prefer a single coherent state model over many unrelated mutable fields when they describe one screen transaction.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:4": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "UI ownership",
-      "text": "Do not put Android `Context`, View instances, NavController, Activity, Fragment, or mutable UI controllers into long-lived domain models.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:5": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "UI ownership",
-      "text": "If a ViewModel needs application context, use an explicit application-safe dependency rather than leaking an Activity.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:6": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "StateFlow and events",
-      "text": "Durable observable state: `MutableStateFlow` privately, exposed as read-only `StateFlow`.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:7": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "StateFlow and events",
-      "text": "One-shot effects such as toast/navigation/request-to-open-system-UI: use explicit callbacks or an event stream whose delivery semantics are deliberate. Do not model an event as `Boolean` state that can replay after recreation unless replay is intended.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:8": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "StateFlow and events",
-      "text": "Combine/transform flows in ViewModel/repository layers when the result is business state; do not repeat equivalent merge logic in multiple screens.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:9": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "StateFlow and events",
-      "text": "UI collection must be lifecycle-aware. Compose normally uses `collectAsStateWithLifecycle`; Views/Fragments normally collect in a `repeatOnLifecycle` block.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:10": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "StateFlow and events",
-      "text": "Preserve loading content where appropriate. A refresh should not erase useful previous content merely because state temporarily becomes Loading.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:11": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Coroutines",
-      "text": "Use structured concurrency. Work launched for a ViewModel belongs to `viewModelScope`; view-bound collection belongs to lifecycle-aware scopes; repository suspending work returns to its caller unless it owns a longer lifecycle by design.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:12": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Coroutines",
-      "text": "Never use `GlobalScope` for application features.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:13": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Coroutines",
-      "text": "Preserve `CancellationException`; broad error handlers must rethrow coroutine cancellation.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:14": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Coroutines",
-      "text": "Select dispatchers by work type. Blocking IO belongs on an IO-appropriate dispatcher; CPU-heavy parsing/transforms may use Default; UI state commits remain main-safe.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:15": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Coroutines",
-      "text": "Avoid bouncing dispatchers redundantly around libraries that already provide main-safe suspend APIs.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:16": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Coroutines",
-      "text": "Use `supervisorScope` only when sibling failure independence is intentional.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:17": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Coroutines",
-      "text": "Do not start network/database work directly from recomposition. Trigger it from ViewModel initialization, explicit intents, or effects keyed to stable inputs.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:18": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Saved state and process recreation",
-      "text": "Use `rememberSaveable` for small purely local UI state that can be serialized and is truly presentation-local.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:19": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Saved state and process recreation",
-      "text": "Use `SavedStateHandle` for small ViewModel/navigation state that should survive process recreation.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:20": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Saved state and process recreation",
-      "text": "Do not put large models, bitmaps, file contents, database rows, or caches into SavedState.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:21": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Saved state and process recreation",
-      "text": "Durable user/application data belongs in DataStore/Room/files, not SavedState.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:22": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Dependency boundaries",
-      "text": "Prefer constructor injection and explicit interfaces at real seams.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:23": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Dependency boundaries",
-      "text": "Hilt/Koin/manual DI are implementation choices, not mandatory architecture. Do not introduce a DI framework into a small app merely to satisfy a pattern.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:24": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Dependency boundaries",
-      "text": "Repository interfaces are useful when multiple implementations/testing/substitution exist; avoid one-interface-per-class ceremony when no boundary is gained.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:25": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Dependency boundaries",
-      "text": "Keep network DTO, database entity, and UI/domain models separate when their lifecycles or schema constraints differ materially; do not create redundant mapping layers for identical tiny values without benefit.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:26": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Error modeling",
-      "text": "Convert transport/parser/storage exceptions into states/errors the UI can act on at the repository/ViewModel boundary.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:27": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Error modeling",
-      "text": "Preserve enough structured cause information for diagnostics; do not make UI parse exception-message strings.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:28": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Error modeling",
-      "text": "Authentication expiry, rate limiting, connectivity, parsing/schema drift, permission denial, and not-found conditions should remain distinguishable when the product behavior differs.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:29": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Error modeling",
-      "text": "Retry belongs near the failing operation and must have bounded policy/backoff. Do not create infinite retry loops tied to recomposition.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:30": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Validation",
-      "text": "Rotate/recreate a representative screen and confirm durable state survives at the intended layer.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:31": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Validation",
-      "text": "Verify one-shot effects do not fire again merely because the collector restarts.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:32": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Validation",
-      "text": "Search changed UI for direct DAO/service calls and changed coroutine code for `GlobalScope`, swallowed cancellation, or unbounded loops.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/architecture-state:33": {
-      "source": "components/guidance/kotlin/architecture-state.md",
-      "section": "Validation",
-      "text": "Unit-test ViewModel state transitions for loading/success/error and race-prone intents when logic is non-trivial.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:1": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Material 3 and theme",
-      "text": "Derive screen/component colors from `MaterialTheme.colorScheme` semantic roles. Do not hard-code screenshot colors into business screens.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:2": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Material 3 and theme",
-      "text": "Keep typography and shapes centralized. A component may define local dimensions when they are truly component geometry, not a second product theme.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:3": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Material 3 and theme",
-      "text": "Selected/hover/focused/pressed/disabled/error states must remain distinguishable without relying on color alone.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:4": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Material 3 and theme",
-      "text": "Use standard Material 3 controls for buttons, FABs, text fields, switches, checkboxes, radios, sliders, chips, menus, dialogs, sheets, navigation, progress, and standard surfaces unless a concrete product requirement cannot be expressed with them. Use `AppToastHost` instead of `SnackBar` for transient notifications.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:5": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Material 3 and theme",
-      "text": "For FlutterDesign wavy progress parity, use `AppWavyProgressIndicator.kt`, which delegates to Material 3 Expressive `LinearWavyProgressIndicator` and `CircularWavyProgressIndicator`. These APIs require `androidx.compose.material3:material3:1.5.0-alpha29` or newer. Do not redraw those shapes with Canvas when the official primitives are available.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:6": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Material 3 and theme",
-      "text": "When most independent interactive items on a screen are buttons/tool actions, or one action area contains several peer operations, actions with clear standard semantics must prefer Material Icons with `IconButton`, icon-bearing menu items, or control-internal icons instead of repeated text buttons. This includes common actions such as back, search, add, edit, delete, refresh, share, download/upload, copy/move, media transport, sort/filter, and overflow. Use `Icons.AutoMirrored` or another direction-aware Material implementation whenever icon meaning depends on layout direction. Keep explicit text for primary confirmation/submission, unfamiliar or product-specific actions, icon-ambiguous actions, and high-risk/irreversible confirmation. Do not substitute custom glyph text, emoji, or ad-hoc drawn mini-icons for Material Icons. Every icon-only action requires a localized `contentDescription`/tooltip and an ordinary hit target of at least 48dp.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:7": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Material 3 and theme",
-      "text": "Avoid “card everywhere” UI. Use cards for self-contained highlighted units; use plain surfaces, spacing, section headers, and dividers for settings/list/group structure.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:8": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Edge-to-edge and insets",
-      "text": "Background/surface layers may extend behind system bars; readable/interactive content must consume the appropriate `WindowInsets`/safe drawing insets.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:9": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Edge-to-edge and insets",
-      "text": "Do not fake edge-to-edge by applying negative offsets or globally disabling inset handling.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:10": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Edge-to-edge and insets",
-      "text": "Own each inset once. Avoid nested Scaffold/components double-applying status/navigation-bar padding.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:11": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Edge-to-edge and insets",
-      "text": "Bottom bars/FABs/sheets must account for navigation/gesture insets. IME-aware screens must distinguish keyboard insets from permanent navigation insets.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:12": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Edge-to-edge and insets",
-      "text": "Test cutout, gesture navigation, three-button navigation, portrait, and landscape when the layout is affected.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:13": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Compose state and recomposition",
-      "text": "Hoist state to the lowest common owner that actually needs it.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:14": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Compose state and recomposition",
-      "text": "Use `remember` for recomposition-local object retention and `rememberSaveable` only for small restorable presentation state.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:15": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Compose state and recomposition",
-      "text": "Use `derivedStateOf` when a frequently changing input feeds a derived value whose equality can reduce unnecessary recompositions; do not wrap every expression in it.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:16": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Compose state and recomposition",
-      "text": "Keep unstable mutable collections/objects out of hot composable parameters when stable immutable models can be passed instead.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:17": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Compose state and recomposition",
-      "text": "Avoid allocating formatters, parsers, paints, paths, heavy brushes, regexes, or large collections on every recomposition/frame.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:18": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Compose state and recomposition",
-      "text": "Use effects deliberately: `LaunchedEffect` for coroutine work keyed to lifecycle of stable inputs, `DisposableEffect` for register/unregister pairs, `SideEffect` for publishing successful composition state. Do not use effects as an alternate business-state architecture.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:19": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Layout and adaptive UI",
-      "text": "Use `AppResponsiveCardGrid.kt` when a bounded collection needs different card widths or aspect ratios. It uses Foundation `Layout`, shares FlutterDesign's ordered row scoring and weighted width fitting, and retains keyed item composition during reflow. Hosts supply Material card content and `AppResponsiveCardSizing`; use Foundation lazy lists/grids for large uniform collections. The Kotlin asset composes all cards and does not claim Flutter's lazy sliver behavior.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:20": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Layout and adaptive UI",
-      "text": "Text-heavy card collections can opt into `scaleWithText`; the component derives its size adjustment from Compose's effective body text conversion, retaining nonlinear platform font scaling without multiplying display density. Image aspect ratios remain unchanged. `AppMasterDetailPaneHeader` treats its standard height as a minimum so enlarged title/subtitle text can grow naturally.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:21": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Layout and adaptive UI",
-      "text": "Design portrait/compact and landscape/expanded presentations separately where useful, but reuse the same business state, callbacks, route identity, and domain models.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:22": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Layout and adaptive UI",
-      "text": "Breakpoints are presentation decisions, not permission to duplicate business logic.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:23": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Layout and adaptive UI",
-      "text": "Prefer constraint-driven width/height and `WindowSizeClass`/window metrics over device-model checks.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:24": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Layout and adaptive UI",
-      "text": "Keep controls within reachable touch targets and avoid fixed screenshot-sized widths that fail font scaling or smaller windows.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:25": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Layout and adaptive UI",
-      "text": "Large-screen master/detail presentation should preserve the same explicit selection semantics when switching between single-pane and two-pane layouts.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:26": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Layout and adaptive UI",
-      "text": "In a component showcase/gallery APK, page-shell controls such as `NavigationBar`/`NavigationRail`, drawer/sidebar layouts, adaptive master-detail, pinned multi-select/action layouts, and page-level FABs must be exercised as real full-screen destinations using the complete available viewport and real inset ownership. Do not validate them inside fixed-height preview cards, screenshot-sized canvases, or nested mini-pages; bounded preview surfaces remain appropriate for small controls such as buttons, fields, chips, menus, dialogs, and file-picker triggers.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:27": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "FlutterDesign-equivalent non-desktop control showcase",
-      "text": "The parity showcase follows FlutterDesign's current control catalog order and metadata; do not hard-code a catalog count because package-owned controls may be added independently. `AppLiquidGlassBottomBar` and `AppWavyProgressIndicator` are app-owned parity controls and must remain visibly labelled as owned; standard Material controls are not.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:28": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "FlutterDesign-equivalent non-desktop control showcase",
-      "text": "The showcase top level contains Controls, Pages, Animation, and Rules. Controls use exactly two columns in portrait and four in landscape, and every catalog entry opens its own interactive destination. Pages contains standard page-shell samples including Settings rather than mixing those templates into Controls. Animation owns complete motion demonstrations such as independent-page transitions, the exact app-owned Material dialog transition, the shared `AppDynamicIslandMessage` compact-to-message morph, sidebar motion, seamless-card transforms, and toast families. Rules show canonical raw Markdown in scrollable tabs instead of copying summaries into cards.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:29": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "FlutterDesign-equivalent non-desktop control showcase",
-      "text": "`AppFilePicker` is application-owned UI: its button is at least 56dp high with 16dp horizontal/12dp vertical padding, a 20dp folder icon, 12dp gap, label + current selection, 8dp trailing gap, and chevron. The picker is fullscreen below 720dp width or 620dp height; otherwise it uses a 24dp dialog inset and a 900x640dp maximum surface. Header is 64dp with left 20/right 8 padding; the expanded location pane is 210dp. Up, refresh, current path, roots, filters, file/folder rows, selection, error, cancel, and select are all rendered by the app. Its location and filter menus use `AppAnchoredDropdown` with `AppCardMorphRevealTransition` and `AppStaggeredFadeReveal`, morphing from the trigger card source rectangle to the final menu rectangle via Rect lerp with constant 3dp micro corners capped at 4dp throughout the transition. Popup position places the selected item over the trigger at `anchor.top - menuPadding - selectedIndex * rowHeight` where `rowHeight = max(40dp, triggerHeight)`, matching trigger width and trigger card screen bounds exactly. Items stagger alpha by distance from `selectedIndex`, reduced motion settles immediately, close plays isomorphic reverse frames, content is laid out at final size without text scaling, and geometric reveals use only clip, translation, and rounded paths; do not fall back to `DropdownMenu` or `DropdownMenuItem`. `java.io.File` may enumerate only paths already accessible to the app; never launch SAF/OpenDocument/system file-picker UI as a fallback.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:30": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "FlutterDesign-equivalent non-desktop control showcase",
-      "text": "`AppMoreWaysToOpen` uses PackageManager only as an Android adapter to enumerate real `ACTION_VIEW + data/mime` handlers. Its chooser is app-owned: fullscreen below 620dp width or 560dp height, otherwise 560x560dp with 24dp dialog inset; header is 64dp with left 20/right 8 padding, handler rows are 68dp, list vertical padding is 8dp, and the footer uses left/right 16dp, top 10dp, bottom 12dp. Selecting a row explicitly launches that handler; never call `Intent.createChooser` or expose raw `file://` URIs. Android 11+ manifests declare matching VIEW package visibility including the `content` scheme for content-URI handlers.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:31": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "FlutterDesign-equivalent non-desktop control showcase",
-      "text": "Media/editor composites remain backend-neutral Material control layers. `AppVideoPlayer`, `AppImageViewerEditor`, `AppTextEditor`, and `AppMusicPlayer` own interaction state and callbacks but not decoder, export, storage, or actual media I/O.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:32": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "FlutterDesign-equivalent non-desktop control showcase",
-      "text": "`AppSeamlessCard` captures the activated card's real window rectangle and transforms it into the actual target Material surface; the target may be a modal detail or another card. Modal targets may use scrim/background treatment, while card-to-card targets remain non-modal. Source and target content keep their own fixed layout extents during the geometry morph so text is handed off by opacity/light translation instead of glyph scaling or repeated reflow; dismissal reverses into the same source geometry. `AppToastHost`/`AppToastController` replace `SnackBar` and provide matching bottom, top-right, and top notification families with the SnackBar palette, 2dp lifetime progress, right-swipe removal in every position, bottom-stack scrolling, seamless selectable/copyable detail, pause/resume while detail is open, and reduced-motion support.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:33": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "FlutterDesign-equivalent non-desktop control showcase",
-      "text": "`AppDynamicIslandMessage` is an application-owned message surface for compact-to-notification morphs: shared geometry is 120x27dp compact and 330x82dp notification, width/height/radius use the shared WinIsland-compatible 0.10 stiffness / 0.68 damping spring with 0.35 reverse-momentum retention and a 0.20 remaining-distance velocity cap, content enters over 220ms with a 7dp ease-out translation and exits over 280ms. Message text is always laid out at the final 330x82dp extent and revealed by clipping/opacity/translation, never glyph scaling. Android external display is a platform adapter using `TYPE_APPLICATION_OVERLAY` and the user-granted `SYSTEM_ALERT_WINDOW` special access; keep it non-focusable and limit touch handling to the visible island. Windows-only overlay mechanics are not part of Kotlin Design.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:34": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "FlutterDesign-equivalent non-desktop control showcase",
-      "text": "`AppCategoryBar` is 52dp high, scrollable, has 20dp outer horizontal padding, 12dp label padding, 3dp selected underline with 3dp top radius, primary selected text, `onSurfaceVariant` unselected text, and label weight 500. Selection motion is defined in `motion-performance.md`.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:35": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "FlutterDesign-equivalent non-desktop control showcase",
-      "text": "Page-level FAB is bottom-end with 24dp safe-edge distance and `secondaryContainer/onSecondaryContainer`. `AppPageHeader` owns an optional fixed 48dp leading slot, title, subtitle, and horizontal actions area; back remains an icon-only Material action with a normal >=48dp touch target. Master/detail pane headers preserve the same leading-slot/title start position on both panes even when one side has no leading action, and do not add divider lines between headers or panes.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:36": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "FlutterDesign-equivalent non-desktop control showcase",
-      "text": "`AppAdaptiveMultiSelectActionBar` mobile presentation is a 64dp full-width bottom bar: select-all/clear and selected count form the fixed left information group, remaining actions occupy a right-aligned horizontally scrollable region, and hidden actions expose a forward affordance rather than compressing the count. `AppPinnedMultiSelectLayout` reserves the bar plus navigation-system safe inset so content is never covered.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:37": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "FlutterDesign-equivalent non-desktop control showcase",
-      "text": "`AppCustomPaintedSignalControl` is permitted because it has no standard Material geometry. Its deterministic 176x112dp canvas uses 28dp rounded bounds inset by 1dp, a 9dp round-cap arc at radius 42dp, start `pi*0.78`, sweep `pi*1.44`, six intervals of ticks between radii 47/52dp, and knob radii 5.5/3.2dp. The centered percentage uses `headlineSmall` weight 700, followed by a 4dp gap and `labelMedium`; accessibility exposes label and value.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:38": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "FlutterDesign-equivalent non-desktop control showcase",
-      "text": "Liquid-glass navigation uses `AppLiquidGlassPage(body = { ... }, bottomNavigationBar = { backdrop -> AppLiquidGlassBottomBar(..., backdrop = backdrop) })` from the selected widget asset. Add `implementation(\"io.github.kyant0:backdrop:1.0.6\")`; it requires Kotlin 2.3.10+ and Compose 1.10.3+. Reuse one remembered page backdrop, mount the body once, and reserve bottom content padding for the overlay. Glass stays on navigation; ordinary content, buttons, dialogs and detail panes use Material surfaces. The Apache-2.0 upstream (https://github.com/Kyant0/AndroidLiquidGlass/tree/1.0.6) supplies actual backdrop effects: blur on API 31+ and lens refraction on API 33+. Lower API levels omit these effects upstream and must not be advertised as optically equivalent.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:39": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Text, localization, accessibility",
-      "text": "User-visible strings belong in Android resources unless genuinely dynamic remote content.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:40": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Text, localization, accessibility",
-      "text": "Do not disable font scale or clip enlarged text to preserve a screenshot-perfect layout.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:41": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Text, localization, accessibility",
-      "text": "Icon-only actions require a localized content description unless intentionally decorative.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:42": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Text, localization, accessibility",
-      "text": "Decorative images/icons should not create noisy accessibility nodes.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:43": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Text, localization, accessibility",
-      "text": "Custom controls must expose role/state/value/actions through Compose semantics or classic View accessibility APIs.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:44": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Text, localization, accessibility",
-      "text": "Ordinary interactive hit targets should be at least 48dp; a smaller visual glyph may sit inside a larger hit box.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:45": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Text, localization, accessibility",
-      "text": "Keyboard/D-pad/focus behavior matters on tablets, ChromeOS, TV-like environments, hardware keyboards, and accessibility use. Custom focusable controls must have visible focus feedback.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:46": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Classic Views and interop",
-      "text": "Existing stable XML/View UI does not need wholesale Compose migration. Use Compose for new surfaces when it reduces complexity and interoperate incrementally.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:47": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Classic Views and interop",
-      "text": "`AndroidView`/`ComposeView` bridges must have explicit lifecycle/state ownership; do not hide long-lived mutable global state inside an interop adapter.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:48": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Classic Views and interop",
-      "text": "Custom View constructors must be lightweight. Allocate reusable `Paint`, `Path`, shader helpers, and geometry holders once or on size/state changes rather than in every `onDraw`.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:49": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Classic Views and interop",
-      "text": "Call `invalidate()`/`invalidateSelf()` only when visual state changes; call `requestLayout()` only when measured geometry changes.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:50": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Classic Views and interop",
-      "text": "Drawing code must respect bounds, density, layout direction where semantically relevant, alpha, color filters, and hardware acceleration constraints.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:51": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "the visual geometry is not represented by a standard component;",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:52": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "direct manipulation requires a custom hit/visual relationship;",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:53": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "visualization/preview content is inherently graphical;",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:54": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "a lightweight Drawable is materially simpler than assembling a hierarchy.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:55": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`AdaptiveSplitHandle.kt`: Compose two-pane ratio drag handle with pointer, keyboard, focus, hover, semantics, 120ms state animation, bounded over-drag, and spring release;",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:56": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`WindowPreviewView.kt`: bounded custom window-preview visualization;",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:57": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`DefaultAppIconDrawable.kt`: generated fallback icon without IO in draw;",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:58": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`DesktopWallpaperDrawable.kt`: cached-shader decorative background Drawable.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:59": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`AppFilePicker.kt`: application-owned Material 3 file-browser dialog; Compose draws the complete chooser and `java.io.File` enumerates only locations the app can already access. It must not invoke SAF/OpenDocument or a system file picker.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:60": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`AppOpenWithPicker.kt`: application-owned Material 3 handler picker backed by Android package-manager results; it renders its own responsive fullscreen/dialog chooser with `LazyColumn` and `ListItem`, never `Intent.createChooser` or the system Open With UI, and explicitly launches only the handler selected in-app.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:61": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`AppVideoPlayer.kt`: backend-neutral Material 3 video control surface with transport, seek, volume/mute, speed, fullscreen callback, and brightness/contrast/saturation controls. The host owns decoding, subtitles, audio tracks, hardware acceleration, and actual media IO through its mpv/Media3/other adapter.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:62": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`AppImageViewerEditor.kt`: Material 3 image viewing/editing surface with live crop viewport, aspect ratio, quarter-turn rotation, zoom, brightness, contrast, saturation, reset, and apply state. The host owns bitmap decoding, pixel export, and file writes.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:63": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`AppTextEditor.kt`: Material multi-line editor with bounded local undo/redo history, editable/read-only state, line/character status, and explicit save callback.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:64": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`AppMusicPlayer.kt`: backend-neutral Material 3 music control surface with track metadata, previous/next, timeline, volume, shuffle, repeat, and playlist callback.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:65": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`AppSeamlessCard.kt`: source-rect Material container transform for modal-detail or card-to-card targets, with fixed-layout text handoff, reverse dismissal, and reduced-motion behavior.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:66": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`AppDynamicIslandMessage.kt`: application-owned compact-to-notification island surface with the shared geometry/spring/timing contract, fixed final text layout, reduced-motion support, and an Android external-overlay adapter contract.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:67": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Custom drawing gate",
-      "text": "`AppToast.kt`: application-owned `SnackBar` replacement with bottom, top-right, and top toast stacks using the SnackBar palette, a 0.70 -> 1 bottom entrance scale, 2dp lifetime progress, right-swipe removal in every position, bottom-stack scrolling, seamless text detail, pause/resume, and copy support.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:68": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Validation",
-      "text": "Run Compose preview/screenshot/UI tests where they add value, but validate final behavior on an Android runtime for insets, focus, font scaling, and input.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:69": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Validation",
-      "text": "Check light/dark themes and at least one enlarged font scale on affected screens.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:70": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Validation",
-      "text": "For custom drawing, inspect small/large bounds, alpha, RTL if relevant, and accessibility semantics.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/compose-material3:71": {
-      "source": "components/guidance/kotlin/compose-material3.md",
-      "section": "Validation",
-      "text": "Use Layout Inspector/Compose tooling or tracing when recomposition/layout behavior is uncertain rather than guessing.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:1": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Repository and network boundary",
-      "text": "UI does not access Retrofit/OkHttp services or Room DAOs directly. ViewModel/use-case code talks to repositories or another explicit data boundary.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:2": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Repository and network boundary",
-      "text": "Service creation, interceptors, DNS/proxy/cookie policy, serialization, and transport configuration stay centralized rather than rebuilt per request.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:3": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Repository and network boundary",
-      "text": "Parser/mapper code converts remote payloads/HTML into validated models and returns explicit failures for schema drift instead of silently manufacturing plausible data.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:4": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Repository and network boundary",
-      "text": "Preserve coroutine cancellation through network/parser error wrappers.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:5": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Repository and network boundary",
-      "text": "Avoid logging credentials, cookies, authorization headers, signed URLs, private query data, or full user payloads.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:6": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Repository and network boundary",
-      "text": "Timeouts, retries, caching, redirects, and certificate/TLS behavior require explicit product/security reasoning; do not cargo-cult an interceptor stack from another app.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:7": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Room",
-      "text": "Room entities represent the persisted schema; UI models need not mirror them when UI shape differs.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:8": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Room",
-      "text": "DAO operations expose `Flow` for observable queries and `suspend` methods for one-shot work where appropriate.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:9": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Room",
-      "text": "Database access does not occur in Composable bodies.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:10": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Room",
-      "text": "Schema migrations are explicit and tested. Do not use destructive migration for user-owned data unless data loss is an accepted product decision.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:11": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Room",
-      "text": "Enforce keys/uniqueness at the appropriate database/business layer rather than relying on UI de-duplication.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:12": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Room",
-      "text": "High-frequency progress/state updates must be throttled/batched enough to avoid unnecessary database writes and Flow invalidation storms.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:13": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Room",
-      "text": "Transactions group operations that must be atomic from the application's perspective.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:14": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "DataStore and settings",
-      "text": "Use DataStore rather than new SharedPreferences code for modern persistent settings unless maintaining existing code makes migration unjustified.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:15": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "DataStore and settings",
-      "text": "Keep settings keys/types centralized behind a small repository/configuration boundary.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:16": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "DataStore and settings",
-      "text": "UI settings screens display/edit preferences; feature modules read those preferences through their ownership boundary rather than duplicating keys.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:17": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "DataStore and settings",
-      "text": "Do not store large blobs, database-like collections, secrets requiring hardware-backed protection, or complex relational data in Preferences DataStore.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:18": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Files and storage",
-      "text": "The design-system file chooser is application-owned: Compose renders the complete browser and `AppFilePicker.kt` enumerates only filesystem locations the app already has permission to read. Do not invoke Storage Access Framework, `ActivityResultContracts.OpenDocument`, the DocumentsUI picker, or any system file chooser as a fallback. Android scoped-storage and permission limits remain security boundaries; if a path is inaccessible, surface that state inside the app-owned chooser and offer another app-accessible root.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:19": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Files and storage",
-      "text": "Do not manufacture broad storage access merely to imitate a desktop filesystem. Product-specific shared-media access may still use MediaStore or other Android storage APIs outside the design-system picker, but that is a separate feature and must not replace the self-rendered chooser UI.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:20": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Files and storage",
-      "text": "Application-owned \"more ways to open\" UI uses `PackageManager.queryIntentActivities` for an `ACTION_VIEW` content-URI intent, renders the returned handlers in the app, then launches the selected explicit `ComponentName`; never invoke `Intent.createChooser` or the system Open With UI.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:21": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Files and storage",
-      "text": "On Android 11+, declare only the `<queries>` intent visibility needed for the MIME types the app enumerates. Share app-private files through `FileProvider`/content URIs with temporary read permission; never expose raw `file://` URIs.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:22": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Files and storage",
-      "text": "Treat external URIs/files as untrusted input: validate size/type/name/content assumptions before parsing or copying.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:23": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Files and storage",
-      "text": "Avoid broad legacy external-storage permissions when scoped APIs can satisfy the requirement.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:24": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Files and storage",
-      "text": "Use app-private files/cache for internal data; cache must be disposable and must not be the sole copy of user-owned durable content.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:25": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Files and storage",
-      "text": "Perform file IO off the main thread and stream large content rather than loading it all into memory.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:26": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "WorkManager and durable work",
-      "text": "Encode only small identifiers/parameters in Work `Data`; durable payloads belong in database/files.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:27": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "WorkManager and durable work",
-      "text": "Define constraints (network, charging, idle) only when semantically required.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:28": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "WorkManager and durable work",
-      "text": "Use unique work names/policies when duplicate scheduling would be incorrect.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:29": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "WorkManager and durable work",
-      "text": "Long-running user-visible work uses foreground execution/notification as required by Android policy.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:30": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "WorkManager and durable work",
-      "text": "Worker retry results must distinguish transient failure from permanent failure and should use bounded backoff.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:31": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "WorkManager and durable work",
-      "text": "UI observes durable state from repository/database rather than trusting an Activity-owned in-memory progress object.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:32": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "WorkManager and durable work",
-      "text": "Do not use WorkManager for immediate in-process work that should simply be a coroutine.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:33": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Downloads and progress",
-      "text": "Separate download request identity, remote metadata, local destination, progress, and terminal state.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:34": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Downloads and progress",
-      "text": "Persist enough durable state to recover/diagnose interrupted work when recovery is a product requirement.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:35": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Downloads and progress",
-      "text": "Throttle progress persistence/notification updates; per-byte database writes are a defect.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:36": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Downloads and progress",
-      "text": "Verify available space and destination permissions before expensive work when practical.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:37": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Downloads and progress",
-      "text": "Atomic/temporary-file rename patterns should prevent a partial file from masquerading as a completed artifact.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:38": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Downloads and progress",
-      "text": "Hash/signature verification belongs before marking trusted downloadable content as complete when integrity matters.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:39": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Security-sensitive local data",
-      "text": "Do not store API secrets, long-lived tokens, passwords, or signing secrets in plain source/resources/preferences.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:40": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Security-sensitive local data",
-      "text": "Use Android Keystore-backed mechanisms or an appropriately designed authenticated storage path for sensitive local secrets when required.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:41": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Security-sensitive local data",
-      "text": "Screenshots/logs/crash breadcrumbs should not expose sensitive values.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:42": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Security-sensitive local data",
-      "text": "WebView cookies/session handling, if used, must have explicit lifecycle/domain/security boundaries; do not treat WebView as a generic credential-extraction mechanism.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:43": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Validation",
-      "text": "Unit/integration-test parser behavior for malformed/changed input and verify cancellation is not swallowed.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:44": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Validation",
-      "text": "Test Room migrations from supported historical schemas and exercise unique-key/conflict behavior.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:45": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Validation",
-      "text": "Test process/restart behavior for critical Workers and durable progress.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:46": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Validation",
-      "text": "Exercise inaccessible directories, scoped-storage boundaries, disappearing files, and missing-file paths in the app-owned chooser without falling back to a system picker.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/data-background:47": {
-      "source": "components/guidance/kotlin/data-background.md",
-      "section": "Validation",
-      "text": "Inspect logs/build artifacts for accidental credential material before delivery.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/initialization:1": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "1. Project identity",
-      "text": "Establish a stable package namespace and application id before feature work.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:2": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "1. Project identity",
-      "text": "Keep namespace/application id/project package directories aligned unless a deliberate migration requires otherwise.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:3": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "1. Project identity",
-      "text": "Configure app name, launcher identity, versioning source, supported minimum SDK, compile SDK, and target SDK explicitly.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:4": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "1. Project identity",
-      "text": "Avoid placeholder `com.example` identity in a real deliverable.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:5": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "1. Project identity",
-      "text": "Identity changes invalidate the receipt and require complete reinitialization because signing, deep links, provider authorities, persistence, shortcuts, and distribution identity may depend on it.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:6": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "2. Toolchain baseline",
-      "text": "Use Kotlin DSL for new Gradle build files unless the existing project has a strong reason to remain Groovy.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:7": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "2. Toolchain baseline",
-      "text": "Pin compatible Android Gradle Plugin, Kotlin, Gradle wrapper, Java toolchain, compile SDK, target SDK, and min SDK versions in project-owned configuration.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:8": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "2. Toolchain baseline",
-      "text": "Java source/target level and Kotlin JVM target/toolchain must agree.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:9": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "2. Toolchain baseline",
-      "text": "Use the project wrapper (`gradlew.bat`) as the canonical Gradle entry point.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:10": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "2. Toolchain baseline",
-      "text": "On this user's machines, SDK/build environments belong under `D:\\vibecoding\\sdk` or `H:\\vibecoding\\sdk`; do not create a new compiler/SDK installation on C:.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:11": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "2. Toolchain baseline",
-      "text": "Configure UTF-8 source/build behavior.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:12": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "2. Toolchain baseline",
-      "text": "Centralize dependency versions with a version catalog when it materially improves an existing multi-dependency project; do not add a catalog just to wrap a tiny fixed build.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:13": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "3. Source/module structure",
-      "text": "Do not force multi-module Clean Architecture into a small app.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:14": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "3. Source/module structure",
-      "text": "Split modules when ownership, build isolation, reuse, binary/runtime boundaries, or team boundaries justify it.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:15": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "3. Source/module structure",
-      "text": "Keep generated, build, cache, downloaded SDK, signing secrets, and machine-local files out of source control.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:16": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "4. Compose and Material 3 baseline",
-      "text": "Install one application theme based on `MaterialTheme` and semantic `ColorScheme` roles.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:17": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "4. Compose and Material 3 baseline",
-      "text": "Support light/dark mode unless the product explicitly has a different requirement.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:18": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "4. Compose and Material 3 baseline",
-      "text": "Enable edge-to-edge window content and define the initial WindowInsets ownership strategy.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:19": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "4. Compose and Material 3 baseline",
-      "text": "System bars are not extra app-colored strips; backgrounds may draw behind them while interactive/readable content respects the appropriate insets.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:20": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "4. Compose and Material 3 baseline",
-      "text": "Establish typography and shape tokens in the theme rather than per-screen constants.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:21": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "4. Compose and Material 3 baseline",
-      "text": "Dynamic color may be used on supported Android devices when it fits product identity; it must not make state semantics depend on a specific wallpaper.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:22": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "4. Compose and Material 3 baseline",
-      "text": "Do not initialize a parallel custom component library for primitives already covered by Material 3.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:23": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "5. Lifecycle/state baseline",
-      "text": "UI consumes state; business/data work does not live in Composable bodies or classic View drawing callbacks.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:24": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "5. Lifecycle/state baseline",
-      "text": "Use ViewModel for screen/business state that must survive configuration change.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:25": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "5. Lifecycle/state baseline",
-      "text": "Use `StateFlow` for durable observable screen state.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:26": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "5. Lifecycle/state baseline",
-      "text": "Use `SharedFlow`, Channel-derived flow, or direct UI callbacks for one-shot events according to ownership; do not encode transient events as durable state flags that re-fire after recreation.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:27": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "5. Lifecycle/state baseline",
-      "text": "Collect observable UI state lifecycle-aware (`collectAsStateWithLifecycle` or an equivalent lifecycle-aware collector).",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:28": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "5. Lifecycle/state baseline",
-      "text": "Long-running coroutines belong to lifecycle-aware scopes or explicit background work, never unbounded global scopes.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:29": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "6. Navigation baseline",
-      "text": "Prefer Navigation Compose typed/serializable routes for a Compose-first app.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:30": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "6. Navigation baseline",
-      "text": "Route arguments contain stable identifiers and small navigation parameters, not large mutable domain objects.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:31": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "6. Navigation baseline",
-      "text": "Centralize navigation actions and safe navigation helpers when rapid double taps could duplicate destinations.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:32": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "6. Navigation baseline",
-      "text": "Define system Back semantics before adding nested flows, dialogs, sheets, drawers, or master-detail behavior.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:33": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "7. Data/persistence baseline",
-      "text": "DataStore for preferences/simple durable settings.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:34": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "7. Data/persistence baseline",
-      "text": "Room for relational/queryable local application data.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:35": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "7. Data/persistence baseline",
-      "text": "Repository boundary for network/database access used by screen logic.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:36": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "7. Data/persistence baseline",
-      "text": "WorkManager for deferrable durable background work that must survive process death/restarts.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:37": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "7. Data/persistence baseline",
-      "text": "Storage Access Framework or MediaStore for user-selected/shared files when appropriate; do not reintroduce broad legacy external-storage permissions as a shortcut.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:38": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "8. Performance and accessibility baseline",
-      "text": "Set minimum touch target policy to at least 48dp for ordinary interactive controls unless a platform exception clearly applies.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:39": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "8. Performance and accessibility baseline",
-      "text": "Establish content descriptions/semantics for icon-only actions and custom controls.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:40": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "8. Performance and accessibility baseline",
-      "text": "Do not disable font scaling or hard-code text into Canvas when normal Text can provide semantics and localization.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:41": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "8. Performance and accessibility baseline",
-      "text": "Request/display high refresh rates only through Android-supported APIs and actual display capabilities; never hard-pin rendering to 60Hz.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:42": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "8. Performance and accessibility baseline",
-      "text": "Do not enable continuous animations, polling loops, or always-on recomposition as an initialization decoration.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:43": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "9. Release signing",
-      "text": "Materialize one release keystore/key for the application and preserve it across releases.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:44": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "9. Release signing",
-      "text": "Release builds must use a dedicated release signing configuration and must never fall back to `signingConfigs.debug`.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:45": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "9. Release signing",
-      "text": "If release signing material or required credential configuration is unavailable, release build must fail closed.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:46": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "9. Release signing",
-      "text": "Keep passwords/private keys/credential files out of Git even for private repositories unless an explicit secure repository policy states otherwise.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:47": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "9. Release signing",
-      "text": "Keep the keystore and local credential configuration in a stable project-owned secure location/backup strategy. Rebuilding an SDK environment must not silently generate a new release key.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:48": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "9. Release signing",
-      "text": "Keep a non-secret public signing-certificate continuity anchor in the project and compare the active keystore certificate bytes directly against it; do not require a digest/checksum mechanism. Never record secret key material.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:49": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "10. Release/build quality gates",
-      "text": "Kotlin/Android compile;",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:50": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "10. Release/build quality gates",
-      "text": "static analysis/lint;",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:51": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "10. Release/build quality gates",
-      "text": "unit tests;",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:52": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "10. Release/build quality gates",
-      "text": "debug build;",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:53": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "10. Release/build quality gates",
-      "text": "release build when signing is materialized.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:54": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "Receipt invalidation",
-      "text": "receipt missing, malformed, wrong schema/marker, or state not complete;",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:55": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "Receipt invalidation",
-      "text": "namespace/application id/project identity changed;",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:56": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "Receipt invalidation",
-      "text": "requested Android platform baseline or fundamental toolchain migration changes initialization assumptions;",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:57": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "Receipt invalidation",
-      "text": "release signing is first materialized, replaced, or intentionally migrated;",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:58": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "Receipt invalidation",
-      "text": "app changes between classic View-only and Compose baseline in a way that alters root theme/window/insets ownership;",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/initialization:59": {
-      "source": "components/guidance/kotlin/initialization.md",
-      "section": "Receipt invalidation",
-      "text": "a documented future initialization schema migration requires it.",
-      "ruleType": "initialization-only"
-    },
-    "kotlin/motion-performance:1": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Compose animation",
-      "text": "Prefer `animate*AsState`, `AnimatedVisibility`, `AnimatedContent`, transition APIs, or Animatable for local state transitions rather than building a custom frame loop.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:2": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Compose animation",
-      "text": "Animate transform/alpha/clip/draw properties when they express the same semantics; avoid repeatedly forcing large layout/recomposition work just for decoration.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:3": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Compose animation",
-      "text": "Do not animate every list item on every appearance/scroll. Low-frequency onboarding/showcase entry motion is different from a production scrolling list.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:4": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Compose animation",
-      "text": "Trigger-anchored popovers/menus should visually originate from the trigger relationship. Centered dialogs may use subtle center scale/fade.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:5": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Compose animation",
-      "text": "Do not make normal surfaces grow from scale zero. Small scale + alpha is sufficient when scale is semantically useful.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:6": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Compose animation",
-      "text": "Daily UI motion should usually settle quickly; long >300ms interactions require a concrete spatial/gesture reason.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:7": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Compose animation",
-      "text": "UI entrance/exit normally favors ease-out-like response; movement between visible states favors balanced ease-in-out-like timing. Avoid slow ease-in starts after a direct user action.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:8": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "Scope rule: independent-page motion is reserved **only for a real independent destination/back-stack layer**. If the user enters another page that owns its own Back/Pop step, use the independent-page transition below. Same-page replacements such as NavigationRail/NavigationBar destination content, tabs, categories, settings sections, wide master-detail detail replacement, and other content slots whose surrounding shell stays mounted must use the shared `AppContentPageSwitcher`, or replace immediately under reduced motion. Never reuse the 0.16W shared-axis travel merely because content changed.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:9": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "Independent-page push is 260ms with horizontal travel 0.16W. Incoming content travels +0.16W -> 0 using Flutter `easeInOutCubicEmphasized` (`ThreePointCubic` points `(0.05,0)`, `(0.133333,0.06)`, midpoint `(0.166666,0.4)`, then `(0.208333,0.82)`, `(0.25,1)`), while incoming opacity starts immediately and completes at 85% with `easeOutCubic`. The outgoing page travels 0 -> -0.16W on the same emphasized curve and completes its fade at 58%.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:10": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "Independent-page pop is deliberately asymmetric and lasts 300ms. Foreground detail travels 0 -> +0.16W during the first 22% and fades during the first 26% with `easeOutSine`; the underlying page travels -0.16W -> 0 across the full transition with `easeInCubic`, and its opacity recovery starts at 15% and finishes at 100%. Keep an opaque theme-matched route surface underneath so no frame exposes black/transparent navigator background. Text-heavy route translation is snapped to the physical pixel grid.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:11": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "`AppSidebarLayout` uses one progress value: open 192ms `easeOutCubic`, close 160ms `easeInCubic`; sidebar travel is 0.5 of its own width while page-content travel is 1.0 of that width. The stable header/title/back action never moves. Reduced motion jumps directly to the final geometry.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:12": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "`AppSidebarMasterDetailLayout` compact overlay is 180ms `easeOutCubic`; its scrim fades with the same duration. On expanded layouts its explicit sidebar state reuses the 192ms open / 160ms close timing and the same 0.5W sidebar / 1.0W detail travel as `AppSidebarLayout`, while keeping the detail state mounted. Geometry is owned by `navigation-lists.md`.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:13": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "`AppSeamlessCard` is a source-geometry container transform rather than a generic dialog: capture the activated card's real window rect and transform it into the actual target rect over about 280ms; the target may be a modal detail surface or another card in the current page. Modal presentation may synchronize scrim/background treatment with the shape transform, while card-to-card presentation omits modal scrim and keeps the background interaction unblocked. Keep source content laid out at the source extent and target content at the final target extent for the whole morph so text is never scaled or repeatedly reflowed; hand off with alpha and at most a small target-content translation. Reverse into the same source over about 240ms. Reduced motion removes the large geometry transform while preserving the same final target presentation.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:14": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "`AppDynamicIslandMessage` morphs from 120x27dp compact geometry to 330x82dp notification geometry. Width, height, and corner radius share a redirectable spring with stiffness 0.10, damping 0.68, reverse momentum retention 0.35, and a target-distance velocity cap of 0.20; this preserves continuity when a new message arrives while collapse is still moving. Message content is always laid out at the final 330x82dp extent, enters over 220ms with ease-out cubic opacity plus a 7dp upward settle, and exits with a 280ms fade. Never scale glyphs with the morphing container. Reduced motion snaps the geometry and removes translation while preserving immediate readable content.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:15": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "`AppToast` has three families and uses the SnackBar palette: `inverseSurface` surface, `onInverseSurface` content, and `inversePrimary` progress. Bottom toasts use a monotonic 0.70 -> 1 scale plus alpha over 320ms, keep existing toasts moving upward without replaying their entry animation, and carry a 2dp linear lifetime progress edge; the stack scrolls after three toast heights. Top-right toasts settle from about 1.12 scale while their text rotates about 10 degrees -> 0 and fades in, then fade out on lifetime expiry. Top toasts reveal horizontally from center and reverse that reveal on expiry. All three families support right-swipe removal and open a seamless selectable/copyable detail that pauses and resumes lifetime. All lifetime/cancellation state is interruptible and reduced motion removes large translation/scale.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:16": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "`AppContentPageSwitcher` owns the shared short fade plus subtle horizontal settle for same-page replacement. Only replaced page content changes; outer navigation/master/detail shells remain stable. When a width-class change introduces an expanded default/preview detail slot for the first time, that slot may opt into the same shared initial-entry treatment instead of appearing instantly; explicit compact-detail routes keep their geometry transition. Reduced motion replaces or reveals immediately.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:17": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "`AppCategoryBar` uses a 220ms tab-selection animation; its 3dp indicator moves with the selected label and the Flutter `Curves.ease` cubic `(0.25, 0.1, 0.25, 1)` rather than independently growing under each label.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:18": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "`AppPinnedMultiSelectLayout` reserves a 64dp mobile action bar plus navigation-bar safe inset. Visibility/content-padding transition is 160ms: enter uses `easeOutCubic` fade + Y 0.25 -> 0, exit uses `easeInCubic`; action overflow advances by 72% of the visible action viewport over 220ms `easeOutCubic`.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:19": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "`AppMaterialDialog` exact override: enter 400ms, center scale 0.80 -> 1 plus opacity, `Cubic(0.1, 0.7, 0.1, 1)`; exit 150ms, opacity only, `Cubic(0.3, 0, 0.8, 0.2)`. Reduced motion uses zero duration and no transition wrappers. The Flutter package adds a desktop-only top-attached slide and progressively deepening blur barrier; Kotlin Design intentionally keeps this Android/Material contract because desktop shell rules are Flutter-only.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:20": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "`AppAdaptiveActionMenu` mirrors the current Flutter Material `MenuAnchor` motion: open timeline 500ms, close 150ms, panel-open fade 50ms, panel-close fade delayed through the first 100ms, and item stagger intervals use relative fade-in duration 1/2, fade-out duration 1/3, fade-out delay 1/3. Menu panel forward height easing is `Cubic(0.3,0,0,1)` and accelerated close uses `Cubic(0.3,0,0.8,0.15)`. Reduced motion mounts/unmounts at the same final geometry without animated travel.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:21": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "Action-menu geometry is content-driven: row height 36–48dp, horizontal padding 24–32dp from a 28dp baseline, vertical padding 6–10dp from 8dp, menu radius 12–18dp from 14dp, item radius 10–16dp from 12dp, icon 17–20dp from 18dp, icon gap 16–24dp from 20dp, shortcut gap 12–20dp from 16dp, minimum width up to 176dp, normal maximum 360dp, wide maximum 420dp, and 8dp viewport edge inset. Submenus stay flush with their parent edge, align vertically to the top of the triggering parent row by default, and may overlap by approximately one physical pixel to remove an antialias seam while still flipping at screen edges. Nested Compose `Popup` anchors are local to the parent popup window on Android; convert that local anchor by the parent popup's resolved window origin before positioning the submenu, otherwise the submenu will drift upward/left as in a local-vs-global coordinate bug.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:22": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "`AdaptiveSplitHandle` defaults to 1/7 through 6/7 (1:6 through 6:1). Route/lifecycle restoration clears drag, keyboard activation and hover; only real pointer movement or a handled Left/Right/Home/End key reactivates feedback. Pointer release returns to the 4dp idle bar even with retained focus. State-layer geometry changes use 120ms ease-out. Over-drag is `clamp(delta * 0.20, -24dp, 24dp)` and release uses spring mass 1, stiffness 420, damping 30 (normally about 220–280ms). Arrow-key adjustment is 8dp, Shift+arrow is 32dp, Home/End select boundaries, and double activation resets the ratio.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:23": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "Shared general baselines remain: ease-out `Cubic(0.23,1,0.32,1)`, ease-in-out `Cubic(0.77,0,0.175,1)`, drawer/sheet `Cubic(0.32,0.72,0,1)`; press 100–160ms with scale about 0.97, tooltip 125–200ms, ordinary menu/popover 150–250ms, ordinary modal/page 200–300ms, hold-to-confirm about 2s linear with about 200ms ease-out release. The exact shared components above override those generic ranges.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:24": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "FlutterDesign-equivalent non-desktop motion tokens",
-      "text": "Showcase-only scroll reveal may use 800ms opacity 0 -> 1 and Y 40dp -> 0, at most four items, 150ms stagger, first visibility only. Scale reveal is separately 800ms opacity 0 -> 1 and 0.95 -> 1 and must not be combined with the 40dp translation on the same item.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:25": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Gestures and physics",
-      "text": "Direct manipulation follows the pointer/finger 1:1 after gesture intent is recognized; do not make a drag wait for a canned animation.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:26": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Gestures and physics",
-      "text": "Preserve the initial grab offset when dragging an object.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:27": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Gestures and physics",
-      "text": "Release decisions may use both position and velocity when momentum is meaningful.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:28": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Gestures and physics",
-      "text": "Retarget/reverse an in-flight animation from its current value rather than restarting from the original keyframe.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:29": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Gestures and physics",
-      "text": "Springs should default to well-damped behavior; visible overshoot belongs to interactions whose input carries momentum or where product character explicitly calls for it.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:30": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Gestures and physics",
-      "text": "Over-drag/rubber-band behavior should add increasing resistance, then spring back; do not create a discontinuous hard jump.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:31": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Gestures and physics",
-      "text": "Custom gesture components must coexist correctly with nested scroll, system Back gestures, accessibility actions, and alternate keyboard/D-pad control when applicable.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:32": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Reduced motion",
-      "text": "Respect the platform/user motion-reduction signal available to the application design and avoid large parallax, long translation, repeated scale, or bouncing when reduced motion is requested.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:33": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Reduced motion",
-      "text": "Reduced motion does not require removing all feedback. Keep short color/alpha/focus/state changes when they improve comprehension.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:34": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Reduced motion",
-      "text": "Continuous decorative motion must stop or become static under reduced motion.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:35": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Recomposition performance",
-      "text": "Do not optimize by folklore. Measure with Compose Layout Inspector, compiler metrics, Macrobenchmark, Perfetto, system tracing, or profiler evidence when performance is material.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:36": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Recomposition performance",
-      "text": "Keep hot composable parameters stable/immutable when practical.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:37": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Recomposition performance",
-      "text": "Avoid reading rapidly changing state at a higher level than necessary; move reads closer to the render/interaction node that needs them.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:38": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Recomposition performance",
-      "text": "Do not perform IO, parsing, database work, blocking calls, or large collection transformations in composition.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:39": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Recomposition performance",
-      "text": "Memoize expensive stable objects with `remember`; calculate state-derived values with appropriate memoization/flow transforms when they otherwise repeat excessively.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:40": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Recomposition performance",
-      "text": "Large lists use Lazy layouts and stable keys; avoid nesting unbounded same-direction scroll containers.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:41": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Recomposition performance",
-      "text": "Images must be requested/decoded close to the displayed size when possible; avoid holding full-resolution bitmaps unnecessarily.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:42": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Draw/render performance",
-      "text": "Classic View/Drawable `onDraw` and Compose draw lambdas must avoid per-frame object churn when geometry/paint can be cached.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:43": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Draw/render performance",
-      "text": "Recompute shaders/paths when size/theme/state changes, not on every pixel draw unless unavoidable.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:44": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Draw/render performance",
-      "text": "Do not call `invalidate()` continuously without a changing visual state.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:45": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Draw/render performance",
-      "text": "Shadows, blur, clipping, saveLayer, complex paths, and overdraw can be expensive; use them deliberately and profile high-area/animated cases.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:46": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Draw/render performance",
-      "text": "`RepaintBoundary`/graphics layers are not universal fixes. Add isolation only where profiling or known rendering behavior justifies it.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:47": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "High refresh rate",
-      "text": "Do not force the Activity/surface to 60Hz when hardware supports 90/120Hz and the app benefits from it.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:48": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "High refresh rate",
-      "text": "Use Android-supported frame-rate/display mode APIs appropriate to the current API level and content, and update preference when display/window state changes.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:49": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "High refresh rate",
-      "text": "Actual animation timing must be vsync/time based, never frame-count based.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:50": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "High refresh rate",
-      "text": "Power-saving/thermal/platform policy may lower refresh rate; app behavior must remain correct.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:51": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "High refresh rate",
-      "text": "Validate at 60Hz and at least one high-refresh mode for motion-sensitive products.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:52": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Startup and background efficiency",
-      "text": "Keep `Application.onCreate` and first Activity startup lean. Defer non-critical initialization.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:53": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Startup and background efficiency",
-      "text": "Avoid synchronous disk/network work on the main thread.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:54": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Startup and background efficiency",
-      "text": "Lazy-initialize expensive libraries that are not required for first frame.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:55": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Startup and background efficiency",
-      "text": "Background polling must have a real product need and lifecycle/power policy; prefer push/event/durable scheduled work when appropriate.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:56": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Validation",
-      "text": "For complex transition/gesture work, inspect intermediate frames and reverse/interruption behavior, not only final state.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:57": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Validation",
-      "text": "Test reduced-motion mode.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:58": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Validation",
-      "text": "Profile release/profile builds for frame time; debug jank alone is not a release conclusion.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:59": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Validation",
-      "text": "Use Macrobenchmark/Perfetto for startup/scroll/jank claims that affect delivery decisions.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/motion-performance:60": {
-      "source": "components/guidance/kotlin/motion-performance.md",
-      "section": "Validation",
-      "text": "Verify no frame-count-based physics and no unexpected 60Hz pinning.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:1": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Navigation",
-      "text": "Prefer typed/serializable routes in Compose-first applications when supported by the installed Navigation version.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:2": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Navigation",
-      "text": "Route arguments should be stable ids, URIs, primitive parameters, or compact serialized search/filter state. Do not pass large mutable domain objects through navigation.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:3": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Navigation",
-      "text": "Centralize route construction/navigation actions when multiple callers need the same semantics.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:4": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Navigation",
-      "text": "Guard rapid repeated navigation when double taps can enqueue duplicate copies of the same destination.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:5": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Navigation",
-      "text": "Treat system Back as stack navigation/cancellation, not process exit. Dialog/sheet/transient layers should consume Back before underlying destinations when their platform contract requires it.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:6": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Navigation",
-      "text": "Deep links must map to explicit route state and must not bypass authorization/state preconditions merely because they entered through a different path.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:7": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Navigation",
-      "text": "Do not make a ViewModel hold NavController. UI emits intent, navigation layer performs navigation.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:8": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Adaptive navigation",
-      "text": "Compact and expanded navigation presentations may differ (`NavigationBar`, `NavigationRail`, drawer, permanent panel), but destination models, route identity, state, and callbacks remain shared.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:9": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Adaptive navigation",
-      "text": "Switching width class must not unnecessarily recreate screen/business state.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:10": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Adaptive navigation",
-      "text": "Large-screen master-detail requires separate preview/default selection and explicit user selection when that difference changes compact-mode navigation behavior.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:11": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Adaptive navigation",
-      "text": "If the compact form uses independent detail destinations, define how rotation/window resizing maps between single-pane and two-pane states without losing edits or silently navigating to the wrong item.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:12": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Two master-detail page modes",
-      "text": "Treat **standard route master-detail** and **sidebar-context master-detail** as two distinct page-shell patterns. Do not choose between them by visual width alone.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:13": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Two master-detail page modes",
-      "text": "**Standard route master-detail** is the existing pattern: compact mode can navigate from the master page into an independent detail/subordinate page and expanded mode places those same master/detail destinations side by side. Use it for list -> sub-list, list -> item detail, or another relationship where the detail has real page/Back semantics. Keep preview/default selection separate from explicit selection so rotating or resizing does not silently turn a wide-screen preview into a compact navigation decision.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:14": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Two master-detail page modes",
-      "text": "**Sidebar-context master-detail** is the second pattern: the left pane is a persistent list, directory, category, workspace, or context selector and the right pane is the primary detailed content/workspace. The left pane is not an independent business-detail route. In compact mode collapse that context list into an app-owned drawer/sheet/pane trigger while the selected right-side content remains the page; do not push the left context as if it were a detail destination merely to mimic the expanded layout.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:15": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Two master-detail page modes",
-      "text": "Use sidebar-context master-detail when the characteristic structure is **left list + right rich detail/workspace**. Use standard route master-detail when master and detail are independently navigable pages, including **list + sub-list** and **list + item detail** flows.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:16": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Two master-detail page modes",
-      "text": "On expanded layouts, both master-detail modes own the full page shell. The left and right pane background/surface layers must extend from the physical top edge of the window to the bottom edge, including behind the status bar. Put each pane's title/header inside that pane and apply status-bar/safe-content insets to readable/interactive content only. Do not render one cross-page title first and begin the pane backgrounds below that title.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:17": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Two master-detail page modes",
-      "text": "Each pane owns its own surface and inset content. Avoid an extra full-width Scaffold/AppBar that visually cuts both pane backgrounds below the title; avoid double-applying status-bar insets inside nested pane content. Standard route, sidebar-context, and settings-style pane headers share the same safe-top geometry, fixed 48dp leading slot, and title start position. Keep that slot even when a pane has no leading action, and do not draw horizontal/vertical divider lines between pane headers or the two panes.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:18": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "FlutterDesign-equivalent non-desktop navigation shells",
-      "text": "`AppAdaptiveNavigationBar` owns one destination/state model for both presentations. Portrait uses the bottom bar; landscape uses a 232dp sidebar, widened to 264dp at the large-screen threshold. The landscape sidebar owns an opaque `surfaceContainerLow` layer with only the top-right/bottom-right 12dp corners rounded, then renders app icon + bold title, an optional pill-shaped icon+label quick action, and icon+label destinations. Do not draw a divider or border between the sidebar and page content; hierarchy comes from the distinct surfaces and spacing. Selection uses one moving indicator (280ms cubic `0.2,0,0,1`; reduced motion = 0ms) rather than two independent instant color swaps. Orientation changes preserve destination identity/state and must not synthesize a different route model.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:19": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "FlutterDesign-equivalent non-desktop navigation shells",
-      "text": "`AppAdaptiveMasterDetailLayout` resolves the master pane to 360dp at 840–1199dp and 412dp at >=1200dp. The standard route master-detail default is flush: zero outer padding, zero pane gap, zero detail radius, `surface` master surface, and `surfaceContainerLow` detail surface; both panes stay opaque, matching the FlutterDesign content surfaces, and an explicit `masterColor`/`detailColor` override still wins. It must not insert a visual divider between panes. A deliberately inset/decorated product layout may override those presentation values explicitly; the master-width breakpoints remain canonical.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:20": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "FlutterDesign-equivalent non-desktop navigation shells",
-      "text": "`AppSidebarLayout` and `AppSidebarMasterDetailLayout` are context content surfaces, not navigation: the context sidebar defaults to an opaque `surfaceContainerLow` and the page/detail content to an opaque `surface` in both the wide and compact presentations. Only the window root and the navigation may reveal a platform material, so these content surfaces never read an acrylic/desktop-material state; an explicit `sidebarColor`/`contentColor`/`detailColor` override still wins.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:21": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "FlutterDesign-equivalent non-desktop navigation shells",
-      "text": "Standard route master-detail keeps preview selection separate from explicit selection. Compact mode enters a real detail page with Back semantics; expanded mode presents the same master/detail state side by side. Width/orientation changes must not silently turn a preview into explicit navigation or discard detail state.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:22": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "FlutterDesign-equivalent non-desktop navigation shells",
-      "text": "`AppSidebarMasterDetailLayout` is a separate context-shell pattern: breakpoint 840dp, normal sidebar width 320dp, compact width clamped from 240dp through 88% of the viewport, application-owned overlay duration 180ms with `easeOutCubic`, scrim alpha 0.32, and 8dp open elevation. Expanded layouts also expose an explicit sidebar expanded/collapsed state: open uses 192ms `easeOutCubic`, close uses 160ms `easeInCubic`, the sidebar travels 0.5 of its width, and the primary detail travels 1.0 of that width without replacing its state. The right detail remains the primary compact page and the left context pane is revealed instead of pushed as a fake detail route.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:23": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "FlutterDesign-equivalent non-desktop navigation shells",
-      "text": "`AppSidebarLayout` is the lower-level parallax primitive, not a replacement for sidebar-context master-detail semantics. Its stable 64dp header stays fixed; sidebar width resolves to 28% of available width clamped to 248–428dp. Do not draw a 1dp edge, gradient edge, divider, or border between its sidebar surface and content surface; express hierarchy with tonal surfaces and spacing. Motion parameters are owned by `motion-performance.md`.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:24": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "FlutterDesign-equivalent non-desktop navigation shells",
-      "text": "Wide pane surfaces extend behind the status bar to the physical top edge. Each pane owns its own header and safe-content insets. Do not put both panes below one cross-page top bar or double-consume status-bar padding.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:25": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "FlutterDesign-equivalent non-desktop navigation shells",
-      "text": "Page-shell showcase entries (`NavigationBar`, `NavigationRail`, `AppAdaptiveNavigationBar`, both master-detail modes, `AppSidebarLayout`, `AppPinnedMultiSelectLayout`, independent-page transition, and page-level FAB) use the complete destination viewport instead of a fixed preview card.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:26": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Lazy lists and grids",
-      "text": "Every explicit `key` in `LazyColumn`, `LazyRow`, `LazyVerticalGrid`, or paging items must be stable and unique in the visible data set.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:27": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Lazy lists and grids",
-      "text": "Network/database page merges must deduplicate by a stable business key before the UI consumes them. Do not “fix” duplicate-key crashes by removing useful keys.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:28": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Lazy lists and grids",
-      "text": "Avoid list keys based on current index when items can insert/remove/reorder.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:29": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Lazy lists and grids",
-      "text": "Keep item content types stable where `contentType` can improve reuse for heterogeneous large lists.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:30": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Lazy lists and grids",
-      "text": "Expensive list filtering/sorting/grouping belongs in state/repository transformations or memoized derived state, not repeated in each item composition.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:31": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Lazy lists and grids",
-      "text": "Preserve list state intentionally across tab/category navigation when users expect return-to-position behavior.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:32": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Paging and refresh",
-      "text": "Model initial load, refresh, append, empty, end-of-list, and error semantics separately when the UX differs.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:33": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Paging and refresh",
-      "text": "Refresh should normally preserve existing useful content until replacement data is ready rather than blanking the screen.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:34": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Paging and refresh",
-      "text": "Prevent concurrent duplicate page requests with explicit loading/request identity controls.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:35": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Paging and refresh",
-      "text": "Append merges must deduplicate using domain identifiers.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:36": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Paging and refresh",
-      "text": "A failed append should not destroy previously loaded pages.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:37": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Paging and refresh",
-      "text": "Retry must target the failed operation and remain bounded.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:38": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Paging and refresh",
-      "text": "Use Paging 3 when its source/remote mediator/load-state machinery materially matches the product. Do not add Paging solely to display a small fixed list.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:39": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Selection and multi-select",
-      "text": "Selection state belongs to stable item ids, not row positions.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:40": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Selection and multi-select",
-      "text": "When data refresh removes items, reconcile selection deterministically.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:41": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Selection and multi-select",
-      "text": "Bulk actions operate on the explicit selected-id set and must not depend on currently composed rows.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:42": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Selection and multi-select",
-      "text": "Large-screen preview selection must not be mistaken for explicit destructive-action selection.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:43": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Selection and multi-select",
-      "text": "Selection affordances must remain accessible to touch, keyboard/D-pad, and TalkBack semantics where those inputs are supported.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:44": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Search/filter state",
-      "text": "Debounce only operations that benefit from it (for example remote typeahead); do not add artificial delay to local deterministic filtering.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:45": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Search/filter state",
-      "text": "Cancel stale search requests when a newer query supersedes them.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:46": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Search/filter state",
-      "text": "Route-provided query/filter state should initialize the ViewModel once and should not retrigger the same request on every recomposition.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:47": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Search/filter state",
-      "text": "Complex search configuration may be serialized as a compact route parameter when necessary, but durable business data should be reloaded by id/repository rather than embedded in a route.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:48": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Validation",
-      "text": "Test rapid repeated navigation and Back through nested/transient layers.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:49": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Validation",
-      "text": "Resize/rotate representative adaptive flows and verify state/selection/scroll continuity.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:50": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Validation",
-      "text": "Exercise duplicate input data and verify list keys remain unique after merge.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:51": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Validation",
-      "text": "Test refresh + append failure with existing content retained.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/navigation-lists:52": {
-      "source": "components/guidance/kotlin/navigation-lists.md",
-      "section": "Validation",
-      "text": "Verify selection remains correct after reorder, removal, paging, and refresh.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/release-build:1": {
-      "source": "components/guidance/kotlin/release-build.md",
-      "section": "Validation",
-      "text": "The repository Gradle wrapper or canonical project build script is used.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/release-build:2": {
-      "source": "components/guidance/kotlin/release-build.md",
-      "section": "Validation",
-      "text": "Kotlin/Compose compiler and dependency changes remain centralized in existing project ownership.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/release-build:3": {
-      "source": "components/guidance/kotlin/release-build.md",
-      "section": "Validation",
-      "text": "Affected Kotlin source compiles; relevant tests and lint/static checks run when available.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/release-build:4": {
-      "source": "components/guidance/kotlin/release-build.md",
-      "section": "Validation",
-      "text": "Release signing never falls back to debug and never exposes credential material.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/release-build:5": {
-      "source": "components/guidance/kotlin/release-build.md",
-      "section": "Validation",
-      "text": "Missing or changed release signing invalidates the initialization receipt and fails closed.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/release-build:6": {
-      "source": "components/guidance/kotlin/release-build.md",
-      "section": "Validation",
-      "text": "Production release uses project-approved shrinking/optimization and preserves required reflection/JNI behavior.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/release-build:7": {
-      "source": "components/guidance/kotlin/release-build.md",
-      "section": "Validation",
-      "text": "ABI and native-symbol behavior are explicit and do not silently reduce supported targets.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/release-build:8": {
-      "source": "components/guidance/kotlin/release-build.md",
-      "section": "Validation",
-      "text": "Stable artifacts include byte size, version/build identity, variant, and ABI metadata when applicable.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/release-build:9": {
-      "source": "components/guidance/kotlin/release-build.md",
-      "section": "Validation",
-      "text": "Install/launch smoke testing uses the release artifact when a compatible target is available.",
-      "ruleType": "ongoing"
-    },
-    "kotlin/release-build:10": {
-      "source": "components/guidance/kotlin/release-build.md",
-      "section": "Validation",
-      "text": "Environment blockers are isolated without fabricating private configuration or weakening required checks.",
-      "ruleType": "ongoing"
-    },
     "motion/paint-effects": {
       "source": "public-package-contract",
       "section": "motion/paint-effects",
@@ -6478,7 +4222,7 @@
     "motion/controller": {
       "source": "public-package-contract",
       "section": "motion/controller",
-      "text": "Use AppMotionEffects.controlled with one AppMotionEffectController owned by a TickerProvider. Call animateTo for continuous targets or jumpTo for direct state, and dispose the controller with its owner. The implicit constructor owns its own controller. Kotlin uses Compose Animatable and graphicsLayer with the same regimes and current-velocity redirection.",
+      "text": "Use AppMotionEffects.controlled with one AppMotionEffectController owned by a TickerProvider. Call animateTo for continuous targets or jumpTo for direct state, and dispose the controller with its owner. The implicit constructor owns its own controller.",
       "ruleType": "ongoing"
     },
     "motion/seamless": {
@@ -6499,10 +4243,28 @@
       "text": "The showcase is part of the public FlutterDesign core. Import FlutterDesignShowcaseApp for embedding, or call runFlutterDesignShowcase for native/web setup plus desktop preference startup. lib/main.dart only calls this public entry. Catalogs display Chinese labels and actual English API names from the shared query metadata; new components require query metadata and a real interactive showcase entry.",
       "ruleType": "ongoing"
     },
+    "web/layout-viewport": {
+      "source": "components/guidance/flutter/web-performance.md",
+      "section": "Browser viewport and keyboard",
+      "text": "Use the public FastStart executable for the Web startup files and AppWindowsShell in MaterialApp.builder for the shared root. The official hostElement embedding keeps the Flutter layout stable during native browser pinch. The Web-only shell merges visualViewport keyboard obstruction with engine insets without accumulating them or replacing the Navigator/editor subtree. New standard-template projects include both pieces. Verify readable compositor output after pinch, single-touch Flutter input, keyboard layout and orientation state; a scale value alone does not prove correct rendering.",
+      "ruleType": "ongoing"
+    },
     "web/portable-showcase": {
       "source": "public-package-contract",
       "section": "web/portable-showcase",
       "text": "Windows distributions must include the complete built Web showcase in web/ beside the executable, including index.html, flutter_bootstrap.js and all referenced JS/Wasm/assets. AppWebShowcaseServer resolves that directory first. Verify the extracted distribution by launching its executable and requesting the loopback home page, bootstrap and actual runtime resources; a service running from the development tree does not establish portable delivery.",
+      "ruleType": "ongoing"
+    },
+    "web/embedded-page": {
+      "source": "public-package-contract",
+      "section": "web/embedded-page",
+      "text": "Standard embedded web pages use AppWebPage, AppWebPageController, and AppWorkspaceTabBar through package public APIs. Mobile presentations place navigation and action controls in the top header with the URL input at the bottom, while desktop viewports use workspace tabs with an integrated top URL address bar. Standard controls include four navigation actions (back, forward, home, refresh), live favicon and title indicators, and a bookmark/action menu. Powered by real flutter_inappwebview 6.1.5, workspace tabs preserve stable identity and keep the underlying page mounted without reconstructing the DOM or losing browsing state. Only root and main navigation surfaces reveal native acrylic; popup menus, tab dropdowns, and detail controls remain fully opaque. Handle platform runtime constraints cleanly, including Android INTERNET permissions, Windows WebView2 runtime availability, and Web iframe embedding restrictions.",
+      "ruleType": "ongoing"
+    },
+    "desktop/density": {
+      "source": "public-package-contract",
+      "section": "desktop/density",
+      "text": "Desktop surfaces automatically apply compact control, row, header, category bar and settings spacing, with body typography at 14/20 and secondary captions at 12/16. AppCategoryBar measures labels to expand for large text; AppResponsiveGrid with scaleWithText applies changed text sizes and card geometry together without animating through undersized old cards. The public showcase uses compact bilingual desktop catalog cards. Keep display DPI handling in the Flutter engine while separating system non-linear text scaling from AppTextScale; do not apply artificial global canvas scaling. Android and iOS retain touch-friendly mobile target sizing and padding. Public AppTheme.create automatically applies the appropriate profile according to AppPlatformProfile for native hosts or Web user-agent detection.",
       "ruleType": "ongoing"
     }
   }

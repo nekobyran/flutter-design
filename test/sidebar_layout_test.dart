@@ -207,7 +207,7 @@ void main() {
   );
 
   testWidgets(
-    'context sidebar and its page content stay opaque under an active acrylic scope',
+    'context sidebar stays opaque while the header and workspace reveal acrylic',
     (tester) async {
       final theme = AppTheme.create(
         seedColor: const Color(0xFF6750A4),
@@ -232,9 +232,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // A context sidebar is content, not navigation: it keeps the opaque
-      // semantic role while the window material is live, so the desktop never
-      // shows through the sidebar or the page beside it.
+      // The context pane paints its own surface; the page and header share the
+      // window background underneath it.
       final sidebarPainter =
           tester
                   .widget<CustomPaint>(
@@ -255,14 +254,22 @@ void main() {
             )
             .first,
       );
-      expect(contentBox.color, scheme.surface);
-      expect(contentBox.color.a, 1);
+      expect(contentBox.color, Colors.transparent);
+      final headerBox = tester.widget<ColoredBox>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('app-sidebar-stable-header')),
+              matching: find.byType(ColoredBox),
+            )
+            .first,
+      );
+      expect(headerBox.color, Colors.transparent);
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'sidebar master-detail keeps its context pane and detail opaque under acrylic',
+    'sidebar master-detail keeps the context pane opaque and workspace clear',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 800);
       tester.view.devicePixelRatio = 1;
@@ -301,9 +308,8 @@ void main() {
         find.byKey(const ValueKey('context-detail-surface')),
       );
       expect(sidebar.color, scheme.surfaceContainerLow);
-      expect(detail.color, scheme.surface);
+      expect(detail.color, Colors.transparent);
       expect(sidebar.color!.a, 1);
-      expect(detail.color!.a, 1);
       expect(tester.takeException(), isNull);
     },
   );
@@ -313,6 +319,8 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) =>
+            AppAcrylicMaterial(visible: true, child: child!),
         home: Scaffold(
           body: AppSidebarLayout(
             expanded: true,
@@ -334,6 +342,134 @@ void main() {
                 .painter!
             as AppSidebarSurfacePainter;
     expect(painter.color, const Color(0xFF221100));
+    final contentBox = tester.widget<ColoredBox>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('app-sidebar-content-motion-layer')),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    );
+    final headerBox = tester.widget<ColoredBox>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('app-sidebar-stable-header')),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    );
+    expect(contentBox.color, const Color(0xFF001122));
+    expect(headerBox.color, const Color(0xFF001122));
+  });
+
+  testWidgets(
+    'compact context overlay stays opaque above a transparent primary detail',
+    (tester) async {
+      tester.view.physicalSize = const Size(600, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final theme = ThemeData();
+      final scheme = theme.colorScheme;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          builder: (context, child) =>
+              AppAcrylicMaterial(visible: true, child: child!),
+          home: Scaffold(
+            body: AppSidebarMasterDetailLayout(
+              compactSidebarOpen: true,
+              onCompactSidebarChanged: (_) {},
+              sidebarKey: const ValueKey('compact-context-surface'),
+              detailKey: const ValueKey('compact-workspace-surface'),
+              sidebar: const SizedBox.expand(),
+              detail: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final contextPane = tester.widget<Material>(
+        find.byKey(const ValueKey('compact-context-surface')),
+      );
+      final workspace = tester.widget<Material>(
+        find.byKey(const ValueKey('compact-workspace-surface')),
+      );
+      expect(contextPane.color, scheme.surfaceContainerLow);
+      expect(contextPane.color!.a, 1);
+      expect(workspace.color, Colors.transparent);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('sidebar master-detail preserves explicit colors under acrylic', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) =>
+            AppAcrylicMaterial(visible: true, child: child!),
+        home: Scaffold(
+          body: AppSidebarMasterDetailLayout(
+            compactSidebarOpen: false,
+            onCompactSidebarChanged: (_) {},
+            sidebarColor: const Color(0xFF102030),
+            detailColor: const Color(0xFF405060),
+            sidebarKey: const ValueKey('override-sidebar-surface'),
+            detailKey: const ValueKey('override-detail-surface'),
+            sidebar: const SizedBox.expand(),
+            detail: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Material>(
+            find.byKey(const ValueKey('override-sidebar-surface')),
+          )
+          .color,
+      const Color(0xFF102030),
+    );
+    expect(
+      tester
+          .widget<Material>(
+            find.byKey(const ValueKey('override-detail-surface')),
+          )
+          .color,
+      const Color(0xFF405060),
+    );
+  });
+
+  testWidgets('sidebar workspace stays opaque outside an acrylic scope', (
+    tester,
+  ) async {
+    final theme = ThemeData();
+    final scheme = theme.colorScheme;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: AppSidebarMasterDetailLayout(
+            compactSidebarOpen: false,
+            onCompactSidebarChanged: (_) {},
+            detailKey: const ValueKey('no-acrylic-workspace-surface'),
+            sidebar: const SizedBox.expand(),
+            detail: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Material>(
+            find.byKey(const ValueKey('no-acrylic-workspace-surface')),
+          )
+          .color,
+      scheme.surface,
+    );
   });
 
   testWidgets(
