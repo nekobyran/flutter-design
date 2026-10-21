@@ -66,7 +66,41 @@ Windows 当前 Debug 使用项目规范入口构建成功。桌面锁自然释�
 ## 项目
 本地项目：D:\vibecoding\project\flutter-design
 
-本次已验证并发布的源码工作树：`D:\vibecoding\project\flutter-design\verification\nav-motion-rebased`。以下相对路径和复验命令均以此工作树为基准。用户指定的主项目同名文档同步保留。
+公共 FastStart 和 AppWindowsShell 的 Web 布局视口修复已完成本轮验证：10 项相关 Flutter 测试、2 项 Dart VM 资产测试、静态分析及独立输出的 Release Wasm/JS 构建全部通过。Flutter 3.47.7 与官方最新正式 stable 标签一致。
+
+当前构建在真实无界面浏览器中验证桌面侧栏、双语组件目录、Tab/Enter 导航；手机原生双指缩放到约 3.34 倍后 Host/Flutter View 保持 360×732。单指滚动 Flutter 列表时网页滚动为 0。模拟 300px 键盘遮挡后，编辑器仍保留同一 DOM、焦点、文本和 Enter 输入；这不代表物理 IME 验收。
+
+标准模板 30 包含 105 个受管文件、158 个 ZIP 条目，逐字节检查通过；独立解压消费者的 Wasm 构建和原生缩放/平移证据保留。本轮正式交付 Web 和模板，不包含新 Windows EXE 或 Android APK。Kotlin Design 由独立工程维护，完全退出 Flutter 验证门禁。
+
+本轮完整报告随正式 Release 的 `verification-flutter30-20261017.json` 提供。历史全量执行有 357 个用例通过，运行期间生成器源码/测试曾变化，后续相关补测通过；不声称单次全量全部通过。Neko 最新部署、整机黑屏及 API 限流等总体任务仍在进行。
+
+## 2026-10-17 工程边界
+
+Kotlin Design 独立维护于 `D:/vibecoding/project/kotlin-design-template/skill-package/kotlin-app-design`，不由 FlutterDesign 管理，也不再与 FlutterDesign 双向同步。本文只描述 FlutterDesign、Flutter 标准模板、MCP 与 Skill；此前 Kotlin 正式 Release 仅作为历史交付事实保留。
+
+## 本轮 Kotlin 拆分完成（2026-10-17）
+
+本轮已完成 Kotlin 资产从 FlutterDesign 的拆分。独立工程为 `D:/vibecoding/project/kotlin-design-template`，可复用 Skill 位于 `skill-package/kotlin-app-design` 并自包含 32 个组件及其规则、资产和本地查询 CLI。
+
+本次 source-scoped 交付只包含 Kotlin 独立源码拆分；Web 布局视口与标准模板 30 仍为本地待另行交付内容，不在本次提交或发布范围内。
+
+- 组件查询：`pwsh -NoProfile -File D:/vibecoding/project/kotlin-design-template/skill-package/kotlin-app-design/scripts/query_components.ps1 NAME...`。
+- 原有 Kotlin 与 Flutter 同步规则、FlutterDesign parity 门禁及旧 parity 命令已撤销；Kotlin 构建和验证只读取 K 工程自身内容。
+- 分类栏拖动回归证据已迁到 `D:/vibecoding/project/kotlin-design-template/verification/category-drag-20261016`，包含 red/green JUnit、fixture 结果、日志和命令取消记录。
+- 独立源码与 Skill 已正式发布：[KotlinDesign independent project (2026-10-17)](https://github.com/nekobyran/kotlin-design-template/releases/tag/kotlin-design-independent-20261017)，源码 `8d36261`；Flutter 拆分源码已推送 `1390143`。独立包包含 56 个源文件，与本地源码逐字节一致；原 Showcase 1.0.3 APK 保留。
+- 查询、Skill 结构与源码保全检查通过。2026-10-17 补验：Gradle 9.1.0 的资源合并成功，45 个资源文件逐字节一致，11 个测试文件全部排除；工程默认 wrapper 9.3.1 仍在 settings.gradle.kts 解析时报 `Settings_gradle.<init>` NoSuchMethodError，新缓存未消除错误，未降级 wrapper。GitHub CI 因账户付款或支出上限问题未启动 runner。正式 Kotlin Release 已补充本轮报告和日志；没有新 APK、完整 lint 或物理设备验收结论。
+
+## 当前修复：Web 布局视口（2026-10-16）
+
+当前交付基线为 **1.5.1+45 / 标准模板 30 / MCP 2.2.0**。模板 29 先前只确认浏览器缩放倍率和基本输入，未验证放大后的画布尺寸与合成画面；该证据不足以认定留白问题已解决。本轮按实际渲染重新修复和验收。
+
+- **Web 根因与修复**：Flutter 默认全页尺寸跟随 `visualViewport`，浏览器放大后画布再次缩小。公共 FastStart 改用 Flutter 官方 `initializeEngine({hostElement})`，让画布由 `100vw × 100dvh` 布局容器承载；HTML/body 保持完整尺寸，viewport 参数沿用 Flutter 官方可访问配置。原生输入宿主同样声明 `touch-action: pinch-zoom`，单指事件由 Flutter 接收。共享 `AppWindowsShell` 的 Web adapter 合并键盘遮挡与引擎 inset，取较大值，保持 Navigator、焦点和编辑状态。
+- **实际 Web 验收**：当前客户端已重启为 PID 48044；2026-10-17 续作时旧 PID 35216 已不存在。服务 [http://127.0.0.1:18765/](http://127.0.0.1:18765/) 的首页、bootstrap、JS、MJS、Wasm 与 version.json 六个资源均返回 200 且字节一致，MIME 正确；此前 62 个资源的一致性记录保留为历史证据。手机双指从 1× 到 3.3398×，Host/Flutter view 始终为 360×732；合成截图可读，单指实际滚动 Flutter 列表，页面滚动为 0。桌面 UA 的侧栏、中文/英文组件名和 Tab/Enter 打开卡片通过，控制台 0 errors、2 warnings。
+- **新工程与模板**：模板 30 的 105 个受管文件、158 个归档条目与 ownership 内容逐字节一致；已安装 Skill 同步。实际解压消费者独立构建 Wasm，出现 Ready；原生双指缩放及双指平移后，放大文字/图标清晰，画布尺寸不变，控制台 0 errors。模板使用公共启动器和共享壳；已有工程运行 `dart run flutter_design:flutter_design_web_faststart --project-root .`，并在 `MaterialApp.builder` 接入公共 `AppWindowsShell` 后重新构建 Web。主题、统一根背景和 Windows 原生材质继续由公共 package/plugin 接线。
+- **键盘与测试证据**：模拟 300px visualViewport 遮挡时，编辑区域从 527px 收至 300px，画布仍高 732px；恢复后保留同一 DOM 输入节点、焦点、文本和 Enter 编辑，横竖屏往返保持状态。物理 IME 尚未测试。新增真实 Scaffold 避让与 inset 合并测试；冻结源码后 11 项定向测试通过，最终 3 项生成器测试、Dart VM 两项资产/归档检查通过，analyze 0 issues。早先全量运行记录为 357 项通过，生成器失败发生于运行期间源码变更，另外三项目录用例随后补测通过；不能将该次运行记为单次全量 361 项全绿。纯 IO 校验改用官方 `package:test`，断言不变；保留原失败日志。
+Windows 当前 Debug 使用项目规范入口构建成功。桌面锁自然释放后，两个隐藏测试实例均报告实际 Flutter 首帧，普通 WM_CLOSE 两次均 exit 0；前台保持，桌面锁已解除。现有原生 Release 继续保留 `57e7d18` 的二进制身份，Web 资源和模板源码身份按本次正式附件记录。
+
+本轮证据位于 `.tmp/web-host-20261016/`，图像位于 `output/playwright/web-host-20261016/`。整机黑屏/异常重启、API 额度与限流、未明确原名的“内容条”仍按原任务保留。未进行固件、重启或安全设置变更。
 
 本轮发布前源码基线为 `3bbf666`，2026-10-14 23:38 fetch 后与远端 main 为 0/0；它已包含 v1.5.0 正式交付与后续证据。当前交付目标更新为 **1.5.1+45 / 模板 30 / MCP 2.2.0**，本版包含公共 Windows 插件退出修复，本次补齐公共 Web 缩放与模板 Web 引导。主项目本地 main 有其他线程的 staged / unstaged 修改，不能通过 reset、clean、stash 或覆盖整树消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；MCP 启动时显式指定 `-ProjectRoot`。
 
@@ -238,7 +272,18 @@ DSH 自身的 `google-generative-ai` / `v1beta` 适配器完成一次带工具�
 
 按最新用户要求，README.md 在原有说明后追加真实开源归属；INSTRUCTION.md 保持原文。液态玻璃导航参考 [1wc10086/Han1mePlus](https://github.com/1wc10086/Han1mePlus)（AGPL-3.0）的集成路线，实际复用独立依赖 [sdegenaar/liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets)（MIT，本工程固定 `1.11.0`，Han1mePlus 声明 `^0.27.0`；适配层委托 `GlassPage` / `GlassTabBar.bottom`）。README 已移除 Kotlin 专属上游，独立 Kotlin 工程入口单独列在项目边界处。详见 `docs/liquid-glass-upstream.md`。本次仅文档更改，v1.5.1 二进制不变。
 
-## v1.4.1 历史验收状态（2026-10-13）
+## 早期转交记录
+
+以下内容保留此前工作历史，当前状态以上方最新目标为准。
+
+## 项目
+本地项目：D:\vibecoding\project\flutter-design
+
+本次已验证并发布的源码工作树：`D:\vibecoding\project\flutter-design\verification\nav-motion-rebased`。以下相对路径和复验命令均以此工作树为基准。用户指定的主项目同名文档同步保留。
+
+远端 `main` 已包含 Flutter v1.4.1 的基础交付提交 `5c2b945` 和对应文档提交 `ed4150f`。本次修订以 `ed4150f` 为源码基线；后续文档提交不改变 v1.4.1 二进制的身份。主项目本地 `main` 仍停在较早提交且有其他线程的 staged / unstaged 修改，不能直接把它当成发布源码，也不能通过 reset、clean、stash 或覆盖整树来消除差异。本地启动脚本的 `command/flutter-design-active-source.json` 指向交付树；该指针不随发布归档分发，MCP 启动时应显式指定 `-ProjectRoot`。
+
+## 本次目标与验收状态（2026-10-13）
 
 - 已完成 MCP 的 Tools、Resources、ResourceTemplates、消费者 Roots 聚合，以及 components / reference_links / doctor 三个直接查询工具。
 - 已完成 Skill 选型规则减重，索引现有 50 个组件（新增官方滑块的公共语义宿主）；根文件维持英文、13 个规范分区和 6144 字节上限。
