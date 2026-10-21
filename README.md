@@ -10,7 +10,7 @@ flutterdesign是一个组件库，本地其他项目可直接调用这里的插�
 
 - [pichillilorenzo/flutter_inappwebview](https://github.com/pichillilorenzo/flutter_inappwebview)（Apache-2.0）：标准内置 Web 页面直接使用稳定版 `6.1.5`，Windows 由 WebView2、Android 由系统 WebView 承载。标签身份、增关与重排复用本项目已有 `AppTabbedWorkspaceController`；历史 `FdDraggableTabStrip` 的拖拽标签交互由公共标签栏承接。
 - [flutter/packages — flutter_svg](https://github.com/flutter/packages/tree/main/third_party/packages/flutter_svg)（MIT）：直接绘制网站提供的 SVG favicon，和 Flutter 的位图解码共同覆盖网站图标。
-- [bdlukaa/fluent_ui](https://github.com/bdlukaa/fluent_ui)（MIT）：桌面文字节奏参考其 `Typography` 的正文 14/20、辅助文字 12/16；FlutterDesign 保留 Material 角色，通过桌面主题统一处理控件密度、行高与留白，系统 DPI 和文字缩放各自生效。
+- [bdlukaa/fluent_ui](https://github.com/bdlukaa/fluent_ui)（BSD-3-Clause）：桌面文字节奏参考其 `Typography` 的正文 14/20、辅助文字 12/16；FlutterDesign 保留 Material 角色，通过桌面主题统一处理控件密度、行高与留白，系统 DPI 和文字缩放各自生效。
 
 液态玻璃导航参考 Han1mePlus 的集成路线，实际复用独立依赖。
 
