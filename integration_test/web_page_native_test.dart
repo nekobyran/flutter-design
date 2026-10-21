@@ -427,7 +427,13 @@ void main() {
       await binding.watchPerformance(() async {
         await tester.enterText(addressBarFinder, homeUrl.toString());
         await tester.testTextInput.receiveAction(TextInputAction.go);
-        await _pumpUntil(tester, () => controller.currentUrl == homeUrl);
+        await _pumpUntil(
+          tester,
+          () =>
+              controller.currentUrl == homeUrl &&
+              controller.currentTitle == 'Web Fixture Home' &&
+              !controller.isLoading,
+        );
         await _pumpNativeFrames(tester, 16);
       }, reportKey: 'web_page_address_bar_submit');
       expect(controller.currentUrl, homeUrl);
@@ -443,14 +449,27 @@ void main() {
       final backButtonFinder = find.byTooltip('后退');
       expect(backButtonFinder, findsOneWidget);
       await tester.tap(backButtonFinder);
-      await _pumpUntil(tester, () => controller.currentUrl == homeUrl);
+      await _pumpUntil(
+        tester,
+        () =>
+            controller.currentUrl == homeUrl &&
+            controller.currentTitle == 'Web Fixture Home' &&
+            controller.canGoForward &&
+            !controller.isLoading,
+      );
       expect(controller.currentUrl, homeUrl);
 
       // Toolbar Forward Button
       final forwardButtonFinder = find.byTooltip('前进');
       expect(forwardButtonFinder, findsOneWidget);
       await tester.tap(forwardButtonFinder);
-      await _pumpUntil(tester, () => controller.currentUrl == twoUrl);
+      await _pumpUntil(
+        tester,
+        () =>
+            controller.currentUrl == twoUrl &&
+            controller.currentTitle == 'Web Fixture Two' &&
+            !controller.isLoading,
+      );
       expect(controller.currentUrl, twoUrl);
 
       // Toolbar Refresh Button

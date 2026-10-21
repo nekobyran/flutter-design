@@ -1,3 +1,11 @@
+## 1.5.2+46
+
+- Refined automatic desktop density using Fluent UI typography and Material compact controls: 32dp control minimums, 40dp category bars that grow with text, and tighter standard settings spacing. Display DPI, nonlinear system text scaling and application text preferences remain separate.
+- Replaced sparse desktop catalog layouts with 136dp bilingual information cards. A 1200x900 catalog fits 30 complete cards; mobile cards retain their touch layout. Text scale changes now apply responsive grid geometry immediately, avoiding overflow during reflow.
+- Added public `AppWebPage`, `AppWebPageController` and `AppWorkspaceTabBar`, backed by flutter_inappwebview. Mobile uses a top action bar and bottom address bar; desktop adds reorderable tabs and a top address bar. Native tab views retain their engines and browsing state across switching and reordering.
+- Fixed Windows navigation cancellation caused by enabling URL interception without a callback. Verified real navigation, favicons, history, address submission, favorites, action menus, tab cleanup and zero document reloads during tab reorder.
+- Synchronized standard template 31, component discovery requirements and the showcase. Kotlin Design remains an independent project.
+
 ## 1.5.1+45
 
 - Fixed a native Windows shutdown crash in the reusable chrome plugin. The engine disconnects its messenger before destroying registrar-owned plugins; `WindowChromeHost` now releases only native window hooks and resources in its destructor, leaving message handlers to their engine owner.

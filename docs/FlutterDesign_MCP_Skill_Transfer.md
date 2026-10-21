@@ -1,5 +1,17 @@
 # FlutterDesign MCP / Skill 强化转交文档
 
+## 1.5.2+46 构建与验收（2026-10-22）
+
+本轮已完成桌面内容密度和标准内置 Web 页面的公共 package 实现。合并远端主线后完整 409 项 Flutter 回归通过；静态分析无问题，独立公共消费者 7 项密度测试、模板资产校验和 Windows Profile WebView 集成测试通过。Windows Release 与 Web Wasm/JS 已构建成功，桌面固定快捷方式指向 `release/flutter-design-1.5.2/windows/flutter_design.exe`。
+
+125% DPI 真实 Windows Release 窗口已检查控件目录、标准页面目录与设置页二；截图分别为 `output/desktop-density-release-20261022.png`、`output/desktop-density-pages-20261022.png` 和 `output/desktop-density-settings-20261022.png`。正文仍为 14/20，分类栏基准 40dp，目录卡片 136dp；文字缩放用例覆盖 1.75 倍目录与 2 倍分类栏。标题与页面共用根背景。
+
+WebView 集成报告为 `build/web_page_native_windows.json`：初始和重排后的 document 请求均为 4，增长为 0，两个原生引擎句柄身份保持一致。地址提交使用 Flutter 文本输入协议；此记录不代表物理 IME 验收。Windows 导航拦截空回调取消问题及标签重排导致实例重建问题已前向修复。
+
+标准模板 31 含 112 个受管文件和 165 个归档条目。MCP 一次查询 `AppTheme`、`AppTextScale`、`AppCategoryBar`、`AppResponsiveGrid` 返回版本 1.5.2+46、公共导入和对应要求；新工程通过该模板及公共主题/组件获得桌面规则，业务页面不复制缩放实现。独立 Windows 包包含对应 Web 构建，本地展示服务的首页、bootstrap、JS 和 Wasm 均返回 200，长度与构建文件一致。本轮交付 Windows/Web/模板，Android 原生 WebView 和物理 IME 未重新实机验收。
+
+汇总证据和产物位于 `release/flutter-design-1.5.2/`；既有系统/API、玻璃导航性能及其他历史目标继续按各自验证状态跟踪。
+
 ## 追加目标：桌面内容密度自动适配（2026-10-21）
 
 用户要求对照当前 Codex 窗口调整桌面内容密度。实际窗口截图为 `output/codex-density-reference-20261021.png`，原生 DPI 为 120（125%）；侧栏行距约 38 物理像素，对应约 30 逻辑像素。现有 Flutter 主题已启用 `VisualDensity.compact`，但按钮、输入框、菜单及部分标准页面仍有手机尺寸和较大留白，须由公共桌面主题与组件统一收紧。正文可读性、系统非线性文字缩放及移动触控尺寸继续分别验证。
@@ -66,29 +78,6 @@ Windows 当前 Debug 使用项目规范入口构建成功。桌面锁自然释�
 ## 项目
 本地项目：D:\vibecoding\project\flutter-design
 
-公共 FastStart 和 AppWindowsShell 的 Web 布局视口修复已完成本轮验证：10 项相关 Flutter 测试、2 项 Dart VM 资产测试、静态分析及独立输出的 Release Wasm/JS 构建全部通过。Flutter 3.47.7 与官方最新正式 stable 标签一致。
-
-当前构建在真实无界面浏览器中验证桌面侧栏、双语组件目录、Tab/Enter 导航；手机原生双指缩放到约 3.34 倍后 Host/Flutter View 保持 360×732。单指滚动 Flutter 列表时网页滚动为 0。模拟 300px 键盘遮挡后，编辑器仍保留同一 DOM、焦点、文本和 Enter 输入；这不代表物理 IME 验收。
-
-标准模板 30 包含 105 个受管文件、158 个 ZIP 条目，逐字节检查通过；独立解压消费者的 Wasm 构建和原生缩放/平移证据保留。本轮正式交付 Web 和模板，不包含新 Windows EXE 或 Android APK。Kotlin Design 由独立工程维护，完全退出 Flutter 验证门禁。
-
-本轮完整报告随正式 Release 的 `verification-flutter30-20261017.json` 提供。历史全量执行有 357 个用例通过，运行期间生成器源码/测试曾变化，后续相关补测通过；不声称单次全量全部通过。Neko 最新部署、整机黑屏及 API 限流等总体任务仍在进行。
-
-## 2026-10-17 工程边界
-
-Kotlin Design 独立维护于 `D:/vibecoding/project/kotlin-design-template/skill-package/kotlin-app-design`，不由 FlutterDesign 管理，也不再与 FlutterDesign 双向同步。本文只描述 FlutterDesign、Flutter 标准模板、MCP 与 Skill；此前 Kotlin 正式 Release 仅作为历史交付事实保留。
-
-## 本轮 Kotlin 拆分完成（2026-10-17）
-
-本轮已完成 Kotlin 资产从 FlutterDesign 的拆分。独立工程为 `D:/vibecoding/project/kotlin-design-template`，可复用 Skill 位于 `skill-package/kotlin-app-design` 并自包含 32 个组件及其规则、资产和本地查询 CLI。
-
-本次 source-scoped 交付只包含 Kotlin 独立源码拆分；Web 布局视口与标准模板 30 仍为本地待另行交付内容，不在本次提交或发布范围内。
-
-- 组件查询：`pwsh -NoProfile -File D:/vibecoding/project/kotlin-design-template/skill-package/kotlin-app-design/scripts/query_components.ps1 NAME...`。
-- 原有 Kotlin 与 Flutter 同步规则、FlutterDesign parity 门禁及旧 parity 命令已撤销；Kotlin 构建和验证只读取 K 工程自身内容。
-- 分类栏拖动回归证据已迁到 `D:/vibecoding/project/kotlin-design-template/verification/category-drag-20261016`，包含 red/green JUnit、fixture 结果、日志和命令取消记录。
-- 独立源码与 Skill 已正式发布：[KotlinDesign independent project (2026-10-17)](https://github.com/nekobyran/kotlin-design-template/releases/tag/kotlin-design-independent-20261017)，源码 `8d36261`；Flutter 拆分源码已推送 `1390143`。独立包包含 56 个源文件，与本地源码逐字节一致；原 Showcase 1.0.3 APK 保留。
-- 查询、Skill 结构与源码保全检查通过。2026-10-17 补验：Gradle 9.1.0 的资源合并成功，45 个资源文件逐字节一致，11 个测试文件全部排除；工程默认 wrapper 9.3.1 仍在 settings.gradle.kts 解析时报 `Settings_gradle.<init>` NoSuchMethodError，新缓存未消除错误，未降级 wrapper。GitHub CI 因账户付款或支出上限问题未启动 runner。正式 Kotlin Release 已补充本轮报告和日志；没有新 APK、完整 lint 或物理设备验收结论。
 
 ## 当前修复：Web 布局视口（2026-10-16）
 
