@@ -4,6 +4,8 @@
 
 已正式发布：[FlutterDesign 1.5.2](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.2)。对应源码已推送主线；Windows 包、模板 31、汇总验证、原生 WebView 报告和密度截图五个附件均已上传，Release 为非草稿、非预发布。
 
+当前 Codex 已安装的 FlutterDesign Skill 同步为 1.5.2+46 / 模板 31：112 个受管源文件及 165 个归档条目逐字节一致，已展开到本地模板目录。桌面锁自然释放后，前台为用户正在使用的任务切换器，未再次抢占；最新客户端保留运行。主任务流记录约 16MB，目标状态更新成功，较长 process context 追加被容量门禁拒绝；交付细节以本文和正式附件为准。
+
 本轮已完成桌面内容密度和标准内置 Web 页面的公共 package 实现。合并远端主线后完整 409 项 Flutter 回归通过；静态分析无问题，独立公共消费者 7 项密度测试、模板资产校验和 Windows Profile WebView 集成测试通过。Windows Release 与 Web Wasm/JS 已构建成功，桌面固定快捷方式指向 `release/flutter-design-1.5.2/windows/flutter_design.exe`。
 
 125% DPI 真实 Windows Release 窗口已检查控件目录、标准页面目录与设置页二；截图分别为 `output/desktop-density-release-20261022.png`、`output/desktop-density-pages-20261022.png` 和 `output/desktop-density-settings-20261022.png`。正文仍为 14/20，分类栏基准 40dp，目录卡片 136dp；文字缩放用例覆盖 1.75 倍目录与 2 倍分类栏。标题与页面共用根背景。
