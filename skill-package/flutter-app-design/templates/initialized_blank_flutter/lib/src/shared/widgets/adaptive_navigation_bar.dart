@@ -862,7 +862,9 @@ class _SidebarHeader extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: AppUiTokens.usesDesktopLayout(context)
+                            ? FontWeight.w600
+                            : FontWeight.w700,
                         color: scheme.onSurface,
                       ),
                     ),
@@ -1034,9 +1036,11 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
         ? AppAdaptiveNavigationBar.navigationItemHeight
         : 36.0;
     if (!widget.iconOnly) {
-      final style = Theme.of(
-        context,
-      ).textTheme.labelLarge!.copyWith(fontWeight: FontWeight.w700);
+      final style = Theme.of(context).textTheme.labelLarge!.copyWith(
+        fontWeight: AppUiTokens.usesDesktopLayout(context)
+            ? FontWeight.w600
+            : FontWeight.w700,
+      );
       for (final destination in widget.destinations) {
         final painter = TextPainter(
           text: TextSpan(text: destination.label, style: style),
@@ -1546,6 +1550,7 @@ class _NavigationButton extends StatelessWidget {
       reduceMotion: reduceMotion,
     );
     final color = selected ? selectedForeground : scheme.onSurfaceVariant;
+    final desktop = AppUiTokens.usesDesktopLayout(context);
     final icon = selected ? destination.selectedIcon : destination.icon;
     final animatedIcon = TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: color),
@@ -1610,7 +1615,11 @@ class _NavigationButton extends StatelessWidget {
                               .copyWith(
                                 color: color,
                                 fontWeight: selected
-                                    ? FontWeight.w700
+                                    ? desktop
+                                          ? FontWeight.w600
+                                          : FontWeight.w700
+                                    : desktop
+                                    ? FontWeight.w400
                                     : FontWeight.w500,
                               ),
                           child: Text(

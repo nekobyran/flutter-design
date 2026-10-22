@@ -151,7 +151,7 @@ void main() {
   });
 
   testWidgets(
-    'desktop density fits more cards in the same viewport than mobile',
+    'desktop keeps readable card widths and more complete rows than mobile',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 900);
       tester.view.devicePixelRatio = 1;
@@ -179,6 +179,12 @@ void main() {
         );
       }
 
+      int completeCards() =>
+          find.byType(ShowcaseCatalogCard).evaluate().where((element) {
+            final rect = tester.getRect(find.byWidget(element.widget));
+            return rect.top >= 0 && rect.bottom <= 900;
+          }).length;
+
       // Desktop platform
       await tester.pumpWidget(
         buildCatalog(TargetPlatform.windows, const ValueKey('desktop-grid')),
@@ -197,6 +203,7 @@ void main() {
           desktopGridView.gridDelegate
               as SliverGridDelegateWithFixedCrossAxisCount;
       final desktopColumns = desktopDelegate.crossAxisCount;
+      final desktopCompleteCards = completeCards();
 
       // Mobile platform
       await tester.pumpWidget(
@@ -217,10 +224,11 @@ void main() {
               as SliverGridDelegateWithFixedCrossAxisCount;
       final mobileColumns = mobileDelegate.crossAxisCount;
 
-      // Desktop columns must be greater than mobile columns in the same viewport
-      expect(desktopColumns, greaterThan(mobileColumns));
-      expect(desktopColumns, 5);
+      // Text-heavy desktop cards keep their width and gutters. Their shorter
+      // rows still expose more complete content than the touch presentation.
+      expect(desktopColumns, 4);
       expect(mobileColumns, 4);
+      expect(desktopCompleteCards, greaterThan(completeCards()));
     },
   );
 }

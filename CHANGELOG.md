@@ -1,3 +1,10 @@
+## 1.5.3+47
+
+- Align desktop typography with Windows effective-pixel roles and fluent_ui: Segoe UI with Microsoft YaHei UI fallback, explicit line heights, regular/semibold weights, and 18/24 compact pane headings. Windows font selection is automatic for package consumers.
+- Keep body/caption text at 14/20 and 12/16 while separating DPI, accessibility text scaling and application preference. Preserve the mobile typography and touch layout.
+- Give desktop catalog cards 16dp gutters/padding and 152dp height with readable widths; increase settings section spacing. The desktop layout no longer forces extra columns to maximize density.
+- Publish template 32 with the shared theme/components and a matching named Release update asset.
+
 ## 1.5.2+46
 
 - Refined automatic desktop density using Fluent UI typography and Material compact controls: 32dp control minimums, 40dp category bars that grow with text, and tighter standard settings spacing. Display DPI, nonlinear system text scaling and application text preferences remain separate.

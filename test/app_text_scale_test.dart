@@ -151,10 +151,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(observed.bodyMedium!.fontSize, 14);
       expect(observed.bodySmall!.fontSize, 12);
-      expect(observed.titleLarge!.fontSize, 20);
+      expect(observed.titleLarge!.fontSize, 18);
+      expect(observed.titleLarge!.height, 24 / 18);
+      expect(observed.titleLarge!.fontWeight, FontWeight.w600);
+      expect(observed.bodyMedium!.fontFamily, 'Segoe UI');
+      expect(observed.bodyMedium!.letterSpacing, 0);
       expect(
         observed.bodyMedium!.fontFamilyFallback,
-        contains('Microsoft YaHei'),
+        contains('Microsoft YaHei UI'),
       );
       expect(observed.bodyMedium!.height, 20 / 14);
       expect(tester.takeException(), isNull);

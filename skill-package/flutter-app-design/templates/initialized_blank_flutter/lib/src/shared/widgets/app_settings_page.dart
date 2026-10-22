@@ -202,7 +202,7 @@ class _AppSettingsCategoryView extends StatelessWidget {
                     section.title,
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: desktop ? FontWeight.w600 : FontWeight.w700,
                     ),
                   ),
                 ),

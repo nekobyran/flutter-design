@@ -66,11 +66,11 @@ void main() {
 
     expect(
       theme.textTheme.bodyMedium?.fontFamilyFallback,
-      contains('Microsoft YaHei'),
+      contains('Microsoft YaHei UI'),
     );
     expect(
       theme.textTheme.labelMedium?.fontFamilyFallback,
-      contains('Microsoft YaHei'),
+      contains('Microsoft YaHei UI'),
     );
   });
 

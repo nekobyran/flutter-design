@@ -56,7 +56,7 @@ void main() {
         );
         expect(
           localized.textTheme.titleLarge?.fontSize,
-          20,
+          18,
           reason: 'desktop section titles stay distinct on $platform',
         );
         expect(

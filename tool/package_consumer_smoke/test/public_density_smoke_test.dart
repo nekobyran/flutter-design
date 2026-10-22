@@ -65,9 +65,15 @@ void main() {
     );
 
     expect(desktop.visualDensity, VisualDensity.compact);
+    expect(localized.textTheme.bodyMedium?.fontFamily, 'Segoe UI');
+    expect(
+      localized.textTheme.bodyMedium?.fontFamilyFallback,
+      contains('Microsoft YaHei UI'),
+    );
+    expect(localized.primaryTextTheme.bodyMedium?.fontFamily, 'Segoe UI');
     for (final role in <String, (double?, double?)>{
       'bodyMedium': (14, localized.textTheme.bodyMedium?.fontSize),
-      'titleLarge': (20, localized.textTheme.titleLarge?.fontSize),
+      'titleLarge': (18, localized.textTheme.titleLarge?.fontSize),
       'labelLarge': (14, localized.textTheme.labelLarge?.fontSize),
     }.entries) {
       final (base, scaled) = role.value;

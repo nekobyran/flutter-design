@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
-    'desktop catalog fits thirty complete bilingual cards at 1200x900',
+    'desktop catalog balances readable text with sixteen dp content gutters',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 900);
       tester.view.devicePixelRatio = 1;
@@ -42,15 +42,24 @@ void main() {
       }
 
       await pump(1);
-      final thirtieth = find.byKey(const ValueKey('density-card-29'));
-      expect(thirtieth, findsOneWidget);
-      expect(tester.getRect(thirtieth).bottom, lessThanOrEqualTo(900));
+      final first = find.byKey(const ValueKey('density-card-0'));
+      final twentieth = find.byKey(const ValueKey('density-card-19'));
+      expect(tester.getRect(first).left, 16);
+      expect(tester.getSize(first).height, 152);
+      expect(tester.getRect(twentieth).bottom, lessThanOrEqualTo(900));
+      final icon = find.descendant(
+        of: first,
+        matching: find.byIcon(Icons.view_sidebar),
+      );
+      expect(tester.getTopLeft(icon).dx - tester.getTopLeft(first).dx, 16);
+      final title = find.descendant(of: first, matching: find.text('标准侧栏主从页面'));
+      expect(tester.widget<Text>(title).style!.fontWeight, FontWeight.w600);
       expect(tester.takeException(), isNull);
 
       await pump(1.75);
       expect(
         tester.getSize(find.byKey(const ValueKey('density-card-0'))).height,
-        greaterThan(136),
+        greaterThan(152),
       );
       expect(find.text('AppSidebarMasterDetailLayout'), findsWidgets);
       expect(tester.takeException(), isNull);

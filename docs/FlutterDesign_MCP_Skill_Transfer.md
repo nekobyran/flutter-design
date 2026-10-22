@@ -1,5 +1,19 @@
 # FlutterDesign MCP / Skill 强化转交文档
 
+## 1.5.3+47 桌面字号与留白修正（2026-10-23）
+
+用户追加指出桌面文字仍偏大、内容过密，要求直接依据桌面字号与 DPI 规范。已检查 Microsoft Windows Typography、DPI and device-independent pixels、Content layout and spacing，以及开源 `bdlukaa/fluent_ui` 的 Typography。当前应用文字偏好读回为 1.0；原生 runner 声明 `PerMonitorV2`，系统 DPI 不在 Dart 中再次乘到字号上。
+
+公共主题的 Windows 字体改为 Segoe UI / Microsoft YaHei UI；正文与辅助文字保留 14/20、12/16 有效像素，紧凑 pane 标题改为 18/24，常规/强调字重为 400/600，并明确各角色行高。桌面卡片内边距 10→16dp，卡片高度 136→152dp、最小宽度 220→240dp，目录外边距和卡片间距为 16dp；设置页增加顶部与分组留白。手机触控布局保持原有策略，系统大字与应用字号偏好继续独立合成。
+
+模板 32 已同步：112 个受管文件、165 个归档条目，字节漂移与禁入项均为 0，当前 Codex 安装的 Skill 同步完成。最终完整回归 409 项、公共消费者 9 项及 analyze 通过；Windows Release、Web Wasm/JS 构建通过。独立关键代码审查及 22 项补充定向测试未发现阻断问题。首轮旧目录测试强制五列的失败已前向修正为四列可读宽度与留白检查。
+
+真实 Windows Release 1.5.3+47 已在 DPI=120（125%）下检查控件目录、标准页面目录和设置页二；三张窗口截图为 `output/desktop-typography-{release,pages,settings}-20261023.png`，文字与按钮正常，标题与页面共用背景。Web 另有 DPR=1/1.25/1.5 三档渲染截图与零浏览器错误记录；这些是浏览器 DPR 检查，不代表原生 Windows 三档实测。固定桌面快捷方式已指向 `release/flutter-design-1.5.3/windows/flutter_design.exe`，客户端保留运行。窗口验收后尝试恢复前台时系统停在任务切换器，随后桌面锁由其他任务取得；原前台恢复未确认。
+
+本轮只交付 Windows/Web/模板，Android 触控策略由回归测试覆盖，未重新构建或运行 Android。实现位于实际启动源 `verification/nav-motion-rebased` 的公共 package；新工程使用模板 32 和 `AppTheme.create` 自动获得桌面排版，根部 `AppTextScale` 仅合成系统文字缩放与应用偏好，业务页面不复制 DPI 缩放。开源依据：[fluent_ui Typography](https://github.com/bdlukaa/fluent_ui/blob/master/lib/src/styles/typography.dart)、[Windows Typography](https://learn.microsoft.com/windows/apps/design/signature-experiences/typography)、[DPI 与逻辑像素](https://learn.microsoft.com/windows/win32/learnwin32/dpi-and-device-independent-pixels)。完整证据目录为 `.tmp/desktop-type-ramp-20261022/`，交付汇总为 `release/flutter-design-1.5.3/verification.json`。
+
+另：NekoCommunity 线上复验发现 API 502，生产服务因默认管理员凭据拒绝启动。经用户明确授权，以隔离本机端口调用既有管理 API 更新随机密码，未直接写数据库；新密码仅保存在服务器 root 专用 0600 文件，其他设置与社区用户数据一致。恢复后生产服务 active，公网 health/info/session 均 200，两端真实浏览器页面无 HTTP/控制台/未处理错误。证据位于 NekoCommunity 的 `verification/startup-audit-20261022/`；公网 Wasm 下载仍有明显波动，不与本地基线混算。
+
 ## 1.5.2+46 构建与验收（2026-10-22）
 
 已正式发布：[FlutterDesign 1.5.2](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.2)。对应源码已推送主线；Windows 包、模板 31、汇总验证、原生 WebView 报告和密度截图五个附件均已上传，Release 为非草稿、非预发布。

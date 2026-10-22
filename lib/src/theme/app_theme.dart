@@ -116,10 +116,13 @@ class AppSurfaceHierarchy extends ThemeExtension<AppSurfaceHierarchy> {
 }
 
 abstract final class AppTheme {
-  static const windowsFontFallback = <String>['Microsoft YaHei'];
+  static const windowsFontFallback = <String>['Microsoft YaHei UI'];
 
   static TextStyle? _withWindowsFallback(TextStyle? style) {
-    return style?.copyWith(fontFamilyFallback: windowsFontFallback);
+    return style?.copyWith(
+      fontFamily: 'Segoe UI',
+      fontFamilyFallback: windowsFontFallback,
+    );
   }
 
   static TextTheme _withWindowsFontFallback(TextTheme textTheme) {
@@ -350,8 +353,13 @@ abstract final class AppTheme {
         },
       ),
     );
-    final typed = windowsFontFallback
-        ? theme.copyWith(textTheme: _withWindowsFontFallback(theme.textTheme))
+    final typed =
+        (windowsFontFallback ||
+            (!kIsWeb && resolvedPlatform == TargetPlatform.windows))
+        ? theme.copyWith(
+            textTheme: _withWindowsFontFallback(theme.textTheme),
+            primaryTextTheme: _withWindowsFontFallback(theme.primaryTextTheme),
+          )
         : theme;
     return usesDesktopDensity(isWeb: kIsWeb, platform: resolvedPlatform)
         ? _withDesktopDensity(typed)
@@ -489,21 +497,67 @@ abstract final class AppTheme {
   // Reuses the desktop role approach of fluent_ui's Windows type ramp while
   // retaining Material roles, weights, colors and script-specific baselines.
   // App and system text preferences belong to AppTextScale, not this ramp.
-  static TextTheme _desktopGeometry(TextTheme geometry) => geometry.copyWith(
-    displayLarge: geometry.displayLarge?.copyWith(fontSize: 48),
-    displayMedium: geometry.displayMedium?.copyWith(fontSize: 40),
-    displaySmall: geometry.displaySmall?.copyWith(fontSize: 32),
-    headlineLarge: geometry.headlineLarge?.copyWith(fontSize: 28),
-    headlineMedium: geometry.headlineMedium?.copyWith(fontSize: 24),
-    headlineSmall: geometry.headlineSmall?.copyWith(fontSize: 22),
-    titleLarge: geometry.titleLarge?.copyWith(fontSize: 20),
-    titleMedium: geometry.titleMedium?.copyWith(fontSize: 14, height: 20 / 14),
-    titleSmall: geometry.titleSmall?.copyWith(fontSize: 14, height: 20 / 14),
-    bodyLarge: geometry.bodyLarge?.copyWith(fontSize: 14, height: 20 / 14),
-    bodyMedium: geometry.bodyMedium?.copyWith(fontSize: 14, height: 20 / 14),
-    bodySmall: geometry.bodySmall?.copyWith(fontSize: 12, height: 16 / 12),
-    labelLarge: geometry.labelLarge?.copyWith(fontSize: 14, height: 20 / 14),
-    labelMedium: geometry.labelMedium?.copyWith(fontSize: 12, height: 16 / 12),
-    labelSmall: geometry.labelSmall?.copyWith(fontSize: 12, height: 16 / 12),
-  );
+  static TextTheme _desktopGeometry(TextTheme geometry) {
+    TextStyle? role(
+      TextStyle? style,
+      double size,
+      double lineHeight, {
+      FontWeight weight = FontWeight.w400,
+    }) => style?.copyWith(
+      fontSize: size,
+      height: lineHeight / size,
+      fontWeight: weight,
+      letterSpacing: 0,
+    );
+
+    // Windows effective-pixel roles, also used by fluent_ui. Compact pane
+    // headings use Body Large Strong; ordinary labels retain Body/Caption.
+    return geometry.copyWith(
+      displayLarge: role(
+        geometry.displayLarge,
+        40,
+        52,
+        weight: FontWeight.w600,
+      ),
+      displayMedium: role(
+        geometry.displayMedium,
+        28,
+        36,
+        weight: FontWeight.w600,
+      ),
+      displaySmall: role(
+        geometry.displaySmall,
+        28,
+        36,
+        weight: FontWeight.w600,
+      ),
+      headlineLarge: role(
+        geometry.headlineLarge,
+        28,
+        36,
+        weight: FontWeight.w600,
+      ),
+      headlineMedium: role(
+        geometry.headlineMedium,
+        20,
+        28,
+        weight: FontWeight.w600,
+      ),
+      headlineSmall: role(
+        geometry.headlineSmall,
+        20,
+        28,
+        weight: FontWeight.w600,
+      ),
+      titleLarge: role(geometry.titleLarge, 18, 24, weight: FontWeight.w600),
+      titleMedium: role(geometry.titleMedium, 14, 20, weight: FontWeight.w600),
+      titleSmall: role(geometry.titleSmall, 14, 20, weight: FontWeight.w600),
+      bodyLarge: role(geometry.bodyLarge, 14, 20),
+      bodyMedium: role(geometry.bodyMedium, 14, 20),
+      bodySmall: role(geometry.bodySmall, 12, 16),
+      labelLarge: role(geometry.labelLarge, 14, 20),
+      labelMedium: role(geometry.labelMedium, 12, 16),
+      labelSmall: role(geometry.labelSmall, 12, 16),
+    );
+  }
 }

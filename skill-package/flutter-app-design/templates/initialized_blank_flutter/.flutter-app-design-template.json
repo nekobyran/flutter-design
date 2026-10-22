@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 31
+    "version": 32
   },
   "skillMarker": "flutter-app-design@init-1",
   "platforms": [

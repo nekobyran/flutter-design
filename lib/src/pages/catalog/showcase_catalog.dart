@@ -18,9 +18,9 @@ class ShowcaseCatalogGrid extends StatelessWidget {
   static const int maxColumns = 8;
   static const double cardExtent = 240;
 
-  static const double desktopMinCardWidth = 220;
-  static const double desktopMaxCardWidth = 280;
-  static const double desktopCardExtent = 136;
+  static const double desktopMinCardWidth = 240;
+  static const double desktopMaxCardWidth = 320;
+  static const double desktopCardExtent = 152;
 
   final Key? gridKey;
   final int itemCount;
@@ -34,10 +34,10 @@ class ShowcaseCatalogGrid extends StatelessWidget {
     final maxWidth = isDesktop ? desktopMaxCardWidth : maxCardWidth;
     final extent = isDesktop ? desktopCardExtent : cardExtent;
     final defaultPadding = isDesktop
-        ? const EdgeInsets.all(12)
+        ? const EdgeInsets.all(16)
         : const EdgeInsets.fromLTRB(20, 12, 20, 32);
-    final crossSpacing = isDesktop ? 12.0 : 14.0;
-    final mainSpacing = isDesktop ? 12.0 : 14.0;
+    final crossSpacing = isDesktop ? 16.0 : 14.0;
+    final mainSpacing = isDesktop ? 16.0 : 14.0;
 
     return AppResponsiveGrid(
       key: gridKey,
@@ -84,7 +84,7 @@ class ShowcaseCatalogCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isDesktop = AppUiTokens.usesDesktopLayout(context);
-    final cardPadding = EdgeInsets.all(isDesktop ? 10 : 16);
+    const cardPadding = EdgeInsets.all(16);
 
     return Card(
       key: cardKey,
@@ -109,7 +109,7 @@ class ShowcaseCatalogCard extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -129,7 +129,7 @@ class ShowcaseCatalogCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     if (englishName != null) ...[
                       Text(
                         englishName!,
@@ -139,7 +139,7 @@ class ShowcaseCatalogCard extends StatelessWidget {
                           color: colors.primary,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 8),
                     ],
                     Text(
                       subtitle,

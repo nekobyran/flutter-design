@@ -18,11 +18,11 @@ abstract final class AppUiTokens {
   static const double desktopCategoryBarHeight = 40;
   static const EdgeInsets desktopSettingsPadding = EdgeInsets.fromLTRB(
     16,
-    12,
+    16,
     16,
     24,
   );
-  static const double desktopSettingsSectionGap = 12;
+  static const double desktopSettingsSectionGap = 16;
 
   static bool usesDesktopLayout(BuildContext context) =>
       AppPlatformProfile.usesDesktopLayout(
