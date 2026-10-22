@@ -2,6 +2,8 @@
 
 ## 1.5.3+47 桌面字号与留白修正（2026-10-23）
 
+已正式发布：[FlutterDesign 1.5.3](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.3)，源码已推送主线，Windows 包、标准模板 32、验证 JSON 和原生窗口截图四个附件上传完成，非草稿、非预发布。
+
 用户追加指出桌面文字仍偏大、内容过密，要求直接依据桌面字号与 DPI 规范。已检查 Microsoft Windows Typography、DPI and device-independent pixels、Content layout and spacing，以及开源 `bdlukaa/fluent_ui` 的 Typography。当前应用文字偏好读回为 1.0；原生 runner 声明 `PerMonitorV2`，系统 DPI 不在 Dart 中再次乘到字号上。
 
 公共主题的 Windows 字体改为 Segoe UI / Microsoft YaHei UI；正文与辅助文字保留 14/20、12/16 有效像素，紧凑 pane 标题改为 18/24，常规/强调字重为 400/600，并明确各角色行高。桌面卡片内边距 10→16dp，卡片高度 136→152dp、最小宽度 220→240dp，目录外边距和卡片间距为 16dp；设置页增加顶部与分组留白。手机触控布局保持原有策略，系统大字与应用字号偏好继续独立合成。
