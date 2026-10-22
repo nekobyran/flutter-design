@@ -23,6 +23,8 @@ flutterdesign是一个组件库，本地其他项目可直接调用这里的插�
 
 ## 桌面内容密度
 
+亚克力只用于窗口根背景、标题栏和导航表面。侧栏主从与聊天/工程的详情内容默认使用不透明 `ColorScheme.surface`，紧凑模式推入的详情页遵循同一规则。此边界由公共组件维护；显式传入的颜色继续由调用方控制。实现复用 [Flutter Material](https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/material/material.dart) 的主题 surface 绘制，模板 33 同步这一默认行为。
+
 FlutterDesign 根据原生平台或 Web User-Agent 自动选择桌面主题和组件布局。参考 [bdlukaa/fluent_ui](https://github.com/bdlukaa/fluent_ui)（BSD-3-Clause）的 Windows 字体角色：正文 14/20，辅助文字 12/16；复用 [flutter/flutter](https://github.com/flutter/flutter) 的 `VisualDensity.compact`、控件主题和自适应约束处理几何。DPI 继续由 Flutter 引擎处理，系统文字缩放和应用文字偏好独立保留。
 
 桌面文字和留白分别遵循 [Microsoft Windows Typography](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography) 与 [Content layout and spacing](https://learn.microsoft.com/en-us/windows/apps/design/basics/content-basics)：正文 14/20、辅助文字 12/16，紧凑 pane 标题使用 18/24 的 Body Large Strong；常规字重 400、强调字重 600。Windows 原生端自动选择 Segoe UI，并以 Microsoft YaHei UI 回退中文；Web 保留渲染引擎的字体加载与回退路径，保留 Material 组件和色彩体系。字号单位为逻辑像素，125% DPI 由引擎换算为物理像素，应用不再次乘 DPI。

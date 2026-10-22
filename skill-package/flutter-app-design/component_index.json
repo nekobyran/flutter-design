@@ -1,5 +1,5 @@
 {
-  "version": "1.5.3+47",
+  "version": "1.5.4+48",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -106,7 +106,7 @@
       "name": "AppAdaptiveConversationSidebar",
       "asset": "assets/shared/widgets/app_adaptive_conversation_sidebar.dart",
       "category": "navigation",
-      "notes": "一个组件覆盖聊天与工程侧栏形态；横竖屏自适应由 package 负责。",
+      "notes": "一个组件覆盖聊天与工程侧栏形态；横竖屏自适应由 package 负责，详情内容保持不透明，根背景与导航共享材质。",
       "chineseName": "聊天与工程侧栏",
       "englishName": "AppAdaptiveConversationSidebar"
     },
@@ -292,7 +292,7 @@
       "name": "AppSidebarMasterDetailLayout",
       "asset": "assets/shared/widgets/app_sidebar_master_detail_layout.dart",
       "category": "navigation",
-      "notes": "持续上下文型主从布局。",
+      "notes": "持续上下文型主从布局；侧栏上下文与详情内容默认不透明，根背景与导航共享材质。",
       "chineseName": "侧边栏上下文主从",
       "englishName": "AppSidebarMasterDetailLayout"
     },

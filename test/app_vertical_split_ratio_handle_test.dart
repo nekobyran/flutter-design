@@ -319,4 +319,206 @@ void main() {
     expect(masterWidth - widthAfterRecognition, closeTo(64, 1.5));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'dragging past the max ratio shows 20% overdrag capped at 24dp',
+    (tester) async {
+      await _pumpRatioHandleHarness(tester, initialRatio: 0.80);
+
+      final handle = find.byKey(
+        const ValueKey('app-vertical-split-ratio-handle'),
+      );
+      final bar = find.byKey(const ValueKey('app-vertical-split-ratio-bar'));
+      double barOffset() =>
+          tester.getCenter(bar).dx - tester.getCenter(handle).dx;
+
+      final drag = await tester.startGesture(tester.getCenter(handle));
+      await drag.moveBy(const Offset(24, 0));
+      await tester.pumpAndSettle();
+      expect(barOffset(), closeTo(0, 0.5));
+
+      // Past the bound the bar trails the pointer at one fifth of the
+      // remaining drag distance while the ratio itself stays clamped.
+      await drag.moveBy(const Offset(20, 0));
+      await tester.pumpAndSettle();
+      expect(barOffset(), closeTo(4, 0.5));
+
+      await drag.moveBy(const Offset(20, 0));
+      await tester.pumpAndSettle();
+      expect(barOffset(), closeTo(8, 0.5));
+
+      await drag.moveBy(const Offset(200, 0));
+      await tester.pumpAndSettle();
+      expect(barOffset(), closeTo(24, 0.5));
+
+      await drag.moveBy(const Offset(200, 0));
+      await tester.pumpAndSettle();
+      expect(barOffset(), closeTo(24, 0.5));
+
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(barOffset(), closeTo(0, 0.5));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'dragging past the min ratio mirrors the damped -24dp overdrag',
+    (tester) async {
+      await _pumpRatioHandleHarness(tester, initialRatio: 0.20);
+
+      final handle = find.byKey(
+        const ValueKey('app-vertical-split-ratio-handle'),
+      );
+      final bar = find.byKey(const ValueKey('app-vertical-split-ratio-bar'));
+      double barOffset() =>
+          tester.getCenter(bar).dx - tester.getCenter(handle).dx;
+
+      final drag = await tester.startGesture(tester.getCenter(handle));
+      await drag.moveBy(const Offset(-24, 0));
+      await tester.pumpAndSettle();
+      expect(barOffset(), closeTo(0, 0.5));
+
+      await drag.moveBy(const Offset(-20, 0));
+      await tester.pumpAndSettle();
+      expect(barOffset(), closeTo(-4, 0.5));
+
+      await drag.moveBy(const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      expect(barOffset(), closeTo(-24, 0.5));
+
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(barOffset(), closeTo(0, 0.5));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('releasing an overdrag springs the bar back over time', (
+    tester,
+  ) async {
+    await _pumpRatioHandleHarness(tester, initialRatio: 0.50);
+
+    final handle = find.byKey(
+      const ValueKey('app-vertical-split-ratio-handle'),
+    );
+    final bar = find.byKey(const ValueKey('app-vertical-split-ratio-bar'));
+    double barOffset() =>
+        tester.getCenter(bar).dx - tester.getCenter(handle).dx;
+
+    final drag = await tester.startGesture(tester.getCenter(handle));
+    await drag.moveBy(const Offset(24, 0));
+    await tester.pump();
+    await drag.moveBy(const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(24, 0.5));
+
+    await drag.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    final earlyRelease = barOffset();
+    expect(earlyRelease, greaterThan(0));
+    expect(earlyRelease, lessThan(24));
+
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(barOffset(), lessThan(earlyRelease));
+
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(0, 0.5));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('returning to the route drops an in-flight overdrag offset', (
+    tester,
+  ) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await _pumpRatioHandleHarness(tester, navigatorKey: navigator);
+
+    final handle = find.byKey(
+      const ValueKey('app-vertical-split-ratio-handle'),
+    );
+    final bar = find.byKey(const ValueKey('app-vertical-split-ratio-bar'));
+    double barOffset() =>
+        tester.getCenter(bar).dx - tester.getCenter(handle).dx;
+
+    final drag = await tester.startGesture(tester.getCenter(handle));
+    await drag.moveBy(const Offset(24, 0));
+    await tester.pump();
+    await drag.moveBy(const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(24, 0.5));
+
+    await drag.up();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(barOffset(), greaterThan(0));
+
+    navigator.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Center(child: Text('Detail'))),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(barOffset(), closeTo(0, 0.5));
+
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(0, 0.5));
+    expect(tester.takeException(), isNull);
+  });
+}
+
+Future<void> _pumpRatioHandleHarness(
+  WidgetTester tester, {
+  double initialRatio = 0.80,
+  GlobalKey<NavigatorState>? navigatorKey,
+}) async {
+  tester.view.physicalSize = const Size(800, 600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    _RatioHandleHarness(
+      navigatorKey: navigatorKey,
+      initialRatio: initialRatio,
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+class _RatioHandleHarness extends StatefulWidget {
+  const _RatioHandleHarness({
+    this.navigatorKey,
+    this.initialRatio = 0.80,
+  });
+
+  final GlobalKey<NavigatorState>? navigatorKey;
+  final double initialRatio;
+
+  @override
+  State<_RatioHandleHarness> createState() => _RatioHandleHarnessState();
+}
+
+class _RatioHandleHarnessState extends State<_RatioHandleHarness> {
+  late double _ratio = widget.initialRatio;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      navigatorKey: widget.navigatorKey,
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            height: 240,
+            child: AppVerticalSplitRatioHandle(
+              ratio: _ratio,
+              availableExtent: 800,
+              minRatio: 0.20,
+              maxRatio: 0.80,
+              onRatioChanged: (value) => setState(() => _ratio = value),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -1,3 +1,9 @@
+## 1.5.4+48
+
+- Keep sidebar master-detail and chat/project detail surfaces opaque in wide and compact presentations. The root, title bar and navigation retain their shared acrylic material; explicit caller colors remain controlled.
+- Verify the public split handle with real gesture geometry: 20% overdrag, a 24dp limit in both directions, spring return and route-return reset. Its existing interaction implementation remains unchanged.
+- Synchronize the corrected components and discovery notes into standard template 33.
+
 ## 1.5.3+47
 
 - Align desktop typography with Windows effective-pixel roles and fluent_ui: Segoe UI with Microsoft YaHei UI fallback, explicit line heights, regular/semibold weights, and 18/24 compact pane headings. Windows font selection is automatic for package consumers.

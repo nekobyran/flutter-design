@@ -1,5 +1,17 @@
 # FlutterDesign MCP / Skill 强化转交文档
 
+## 完整目标复核与详情材质修正（2026-10-23，1.5.4+48）
+
+逐项复核原始目标发现两处默认材质遗漏：上下文侧栏主从的右侧详情，以及聊天/工程侧栏的宽屏和紧凑详情路由仍会透出亚克力。公共组件现改为不透明 `ColorScheme.surface`，根背景、标题栏和导航继续共享材质，显式业务颜色参数保持受控。模板 33 已同步 112 个受管文件和 165 个归档条目，字节漂移与禁入项均为零。
+
+比例条实现未改；新增真实手势几何断言，直接验证 20% 越界阻尼、正负 24dp 限幅、逐帧弹簧回位和回页清零，10 项比例条测试通过。侧栏主从 12 项、会话侧栏 10 项定向测试通过；最终 413 项完整回归、analyze、规范入口 Windows Release 和 Web Release Wasm 构建通过。
+
+真实 Windows 1.5.4+48 在 125% DPI 下检查了上下文侧栏主从与聊天侧栏：详情面为不透明主题 surface，导航保留亚克力；比例条实际拖动后缩回细柄。截图为 `output/material-154-sidebar-detail-20261023.png`、`material-154-conversation-20261023.png` 和 `material-154-ratio-released-20261023.png`。已按窗口句柄核对测试进程身份，完成后恢复原 `lanzou_library_shell` 前台并释放锁，新版保持最小化运行。固定桌面快捷方式指向 `release/flutter-design-1.5.4/windows/flutter_design.exe`；当前 Codex Skill 和 MCP 批量查询均为模板 33 / 1.5.4+48。
+
+NekoCommunity 当前线上版本已重新实测：两端 index、bootstrap、mjs、应用 Wasm 与 Skwasm 共 10 项响应字节和本地最新构建完全一致。以这些相同 Release Wasm 文件各运行 3 个冷 Edge 会话，真实 Flutter 首帧中位数用户端 219.79ms、管理端 179.48ms，相比原始给定 366.3/340.1ms 基线下降 40.00%/47.23%。13 个公网入口、资源与 API 检查全部 200；CSP、COOP/COEP、mjs MIME 和 Wasm Brotli 正常，真实页面零浏览器错误。公网单样本首帧约 49.79/13.32 秒，下载耗时仍是独立风险，不与本地基线混算。证据在 NekoCommunity `verification/goal-audit-20261023/`，该项目文档已更新；本轮未改变生产服务或凭据，也未覆盖并发业务改动。
+
+原始目标里的旧版号、裸 Tag、校验摘要和 Flutter/Kotlin 双向同步要求已被后续明确要求替代：持续交付当前正式 Release，Kotlin 独立工程保持独立，材质范围采用后续更严格的内容表面不透明规则。
+
 ## 1.5.3+47 桌面字号与留白修正（2026-10-23）
 
 已正式发布：[FlutterDesign 1.5.3](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.3)，源码已推送主线，Windows 包、标准模板 32、验证 JSON 和原生窗口截图四个附件上传完成，非草稿、非预发布。

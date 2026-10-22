@@ -135,10 +135,10 @@ class _AppAdaptiveConversationSidebarState
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (routeContext) => Scaffold(
-            backgroundColor: AppAcrylicMaterial.windowFill(
-              routeContext,
-              Theme.of(routeContext).colorScheme.surface,
-            ),
+            key: const ValueKey('app-conversation-compact-detail-route'),
+            // A pushed conversation detail is a content page: keep its
+            // background opaque while the root and navigation retain material.
+            backgroundColor: Theme.of(routeContext).colorScheme.surface,
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -199,10 +199,9 @@ class _AppAdaptiveConversationSidebarState
           masterKey: const ValueKey('app-conversation-master-surface'),
           detailKey: const ValueKey('app-conversation-detail-surface'),
           masterColor: masterSurface,
-          detailColor: AppAcrylicMaterial.windowFill(
-            context,
-            scheme.surfaceContainerLow,
-          ),
+          // The conversation detail is content, not the window root or
+          // navigation. Keep it opaque while the master remains translucent.
+          detailColor: scheme.surface,
           master: master,
           detail: selected == null
               ? widget.emptyDetail ?? const _EmptyConversationDetail()

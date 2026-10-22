@@ -269,7 +269,7 @@ void main() {
   );
 
   testWidgets(
-    'sidebar master-detail keeps the context pane opaque and workspace clear',
+    'sidebar master-detail keeps detail opaque while acrylic is visible and after it toggles',
     (tester) async {
       tester.view.physicalSize = const Size(1200, 800);
       tester.view.devicePixelRatio = 1;
@@ -282,34 +282,75 @@ void main() {
         transparentWindow: true,
       );
       final scheme = theme.colorScheme;
+      final acrylicVisible = ValueNotifier<bool>(true);
+      addTearDown(acrylicVisible.dispose);
       await tester.pumpWidget(
         MaterialApp(
           theme: theme,
-          builder: (context, child) =>
-              AppAcrylicMaterial(visible: true, child: child!),
+          builder: (context, child) => ValueListenableBuilder<bool>(
+            valueListenable: acrylicVisible,
+            builder: (context, visible, _) =>
+                AppAcrylicMaterial(visible: visible, child: child!),
+          ),
           home: Scaffold(
-            body: AppSidebarMasterDetailLayout(
-              compactSidebarOpen: false,
-              onCompactSidebarChanged: (_) {},
-              sidebarKey: const ValueKey('context-sidebar-surface'),
-              detailKey: const ValueKey('context-detail-surface'),
-              sidebar: const SizedBox.expand(),
-              detail: const SizedBox.expand(),
+            body: AppAcrylicSurface(
+              key: const ValueKey('context-root-material'),
+              opaqueColor: scheme.surface,
+              child: AppSidebarMasterDetailLayout(
+                compactSidebarOpen: false,
+                onCompactSidebarChanged: (_) {},
+                sidebarKey: const ValueKey('context-sidebar-surface'),
+                detailKey: const ValueKey('context-detail-surface'),
+                sidebar: const SizedBox.expand(),
+                detail: const SizedBox.expand(),
+              ),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
+      ColoredBox rootBox() => tester.widget<ColoredBox>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('context-root-material')),
+              matching: find.byType(ColoredBox),
+            )
+            .first,
+      );
       final sidebar = tester.widget<Material>(
         find.byKey(const ValueKey('context-sidebar-surface')),
       );
       final detail = tester.widget<Material>(
         find.byKey(const ValueKey('context-detail-surface')),
       );
+      expect(rootBox().color, Colors.transparent);
       expect(sidebar.color, scheme.surfaceContainerLow);
-      expect(detail.color, Colors.transparent);
+      expect(detail.color, scheme.surface);
       expect(sidebar.color!.a, 1);
+      expect(detail.color!.a, 1);
+
+      acrylicVisible.value = false;
+      await tester.pumpAndSettle();
+
+      expect(rootBox().color, scheme.surface);
+      expect(
+        tester
+            .widget<Material>(
+              find.byKey(const ValueKey('context-detail-surface')),
+            )
+            .color,
+        scheme.surface,
+      );
+      expect(
+        tester
+            .widget<Material>(
+              find.byKey(const ValueKey('context-detail-surface')),
+            )
+            .color!
+            .a,
+        1,
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -363,7 +404,7 @@ void main() {
   });
 
   testWidgets(
-    'compact context overlay stays opaque above a transparent primary detail',
+    'compact context overlay and primary detail stay opaque under acrylic',
     (tester) async {
       tester.view.physicalSize = const Size(600, 800);
       tester.view.devicePixelRatio = 1;
@@ -397,7 +438,8 @@ void main() {
       );
       expect(contextPane.color, scheme.surfaceContainerLow);
       expect(contextPane.color!.a, 1);
-      expect(workspace.color, Colors.transparent);
+      expect(workspace.color, scheme.surface);
+      expect(workspace.color!.a, 1);
       expect(tester.takeException(), isNull);
     },
   );

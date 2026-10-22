@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../theme/app_ui_tokens.dart';
 
-import 'app_acrylic_material.dart';
 import 'app_sidebar_layout.dart';
 import 'app_vertical_split_ratio_handle.dart';
 
@@ -66,11 +65,12 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
     final resolvedWidth = sidebarWidth ?? defaultWidth;
     final resolvedBreakpoint =
         breakpoint ?? (desktop ? AppUiTokens.desktopPaneBreakpoint : 840.0);
-    // The context sidebar stays opaque. The primary workspace underneath its
-    // content follows the window material unless a detail color is supplied.
+    // The context sidebar and detail are content surfaces, not navigation.
+    // Both keep opaque Material roles so the desktop material only shows
+    // through the window root, title bar and navigation. An explicit
+    // [sidebarColor] or [detailColor] still overrides these defaults.
     final wideSidebarSurface = sidebarColor ?? scheme.surfaceContainerLow;
-    final detailSurface =
-        detailColor ?? AppAcrylicMaterial.windowFill(context, scheme.surface);
+    final detailSurface = detailColor ?? scheme.surface;
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= resolvedBreakpoint) {

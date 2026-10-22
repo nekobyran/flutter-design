@@ -67,7 +67,7 @@ void main() {
             find.byKey(const ValueKey('app-conversation-detail-surface')),
           )
           .color,
-      scheme.surfaceContainerLow,
+      scheme.surface,
     );
     await tester.tap(find.byKey(const ValueKey('app-conversation-item-beta')));
     await tester.pumpAndSettle();
@@ -190,9 +190,71 @@ void main() {
     }
 
     testWidgets(
-      '$variant wide workspace reveals acrylic, message stays opaque',
+      '$variant wide navigation reveals acrylic while detail and message stay opaque',
       (tester) async {
         tester.view.physicalSize = const Size(1200, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final theme = AppTheme.create(
+          seedColor: const Color(0xFF6750A4),
+          brightness: Brightness.dark,
+          transparentWindow: true,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            builder: (context, child) =>
+                AppAcrylicMaterial(visible: true, child: child!),
+            home: Scaffold(
+              body: AppAcrylicSurface(
+                key: const ValueKey('conversation-root-material'),
+                opaqueColor: theme.colorScheme.surface,
+                child: conversation(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final root = tester.widget<ColoredBox>(
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('conversation-root-material')),
+                matching: find.byType(ColoredBox),
+              )
+              .first,
+        );
+        final master = tester.widget<Material>(
+          find.byKey(const ValueKey('app-conversation-master-surface')),
+        );
+        final detailPane = tester.widget<Material>(
+          find.byKey(const ValueKey('app-conversation-detail-surface')),
+        );
+        final navigationColor = theme
+            .extension<AppSurfaceHierarchy>()!
+            .navigationSurface;
+        expect(root.color, Colors.transparent);
+        expect(master.color, navigationColor);
+        expect(master.color!.a, lessThan(1));
+        expect(detailPane.color, theme.colorScheme.surface);
+        expect(detailPane.color!.a, 1);
+        expect(
+          tester
+              .widget<Material>(
+                find.byKey(const ValueKey('conversation-opaque-message')),
+              )
+              .color,
+          const Color(0xFF233445),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      '$variant compact navigation reveals acrylic while detail stays opaque',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -211,18 +273,30 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final master = tester.widget<Material>(
-          find.byKey(const ValueKey('app-conversation-master-surface')),
+        expect(
+          tester
+              .widget<Material>(
+                find.byKey(
+                  const ValueKey('app-conversation-compact-master-surface'),
+                ),
+              )
+              .color,
+          theme.extension<AppSurfaceHierarchy>()!.navigationSurface,
         );
-        final detailPane = tester.widget<Material>(
-          find.byKey(const ValueKey('app-conversation-detail-surface')),
+        await tester.tap(
+          find.byKey(const ValueKey('app-conversation-item-beta')),
         );
-        final navigationColor = theme
-            .extension<AppSurfaceHierarchy>()!
-            .navigationSurface;
-        expect(master.color, navigationColor);
-        expect(master.color!.a, lessThan(1));
-        expect(detailPane.color, Colors.transparent);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<Scaffold>(
+                find.byKey(
+                  const ValueKey('app-conversation-compact-detail-route'),
+                ),
+              )
+              .backgroundColor,
+          theme.colorScheme.surface,
+        );
         expect(
           tester
               .widget<Material>(
@@ -234,57 +308,6 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
-
-    testWidgets('$variant compact master and pushed detail use acrylic tiers', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(430, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final theme = AppTheme.create(
-        seedColor: const Color(0xFF6750A4),
-        brightness: Brightness.dark,
-        transparentWindow: true,
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: theme,
-          builder: (context, child) =>
-              AppAcrylicMaterial(visible: true, child: child!),
-          home: Scaffold(body: conversation()),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        tester
-            .widget<Material>(
-              find.byKey(
-                const ValueKey('app-conversation-compact-master-surface'),
-              ),
-            )
-            .color,
-        theme.extension<AppSurfaceHierarchy>()!.navigationSurface,
-      );
-      await tester.tap(
-        find.byKey(const ValueKey('app-conversation-item-beta')),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-        Colors.transparent,
-      );
-      expect(
-        tester
-            .widget<Material>(
-              find.byKey(const ValueKey('conversation-opaque-message')),
-            )
-            .color,
-        const Color(0xFF233445),
-      );
-      expect(tester.takeException(), isNull);
-    });
   }
 
   testWidgets('conversation navigation stays opaque before acrylic is live', (
@@ -318,11 +341,16 @@ void main() {
     final master = tester.widget<Material>(
       find.byKey(const ValueKey('app-conversation-master-surface')),
     );
+    final detail = tester.widget<Material>(
+      find.byKey(const ValueKey('app-conversation-detail-surface')),
+    );
     final navigationToken = theme
         .extension<AppSurfaceHierarchy>()!
         .navigationSurface;
     expect(master.color, navigationToken.withValues(alpha: 1));
     expect(master.color!.a, 1);
+    expect(detail.color, theme.colorScheme.surface);
+    expect(detail.color!.a, 1);
   });
 
   testWidgets('page header implies back only for nested pages', (tester) async {
