@@ -9,7 +9,7 @@
   ],
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 30
+    "version": 34
   },
   "completedChecks": [
     "official-stable-tag3.47.7-and-local-stable-sdk-verified",
@@ -26,13 +26,17 @@
     "installed-flutter-skill30-byte-parity-pass",
     "windows-current-debug-build-and-two-first-raster-normal-close-cycles-inherited",
     "windows-native-release57e7d18-inherited-no-new-release-binary-claim",
-    "android-identity-signing-edge-to-edge-high-refresh-from-template29-inherited-native-unchanged"
+    "android-identity-signing-edge-to-edge-high-refresh-from-template29-inherited-native-unchanged",
+    "template34-112-managed-files-and165-archive-byte-parity",
+    "android-agp8132-three-abi-app-assembleRelease-pass",
+    "android155-three-apk-signature-and-certificate-byte-continuity-pass",
+    "current155-format-analyze-413-tests-windowsRelease-webWasm-pass"
   ],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
-  "verifiedAt": "2026-10-17T11:44:02.654614+00:00",
-  "verificationNote": "Template30 Web migration verified. Current10 focused tests,2 Dart VM asset tests, analyze and Release Wasm/JS pass. Current build rendered in real headless desktop/mobile browsers with bilingual navigation, keyboard traversal, native pinch, Flutter single-touch scrolling and simulated keyboard editor continuity. Physical IME not tested. Prior template consumer build/runtime and unchanged native Windows/Android initialization evidence inherited explicitly. Kotlin is independently maintained and excluded from this receipt. Broad task remains active.",
-  "verificationLocalEvidence": ".tmp/web-host-20261016/verification-flutter30-20261017.json",
+  "verifiedAt": "2026-10-23T15:36:51.820856+00:00",
+  "verificationNote": "AGP migration verified: format, analyze, 413 tests, Windows Release, Web Wasm and three-ABI Android app Release all pass. Android APK signatures match the committed certificate bytes. Existing native shell runtime checks inherited; this version not tested on emulator. New wavy capacity, title-only sidebar and automatic Back requests remain pending.",
+  "verificationLocalEvidence": "release/flutter-design-1.5.5/verification.json",
   "previousTemplate29Verification": {
     "schemaVersion": 1,
     "skillMarker": "flutter-app-design@init-1",

@@ -182,30 +182,31 @@ void main() {
         );
       }
       final webPage = components.first;
-      final webRule = (webPage['requirements'] as List)
-          .cast<Map>()
-          .firstWhere((rule) => rule['section'] == 'web/embedded-page');
+      final webRule = (webPage['requirements'] as List).cast<Map>().firstWhere(
+        (rule) => rule['section'] == 'web/embedded-page',
+      );
       expect(webRule['text'], contains('flutter_inappwebview 6.1.5'));
       expect(webRule['text'], contains('AppWebPage'));
     },
   );
 
-  test('queries resolve desktop density contract for theme and scale', () async {
-    final result = await provider.query(
-      names: ['AppTheme', 'AppTextScale'],
-    );
-    final components = (result['components'] as List).cast<Map>();
-    for (final component in components) {
-      final requirements = (component['requirements'] as List).cast<Map>();
-      expect(
-        requirements.any((rule) => rule['section'] == 'desktop/density'),
-        isTrue,
-      );
-    }
-    final themeRule = (components.first['requirements'] as List)
-        .cast<Map>()
-        .firstWhere((rule) => rule['section'] == 'desktop/density');
-    expect(themeRule['text'], contains('AppPlatformProfile'));
-    expect(themeRule['text'], contains('AppTheme.create'));
-  });
+  test(
+    'queries resolve desktop density contract for theme and scale',
+    () async {
+      final result = await provider.query(names: ['AppTheme', 'AppTextScale']);
+      final components = (result['components'] as List).cast<Map>();
+      for (final component in components) {
+        final requirements = (component['requirements'] as List).cast<Map>();
+        expect(
+          requirements.any((rule) => rule['section'] == 'desktop/density'),
+          isTrue,
+        );
+      }
+      final themeRule = (components.first['requirements'] as List)
+          .cast<Map>()
+          .firstWhere((rule) => rule['section'] == 'desktop/density');
+      expect(themeRule['text'], contains('AppPlatformProfile'));
+      expect(themeRule['text'], contains('AppTheme.create'));
+    },
+  );
 }

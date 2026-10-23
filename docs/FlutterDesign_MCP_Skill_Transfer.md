@@ -1,5 +1,15 @@
 # FlutterDesign MCP / Skill 强化转交文档
 
+## Android 交付与新增组件目标（2026-10-23，1.5.5+4049）
+
+1.5.5 三个 ABI 的 Android Release 已构建，版本码分别为 5049 / 6049 / 8049；APK 签名有效，签名证书与仓库公开证书直接字节一致。根工程和空白模板采用 AGP 8.13.2，解决稳定版 `flutter_inappwebview` 仍引用 AGP 9 已删除 ProGuard API 的构建失败。R8 和原 Release 签名保持启用，上游依据见 README。
+
+format、analyze、413 项完整回归、Windows Release、Web Release Wasm 和 Android `:app:assembleRelease` 均通过。最初根级 `assembleRelease` 在额外的 `integration_test` 模块离线解析动态依赖时失败，应用模块自身已完成；后续应用目标单独构建成功。模板 34 含 112 个受管文件、165 个归档条目，字节漂移与禁入项为零。证据为 `release/flutter-design-1.5.5/verification.json`，正式发布入口为 [v1.5.5](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.5)。当前 Android 版本尚未完成模拟器运行验收；MuMu0 不在线，MuMu1 属于其他任务。
+
+新增用户目标继续进行：容量显示复用公共波浪进度组件的形状和动画；工程/聊天侧栏提供无简介、纯标题的单项目模式并采用桌面紧凑尺寸；所有非主页面的独立页面通过公共组件自动显示返回按钮。2026-10-23 已定位 Luma UI Lab 窗口，但窗口激活失败且截图被搜索窗口遮挡，不能视为侧栏视觉验收通过。这些新增组件要求不计入 1.5.5 已交付功能。
+
+Kotlin 继续由独立工程维护。其 1.0.4 构建与测试已通过，实际 1:6 窄主栏仍发现页头说明挤占列表的问题，需修复并补齐两端比例及返回验收后再发布；整体系统/API 与历史目标继续保持各自状态。
+
 ## 完整目标复核与详情材质修正（2026-10-23，1.5.4+48）
 
 已正式发布：[FlutterDesign 1.5.4](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.4)。源码已推送主线；Windows/Web 包、模板 33、验证 JSON、两张详情截图、比例条松手截图和当前 Neko 启动原始审计 JSON 共 7 个附件上传完成。Kotlin 的独立展示工程仍在初始化验证中，不计为本轮已完成。

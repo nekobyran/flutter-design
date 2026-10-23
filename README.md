@@ -60,3 +60,7 @@ FlutterDesign 根据原生平台或 Web User-Agent 自动选择桌面主题和�
 标题、设置页二分类栏和主工作区通过公共 `AppAcrylicMaterial` 读取同一窗口材质进度；聊天导航读取 `AppSurfaceHierarchy.navigationSurface`。弹窗、按钮、上下文侧栏及显式背景覆盖仍使用独立不透明表面。新建工程通过标准模板及 manifest 受管更新获得公共组件；普通 `flutter create` 不会自动获得这些能力。
 
 展示应用在首帧后调用 `AppLiquidGlassPage.prewarm()`，直接复用 [sdegenaar/liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets) 1.11.0 的 `LiquidGlassWidgets.initialize()`；导航继续使用上游真实背景采样与原有质量。组件用法和要求可用 MCP/CLI 批量查询，Skill 主文本仅负责入口与基本规则。
+
+### Android stable WebView build
+
+The Android host and initialized template use AGP 8.13.2 with the stable `flutter_inappwebview` 6.1.5 package. Its Android 1.1.3 implementation still requests `proguard-android.txt`, removed by AGP 9. The [upstream build](https://github.com/pichillilorenzo/flutter_inappwebview/blob/master/flutter_inappwebview_android/android/build.gradle) has moved to the optimized ProGuard default; this release retains the stable package and its supported build baseline. R8 shrinking and the project Release certificate remain enabled. Gradle defaults use one worker and a 2 GiB heap.

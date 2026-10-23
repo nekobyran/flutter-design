@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 33
+    "version": 34
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.5.4",
-    "updateAsset": "flutter-app-design-standard-template-v1.5.4.zip"
+    "releaseTag": "v1.5.5",
+    "updateAsset": "flutter-app-design-standard-template-v1.5.5.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,

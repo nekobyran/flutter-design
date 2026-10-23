@@ -320,79 +320,77 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'dragging past the max ratio shows 20% overdrag capped at 24dp',
-    (tester) async {
-      await _pumpRatioHandleHarness(tester, initialRatio: 0.80);
+  testWidgets('dragging past the max ratio shows 20% overdrag capped at 24dp', (
+    tester,
+  ) async {
+    await _pumpRatioHandleHarness(tester, initialRatio: 0.80);
 
-      final handle = find.byKey(
-        const ValueKey('app-vertical-split-ratio-handle'),
-      );
-      final bar = find.byKey(const ValueKey('app-vertical-split-ratio-bar'));
-      double barOffset() =>
-          tester.getCenter(bar).dx - tester.getCenter(handle).dx;
+    final handle = find.byKey(
+      const ValueKey('app-vertical-split-ratio-handle'),
+    );
+    final bar = find.byKey(const ValueKey('app-vertical-split-ratio-bar'));
+    double barOffset() =>
+        tester.getCenter(bar).dx - tester.getCenter(handle).dx;
 
-      final drag = await tester.startGesture(tester.getCenter(handle));
-      await drag.moveBy(const Offset(24, 0));
-      await tester.pumpAndSettle();
-      expect(barOffset(), closeTo(0, 0.5));
+    final drag = await tester.startGesture(tester.getCenter(handle));
+    await drag.moveBy(const Offset(24, 0));
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(0, 0.5));
 
-      // Past the bound the bar trails the pointer at one fifth of the
-      // remaining drag distance while the ratio itself stays clamped.
-      await drag.moveBy(const Offset(20, 0));
-      await tester.pumpAndSettle();
-      expect(barOffset(), closeTo(4, 0.5));
+    // Past the bound the bar trails the pointer at one fifth of the
+    // remaining drag distance while the ratio itself stays clamped.
+    await drag.moveBy(const Offset(20, 0));
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(4, 0.5));
 
-      await drag.moveBy(const Offset(20, 0));
-      await tester.pumpAndSettle();
-      expect(barOffset(), closeTo(8, 0.5));
+    await drag.moveBy(const Offset(20, 0));
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(8, 0.5));
 
-      await drag.moveBy(const Offset(200, 0));
-      await tester.pumpAndSettle();
-      expect(barOffset(), closeTo(24, 0.5));
+    await drag.moveBy(const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(24, 0.5));
 
-      await drag.moveBy(const Offset(200, 0));
-      await tester.pumpAndSettle();
-      expect(barOffset(), closeTo(24, 0.5));
+    await drag.moveBy(const Offset(200, 0));
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(24, 0.5));
 
-      await drag.up();
-      await tester.pumpAndSettle();
-      expect(barOffset(), closeTo(0, 0.5));
-      expect(tester.takeException(), isNull);
-    },
-  );
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(0, 0.5));
+    expect(tester.takeException(), isNull);
+  });
 
-  testWidgets(
-    'dragging past the min ratio mirrors the damped -24dp overdrag',
-    (tester) async {
-      await _pumpRatioHandleHarness(tester, initialRatio: 0.20);
+  testWidgets('dragging past the min ratio mirrors the damped -24dp overdrag', (
+    tester,
+  ) async {
+    await _pumpRatioHandleHarness(tester, initialRatio: 0.20);
 
-      final handle = find.byKey(
-        const ValueKey('app-vertical-split-ratio-handle'),
-      );
-      final bar = find.byKey(const ValueKey('app-vertical-split-ratio-bar'));
-      double barOffset() =>
-          tester.getCenter(bar).dx - tester.getCenter(handle).dx;
+    final handle = find.byKey(
+      const ValueKey('app-vertical-split-ratio-handle'),
+    );
+    final bar = find.byKey(const ValueKey('app-vertical-split-ratio-bar'));
+    double barOffset() =>
+        tester.getCenter(bar).dx - tester.getCenter(handle).dx;
 
-      final drag = await tester.startGesture(tester.getCenter(handle));
-      await drag.moveBy(const Offset(-24, 0));
-      await tester.pumpAndSettle();
-      expect(barOffset(), closeTo(0, 0.5));
+    final drag = await tester.startGesture(tester.getCenter(handle));
+    await drag.moveBy(const Offset(-24, 0));
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(0, 0.5));
 
-      await drag.moveBy(const Offset(-20, 0));
-      await tester.pumpAndSettle();
-      expect(barOffset(), closeTo(-4, 0.5));
+    await drag.moveBy(const Offset(-20, 0));
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(-4, 0.5));
 
-      await drag.moveBy(const Offset(-200, 0));
-      await tester.pumpAndSettle();
-      expect(barOffset(), closeTo(-24, 0.5));
+    await drag.moveBy(const Offset(-200, 0));
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(-24, 0.5));
 
-      await drag.up();
-      await tester.pumpAndSettle();
-      expect(barOffset(), closeTo(0, 0.5));
-      expect(tester.takeException(), isNull);
-    },
-  );
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(barOffset(), closeTo(0, 0.5));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('releasing an overdrag springs the bar back over time', (
     tester,
@@ -477,19 +475,13 @@ Future<void> _pumpRatioHandleHarness(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
-    _RatioHandleHarness(
-      navigatorKey: navigatorKey,
-      initialRatio: initialRatio,
-    ),
+    _RatioHandleHarness(navigatorKey: navigatorKey, initialRatio: initialRatio),
   );
   await tester.pumpAndSettle();
 }
 
 class _RatioHandleHarness extends StatefulWidget {
-  const _RatioHandleHarness({
-    this.navigatorKey,
-    this.initialRatio = 0.80,
-  });
+  const _RatioHandleHarness({this.navigatorKey, this.initialRatio = 0.80});
 
   final GlobalKey<NavigatorState>? navigatorKey;
   final double initialRatio;

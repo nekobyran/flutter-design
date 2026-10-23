@@ -862,10 +862,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
           ),
         );
       case ControlDemoKind.webPage:
-        return KeyedSubtree(
-          key: pageKey,
-          child: const AppWebPage(),
-        );
+        return KeyedSubtree(key: pageKey, child: const AppWebPage());
       case ControlDemoKind.liquidGlassBottomBar:
         return _componentPage(
           key: pageKey,
@@ -1957,7 +1954,6 @@ class _ControlTestPageState extends State<ControlTestPage> {
       ),
       ControlDemoKind.toast => const SizedBox.shrink(),
       ControlDemoKind.webPage => const AppWebPage(),
-
     };
   }
 }

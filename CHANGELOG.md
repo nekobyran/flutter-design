@@ -1,3 +1,8 @@
+## 1.5.5+4049
+
+- Restore Android Release compatibility with the stable flutter_inappwebview 6.1.5 plugin by using AGP 8.13.2, supported by the current Flutter toolchain. Keep the optimized R8 pipeline and original Release signing.
+- Align the initialized Android template with the same stable plugin baseline; cap Gradle workers and heap for the verified local build. Template 34 retains the Windows desktop typography, shared root material and public component contracts from 1.5.4.
+
 ## 1.5.4+48
 
 - Keep sidebar master-detail and chat/project detail surfaces opaque in wide and compact presentations. The root, title bar and navigation retain their shared acrylic material; explicit caller colors remain controlled.
