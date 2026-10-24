@@ -8,6 +8,7 @@ class AppTextEditor extends StatefulWidget {
     this.onChanged,
     this.onSave,
     this.readOnly = false,
+    this.saveEnabled = true,
     this.maxHistory = 100,
   }) : assert(maxHistory > 0);
 
@@ -16,6 +17,7 @@ class AppTextEditor extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSave;
   final bool readOnly;
+  final bool saveEnabled;
   final int maxHistory;
 
   @override
@@ -138,7 +140,9 @@ class _AppTextEditorState extends State<AppTextEditor> {
                     IconButton.filledTonal(
                       key: const ValueKey('app-text-editor-save'),
                       tooltip: '保存',
-                      onPressed: () => widget.onSave!(_controller.text),
+                      onPressed: widget.saveEnabled
+                          ? () => widget.onSave!(_controller.text)
+                          : null,
                       icon: const Icon(Icons.save_outlined),
                     ),
                 ],

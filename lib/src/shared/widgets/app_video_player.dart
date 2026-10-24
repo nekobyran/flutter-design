@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'app_slider_overlay.dart';
+import 'app_slider.dart';
 
 @immutable
 class AppVideoPlayerState {
@@ -299,17 +299,19 @@ class AppVideoPlayer extends StatelessWidget {
                     children: [
                       Text(_formatDuration(state.position)),
                       Expanded(
-                        child: AppSliderOverlay(
-                          child: Slider(
-                            key: const ValueKey('app-video-seek'),
-                            value: durationMs == 0 ? 0 : positionMs.toDouble(),
-                            max: durationMs <= 0 ? 1 : durationMs.toDouble(),
-                            onChanged: durationMs <= 0
-                                ? null
-                                : (value) => onSeek(
-                                    Duration(milliseconds: value.round()),
-                                  ),
+                        child: AppSlider(
+                          key: const ValueKey('app-video-seek'),
+                          value: durationMs == 0 ? 0 : positionMs.toDouble(),
+                          max: durationMs <= 0 ? 1 : durationMs.toDouble(),
+                          semanticLabel: '播放进度',
+                          valueFormatter: (value) => _formatDuration(
+                            Duration(milliseconds: value.round()),
                           ),
+                          onChanged: durationMs <= 0
+                              ? null
+                              : (value) => onSeek(
+                                  Duration(milliseconds: value.round()),
+                                ),
                         ),
                       ),
                       Text(_formatDuration(state.duration)),
@@ -343,12 +345,12 @@ class AppVideoPlayer extends StatelessWidget {
                       ),
                       SizedBox(
                         width: 148,
-                        child: AppSliderOverlay(
-                          child: Slider(
-                            key: const ValueKey('app-video-volume'),
-                            value: state.volume,
-                            onChanged: onVolumeChanged,
-                          ),
+                        child: AppSlider(
+                          key: const ValueKey('app-video-volume'),
+                          value: state.volume,
+                          semanticLabel: '音量',
+                          valueFormatter: (value) => '${(value * 100).round()}',
+                          onChanged: onVolumeChanged,
                         ),
                       ),
                       PopupMenuButton<double>(
@@ -461,13 +463,13 @@ class _AdjustmentSlider extends StatelessWidget {
       children: [
         SizedBox(width: 72, child: Text(label)),
         Expanded(
-          child: AppSliderOverlay(
-            child: Slider(
-              value: value,
-              min: min,
-              max: max,
-              onChanged: onChanged,
-            ),
+          child: AppSlider(
+            value: value,
+            min: min,
+            max: max,
+            semanticLabel: label,
+            valueFormatter: (next) => '${(next * 100).round()}%',
+            onChanged: onChanged,
           ),
         ),
         SizedBox(

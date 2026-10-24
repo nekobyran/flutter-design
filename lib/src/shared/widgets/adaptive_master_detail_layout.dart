@@ -21,7 +21,7 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
     this.onMasterResizeEnd,
     this.gap = 0,
     this.detailRadius,
-    this.roundedDetail = false,
+    this.roundedDetail = true,
     this.outerPadding = EdgeInsets.zero,
     this.masterColor,
     this.detailColor,
@@ -38,6 +38,12 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
   final VoidCallback? onMasterResizeEnd;
   final double gap;
   final double? detailRadius;
+
+  /// Whether the side-by-side detail pane carries the shared content-pane
+  /// corners on its top-left and bottom-left edges. Every wide presentation
+  /// uses them, including desktop and landscape mobile, so the default is on.
+  /// Desktop keeps the 10dp desktop pane profile and mobile keeps its 24dp
+  /// pane profile; [detailRadius] still overrides the exact geometry.
   final bool roundedDetail;
   final EdgeInsetsGeometry outerPadding;
   final Color? masterColor;

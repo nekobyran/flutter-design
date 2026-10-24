@@ -48,23 +48,29 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
       kDefaultWindowHeight < available_height ? kDefaultWindowHeight
                                               : available_height;
 
-  FlutterWindow window(project);
-  // Keep aligned with AppUiTokens and Animeko's clamped, centered 1301x855dp
-  // desktop default.
-  Win32Window::Point origin((available_width - width) / 2,
-                            (available_height - height) / 2);
-  Win32Window::Size size(width, height);
-  if (!window.Create(L"Flutter App", origin, size)) {
-    return EXIT_FAILURE;
-  }
-  window.SetQuitOnClose(true);
+  int exit_code = EXIT_SUCCESS;
+  {
+    // The window must be destroyed before COM is uninitialized: plugin
+    // teardown releases composition objects that need a live apartment.
+    FlutterWindow window(project);
+    // Keep aligned with AppUiTokens and Animeko's clamped, centered 1301x855dp
+    // desktop default.
+    Win32Window::Point origin((available_width - width) / 2,
+                              (available_height - height) / 2);
+    Win32Window::Size size(width, height);
+    if (!window.Create(L"Flutter App", origin, size)) {
+      exit_code = EXIT_FAILURE;
+    } else {
+      window.SetQuitOnClose(true);
 
-  ::MSG msg;
-  while (::GetMessage(&msg, nullptr, 0, 0)) {
-    ::TranslateMessage(&msg);
-    ::DispatchMessage(&msg);
+      ::MSG msg;
+      while (::GetMessage(&msg, nullptr, 0, 0)) {
+        ::TranslateMessage(&msg);
+        ::DispatchMessage(&msg);
+      }
+    }
   }
 
   ::CoUninitialize();
-  return EXIT_SUCCESS;
+  return exit_code;
 }

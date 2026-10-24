@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../platform/app_text_scale_preferences.dart';
-import 'app_slider_overlay.dart';
+import 'app_slider.dart';
 
 /// Reusable global text-size setting. The host owns the preference controller.
 class AppTextScaleSetting extends StatelessWidget {
@@ -47,18 +47,17 @@ class AppTextScaleSetting extends StatelessWidget {
           '调整所有页面的文字大小，系统文字设置仍会生效',
           style: Theme.of(context).textTheme.bodySmall,
         ),
-        AppSliderOverlay(
-          child: Slider(
-            key: const ValueKey('app-text-scale-slider'),
-            value: scale,
-            min: AppTextScalePreferences.minScale,
-            max: AppTextScalePreferences.maxScale,
-            divisions: 14,
-            label: '${(scale * 100).round()}%',
-            semanticFormatterCallback: (value) => '${(value * 100).round()}%',
-            onChanged: onChanged,
-            onChangeEnd: onChangeEnd,
-          ),
+        AppSlider(
+          key: const ValueKey('app-text-scale-slider'),
+          value: scale,
+          min: AppTextScalePreferences.minScale,
+          max: AppTextScalePreferences.maxScale,
+          divisions: 14,
+          semanticLabel: '文字大小',
+          semanticFormatterCallback: (value) => '${(value * 100).round()}%',
+          valueFormatter: (value) => '${(value * 100).round()}%',
+          onChanged: onChanged,
+          onChangeEnd: onChangeEnd,
         ),
       ],
     ),

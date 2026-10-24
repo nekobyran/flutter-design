@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_design/src/shared/widgets/adaptive_action_menu.dart';
 import 'package:flutter_design/src/shared/widgets/app_custom_painted_control.dart';
 import 'package:flutter_design/src/shared/widgets/app_material_dialog.dart';
+import 'package:flutter_design/src/shared/widgets/app_slider.dart';
 import 'package:flutter_design/src/shared/widgets/app_toast.dart';
 import 'showcase_section.dart';
 import 'showcase_list.dart';
@@ -82,12 +83,16 @@ class _InteractionShowcaseState extends State<InteractionShowcase> {
                 const Divider(),
                 ListTile(
                   title: const Text('界面密度'),
-                  subtitle: Slider(
+                  trailing: Text('${(_sliderValue * 100).round()}%'),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: AppSlider(
                     value: _sliderValue,
-                    label: '${(_sliderValue * 100).round()}%',
+                    semanticLabel: '界面密度',
+                    valueFormatter: (value) => '${(value * 100).round()}%',
                     onChanged: (value) => setState(() => _sliderValue = value),
                   ),
-                  trailing: Text('${(_sliderValue * 100).round()}%'),
                 ),
                 const SizedBox(height: 8),
                 Wrap(

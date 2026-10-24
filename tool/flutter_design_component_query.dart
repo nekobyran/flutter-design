@@ -82,6 +82,9 @@ class FlutterDesignComponentQuery {
                         'components/guidance/${entry.key}/',
                       ) ||
                       (rule['source'] == 'public-package-contract' &&
+                          entry.key == 'flutter') ||
+                      (rule['source'] ==
+                              'components/component_requirements.json' &&
                           entry.key == 'flutter'),
                 )
                 .toList(),

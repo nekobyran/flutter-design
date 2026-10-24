@@ -16,6 +16,10 @@ analyzer:
     - skill-package/flutter-app-design/templates/**
     - verification/**
     - tool/package_consumer_smoke/**
+    # Vendored packages retain their upstream lint configuration and examples.
+    # Our native lifecycle delta is verified by the Windows build/close checks.
+    - plugin/vendor/**
+    - skill-package/flutter-app-design/assets/plugin/vendor/**
 
 include: package:flutter_lints/flutter.yaml
 

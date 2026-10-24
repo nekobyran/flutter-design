@@ -128,6 +128,11 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          theme: AppTheme.create(
+            seedColor: Colors.blue,
+            brightness: Brightness.light,
+            platform: TargetPlatform.windows,
+          ),
           builder: (context, child) =>
               AppAcrylicMaterial(visible: true, child: child!),
           home: SettingsPage(
@@ -149,12 +154,44 @@ void main() {
       expect(
         detail.borderRadius,
         const BorderRadius.only(
-          topLeft: Radius.circular(24),
-          bottomLeft: Radius.circular(24),
+          topLeft: Radius.circular(10),
+          bottomLeft: Radius.circular(10),
         ),
       );
     },
   );
+
+  testWidgets('landscape mobile settings shares the wide pane boundary', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsPage(
+          themeMode: ThemeMode.system,
+          onThemeModeChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final detail = tester.widget<Material>(
+      find.byKey(const ValueKey('settings-wide-detail')),
+    );
+    expect(detail.color!.a, 1);
+    expect(
+      detail.borderRadius,
+      const BorderRadius.only(
+        topLeft: Radius.circular(24),
+        bottomLeft: Radius.circular(24),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('wide settings animates detail-page replacements', (
     tester,

@@ -216,6 +216,159 @@ function Get-DependencyValues([string]$Path) {
   return $values
 }
 
+# Locates the top-level flutter: block and its assets list. Asset registration
+# is a path list, so ownership only needs the registered paths.
+function Get-PubspecFlutterAssets {
+  param([string[]]$Lines = @())
+  if ($Lines.Count -eq 0) { return $null }
+  $flutterIndex = -1
+  for ($i = 0; $i -lt $Lines.Count; $i++) {
+    if ($Lines[$i] -match '^flutter\s*:\s*(#.*)?$') { $flutterIndex = $i; break }
+  }
+  if ($flutterIndex -lt 0) { return $null }
+
+  $flutterEnd = $Lines.Count
+  for ($i = $flutterIndex + 1; $i -lt $Lines.Count; $i++) {
+    if ($Lines[$i] -match '^[^\s#]') { $flutterEnd = $i; break }
+  }
+
+  $childIndent = '  '
+  for ($i = $flutterIndex + 1; $i -lt $flutterEnd; $i++) {
+    $child = [regex]::Match($Lines[$i], '^(?<indent>[ \t]+)\S')
+    if ($child.Success) { $childIndent = $child.Groups['indent'].Value; break }
+  }
+
+  $assetsIndex = -1
+  $assetsIndent = $null
+  for ($i = $flutterIndex + 1; $i -lt $flutterEnd; $i++) {
+    $match = [regex]::Match($Lines[$i], '^(?<indent>[ \t]+)assets\s*:\s*(?<rest>.*)$')
+    if (!$match.Success) { continue }
+    $assetsIndex = $i
+    $assetsIndent = $match.Groups['indent'].Value
+    break
+  }
+
+  $entries = New-Object System.Collections.Generic.List[object]
+  if ($assetsIndex -lt 0) {
+    return [pscustomobject]@{
+      FlutterHeader = $flutterIndex; FlutterEnd = $flutterEnd
+      ChildIndent = $childIndent; AssetsHeader = -1
+      AssetsIndent = $null; EntryIndent = $null; Entries = $entries
+    }
+  }
+
+  # The assets block keeps comment and blank lines until a sibling key starts.
+  $assetsEnd = $flutterEnd
+  for ($i = $assetsIndex + 1; $i -lt $flutterEnd; $i++) {
+    $trimmed = $Lines[$i].Trim()
+    if ($trimmed.Length -eq 0 -or $trimmed[0] -eq '#') { continue }
+    $indent = [regex]::Match($Lines[$i], '^(?<indent>[ \t]*)').Groups['indent'].Value
+    if ($indent.Length -le $assetsIndent.Length) { $assetsEnd = $i; break }
+  }
+
+  $entryIndent = $null
+  for ($i = $assetsIndex + 1; $i -lt $assetsEnd; $i++) {
+    $entry = [regex]::Match($Lines[$i], '^(?<indent>[ \t]*)-\s*(?<value>.*)$')
+    if (!$entry.Success) { continue }
+    if ($entry.Groups['indent'].Value.Length -le $assetsIndent.Length) { continue }
+    if ($null -eq $entryIndent) { $entryIndent = $entry.Groups['indent'].Value }
+    if ($entry.Groups['indent'].Value.Length -ne $entryIndent.Length) { continue }
+    $value = Remove-YamlQuote (Remove-YamlComment $entry.Groups['value'].Value)
+    $entries.Add([pscustomobject]@{ Value = $value; Start = $i })
+  }
+  if ($null -eq $entryIndent) { $entryIndent = $assetsIndent + '  ' }
+  return [pscustomobject]@{
+    FlutterHeader = $flutterIndex; FlutterEnd = $flutterEnd
+    ChildIndent = $childIndent; AssetsHeader = $assetsIndex
+    AssetsIndent = $assetsIndent; EntryIndent = $entryIndent
+    AssetsEnd = $assetsEnd; Entries = $entries
+  }
+}
+
+function Get-PubspecAssetValues([string]$Path) {
+  $values = @{}
+  $lines = @([IO.File]::ReadAllLines($Path))
+  $block = Get-PubspecFlutterAssets -Lines $lines
+  if ($null -eq $block) { return $values }
+  foreach ($entry in $block.Entries) { $values[$entry.Value] = $true }
+  return $values
+}
+
+function Get-LastContentInsertIndex {
+  param(
+    [string[]]$Lines = @(),
+    [int]$Start = 0,
+    [int]$End = 0
+  )
+  for ($i = $End - 1; $i -ge $Start; $i--) {
+    if ($Lines[$i].Trim().Length -gt 0) { return $i + 1 }
+  }
+  return $Start
+}
+
+# Appends only missing owned asset paths. Existing entries, business assets,
+# comments and every other flutter setting keep their exact text.
+function Get-PubspecAssetPlan {
+  param(
+    [Parameter(Mandatory=$true)][string]$Path,
+    [string[]]$Assets = @()
+  )
+  $raw = [System.IO.File]::ReadAllText($Path)
+  $newline = if ($raw.Contains("`r`n")) { "`r`n" } else { "`n" }
+  $endsWithNewline = $raw.EndsWith("`n")
+  $lines = @($raw -split "`r?`n")
+  if ($endsWithNewline -and $lines.Count -gt 0 -and $lines[$lines.Count - 1] -eq '') {
+    if ($lines.Count -eq 1) { $lines = @() } else { $lines = @($lines[0..($lines.Count - 2)]) }
+  }
+
+  $block = Get-PubspecFlutterAssets -Lines $lines
+  if ($null -eq $block) {
+    return [pscustomobject]@{
+      Changed = $false; Changes = 0; NewText = $raw
+      Actions = @('! top-level flutter: block not found; pubspec left unchanged')
+    }
+  }
+
+  $registered = @{}
+  foreach ($entry in $block.Entries) { $registered[$entry.Value] = $true }
+  $missing = New-Object System.Collections.Generic.List[string]
+  $actions = New-Object System.Collections.Generic.List[string]
+  foreach ($asset in $Assets) {
+    $value = Remove-YamlQuote (Remove-YamlComment ([string]$asset).Trim())
+    if ($value.Length -eq 0) { continue }
+    if ($registered.ContainsKey($value)) {
+      $actions.Add("= $value already registered")
+      continue
+    }
+    $missing.Add($value)
+    $actions.Add("+ $value")
+  }
+  if ($missing.Count -eq 0) {
+    return [pscustomobject]@{ Changed = $false; Changes = 0; NewText = $raw; Actions = $actions.ToArray() }
+  }
+
+  $insertLines = New-Object System.Collections.Generic.List[string]
+  if ($block.AssetsHeader -ge 0) {
+    $insertIndex = Get-LastContentInsertIndex -Lines $lines -Start ($block.AssetsHeader + 1) -End $block.AssetsEnd
+    foreach ($value in $missing) { $insertLines.Add($block.EntryIndent + '- ' + $value) }
+  } else {
+    $insertIndex = Get-LastContentInsertIndex -Lines $lines -Start ($block.FlutterHeader + 1) -End $block.FlutterEnd
+    $insertLines.Add($block.ChildIndent + 'assets:')
+    foreach ($value in $missing) { $insertLines.Add($block.ChildIndent + '  - ' + $value) }
+  }
+
+  $newLines = New-Object System.Collections.Generic.List[string]
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    if ($i -eq $insertIndex) { foreach ($line in $insertLines) { $newLines.Add($line) } }
+    $newLines.Add($lines[$i])
+  }
+  if ($insertIndex -ge $lines.Count) { foreach ($line in $insertLines) { $newLines.Add($line) } }
+
+  $newText = ($newLines -join $newline)
+  if ($endsWithNewline) { $newText += $newline }
+  return [pscustomobject]@{ Changed = $true; Changes = $missing.Count; NewText = $newText; Actions = $actions.ToArray() }
+}
+
 function Get-PreviousTemplate([string]$Project, $Receipt, $Manifest) {
   if ($BaselineTemplateRoot) { return (Resolve-Path -LiteralPath $BaselineTemplateRoot).Path }
   $tag = $BaselineReleaseTag
@@ -253,11 +406,18 @@ function Read-BaselineState([string]$Path, $Manifest) {
   foreach ($name in $oldManifest.pubspecDependencies.Keys) {
     $dependencies[$name] = @{state='owned'; version=$oldManifest.pubspecDependencies[$name]}
   }
+  $assets = @{}
+  if ($oldManifest.ContainsKey('pubspecAssets')) {
+    foreach ($asset in @($oldManifest.pubspecAssets)) {
+      $value = ([string]$asset).Trim()
+      if ($value.Length -gt 0) { $assets[$value] = @{state='owned'} }
+    }
+  }
   return @{
     schemaVersion=1; templateId=$Manifest.template.id
     templateVersion=$metadata.template.version
     sourceReleaseTag=$metadata.standardTemplateAutoUpdate.sourceReleaseTag
-    files=$files; dependencies=$dependencies
+    files=$files; dependencies=$dependencies; assets=$assets
   }
 }
 
@@ -280,10 +440,18 @@ foreach ($receiptFile in $receipts) {
   } else {
     $baseline = Get-PreviousTemplate $project $receipt $manifest
     if (!$baseline) {
-      $results += [pscustomobject]@{Project=$project; NeedsBaseline=$true; CopiedFiles=0; ForkedFiles=@(); PubspecDependencyChanges=0}
+      $results += [pscustomobject]@{Project=$project; NeedsBaseline=$true; CopiedFiles=0; ForkedFiles=@(); PubspecDependencyChanges=0; PubspecAssetChanges=0; AssetOverrides=@(); AssetsSchemaMigrated=$false}
       continue
     }
     $state = Read-BaselineState $baseline $manifest
+  }
+  # Ownership written before asset registration had no assets map. Adopting an
+  # empty map migrates that state explicitly: already registered paths become
+  # owned and every new manifest asset is appended once.
+  $assetsSchemaMigrated = $false
+  if (!$state.ContainsKey('assets') -or $null -eq $state.assets) {
+    $state.assets = @{}
+    $assetsSchemaMigrated = $true
   }
   $copied = 0
   $forks = @()
@@ -349,16 +517,52 @@ foreach ($receiptFile in $receipts) {
       [IO.File]::WriteAllText($pubspec, $plan.NewText)
     }
   }
+  $assetChanges = 0
+  $assetForks = @()
+  $manifestAssets = New-Object System.Collections.Generic.List[string]
+  if ($manifest.ContainsKey('pubspecAssets')) {
+    foreach ($asset in @($manifest.pubspecAssets)) {
+      $value = ([string]$asset).Trim()
+      if ($value.Length -gt 0) { $manifestAssets.Add($value) }
+    }
+  }
+  $hasFlutterBlock = (Test-Path -LiteralPath $pubspec) -and
+    ($null -ne (Get-PubspecFlutterAssets -Lines @([IO.File]::ReadAllLines($pubspec))))
+  if ($manifestAssets.Count -gt 0 -and $hasFlutterBlock) {
+    $registeredAssets = Get-PubspecAssetValues $pubspec
+    $ownedAssets = New-Object System.Collections.Generic.List[string]
+    foreach ($asset in $manifestAssets) {
+      $previous = $state.assets[$asset]
+      if ($registeredAssets.ContainsKey($asset)) {
+        $state.assets[$asset] = @{state='owned'}
+      } elseif ($null -eq $previous) {
+        # New standard asset: register it once and keep every consumer entry.
+        $ownedAssets.Add($asset)
+        $state.assets[$asset] = @{state='owned'}
+      } else {
+        # An owned registration removed locally stays removed.
+        $assetForks += $asset
+        $state.assets[$asset] = @{state='fork'}
+        Write-Host "PRESERVE ASSET REGISTRATION $asset"
+      }
+    }
+    $assetPlan = Get-PubspecAssetPlan -Path $pubspec -Assets $ownedAssets.ToArray()
+    $assetChanges = $assetPlan.Changes
+    if ($assetPlan.Changed -and !$dryRun -and $PSCmdlet.ShouldProcess($pubspec, 'Register owned template assets')) {
+      [IO.File]::WriteAllText($pubspec, $assetPlan.NewText)
+    }
+  }
   if (!$dryRun) {
     $state.templateVersion = $manifest.template.version
     $state.sourceReleaseTag = $manifest.source.releaseTag
     [IO.File]::WriteAllText($statePath, ($state | ConvertTo-Json -Depth 16))
-    if ($forks.Count -eq 0 -and $dependencyForks.Count -eq 0) { $receipt.template.version = $manifest.template.version }
+    if ($forks.Count -eq 0 -and $dependencyForks.Count -eq 0 -and $assetForks.Count -eq 0) { $receipt.template.version = $manifest.template.version }
     $receipt.standardTemplateAutoUpdate = @{
       enabled=$true; manifest='standard_template_manifest.json'
       sourceReleaseTag=$manifest.source.releaseTag
       updatedAt=(Get-Date).ToUniversalTime().ToString('o')
       copiedFiles=$copied; forkedFiles=$forks; dependencyOverrides=$dependencyForks
+      registeredAssets=$assetChanges; assetOverrides=$assetForks
       ownership='.flutter-app-design-template-ownership.json'
     }
     [IO.File]::WriteAllText($receiptFile.FullName, ($receipt | ConvertTo-Json -Depth 16))
@@ -366,7 +570,9 @@ foreach ($receiptFile in $receipts) {
   $results += [pscustomobject]@{
     Project=$project; NeedsBaseline=$false; CopiedFiles=$copied
     ForkedFiles=$forks; DependencyOverrides=$dependencyForks
-    PubspecDependencyChanges=$dependencyChanges; DryRun=[bool]$dryRun
+    PubspecDependencyChanges=$dependencyChanges
+    PubspecAssetChanges=$assetChanges; AssetOverrides=$assetForks
+    AssetsSchemaMigrated=$assetsSchemaMigrated; DryRun=[bool]$dryRun
   }
 }
 ConvertTo-Json -InputObject @($results) -Depth 8

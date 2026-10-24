@@ -10,6 +10,8 @@ flutterdesign是一个组件库，本地其他项目可直接调用这里的插�
 
 - [pichillilorenzo/flutter_inappwebview](https://github.com/pichillilorenzo/flutter_inappwebview)（Apache-2.0）：标准内置 Web 页面直接使用稳定版 `6.1.5`，Windows 由 WebView2、Android 由系统 WebView 承载。标签身份、增关与重排复用本项目已有 `AppTabbedWorkspaceController`；历史 `FdDraggableTabStrip` 的拖拽标签交互由公共标签栏承接。
 - [flutter/packages — flutter_svg](https://github.com/flutter/packages/tree/main/third_party/packages/flutter_svg)（MIT）：直接绘制网站提供的 SVG favicon，和 Flutter 的位图解码共同覆盖网站图标。
+- [letsar/flutter_slidable](https://github.com/letsar/flutter_slidable)（MIT）：会话行直接复用 `Slidable` / `ActionPane` 展开移动端动作；同一组受控动作也由公共自适应菜单供桌面和键盘操作。头像、尾部状态和回调由业务提供，桌面密度与无障碍行为由公共侧栏维护。
+- [incrediblezayed/file_saver](https://github.com/incrediblezayed/file_saver)（BSD-3-Clause）：规则包导出复用 `0.7.0` 的平台保存能力，Android 通过文档保存流程处理 scoped storage，桌面选择保存位置，Web 使用浏览器下载。
 - [bdlukaa/fluent_ui](https://github.com/bdlukaa/fluent_ui)（BSD-3-Clause）：参考其 `Typography` 的字体角色与辅助文字 12/16。[microsoft/vscode](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/browser/media/part.css)（MIT）的工作区内容与标签使用 13px；FlutterDesign 借鉴其紧凑工作区排版，在公共桌面策略中统一字号、行高与行密度，系统 DPI 和文字缩放各自生效。
 
 液态玻璃导航参考 Han1mePlus 的集成路线，实际复用独立依赖。
@@ -43,6 +45,8 @@ pwsh -File D:/vibecoding/project/flutter-design/command/Update-FlutterDesign.ps1
 
 旧入口只刷新 package 依赖，受管模板需要另行更新；本次将模板传播接入同一个入口。验收脚本 `command/Test-UpdatePropagation.ps1` 覆盖真实 package 消费、上游 v1→v2 无需再次 pub get 的传播、模板旧版本更新及业务 fork 保留。依赖解析复用 [dart-lang/pub](https://github.com/dart-lang/pub)（BSD-3-Clause）的官方 `pub add` 和 `package_config.json`；未维护另一套 YAML 解析器。
 
+需要持续继承组件修复的本地工程应直接依赖同一份 `flutter_design` package，并使用 `package:flutter_design/flutter_design.dart` 的公共 API。模板中的源码副本只在运行更新命令时同步，不会随 `flutter build` 自动复制。已有依赖若解析到另一份 checkout，更新入口会报告 `dependencyState: fork` 并保留原指向；需要由工程明确选择跟踪的上游。旧模板缺少 ownership 基线时，统一入口会报错，补齐基线后才能更新，不能将零文件更新视为成功。
+
 ## 纯标题工程与聊天侧栏
 
 `AppAdaptiveConversationSidebar.chat` / `.project` 支持 `titleOnly: true`：主栏隐藏简介与装饰图标，单个工程直接显示条目并以项目名作为页头。默认模式仍保留原有工程分组展开。桌面采用公共紧凑排版，系统文字放大时行高跟随扩展，手机保留触控行高；DPI 继续由 Flutter 引擎处理。展示应用已开启此模式，组件主栏页头也统一使用自动返回。
@@ -75,6 +79,8 @@ pwsh -File D:/vibecoding/project/flutter-design/command/Update-FlutterDesign.ps1
 
 组件布局、状态和交互执行 `flutter test`。纯文件资产与归档校验使用 Dart 官方 [dart-lang/test](https://github.com/dart-lang/test)（BSD-3-Clause）：`dart test test/package_asset_parity_test.dart`，检查源文件字节、受管文件 ownership、原生插件镜像及模板 ZIP 条目。此用例使用 Dart VM 执行；断言与 Flutter 测试中的原校验相同。
 
+受管源码、模板目录与 ZIP 保持同一份原始字节；根 `.gitattributes` 对这些目录关闭 Git EOL 转换，源归档和新 clone 直接复用这些字节，`package_asset_parity_test.dart` 继续按字节比较。
+
 ## 导航、亚克力与玻璃导航预热（2026-10-17）
 
 桌面主导航复用公共 `AppVerticalSplitRatioHandle` 的 `navigation` 握纹样式，命中区 32dp，可调宽度为 160–480dp，并为正文保留最小宽度；标准主从比例仍支持 1:6～6:1。两种样式共用松手、返回页面和键盘状态处理。比例计算参考 [toshiaki-h/split_view](https://github.com/toshiaki-h/split_view) 的 pane weight 与分割区域处理。
@@ -90,3 +96,21 @@ pwsh -File D:/vibecoding/project/flutter-design/command/Update-FlutterDesign.ps1
 ### Android stable WebView compatibility
 
 The Android host and initialized template use AGP 8.13.2 with the stable `flutter_inappwebview` 6.1.5 package. Its Android 1.1.3 implementation still requests `proguard-android.txt`, removed by AGP 9. The [upstream build](https://github.com/pichillilorenzo/flutter_inappwebview/blob/master/flutter_inappwebview_android/android/build.gradle) has moved to the optimized ProGuard default; this release retains the stable package and its supported build baseline. R8 shrinking and the project Release certificate remain enabled. Gradle defaults use one worker and a 2 GiB heap.
+
+## 胶囊数值滑块与移动横屏导航
+
+业务使用公共 `AppSlider`：长胶囊轨道内的小圆直接显示当前值，离散范围保留节点。组件内部复用 [Flutter Slider](https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/material/slider.dart) 的拖动、键盘、RTL 与可调节语义；局部 Overlay 沿用 [Flutter #190357](https://github.com/flutter/flutter/issues/190357) 的隔离方式。原 Material `Slider` 在展示目录和查询策略中禁用，并明确推荐 `AppSlider`；媒体、图片编辑和文字偏好消费同一公共控件。
+
+移动竖屏保持 `NavigationBar`，移动横屏将同组目的地改为图标与文字纵向排列、垂直居中的 `NavigationRail`；桌面侧栏继续使用自己的密度、宽度与拖动交互。导航逻辑复用 [Flutter NavigationRail](https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/material/navigation_rail.dart)，选中项与页面状态由同一模型持有。并列主从详情层的左上、左下圆角由公共布局维护，桌面保持 10dp、移动保持 24dp，紧凑独立页面保留自身形态。
+
+## 组件与插件使用规则
+
+规则页直接嵌入公共 `AppRulesEditor`，由 `AppRulesController` 和 `AppRulesCatalog` 读取组件查询元数据、共享规则块与公共插件目录。规则按唯一 ID 编辑，同一条共享规则在所有适用组件中同步显示；本机覆盖独立持久化，默认源码保持只读。界面可搜索中英文组件或插件、编辑保存，并通过“导出全部”生成含版本、身份、来源、原文、修改和适用对象的 UTF-8 JSON 规则包。将该文件交给代理后，可按来源与规则 ID 审查并更新上游默认规则。
+
+## Windows WebView 正常关闭
+
+标准 Web 页面保持稳定 `flutter_inappwebview 6.1.5`，随包保留 umbrella 与 Windows `0.6.0` 源码及 LICENSE。公共依赖链从 `plugin/vendor/flutter_inappwebview` 指向相邻 Windows 包，下游直接引用 FlutterDesign 即可继承修复，不依赖应用级 `dependency_overrides`。
+
+真实转储确认旧实现于 DLL detach 阶段释放静态 compositor，触发 `dcomp` / `coremessaging.dll` 访问冲突。本地补丁把共享资源释放移到最后一个 manager 卸载时，并按视图、composition、environment 的依赖顺序清理；runner 在窗口析构后才反初始化 COM。修改集中在 [上游 Windows manager](https://github.com/pichillilorenzo/flutter_inappwebview/blob/master/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview_manager.cpp) 对应的本地源码。当前修复的 Debug 已完成两次正常关闭，退出码均为 0，对应 PID 无新增 Application 1000；最终发布版仍需按交付门禁验收。
+
+公共 `plugin/window_chrome_host.cpp` 的 Windows 标题栏自绘 `WM_NCACTIVATE` 分支曾返回 0，否决 owner 窗口失活，导致 Save As 对话框无法取得激活；现在只在该自绘分支返回 TRUE，最小化仍交给默认处理。依据 [Microsoft WM_NCACTIVATE](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-ncactivate) 与 [Chromium HWNDMessageHandler::OnNCActivate](https://github.com/chromium/chromium/blob/main/ui/views/win/hwnd_message_handler.cc) 的自绘分支。

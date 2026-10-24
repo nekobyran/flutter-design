@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 36
+    "version": 38
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.5.6",
-    "updateAsset": "flutter-app-design-standard-template-v1.5.6.zip"
+    "releaseTag": "v1.5.7",
+    "updateAsset": "flutter-app-design-standard-template-v1.5.7.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -26,12 +26,18 @@
   },
   "pubspecDependencies": {
     "flutter_svg": "2.3.0",
-    "flutter_inappwebview": "6.1.5",
+    "flutter_slidable": "^4.0.0",
+    "flutter_inappwebview": "{path: plugin/vendor/flutter_inappwebview}",
     "liquid_glass_widgets": "1.11.0",
     "cupertino_icons": "1.0.8",
     "flutter_design_windows": "{path: plugin/flutter_design_windows}",
-    "shared_preferences": "2.5.5"
+    "shared_preferences": "2.5.5",
+    "file_saver": "0.7.0"
   },
+  "pubspecAssets": [
+    "skill-package/flutter-app-design/component_index.json",
+    "components/component_requirements.json"
+  ],
   "files": [
     {
       "source": "assets/web/index.html",
@@ -42,11 +48,6 @@
       "source": "assets/web/flutter_bootstrap.js",
       "target": "web/flutter_bootstrap.js",
       "kind": "web-bootstrap"
-    },
-    {
-      "source": "assets/shared/widgets/app_slider_overlay.dart",
-      "target": "lib/src/shared/widgets/app_slider_overlay.dart",
-      "kind": "widget"
     },
     {
       "source": "tools/update_standard_template.ps1",
@@ -597,6 +598,1031 @@
       "source": "assets/shared/widgets/app_auto_page_back_button.dart",
       "target": "lib/src/shared/widgets/app_auto_page_back_button.dart",
       "kind": "widget"
+    },
+    {
+      "source": "assets/shared/catalog/app_solution_catalog.dart",
+      "target": "lib/src/shared/catalog/app_solution_catalog.dart",
+      "kind": "catalog"
+    },
+    {
+      "source": "assets/shared/platform/app_rules_export.dart",
+      "target": "lib/src/shared/platform/app_rules_export.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/platform/app_rules_override_storage.dart",
+      "target": "lib/src/shared/platform/app_rules_override_storage.dart",
+      "kind": "platform"
+    },
+    {
+      "source": "assets/shared/rules/app_rules_catalog.dart",
+      "target": "lib/src/shared/rules/app_rules_catalog.dart",
+      "kind": "rules"
+    },
+    {
+      "source": "assets/shared/rules/app_rules_controller.dart",
+      "target": "lib/src/shared/rules/app_rules_controller.dart",
+      "kind": "rules"
+    },
+    {
+      "source": "assets/shared/widgets/app_rules_editor.dart",
+      "target": "lib/src/shared/widgets/app_rules_editor.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/app_slider.dart",
+      "target": "lib/src/shared/widgets/app_slider.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/components/component_requirements.json",
+      "target": "components/component_requirements.json",
+      "kind": "component-requirements"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/LICENSE",
+      "target": "plugin/vendor/flutter_inappwebview/LICENSE",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/assets/t_rex_runner/t-rex.css",
+      "target": "plugin/vendor/flutter_inappwebview/lib/assets/t_rex_runner/t-rex.css",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/assets/t_rex_runner/t-rex.html",
+      "target": "plugin/vendor/flutter_inappwebview/lib/assets/t_rex_runner/t-rex.html",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/flutter_inappwebview.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/flutter_inappwebview.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/chrome_safari_browser/chrome_safari_browser.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/chrome_safari_browser/chrome_safari_browser.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/chrome_safari_browser/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/chrome_safari_browser/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/cookie_manager.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/cookie_manager.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/find_interaction/find_interaction_controller.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/find_interaction/find_interaction_controller.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/find_interaction/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/find_interaction/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/http_auth_credentials_database.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/http_auth_credentials_database.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/in_app_browser/in_app_browser.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/in_app_browser/in_app_browser.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/in_app_browser/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/in_app_browser/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/in_app_localhost_server.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/in_app_localhost_server.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/_static_channel.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/_static_channel.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/android/in_app_webview_controller.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/android/in_app_webview_controller.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/android/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/android/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/apple/in_app_webview_controller.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/apple/in_app_webview_controller.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/apple/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/apple/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/headless_in_app_webview.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/headless_in_app_webview.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/in_app_webview.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/in_app_webview.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/in_app_webview_controller.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/in_app_webview_controller.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/in_app_webview/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/print_job/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/print_job/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/print_job/print_job_controller.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/print_job/print_job_controller.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/process_global_config.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/process_global_config.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/proxy_controller.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/proxy_controller.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/pull_to_refresh/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/pull_to_refresh/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/pull_to_refresh/pull_to_refresh_controller.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/pull_to_refresh/pull_to_refresh_controller.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/service_worker_controller.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/service_worker_controller.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/tracing_controller.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/tracing_controller.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_authentication_session/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_authentication_session/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_authentication_session/web_authenticate_session.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_authentication_session/web_authenticate_session.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_message/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_message/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_message/web_message_channel.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_message/web_message_channel.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_message/web_message_listener.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_message/web_message_listener.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_message/web_message_port.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_message/web_message_port.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_storage/android/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_storage/android/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_storage/android/web_storage_manager.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_storage/android/web_storage_manager.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_storage/ios/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_storage/ios/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_storage/ios/web_storage_manager.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_storage/ios/web_storage_manager.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_storage/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_storage/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_storage/web_storage.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_storage/web_storage.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/web_storage/web_storage_manager.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/web_storage/web_storage_manager.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/webview_asset_loader.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/webview_asset_loader.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/webview_environment/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/webview_environment/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/lib/src/webview_environment/webview_environment.dart",
+      "target": "plugin/vendor/flutter_inappwebview/lib/src/webview_environment/webview_environment.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview/pubspec.yaml",
+      "target": "plugin/vendor/flutter_inappwebview/pubspec.yaml",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/LICENSE",
+      "target": "plugin/vendor/flutter_inappwebview_windows/LICENSE",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/flutter_inappwebview_windows.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/flutter_inappwebview_windows.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/cookie_manager.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/cookie_manager.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/find_interaction/find_interaction_controller.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/find_interaction/find_interaction_controller.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/find_interaction/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/find_interaction/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/http_auth_credentials_database.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/http_auth_credentials_database.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_browser/in_app_browser.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_browser/in_app_browser.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_browser/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_browser/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_webview/_static_channel.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_webview/_static_channel.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_webview/custom_platform_view.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_webview/custom_platform_view.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_webview/headless_in_app_webview.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_webview/headless_in_app_webview.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_webview/in_app_webview.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_webview/in_app_webview.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_webview/in_app_webview_controller.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_webview/in_app_webview_controller.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_webview/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/in_app_webview/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/inappwebview_platform.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/inappwebview_platform.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/platform_util.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/platform_util.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/print_job/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/print_job/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/print_job/print_job_controller.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/print_job/print_job_controller.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/web_message/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/web_message/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/web_message/web_message_channel.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/web_message/web_message_channel.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/web_message/web_message_listener.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/web_message/web_message_listener.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/web_message/web_message_port.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/web_message/web_message_port.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/web_storage/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/web_storage/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/web_storage/web_storage.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/web_storage/web_storage.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/web_storage/web_storage_manager.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/web_storage/web_storage_manager.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/webview_environment/main.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/webview_environment/main.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/lib/src/webview_environment/webview_environment.dart",
+      "target": "plugin/vendor/flutter_inappwebview_windows/lib/src/webview_environment/webview_environment.dart",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/pubspec.yaml",
+      "target": "plugin/vendor/flutter_inappwebview_windows/pubspec.yaml",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/CMakeLists.txt",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/CMakeLists.txt",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/cookie_manager.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/cookie_manager.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/cookie_manager.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/cookie_manager.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/custom_platform_view.cc",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/custom_platform_view.cc",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/custom_platform_view.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/custom_platform_view.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/graphics_context.cc",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/graphics_context.cc",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/graphics_context.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/graphics_context.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/texture_bridge.cc",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/texture_bridge.cc",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/texture_bridge.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/texture_bridge.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/texture_bridge_fallback.cc",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/texture_bridge_fallback.cc",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/texture_bridge_fallback.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/texture_bridge_fallback.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/texture_bridge_gpu.cc",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/texture_bridge_gpu.cc",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/texture_bridge_gpu.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/texture_bridge_gpu.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/composition.desktop.interop.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/composition.desktop.interop.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/cpuid/cpuinfo.cc",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/cpuid/cpuinfo.cc",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/cpuid/cpuinfo.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/cpuid/cpuinfo.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/cpuid/detail/cpuinfo_impl.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/cpuid/detail/cpuinfo_impl.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/cpuid/detail/extract_x86_flags.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/cpuid/detail/extract_x86_flags.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/cpuid/detail/init_msvc_x86.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/cpuid/detail/init_msvc_x86.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/cpuid/detail/init_unknown.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/cpuid/detail/init_unknown.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/d3dutil.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/d3dutil.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/direct3d11.interop.cc",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/direct3d11.interop.cc",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/direct3d11.interop.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/direct3d11.interop.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/rohelper.cc",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/rohelper.cc",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/rohelper.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/rohelper.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/string_converter.cc",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/string_converter.cc",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/string_converter.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/string_converter.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/swizzle.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/custom_platform_view/util/swizzle.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/flutter_inappwebview_windows_plugin.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/flutter_inappwebview_windows_plugin.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/flutter_inappwebview_windows_plugin.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/flutter_inappwebview_windows_plugin.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/flutter_inappwebview_windows_plugin_c_api.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/flutter_inappwebview_windows_plugin_c_api.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/headless_in_app_webview/headless_in_app_webview.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/headless_in_app_webview/headless_in_app_webview.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/headless_in_app_webview/headless_in_app_webview.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/headless_in_app_webview/headless_in_app_webview.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/headless_in_app_webview/headless_in_app_webview_manager.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/headless_in_app_webview/headless_in_app_webview_manager.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/headless_in_app_webview/headless_in_app_webview_manager.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/headless_in_app_webview/headless_in_app_webview_manager.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/headless_in_app_webview/headless_webview_channel_delegate.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/headless_in_app_webview/headless_webview_channel_delegate.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/headless_in_app_webview/headless_webview_channel_delegate.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/headless_in_app_webview/headless_webview_channel_delegate.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser_channel_delegate.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser_channel_delegate.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser_channel_delegate.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser_channel_delegate.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser_manager.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser_manager.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser_manager.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser_manager.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser_settings.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser_settings.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser_settings.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_browser/in_app_browser_settings.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview_manager.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview_manager.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview_manager.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview_manager.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview_settings.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview_settings.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview_settings.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/in_app_webview_settings.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/user_content_controller.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/user_content_controller.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/user_content_controller.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/user_content_controller.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/webview_channel_delegate.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/webview_channel_delegate.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/webview_channel_delegate.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/in_app_webview/webview_channel_delegate.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/include/flutter_inappwebview_windows/flutter_inappwebview_windows_plugin_c_api.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/include/flutter_inappwebview_windows/flutter_inappwebview_windows_plugin_c_api.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/plugin_scripts_js/javascript_bridge_js.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/plugin_scripts_js/javascript_bridge_js.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/plugin_scripts_js/javascript_bridge_js.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/plugin_scripts_js/javascript_bridge_js.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/plugin_scripts_js/plugin_scripts_util.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/plugin_scripts_js/plugin_scripts_util.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/base_callback_result.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/base_callback_result.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/callbacks_complete.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/callbacks_complete.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/channel_delegate.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/channel_delegate.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/channel_delegate.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/channel_delegate.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/content_world.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/content_world.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/content_world.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/content_world.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/create_window_action.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/create_window_action.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/create_window_action.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/create_window_action.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/custom_scheme_registration.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/custom_scheme_registration.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/custom_scheme_registration.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/custom_scheme_registration.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/custom_scheme_response.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/custom_scheme_response.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/custom_scheme_response.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/custom_scheme_response.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/navigation_action.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/navigation_action.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/navigation_action.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/navigation_action.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/new_window_requested_args.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/new_window_requested_args.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/new_window_requested_args.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/new_window_requested_args.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/permission_response.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/permission_response.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/permission_response.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/permission_response.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/plugin_script.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/plugin_script.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/plugin_script.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/plugin_script.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/rect.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/rect.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/rect.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/rect.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/screenshot_configuration.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/screenshot_configuration.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/screenshot_configuration.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/screenshot_configuration.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/size_2d.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/size_2d.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/size_2d.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/size_2d.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/ssl_certificate.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/ssl_certificate.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/ssl_certificate.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/ssl_certificate.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/url_request.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/url_request.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/url_request.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/url_request.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/user_script.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/user_script.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/user_script.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/user_script.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/web_history.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/web_history.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/web_history.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/web_history.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/web_history_item.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/web_history_item.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/web_history_item.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/web_history_item.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/web_resource_error.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/web_resource_error.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/web_resource_error.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/web_resource_error.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/web_resource_request.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/web_resource_request.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/web_resource_request.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/web_resource_request.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/web_resource_response.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/web_resource_response.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/web_resource_response.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/web_resource_response.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/window_features.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/window_features.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/types/window_features.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/types/window_features.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/utils/base64.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/utils/base64.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/utils/base64.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/utils/base64.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/utils/flutter.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/utils/flutter.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/utils/log.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/utils/log.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/utils/map.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/utils/map.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/utils/strconv.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/utils/strconv.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/utils/string.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/utils/string.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/utils/util.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/utils/util.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/utils/vector.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/utils/vector.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment_channel_delegate.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment_channel_delegate.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment_channel_delegate.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment_channel_delegate.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment_manager.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment_manager.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment_manager.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment_manager.h",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment_settings.cpp",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment_settings.cpp",
+      "kind": "vendor-package"
+    },
+    {
+      "source": "assets/plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment_settings.h",
+      "target": "plugin/vendor/flutter_inappwebview_windows/windows/webview_environment/webview_environment_settings.h",
+      "kind": "vendor-package"
     }
   ]
 }

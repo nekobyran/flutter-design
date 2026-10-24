@@ -1,3 +1,10 @@
+## 1.5.7+4051
+
+- Restore public conversation avatars, trailing metadata and shared swipe/menu actions, including context-menu keyboard shortcuts for compact title-only rows. Reuse flutter_slidable while retaining desktop density, text scaling and the shared material boundary.
+- Restore reusable Material dialog content and text input for current consumers, including password input without trimming or suggestions, cancellation and inline validation.
+- Reject template updates that need an ownership baseline instead of reporting a successful no-op. Verify live path propagation, owned template updates and preservation of business forks through the public update command.
+- Fix the Windows custom title bar `WM_NCACTIVATE` branch in the public window chrome host so it no longer returns 0 and vetoes owner deactivation, allowing Save As to activate; minimize remains on the default path. Follow Microsoft WM_NCACTIVATE and Chromium `HWNDMessageHandler::OnNCActivate`.
+
 ## 1.5.6+4050
 
 - Add public automatic page Back handling using Flutter route dismissal semantics; standard independent pages share the same component and preserve custom leading actions.

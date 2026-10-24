@@ -189,10 +189,34 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
     );
   }
 
+  /// Mobile landscape uses a vertical rail of the destinations that the
+  /// portrait bottom bar already owns.
+  ///
+  /// Desktop platforms, and desktop Web user agents, keep the desktop sidebar
+  /// regardless of orientation. Native mobile platforms and mobile Web user
+  /// agents never inherit desktop navigation merely because the viewport is
+  /// landscape.
+  static bool usesMobileRail({
+    required bool isWeb,
+    required TargetPlatform platform,
+    required Orientation orientation,
+    String? webUserAgent,
+  }) {
+    return !usesDesktopNavigation(
+          isWeb: isWeb,
+          platform: platform,
+          webUserAgent: webUserAgent,
+        ) &&
+        orientation == Orientation.landscape;
+  }
+
   /// Minimum height of one desktop destination row.
   static const navigationItemHeight = AppUiTokens.desktopCompactRowMinHeight;
 
   static const bottomBarHeight = 72.0;
+
+  /// Width reserved for the vertically centered mobile landscape rail.
+  static const mobileRailWidth = 80.0;
 
   /// Horizontal inset of the sidebar content from its own edges.
   static const sidebarHorizontalInset = 10.0;
@@ -276,8 +300,12 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
       isWeb: kIsWeb,
       platform: theme.platform,
     );
-    final sidebar =
-        desktopNavigation || media.orientation == Orientation.landscape;
+    final mobileRail = usesMobileRail(
+      isWeb: kIsWeb,
+      platform: theme.platform,
+      orientation: media.orientation,
+    );
+    final sidebar = desktopNavigation || mobileRail;
     final iconOnlySidebar =
         desktopNavigation &&
         (media.orientation == Orientation.portrait ||
@@ -320,7 +348,9 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
             selectionBase,
           );
 
-    final targetSidebarWidth = iconOnlySidebar
+    final targetSidebarWidth = mobileRail
+        ? mobileRailWidth
+        : iconOnlySidebar
         ? sidebarIconOnlyWidth
         : media.size.width >= sidebarWideBreakpoint
         ? sidebarExpandedWidth
@@ -357,7 +387,11 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
       body: _ResizableNavigationSidebar(
         progress: progress,
         autoWidth: progress > 0 ? targetSidebarWidth : 0,
-        resizable: sidebarResizable && !iconOnlySidebar && progress > 0,
+        resizable:
+            desktopNavigation &&
+            sidebarResizable &&
+            !iconOnlySidebar &&
+            progress > 0,
         minWidth: sidebarResizableMinWidth,
         maxWidth: sidebarResizableMaxWidth,
         duration: spec.durationFor(
@@ -372,31 +406,47 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
         // breakpoint reflow keeps collapsing into the icon-only rail, and the
         // mobile hand-over -- where the clip, not the layout, is animated --
         // still lays the rail out at its full width.
-        sidebarBuilder: (context, width) => LayoutBuilder(
-          builder: (context, constraints) {
-            final layoutWidth = constraints.maxWidth;
-            if (layoutWidth <= _navigationRailVisibilityFloor) {
+        sidebarBuilder: (context, width) {
+          if (!desktopNavigation) {
+            if (width <= _navigationRailVisibilityFloor) {
               return const SizedBox.shrink();
             }
-            final compact =
-                layoutWidth < (sidebarCompactWidth + sidebarIconOnlyWidth) / 2;
-            return _NavigationSidebar(
+            return _MobileNavigationRail(
               destinations: destinations,
               selectedIndex: index,
               onSelected: _select,
-              title: appTitle,
-              appIcon: appIcon,
-              showTitle: showTitle && !compact,
-              quickActions: quickActions,
-              compact: compact,
-              width: layoutWidth,
               surface: surface,
               selectionSurface: selectionSurface,
               selectionForeground: selectionForeground,
-              interactive: desktopNavigation,
             );
-          },
-        ),
+          }
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final layoutWidth = constraints.maxWidth;
+              if (layoutWidth <= _navigationRailVisibilityFloor) {
+                return const SizedBox.shrink();
+              }
+              final compact =
+                  layoutWidth <
+                  (sidebarCompactWidth + sidebarIconOnlyWidth) / 2;
+              return _NavigationSidebar(
+                destinations: destinations,
+                selectedIndex: index,
+                onSelected: _select,
+                title: appTitle,
+                appIcon: appIcon,
+                showTitle: showTitle && !compact,
+                quickActions: quickActions,
+                compact: compact,
+                width: layoutWidth,
+                surface: surface,
+                selectionSurface: selectionSurface,
+                selectionForeground: selectionForeground,
+                interactive: desktopNavigation,
+              );
+            },
+          );
+        },
       ),
       bottomNavigationBar: progress >= 1
           ? null
@@ -1415,6 +1465,85 @@ class _SidebarNavigationIndicatorScale extends StatelessWidget {
         key: const ValueKey('app-navigation-indicator-scale-transform'),
         scale: value,
         child: child,
+      ),
+    );
+  }
+}
+
+/// Mobile landscape destination rail.
+///
+/// It reuses the same [AppDestination] list, selected index and callback as
+/// the portrait bottom bar. The destinations stay vertically centered, and the
+/// desktop sidebar header, title and quick actions are not part of this form.
+class _MobileNavigationRail extends StatelessWidget {
+  const _MobileNavigationRail({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.surface,
+    required this.selectionSurface,
+    required this.selectionForeground,
+  });
+
+  final List<AppDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final Color surface;
+  final Color selectionSurface;
+  final Color selectionForeground;
+
+  @override
+  Widget build(BuildContext context) {
+    // The rail paints its own surface, so the fill extends under the system
+    // bars while the destinations stay inside the safe area. Scaffold hands the
+    // body its padding untouched (`_BodyBuilder` only adjusts it for
+    // extendBody/extendBodyBehindAppBar), and NavigationRail's internal
+    // SafeArea only consumes the horizontal edges, so the vertical insets have
+    // to be consumed here.
+    return Material(
+      key: const ValueKey('app-adaptive-navigation-mobile-rail'),
+      color: surface,
+      child: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            // SliverFillRemaining gives the rail a bounded height so
+            // NavigationRail can center its group, and lets it grow and
+            // scroll when the destinations no longer fit a short landscape
+            // viewport.
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: NavigationRail(
+                selectedIndex: selectedIndex,
+                onDestinationSelected: onSelected,
+                groupAlignment: 0,
+                labelType: NavigationRailLabelType.all,
+                backgroundColor: Colors.transparent,
+                indicatorColor: selectionSurface,
+                // Keep the Material rail's label typography and colors,
+                // which are the same labelMedium/onSurface pair the bottom
+                // bar resolves, and only re-tint the icon when the hierarchy
+                // overrides the foreground.
+                selectedIconTheme: IconThemeData(
+                  size: 24,
+                  color: selectionForeground,
+                ),
+                destinations: [
+                  for (final destination in destinations)
+                    NavigationRailDestination(
+                      icon: Icon(destination.icon),
+                      selectedIcon: Icon(destination.selectedIcon),
+                      label: Text(
+                        destination.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -21,6 +21,7 @@ void main() {
           seedColor: const Color(0xFF6750A4),
           brightness: Brightness.dark,
           transparentWindow: true,
+          platform: TargetPlatform.windows,
         ),
         home: AppAcrylicMaterial(
           visible: true,

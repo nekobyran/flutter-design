@@ -62,6 +62,15 @@ void main() {
     );
   }
 
+  void writeTemplateUpdater(String output) {
+    final skill = Directory('${upstream.path}/skill-package/flutter-app-design')
+      ..createSync(recursive: true);
+    Directory('${skill.path}/tools').createSync(recursive: true);
+    File(
+      '${skill.path}/tools/update_standard_template.ps1',
+    ).writeAsStringSync(output);
+  }
+
   test('reports current when Pub resolves the upstream checkout', () async {
     writeDeclaredPubspec(upstream.path);
     writePackageConfig(upstream.path);
@@ -112,15 +121,42 @@ void main() {
     expect(File('${consumer.path}/pubspec.yaml').readAsStringSync(), original);
   });
 
-  test('passes the ownership updater result through', () async {
+  test(
+    'rejects NeedsBaseline instead of reporting a successful sync',
+    () async {
+      writeDeclaredPubspec(upstream.path);
+      writePackageConfig(upstream.path);
+      writeTemplateUpdater(
+        'Write-Output \'[{"Project":"x","NeedsBaseline":true,'
+        '"CopiedFiles":0,"ForkedFiles":[]}]\'\n',
+      );
+
+      await expectLater(
+        FlutterDesignUpdater(
+          projectRoot: consumer.path,
+          packageRoot: upstream.path,
+        ).run(runPubGet: false),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            allOf(
+              contains('ownership baseline'),
+              contains('-BaselineTemplateRoot'),
+              contains('-BaselineReleaseTag'),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  test('keeps a successful fork result and reports it to the consumer', () async {
     writeDeclaredPubspec(upstream.path);
     writePackageConfig(upstream.path);
-    final skill = Directory('${upstream.path}/skill-package/flutter-app-design')
-      ..createSync(recursive: true);
-    Directory('${skill.path}/tools').createSync();
-    File('${skill.path}/tools/update_standard_template.ps1').writeAsStringSync(
+    writeTemplateUpdater(
       'Write-Host "PRESERVE FORK lib/src/shared/widgets/app_page_header.dart"\n'
-      'Write-Output \'[{"Project":"x","ForkedFiles":'
+      'Write-Output \'[{"Project":"x","NeedsBaseline":false,"ForkedFiles":'
       '["lib/src/shared/widgets/app_page_header.dart"]}]\'\n',
     );
 
@@ -134,5 +170,28 @@ void main() {
     expect(result.templateForks, <String>[
       'lib/src/shared/widgets/app_page_header.dart',
     ]);
+  });
+
+  test('reports pubspec dependency and asset forks from the updater', () async {
+    writeDeclaredPubspec(upstream.path);
+    writePackageConfig(upstream.path);
+    writeTemplateUpdater(
+      'Write-Output \'[{"Project":"x","NeedsBaseline":false,"ForkedFiles":'
+      '["lib/src/shared/widgets/app_page_header.dart"],'
+      '"DependencyOverrides":["liquid_glass_widgets"],'
+      '"AssetOverrides":["components/component_requirements.json"]}]\'\n',
+    );
+
+    final result = await FlutterDesignUpdater(
+      projectRoot: consumer.path,
+      packageRoot: upstream.path,
+    ).run(runPubGet: false);
+
+    expect(result.templateForks, <String>[
+      'lib/src/shared/widgets/app_page_header.dart',
+      'pubspec dependency: liquid_glass_widgets',
+      'pubspec asset: components/component_requirements.json',
+    ]);
+    expect(result.toJson()['templateForks'], result.templateForks);
   });
 }

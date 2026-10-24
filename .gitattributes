@@ -1,0 +1,7 @@
+# Preserve managed source and template bytes across Git EOL conversion.
+# -text disables EOL conversion; it does not set -diff.
+lib/** -text
+plugin/** -text
+windows/runner/** -text
+skill-package/flutter-app-design/** -text
+components/** -text

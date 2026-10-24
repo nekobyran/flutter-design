@@ -1,5 +1,45 @@
 # FlutterDesign MCP / Skill 强化转交文档
 
+## 最终验收完成：准备正式 Release 1.5.7（2026-10-25 最新）
+
+Windows 与 Android 真实验收均为 passed，`1.5.7+4051` 进入正式 Release 准备阶段，尚未发布；证据以 `.tmp/goal-closeout-20261023/v157-final-runtime.json` 为准。
+
+Windows Release（PID 223040）在 `WM_NCACTIVATE` 修复后重建：原生 Save As 正常取得前台，导出并解析 89 个组件、23 个插件、356 条规则；修改 1 条规则跨重启保留，恢复原文后二次导出 `editedRules=0`；窗口以 live handle 正常关闭 `exitCode=0`，对应 PID 无新增 WER 1000；CodexMax 按精确 handle 恢复前台，UI 锁与 IME 状态还原。
+
+Android MuMu0（x86_64，Android 15，版本码 8051）portrait 五入口底栏与 landscape 80dp 同组 NavigationRail 均通过：选中态、返回与根返回正常，未出现桌面拖宽手柄；验收后已恢复旋转、隐藏窗口与前台窗口。
+
+六门禁 `format/analyze/regression/windows/web/android` 全部 `exitCode=0`、`timeout=false`，回归 `+482: All tests passed!`；模板 38 为 317 个受管文件、373 个归档条目、`byteDrift=0`。`prepare_final157.py` 已实际跑通并生成 `release/flutter-design-1.5.7`：7 个附件、`release-notes.md`，Windows 包 115 个文件条目，`verification.json` 记录 `releaseStatus=attachments-prepared-not-published`；初始化回执已刷新为模板 38 / 482 项。正式 Release 仍待发布，源码本轮验收后不再改动，发布状态以实际 Release 为准。
+
+## 主从圆角、移动横屏导航与规则编辑追加目标（2026-10-24）
+
+用户新增明确要求：所有横屏/桌面主从页面的右侧详情层，左上与左下均有圆角；移动端横屏使用独立于桌面侧栏的移动导航，将竖屏底栏同组目的地纵向排列并居中。原 Material Slider 在目录设为禁用，新增公共自有长胶囊滑条：小圆头位于轨道内部，小圈直接显示数值，保留离散节点。展示应用必须能查看并编辑所有组件与插件的使用规则，导出全部规则包交给代理更新默认规则。上述能力统一沉淀在公共 package/plugin，展示应用消费同一实现，并随已接通的上游依赖更新。
+
+计划审查为 Modify：复用现有 Material 导航/输入与公共组件、官方语义和持久化边界，补齐具体缺口；组件规则继续由 MCP/CLI 查询返回，不能搬回根 Skill。实现、模板同步、编译与真实窗口验收尚待完成。1.5.7 之前的457项回归与现有产物仅对应追加改动前的源码，不冒充追加目标验收。正式发布同时受当前 coremessaging.dll 崩溃调查阻塞。CodexMax旧任务写入仍受 bounded-size 限制，本节保存新增目标，未直接修改任务JSON，整体目标保持进行中。
+
+### 最终源码门禁与运行阻塞（2026-10-25，已由文首最终验收接续）
+
+用户最新强调：移动横屏导航必须使用竖屏底栏同组目的地，按组内入口居中纵向排列；该导航独立于桌面侧栏，不能出现拖宽手柄。公共 `AppSlider`、组件/插件规则编辑、持久化、完整规则导出及上游传播目标继续纳入同一最终验收。
+
+最终源码六门禁已完成：`.tmp/goal-closeout-20261023/v157-final/gates.json` 的 format、analyze、regression、windows、web、android 六项均为 `exitCode=0` 且 `timeout=false`；regression 日志末行为 `+482: All tests passed!`。Windows Release、Web Release 与三 ABI Android Release 均由上述门禁重新构建，Android 版本码为 5051 / 6051 / 8051；APK 签名与版本核对保留在 `prepare_final157.py` 的最终打包门禁中。
+
+模板 38 已传播到安装 Skill：manifest 为 317 个受管文件，ZIP 为 373 个非目录条目；`installed-upstream157.json` 记录模板 38、317 个受管文件、`byteDrift=0`，`propagation38.log` 含 `UPDATE_PROPAGATION_PASS`，`downstream-final.json` 证明两个 Neko 消费者解析同一上游且 pub get / canonical analyze 均为 0。`refresh_receipt157.py` 与 `prepare_final157.py` 已升级为读取 482 项、317/373 模板计数和最终 runtime；在最终运行通过前，它们不会写模板 38 回执，也不会生成通过结论。
+
+真实运行和正式发布仍为 pending：Windows 导出焦点问题已定位并修复，根因是公共 `plugin/window_chrome_host.cpp` 的 `WM_NCACTIVATE` 原返回 0 否决 owner 失活，导致 Save As 无法激活；最小修复只在自绘分支返回 TRUE，最小化仍走默认处理。Windows Release 已重建，规则导出解析、跨重启持久化与测试规则恢复的真实功能验收仍在进行中，不能据此判定通过；Android 真机/模拟器验收由另一子代理执行，尚无最终 1.5.7 运行报告。只有 Windows 与 Android 最终 runtime 均为 passed、前台恢复成功，并同时满足六门禁、482 项回归、317/373 模板证据时，才允许刷新 receipt 与继续 Release 打包。本节记录的 pending 状态已由文首最终验收段接续；下方同日早期进度中的 463 通过/13 失败、457 项和模板 37 内容保留为历史，不再代表当前结论。
+
+### 追加目标集成进度（2026-10-25）
+
+公共移动导航已分离：移动横屏为80dp居中NavigationRail，图标在上、文字在下，复用竖屏底栏目的地与选中状态，不出现桌面拖宽手柄；24项导航测试与17项关联测试通过。主从详情左上/左下圆角已由公共布局默认维护，65项相关测试通过。公共AppSlider已替代目录中的原生Slider选型，9项语义、拖动、键盘、像素、端点/RTL和大字测试通过。规则编辑器、持久化和完整导出已在公共package实现；展示仅嵌入。MCP批量查询已实际返回本轮组件及使用契约，旧Slider为enabled:false/replacedBy:AppSlider。
+
+最终源码格式检查和全仓analyze均通过；两个真实Neko消费者pub get与canonical analyze退出0，package_config确认同一上游checkout及两个vendored WebView包。模板38传播/安装Skill、完整回归修复及最终Windows/Web/Android构建仍在进行。第一轮完整回归463通过、13失败，已分派定位目录窄屏溢出、测试导航定位、规则页异步生命周期、模板归档与多页头断言；不能将旧457测试或旧1.5.7二进制视为本轮最终交付。
+
+Windows退出崩溃已由dump定位到WebView DLL detach释放静态composition资源；公共vendor修复已通过Debug构建与两次正常关闭（均exit0、对应PID无新增Application1000），最终Release仍待验收。所有验证遵守共享低内存构建队列，未结束其他任务的构建或聊天进程。CodexMax旧任务仍受bounded-size写入上限限制，本文件保存过程证据，未直接改任务JSON；系统/API/Kotlin历史目标继续开放。
+
+## 真实下游自动继承追加验收（2026-10-24）
+
+用户要求展示应用只消费公共 package/plugin，并让上游组件更新真正传递到下游。`INSTRUCTION.md` 已有此约束，原文保持不变。本轮复核确认：本地 path 指向同一个源码目录时，下游下一次编译或重新加载直接读取上游；模板源码副本仅在执行统一更新命令时同步。已有 dependency 解析到另一份目录时报告 fork，不能视为已经接通当前上游。计划审查结论为 Modify：保留官方 Pub path 与既有 ownership 更新机制，修正 NeedsBaseline 误报成功，并接通实际客户端，避免另造同步服务。
+
+实际 NekoCommunity 两客户端仍引用工程内 1.2.5 复制快照，未自动继承当前 1.5.6。迁移前发现旧公共会话行的头像、尾部状态、滑动/菜单动作，以及通用内容/密码输入弹窗在上游缺失；这些是当前业务正在使用的能力。公共组件已补齐，两个客户端现已解析到同一份上游 path，并通过 canonical analyze；构建入口按真实依赖选择源，旧快照及其未提交内容保留。当前 1.5.7+4051 的 format、analyze、457 项完整回归、Windows Release、Web Wasm 和模板37传播均已通过。Android 已由官方 Flutter runner（PID 166560，exit 0）重建三个 split APK，版本码 5051/6051/8051，签名与公开证书直接字节一致；7 个附件已准备但未上传。模板37含113个受管文件、166个归档条目，源/asset/template与安装Skill字节漂移为0；MCP中英文批量查询新API已通过。Windows 1.5.7 首次启动的四列目录、双语组件名、导航与材质背景视觉审查、4 个 Web 文件当前构建字节、原 ChatGPT 精确前台恢复和 UI 锁释放证据真实；该进程随后在 20:26:25 以 Application 1000、coremessaging.dll、0xc0000005 崩溃，正式1.5.7 Release 与窗口验收仍待 native 根因查明。
+
 ## 桌面自动适配与上游传播目标（2026-10-24）
 
 用户以 Codex 与 Luma UI Lab 同屏截图指出文字偏大、侧栏项目过疏，并强调 `INSTRUCTION.md`：展示应用仅为公共插件/组件/模板的使用壳，能力必须可由下游直接引用和更新。此要求已落实到公共 `AppDesktopDensity`、`AppTheme.create`、导航/会话侧栏和 `AppResponsiveGridDensity`，展示目录只消费平台密度结果。桌面普通文字 13/18、辅助 12/16、单行导航最小 28dp，系统大字扩高；保留引擎 DPI、非线性文字缩放和移动触控布局。开源归因已写入 README（VS Code、fluent_ui、Flutter 和 Dart Pub）。

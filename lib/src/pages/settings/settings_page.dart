@@ -3,11 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_design/flutter_design.dart'
-    show
-        AppPlatformProfile,
-        AppTextScalePreferences,
-        AppTextScaleSetting,
-        AppUiTokens;
+    show AppPlatformProfile, AppTextScalePreferences, AppTextScaleSetting;
 
 import '../../shared/widgets/adaptive_master_detail_layout.dart';
 
@@ -50,7 +46,6 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  static const double _masterDetailBreakpoint = 920;
   static double? _rememberedSettingsMasterWidth;
 
   double? _settingsMasterWidth = _rememberedSettingsMasterWidth;
@@ -104,10 +99,11 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  // Settings, the standard master-detail demo and the conversation sidebar
+  // share one wide boundary so landscape mobile enters the same side-by-side
+  // presentation with the same content-pane corners.
   double _breakpointFor(BuildContext context) =>
-      AppUiTokens.usesDesktopLayout(context)
-      ? AppAdaptiveMasterDetailLayout.breakpointFor(context)
-      : _masterDetailBreakpoint;
+      AppAdaptiveMasterDetailLayout.breakpointFor(context);
 
   bool _isWide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= _breakpointFor(context);

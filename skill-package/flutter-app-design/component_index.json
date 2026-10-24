@@ -1,5 +1,5 @@
 {
-  "version": "1.5.6+4050",
+  "version": "1.5.7+4051",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -7,7 +7,8 @@
       "DialogRoute",
       "BottomNavigationBar",
       "file_picker plugin dialogs",
-      "SnackBar"
+      "SnackBar",
+      "Slider"
     ],
     "allow_material_controls": [
       "NavigationBar",
@@ -15,7 +16,6 @@
       "ListTile",
       "Card",
       "MenuAnchor",
-      "Slider",
       "SegmentedButton",
       "TextField",
       "SearchBar"
@@ -23,12 +23,12 @@
   },
   "app_owned_components": [
     {
-      "name": "AppSliderOverlay",
-      "asset": "assets/shared/widgets/app_slider_overlay.dart",
+      "name": "AppSlider",
+      "asset": "assets/shared/widgets/app_slider.dart",
       "category": "control",
-      "notes": "官方 Material Slider 的公共局部 Overlay 宿主；保留绘制、键盘、拖动、值提示和可调节语义，避免桌面推入路由时生成孤立无障碍节点。",
-      "chineseName": "滑块语义宿主",
-      "englishName": "AppSliderOverlay"
+      "notes": "自有长胶囊滑块，轨道内部的小圆直接显示数值，保留节点、拖动、键盘和可调节语义。",
+      "chineseName": "胶囊数值滑块",
+      "englishName": "AppSlider"
     },
     {
       "name": "AppAdaptiveActionMenu",
@@ -66,7 +66,7 @@
       "name": "AppAdaptiveMasterDetailLayout",
       "asset": "assets/shared/widgets/adaptive_master_detail_layout.dart",
       "category": "layout",
-      "notes": "标准路由型主从并列布局。",
+      "notes": "标准路由型主从并列布局。 并列详情层左上与左下统一保留各平台圆角。",
       "chineseName": "标准主从页面",
       "englishName": "AppAdaptiveMasterDetailLayout"
     },
@@ -90,7 +90,7 @@
       "name": "AppAdaptiveNavigationBar",
       "asset": "assets/shared/widgets/adaptive_navigation_bar.dart",
       "category": "navigation",
-      "notes": "移动端与桌面端共用的自适应主导航。",
+      "notes": "移动竖屏底栏、移动横屏居中导航轨、桌面侧栏；共享目的地与选择状态。",
       "chineseName": "自适应主导航栏",
       "englishName": "AppAdaptiveNavigationBar"
     },
@@ -106,9 +106,17 @@
       "name": "AppAdaptiveConversationSidebar",
       "asset": "assets/shared/widgets/app_adaptive_conversation_sidebar.dart",
       "category": "navigation",
-      "notes": "聊天/工程侧栏支持 titleOnly 纯标题、单工程直接条目、桌面紧凑排版和独立页自动返回；详情保持不透明，根与导航共享材质。",
+      "notes": "聊天/工程侧栏支持 titleOnly 纯标题、单工程直接条目、桌面紧凑排版和独立页自动返回；条目可传 leading/trailing/actions，动作同时出现在滑动面板与行操作菜单，纯标题行保留紧凑高度并由系统文字缩放扩高。详情保持不透明，根与导航共享材质。",
       "chineseName": "聊天与工程侧栏",
       "englishName": "AppAdaptiveConversationSidebar"
+    },
+    {
+      "name": "AppConversationSidebarAction",
+      "asset": "assets/shared/widgets/app_adaptive_conversation_sidebar.dart",
+      "category": "actions",
+      "notes": "侧栏条目动作描述；同一份 icon、label、onPressed 同时驱动滑动面板与行操作菜单，桌面右键与移动长按可达。",
+      "chineseName": "侧栏条目操作",
+      "englishName": "AppConversationSidebarAction"
     },
     {
       "name": "AppCategoryBar",
@@ -225,6 +233,22 @@
       "englishName": "AppMaterialNameDialog"
     },
     {
+      "name": "AppMaterialDialog",
+      "asset": "assets/shared/widgets/app_material_dialog.dart",
+      "category": "dialog",
+      "notes": "公共模态内容容器；icon、title、content、actions 直传，由 showAppMaterialDialog 负责桌面贴顶展开与移动缩放淡入。",
+      "chineseName": "公共模态弹窗",
+      "englishName": "AppMaterialDialog"
+    },
+    {
+      "name": "AppMaterialTextInputDialog",
+      "asset": "assets/shared/widgets/app_material_dialog.dart",
+      "category": "dialog",
+      "notes": "公共文本输入模态；密码模式关闭输入建议与自动纠错，需保留密码原字符串时传 trimValue: false。",
+      "chineseName": "公共文本输入弹窗",
+      "englishName": "AppMaterialTextInputDialog"
+    },
+    {
       "name": "AppMusicPlayer",
       "asset": "assets/shared/widgets/app_music_player.dart",
       "category": "media",
@@ -300,7 +324,7 @@
       "name": "AppSidebarMasterDetailLayout",
       "asset": "assets/shared/widgets/app_sidebar_master_detail_layout.dart",
       "category": "navigation",
-      "notes": "持续上下文型主从布局；侧栏上下文与详情内容默认不透明，根背景与导航共享材质。",
+      "notes": "持续上下文型主从布局；侧栏上下文与详情内容默认不透明，根背景与导航共享材质。 并列详情层左上与左下统一保留各平台圆角。",
       "chineseName": "侧边栏上下文主从",
       "englishName": "AppSidebarMasterDetailLayout"
     },
@@ -554,11 +578,35 @@
       "notes": "响应式网格平台密度；of(context) 自动选择桌面或移动预设，传入 AppResponsiveGrid.density 使用。业务显式指定尺寸、间距和内边距优先。",
       "chineseName": "响应式网格密度",
       "englishName": "AppResponsiveGridDensity"
+    },
+    {
+      "name": "AppRulesEditor",
+      "asset": "assets/shared/widgets/app_rules_editor.dart",
+      "category": "editor",
+      "notes": "查看、编辑、保存所有组件和插件使用规则，并导出含原文与修改的完整规则包。",
+      "chineseName": "组件与插件规则编辑器",
+      "englishName": "AppRulesEditor"
+    },
+    {
+      "name": "AppRulesController",
+      "asset": "assets/shared/rules/app_rules_controller.dart",
+      "category": "controller",
+      "notes": "管理公共规则选择、唯一覆盖、跨启动持久化与完整导出；展示与业务页面消费同一控制器。",
+      "chineseName": "规则编辑控制器",
+      "englishName": "AppRulesController"
+    },
+    {
+      "name": "AppRulesCatalog",
+      "asset": "assets/shared/rules/app_rules_catalog.dart",
+      "category": "model",
+      "notes": "从组件查询元数据与公共插件目录加载规则，保留共享规则身份、来源和适用对象映射。",
+      "chineseName": "公共使用规则目录",
+      "englishName": "AppRulesCatalog"
     }
   ],
   "standardTemplateAutoUpdate": {
     "manifest": "standard_template_manifest.json",
-    "releaseTag": "v1.5.3"
+    "releaseTag": "v1.5.7"
   },
   "standard_components": [
     {
@@ -592,9 +640,11 @@
     {
       "name": "Slider",
       "category": "material",
-      "notes": "滑块",
-      "chineseName": "滑块",
-      "englishName": "Slider"
+      "notes": "原 Material Slider 已禁用；业务使用公共 AppSlider。",
+      "chineseName": "原生滑块",
+      "englishName": "Slider",
+      "enabled": false,
+      "replacedBy": "AppSlider"
     },
     {
       "name": "ChoiceChip",

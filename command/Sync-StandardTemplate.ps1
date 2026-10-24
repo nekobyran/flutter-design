@@ -21,7 +21,7 @@ $state = @{
   schemaVersion=1; templateId=$manifest.template.id
   templateVersion=$manifest.template.version
   sourceReleaseTag=$manifest.source.releaseTag
-  files=@{}; dependencies=@{}
+  files=@{}; dependencies=@{}; assets=@{}
 }
 foreach ($entry in $manifest.files) {
   $source = Join-Path $skill $entry.source
@@ -32,6 +32,12 @@ foreach ($entry in $manifest.files) {
 }
 foreach ($name in $manifest.pubspecDependencies.Keys) {
   $state.dependencies[$name] = @{state='owned';version=$manifest.pubspecDependencies[$name]}
+}
+if ($manifest.ContainsKey('pubspecAssets')) {
+  foreach ($asset in @($manifest.pubspecAssets)) {
+    $value = ([string]$asset).Trim()
+    if ($value.Length -gt 0) { $state.assets[$value] = @{state='owned'} }
+  }
 }
 Copy-Item -LiteralPath (Join-Path $skill 'standard_template_manifest.json') -Destination (Join-Path $template 'standard_template_manifest.json') -Force
 $templateMetadataPath = Join-Path $template '.flutter-app-design-template.json'

@@ -51,6 +51,7 @@ class ShowcaseCatalogCard extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.owned = false,
+    this.enabled = true,
     this.badge,
     this.actionLabel = '进入',
   });
@@ -60,8 +61,9 @@ class ShowcaseCatalogCard extends StatelessWidget {
   final String title;
   final String? englishName;
   final String subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool owned;
+  final bool enabled;
   final String? badge;
   final String actionLabel;
 
@@ -72,12 +74,12 @@ class ShowcaseCatalogCard extends StatelessWidget {
     final isDesktop = AppUiTokens.usesDesktopLayout(context);
     const cardPadding = EdgeInsets.all(16);
 
-    return Card(
+    final card = Card(
       key: cardKey,
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         child: Padding(
           padding: cardPadding,
           child: isDesktop
@@ -185,9 +187,17 @@ class ShowcaseCatalogCard extends StatelessWidget {
                     ),
                     SizedBox(height: isDesktop ? 8 : 12),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(actionLabel, style: theme.textTheme.labelLarge),
-                        const Spacer(),
+                        Expanded(
+                          child: Text(
+                            actionLabel,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelLarge,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
                         const Icon(Icons.arrow_forward_rounded, size: 18),
                       ],
                     ),
@@ -196,6 +206,10 @@ class ShowcaseCatalogCard extends StatelessWidget {
         ),
       ),
     );
+    if (enabled) {
+      return card;
+    }
+    return Semantics(enabled: false, child: Opacity(opacity: 0.6, child: card));
   }
 }
 

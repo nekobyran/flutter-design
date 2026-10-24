@@ -63,6 +63,8 @@ class ControlDefinition {
     required this.icon,
     required this.kind,
     this.owned = false,
+    this.enabled = true,
+    this.replacedBy,
     this.presentation = ControlDemoPresentation.panel,
     this.area = ControlShowcaseArea.controls,
   });
@@ -74,6 +76,14 @@ class ControlDefinition {
   final IconData icon;
   final ControlDemoKind kind;
   final bool owned;
+
+  /// Disabled entries stay in the catalog to expose their rules, but their
+  /// old demo cannot be entered.
+  final bool enabled;
+
+  /// App-owned entry that replaces this control.
+  final String? replacedBy;
+
   final ControlDemoPresentation presentation;
   final ControlShowcaseArea area;
 }
@@ -244,9 +254,19 @@ const controlCatalog = <ControlDefinition>[
   ControlDefinition(
     id: 'slider',
     englishName: 'Slider',
-    subtitle: '连续范围选择',
+    subtitle: '已禁用；请使用 AppSlider',
     icon: Icons.tune_rounded,
     kind: ControlDemoKind.slider,
+    enabled: false,
+    replacedBy: 'AppSlider',
+  ),
+  ControlDefinition(
+    id: 'app-slider',
+    englishName: 'AppSlider',
+    subtitle: '胶囊轨道、圈内数值与离散节点',
+    icon: Icons.tune_rounded,
+    kind: ControlDemoKind.slider,
+    owned: true,
   ),
   ControlDefinition(
     id: 'choice-chip',

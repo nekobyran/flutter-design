@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../shared/widgets/app_slider_overlay.dart';
+import '../../shared/widgets/app_slider.dart';
 import 'package:flutter_design/flutter_design.dart'
     show
         AppAnchoredDropdown,
@@ -729,7 +729,6 @@ class _ControlTestPageState extends State<ControlTestPage> {
                     setState(() => _standardMasterWidth = value),
                 outerPadding: EdgeInsets.zero,
                 gap: 0,
-                roundedDetail: false,
                 masterColor: AppAcrylicMaterial.windowFill(
                   context,
                   Theme.of(context).colorScheme.surfaceContainerLow,
@@ -995,12 +994,12 @@ class _ControlTestPageState extends State<ControlTestPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('当前值 ${(_slider * 100).round()}%'),
-          AppSliderOverlay(
-            child: Slider(
-              value: _slider,
-              label: '${(_slider * 100).round()}%',
-              onChanged: (value) => setState(() => _slider = value),
-            ),
+          AppSlider(
+            value: _slider,
+            divisions: 10,
+            semanticLabel: '当前值',
+            valueFormatter: (value) => '${(value * 100).round()}%',
+            onChanged: (value) => setState(() => _slider = value),
           ),
         ],
       ),
@@ -1632,14 +1631,13 @@ class _ControlTestPageState extends State<ControlTestPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppSliderOverlay(
-                  child: Slider(
-                    key: const ValueKey('capacity-progress-slider'),
-                    value: _capacityProgress,
-                    label: '${(_capacityProgress * 100).round()}%',
-                    onChanged: (value) =>
-                        setState(() => _capacityProgress = value),
-                  ),
+                AppSlider(
+                  key: const ValueKey('capacity-progress-slider'),
+                  value: _capacityProgress,
+                  semanticLabel: '容量使用比例',
+                  valueFormatter: (value) => '${(value * 100).round()}%',
+                  onChanged: (value) =>
+                      setState(() => _capacityProgress = value),
                 ),
                 Row(
                   children: [
@@ -1769,12 +1767,11 @@ class _ControlTestPageState extends State<ControlTestPage> {
             valueLabel: '${(_slider * 100).round()}%',
           ),
           const SizedBox(height: 20),
-          AppSliderOverlay(
-            child: Slider(
-              value: _slider,
-              label: '${(_slider * 100).round()}%',
-              onChanged: (value) => setState(() => _slider = value),
-            ),
+          AppSlider(
+            value: _slider,
+            semanticLabel: '同步进度',
+            valueFormatter: (value) => '${(value * 100).round()}%',
+            onChanged: (value) => setState(() => _slider = value),
           ),
         ],
       ),
@@ -2374,16 +2371,15 @@ class _ResponsiveGridDemoState extends State<_ResponsiveGridDemo> {
         const SizedBox(height: 16),
         if (_typedSizes) ...[
           Text('文章建议宽度 ${_articleWidth.round()} dp'),
-          AppSliderOverlay(
-            child: Slider(
-              key: const ValueKey('grid-preferred-width'),
-              value: _articleWidth,
-              min: 300,
-              max: 520,
-              divisions: 22,
-              label: '${_articleWidth.round()} dp',
-              onChanged: (value) => setState(() => _articleWidth = value),
-            ),
+          AppSlider(
+            key: const ValueKey('grid-preferred-width'),
+            value: _articleWidth,
+            min: 300,
+            max: 520,
+            divisions: 22,
+            semanticLabel: '文章建议宽度',
+            valueFormatter: (value) => '${value.round()} dp',
+            onChanged: (value) => setState(() => _articleWidth = value),
           ),
         ],
         SizedBox(

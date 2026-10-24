@@ -236,12 +236,48 @@ class FlutterDesignUpdater {
       );
     }
     final results = _lastJsonArray(output);
+    final baselineProjects = <String>[];
+    for (final result in results) {
+      if (result is Map && result['NeedsBaseline'] == true) {
+        final reportedProject = result['Project'];
+        baselineProjects.add(
+          reportedProject is String ? reportedProject : project,
+        );
+      }
+    }
+    if (baselineProjects.isNotEmpty) {
+      throw StateError(
+        'Standard template update needs an ownership baseline '
+        '(NeedsBaseline) for: '
+        '${baselineProjects.join(', ')}. Provide '
+        '.flutter-app-design-template-ownership.json, or rerun '
+        '${updater.path} with -BaselineTemplateRoot <baseline-root> or '
+        '-BaselineReleaseTag <release-tag>; pass -Root <project> and '
+        '-SkillRoot "$skill".',
+      );
+    }
     final forks = <String>[];
     for (final result in results) {
       if (result is! Map) continue;
       final forked = result['ForkedFiles'];
       if (forked is List) {
         forks.addAll(forked.whereType<String>());
+      }
+      final dependencyOverrides = result['DependencyOverrides'];
+      if (dependencyOverrides is List) {
+        forks.addAll(
+          dependencyOverrides.whereType<String>().map(
+            (name) => 'pubspec dependency: $name',
+          ),
+        );
+      }
+      final assetOverrides = result['AssetOverrides'];
+      if (assetOverrides is List) {
+        forks.addAll(
+          assetOverrides.whereType<String>().map(
+            (path) => 'pubspec asset: $path',
+          ),
+        );
       }
     }
     return _TemplateResult(results.length, forks);

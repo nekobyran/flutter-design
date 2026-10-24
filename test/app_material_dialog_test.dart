@@ -184,4 +184,116 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  Future<void> pumpTextInputHost(
+    WidgetTester tester, {
+    required AppMaterialTextInputDialog dialog,
+    required void Function(String?) onResult,
+  }) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.create(
+          seedColor: const Color(0xFF6750A4),
+          brightness: Brightness.light,
+          platform: TargetPlatform.android,
+        ).copyWith(platform: TargetPlatform.android),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                key: const ValueKey('open-text-input-dialog'),
+                onPressed: () async {
+                  final value = await showAppMaterialDialog<String>(
+                    context,
+                    builder: (_) => dialog,
+                  );
+                  onResult(value);
+                },
+                child: const Text('打开'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('open-text-input-dialog')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('password input preserves surrounding whitespace', (
+    tester,
+  ) async {
+    String? result;
+    await pumpTextInputHost(
+      tester,
+      dialog: const AppMaterialTextInputDialog(
+        title: '解密 OpenList 备份',
+        label: '备份密码',
+        confirmLabel: '继续',
+        obscureText: true,
+        trimValue: false,
+      ),
+      onResult: (value) => result = value,
+    );
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.obscureText, isTrue);
+    expect(field.enableSuggestions, isFalse);
+    expect(field.autocorrect, isFalse);
+
+    await tester.enterText(find.byType(TextField), '  s3cret  ');
+    await tester.tap(find.widgetWithText(FilledButton, '继续'));
+    await tester.pumpAndSettle();
+
+    expect(result, '  s3cret  ');
+    expect(find.byType(AppMaterialTextInputDialog), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cancel returns null and closes the dialog', (tester) async {
+    String? result = 'unset';
+    await pumpTextInputHost(
+      tester,
+      dialog: const AppMaterialTextInputDialog(title: '重命名', label: '名称'),
+      onResult: (value) => result = value,
+    );
+
+    await tester.enterText(find.byType(TextField), 'draft');
+    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await tester.pumpAndSettle();
+
+    expect(result, isNull);
+    expect(find.byType(AppMaterialTextInputDialog), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('blank input keeps the dialog open with inline error', (
+    tester,
+  ) async {
+    String? result = 'unset';
+    await pumpTextInputHost(
+      tester,
+      dialog: const AppMaterialTextInputDialog(
+        title: '解密 OpenList 备份',
+        label: '备份密码',
+        confirmLabel: '继续',
+        obscureText: true,
+        trimValue: false,
+      ),
+      onResult: (value) => result = value,
+    );
+
+    await tester.tap(find.widgetWithText(FilledButton, '继续'));
+    await tester.pump();
+
+    expect(find.text('请填写备份密码'), findsOneWidget);
+    expect(find.byType(AppMaterialTextInputDialog), findsOneWidget);
+    expect(result, 'unset');
+    expect(tester.takeException(), isNull);
+  });
 }

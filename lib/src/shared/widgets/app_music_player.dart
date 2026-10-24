@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'app_slider_overlay.dart';
+import 'app_slider.dart';
 
 enum AppMusicRepeatMode { off, all, one }
 
@@ -183,15 +183,16 @@ class _MusicPlayerControls extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        AppSliderOverlay(
-          child: Slider(
-            key: const ValueKey('app-music-seek'),
-            value: durationMs <= 0 ? 0 : positionMs.toDouble(),
-            max: durationMs <= 0 ? 1 : durationMs.toDouble(),
-            onChanged: durationMs <= 0
-                ? null
-                : (value) => onSeek(Duration(milliseconds: value.round())),
-          ),
+        AppSlider(
+          key: const ValueKey('app-music-seek'),
+          value: durationMs <= 0 ? 0 : positionMs.toDouble(),
+          max: durationMs <= 0 ? 1 : durationMs.toDouble(),
+          semanticLabel: '播放进度',
+          valueFormatter: (value) =>
+              _formatDuration(Duration(milliseconds: value.round())),
+          onChanged: durationMs <= 0
+              ? null
+              : (value) => onSeek(Duration(milliseconds: value.round())),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -262,12 +263,12 @@ class _MusicPlayerControls extends StatelessWidget {
           children: [
             const Icon(Icons.volume_down_rounded),
             Expanded(
-              child: AppSliderOverlay(
-                child: Slider(
-                  key: const ValueKey('app-music-volume'),
-                  value: state.volume,
-                  onChanged: onVolumeChanged,
-                ),
+              child: AppSlider(
+                key: const ValueKey('app-music-volume'),
+                value: state.volume,
+                semanticLabel: '音量',
+                valueFormatter: (value) => '${(value * 100).round()}',
+                onChanged: onVolumeChanged,
               ),
             ),
             const Icon(Icons.volume_up_rounded),

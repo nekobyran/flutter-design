@@ -71,6 +71,9 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
     // [sidebarColor] or [detailColor] still overrides these defaults.
     final wideSidebarSurface = sidebarColor ?? scheme.surfaceContainerLow;
     final detailSurface = detailColor ?? scheme.surface;
+    // Wide presentations round the detail's left edge on every platform.
+    // Desktop keeps the 10dp pane profile, mobile keeps its 24dp profile.
+    final wideDetailRadius = desktop ? AppUiTokens.desktopSurfaceRadius : 24.0;
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= resolvedBreakpoint) {
@@ -137,17 +140,11 @@ class AppSidebarMasterDetailLayout extends StatelessWidget {
                       child: Material(
                         key: detailKey,
                         color: detailSurface,
-                        borderRadius: desktop
-                            ? const BorderRadius.only(
-                                topLeft: Radius.circular(
-                                  AppUiTokens.desktopSurfaceRadius,
-                                ),
-                                bottomLeft: Radius.circular(
-                                  AppUiTokens.desktopSurfaceRadius,
-                                ),
-                              )
-                            : null,
-                        clipBehavior: desktop ? Clip.antiAlias : Clip.none,
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(wideDetailRadius),
+                          bottomLeft: Radius.circular(wideDetailRadius),
+                        ),
+                        clipBehavior: Clip.antiAlias,
                         child: detail,
                       ),
                     ),

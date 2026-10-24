@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_design/src/shared/widgets/app_acrylic_material.dart';
-import 'package:flutter_design/src/shared/widgets/app_adaptive_conversation_sidebar.dart';
-import 'package:flutter_design/src/shared/widgets/app_page_header.dart';
-import 'package:flutter_design/src/theme/app_theme.dart';
+import 'package:flutter_design/flutter_design.dart';
 
 const _chatItems = <AppConversationSidebarItem>[
   AppConversationSidebarItem(
@@ -838,5 +838,507 @@ void main() {
           .first,
     );
     expect(fill.color, Colors.transparent);
+  });
+
+  group('conversation row actions', () {
+    Widget host(
+      Widget sidebar, {
+      TargetPlatform platform = TargetPlatform.windows,
+    }) {
+      return MaterialApp(
+        theme: AppTheme.create(
+          seedColor: const Color(0xFF6750A4),
+          brightness: Brightness.light,
+          platform: platform,
+        ),
+        home: Scaffold(body: sidebar),
+      );
+    }
+
+    testWidgets('custom leading and trailing replace the default avatar', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        host(
+          AppAdaptiveConversationSidebar.chat(
+            items: const [
+              AppConversationSidebarItem(
+                id: 'alpha',
+                title: 'Alpha',
+                subtitle: '最后消息',
+                icon: Icons.person_rounded,
+                leading: SizedBox(
+                  key: ValueKey('custom-leading'),
+                  width: 40,
+                  height: 40,
+                  child: Placeholder(),
+                ),
+                trailing: Text('12:30', key: ValueKey('custom-trailing')),
+              ),
+            ],
+            selectedId: 'alpha',
+            onSelected: (_) {},
+            detailBuilder: _detail,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final row = find.byKey(const ValueKey('app-conversation-item-alpha'));
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.byKey(const ValueKey('custom-leading')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.byKey(const ValueKey('custom-trailing')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row, matching: find.byType(CircleAvatar)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: row, matching: find.text('12:30')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('row menu runs the shared action callback', (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var pinned = 0;
+
+      await tester.pumpWidget(
+        host(
+          AppAdaptiveConversationSidebar.chat(
+            items: [
+              AppConversationSidebarItem(
+                id: 'alpha',
+                title: 'Alpha',
+                subtitle: '最后消息',
+                actions: [
+                  AppConversationSidebarAction(
+                    icon: Icons.push_pin_outlined,
+                    label: '置顶',
+                    onPressed: () => pinned++,
+                  ),
+                ],
+              ),
+            ],
+            selectedId: 'alpha',
+            onSelected: (_) {},
+            detailBuilder: _detail,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('app-conversation-actions-alpha')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('置顶'), findsWidgets);
+
+      await tester.tap(find.text('置顶').last);
+      await tester.pumpAndSettle();
+      expect(pinned, 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('mobile swipe pane runs the same action callback', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var markedRead = 0;
+
+      await tester.pumpWidget(
+        host(
+          AppAdaptiveConversationSidebar.chat(
+            items: [
+              AppConversationSidebarItem(
+                id: 'alpha',
+                title: 'Alpha',
+                subtitle: '最后消息',
+                actions: [
+                  AppConversationSidebarAction(
+                    icon: Icons.mark_chat_read_outlined,
+                    label: '标为已读',
+                    onPressed: () => markedRead++,
+                  ),
+                ],
+              ),
+            ],
+            selectedId: 'alpha',
+            onSelected: (_) {},
+            detailBuilder: _detail,
+          ),
+          platform: TargetPlatform.android,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Slidable), findsOneWidget);
+      await tester.drag(
+        find.byKey(const ValueKey('app-conversation-item-alpha')),
+        const Offset(-240, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('标为已读'), findsWidgets);
+
+      await tester.tap(find.text('标为已读').last);
+      await tester.pumpAndSettle();
+      expect(markedRead, 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('disabled rows keep their actions unreachable', (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var selections = 0;
+      var deleted = 0;
+
+      await tester.pumpWidget(
+        host(
+          StatefulBuilder(
+            builder: (context, setState) => AppAdaptiveConversationSidebar.chat(
+              items: [
+                AppConversationSidebarItem(
+                  id: 'alpha',
+                  title: 'Alpha',
+                  enabled: false,
+                  actions: [
+                    AppConversationSidebarAction(
+                      icon: Icons.delete_outline,
+                      label: '删除',
+                      destructive: true,
+                      onPressed: () => deleted++,
+                    ),
+                  ],
+                ),
+              ],
+              selectedId: 'alpha',
+              onSelected: (_) => setState(() => selections++),
+              detailBuilder: _detail,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final row = find.byKey(const ValueKey('app-conversation-item-alpha'));
+      expect(find.byType(Slidable), findsNothing);
+      expect(
+        find.byKey(const ValueKey('app-conversation-actions-alpha')),
+        findsNothing,
+      );
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(selections, 0);
+      await tester.tap(row, buttons: kSecondaryMouseButton);
+      await tester.pumpAndSettle();
+      expect(find.text('删除'), findsNothing);
+      expect(deleted, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'titleOnly rows keep compact metrics while actions stay usable',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        var pinned = 0;
+
+        await tester.pumpWidget(
+          host(
+            AppAdaptiveConversationSidebar.chat(
+              titleOnly: true,
+              items: [
+                AppConversationSidebarItem(
+                  id: 'alpha',
+                  title: 'Alpha',
+                  subtitle: '最后消息',
+                  leading: const SizedBox(
+                    key: ValueKey('custom-leading'),
+                    width: 40,
+                    height: 40,
+                  ),
+                  trailing: const Text('12:30'),
+                  actions: [
+                    AppConversationSidebarAction(
+                      icon: Icons.push_pin_outlined,
+                      label: '置顶',
+                      onPressed: () => pinned++,
+                    ),
+                  ],
+                ),
+              ],
+              selectedId: 'alpha',
+              onSelected: (_) {},
+              detailBuilder: _detail,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final row = find.byKey(const ValueKey('app-conversation-item-alpha'));
+        expect(tester.getSize(row).height, 28);
+        expect(find.byType(Slidable), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('app-conversation-actions-alpha')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: row,
+            matching: find.byKey(const ValueKey('custom-leading')),
+          ),
+          findsNothing,
+        );
+        expect(find.text('12:30'), findsNothing);
+
+        await tester.tap(row, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        expect(find.text('置顶'), findsWidgets);
+        await tester.tap(find.text('置顶').last);
+        await tester.pumpAndSettle();
+        expect(pinned, 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'titleOnly rows open the action menu from the keyboard and run it',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        var pinned = 0;
+
+        await tester.pumpWidget(
+          host(
+            AppAdaptiveConversationSidebar.chat(
+              titleOnly: true,
+              items: [
+                AppConversationSidebarItem(
+                  id: 'alpha',
+                  title: 'Alpha',
+                  actions: [
+                    AppConversationSidebarAction(
+                      icon: Icons.push_pin_outlined,
+                      label: '置顶',
+                      onPressed: () => pinned++,
+                    ),
+                  ],
+                ),
+              ],
+              selectedId: 'alpha',
+              onSelected: (_) {},
+              detailBuilder: _detail,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final row = find.byKey(const ValueKey('app-conversation-item-alpha'));
+        expect(tester.getSize(row).height, 28);
+        // The row InkWell owns focus; the shortcut lives on that same path.
+        Focus.of(
+          tester.element(
+            find.descendant(of: row, matching: find.text('Alpha')),
+          ),
+        ).requestFocus();
+        await tester.pump();
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+
+        expect(find.text('置顶'), findsWidgets);
+        await tester.tap(find.text('置顶').last);
+        await tester.pumpAndSettle();
+        expect(pinned, 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('compact detail keeps its header by default', (tester) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        host(
+          AppAdaptiveConversationSidebar.chat(
+            items: _chatItems,
+            selectedId: 'alpha',
+            onSelected: (_) {},
+            detailBuilder: _detail,
+          ),
+          platform: TargetPlatform.android,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('app-conversation-item-beta')),
+      );
+      await tester.pumpAndSettle();
+
+      final route = find.byKey(
+        const ValueKey('app-conversation-compact-detail-route'),
+      );
+      expect(route, findsOneWidget);
+      expect(
+        find.descendant(of: route, matching: find.byType(AppPageHeader)),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('detail-beta')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'compact detail hides its header when showCompactHeader is off',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          host(
+            AppAdaptiveConversationSidebar.chat(
+              showCompactHeader: false,
+              items: _chatItems,
+              selectedId: 'alpha',
+              onSelected: (_) {},
+              detailBuilder: _detail,
+            ),
+            platform: TargetPlatform.android,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const ValueKey('app-conversation-item-beta')),
+        );
+        await tester.pumpAndSettle();
+
+        final route = find.byKey(
+          const ValueKey('app-conversation-compact-detail-route'),
+        );
+        expect(route, findsOneWidget);
+        expect(
+          find.descendant(of: route, matching: find.byType(AppPageHeader)),
+          findsNothing,
+        );
+        expect(find.byKey(const ValueKey('detail-beta')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('wide master-detail ignores showCompactHeader', (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var selected = 'alpha';
+
+      await tester.pumpWidget(
+        host(
+          StatefulBuilder(
+            builder: (context, setState) => AppAdaptiveConversationSidebar.chat(
+              showCompactHeader: false,
+              items: _chatItems,
+              selectedId: selected,
+              onSelected: (value) => setState(() => selected = value),
+              detailBuilder: _detail,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('detail-alpha')), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('app-conversation-item-beta')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('detail-beta')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('app-conversation-compact-detail-route')),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('project compact detail honours showCompactHeader', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(430, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        host(
+          AppAdaptiveConversationSidebar.project(
+            showCompactHeader: false,
+            groups: const [
+              AppConversationSidebarGroup(
+                id: 'project',
+                title: 'Project',
+                initiallyExpanded: true,
+                items: _chatItems,
+              ),
+            ],
+            selectedId: 'alpha',
+            onSelected: (_) {},
+            detailBuilder: _detail,
+          ),
+          platform: TargetPlatform.android,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('app-conversation-item-beta')),
+      );
+      await tester.pumpAndSettle();
+
+      final route = find.byKey(
+        const ValueKey('app-conversation-compact-detail-route'),
+      );
+      expect(route, findsOneWidget);
+      expect(
+        find.descendant(of: route, matching: find.byType(AppPageHeader)),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('detail-beta')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

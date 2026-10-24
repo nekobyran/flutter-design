@@ -4,11 +4,75 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_design/flutter_design.dart';
 import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
 import 'package:flutter_design/src/pages/catalog/control_test_page.dart';
+import 'package:flutter_design/src/pages/rules/rules_page.dart';
 import 'package:flutter_design/src/pages/settings/settings_page.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+void _expectRoutePageHeaders(
+  WidgetTester tester, {
+  required String reason,
+  required String rootTitle,
+}) {
+  final headers = find.byType(AppPageHeader).evaluate().toList();
+  expect(headers, isNotEmpty, reason: reason);
+  final widgets = [
+    for (final element in headers) element.widget as AppPageHeader,
+  ];
+  final roots = widgets
+      .where((header) => header.title == rootTitle)
+      .toList(growable: false);
+  expect(roots, hasLength(1), reason: '$reason has one page root header');
+
+  for (final element in headers) {
+    final headerWidget = element.widget as AppPageHeader;
+    final header = find.byElementPredicate(
+      (candidate) => identical(candidate, element),
+    );
+    final isRoot = headerWidget.title == rootTitle;
+    expect(header, findsOneWidget, reason: '$reason: ${headerWidget.title}');
+    expect(
+      find.descendant(
+        of: header,
+        matching: find.byType(AppMasterDetailPaneHeader),
+      ),
+      findsOneWidget,
+      reason: '$reason: ${headerWidget.title}',
+    );
+    expect(
+      find.descendant(of: header, matching: find.byType(ColoredBox)),
+      findsNothing,
+      reason:
+          '$reason desktop header inherits its page surface: ${headerWidget.title}',
+    );
+    final title = find.descendant(
+      of: header,
+      matching: find.text(headerWidget.title),
+    );
+    expect(title, findsOneWidget, reason: '$reason: ${headerWidget.title}');
+    expect(
+      tester.getTopLeft(title).dy,
+      greaterThanOrEqualTo(AppUiTokens.windowsTitleBarHeight),
+      reason: '$reason: ${headerWidget.title}',
+    );
+    if (isRoot) {
+      expect(
+        tester.getRect(header).top,
+        0,
+        reason: '$reason: root header starts at the page surface top',
+      );
+    } else {
+      expect(
+        tester.getRect(header).top,
+        greaterThanOrEqualTo(0),
+        reason: '$reason: nested header stays inside the page surface',
+      );
+    }
+  }
+}
 
 void main() {
   for (final acrylic in [false, true]) {
@@ -50,7 +114,7 @@ void main() {
           ControlDemoKind.dynamicIslandMessage,
         ]) {
           final definition = controlCatalog.singleWhere(
-            (item) => item.kind == kind,
+            (item) => item.kind == kind && item.enabled,
           );
           navigator.currentState!.push<void>(
             MaterialPageRoute(
@@ -58,28 +122,16 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          final header = find.byKey(
-            const ValueKey('component-page-standard-header'),
-          );
-          expect(tester.widget<AppPageHeader>(header).title, definition.title);
-          expect(find.byType(AppBar), findsNothing, reason: definition.id);
-          expect(tester.getRect(header).top, 0, reason: definition.id);
           expect(
-            find.descendant(of: header, matching: find.byType(ColoredBox)),
-            findsNothing,
-            reason:
-                'desktop header inherits its page surface: ${definition.id}',
-          );
-          expect(
-            find.descendant(
-              of: header,
-              matching: find.byType(AppMasterDetailPaneHeader),
-            ),
+            find.byKey(const ValueKey('component-page-standard-header')),
             findsOneWidget,
+            reason: definition.id,
           );
-          expect(
-            tester.getTopLeft(find.text(definition.title)).dy,
-            greaterThanOrEqualTo(AppUiTokens.windowsTitleBarHeight),
+          expect(find.byType(AppBar), findsNothing, reason: definition.id);
+          _expectRoutePageHeaders(
+            tester,
+            reason: definition.id,
+            rootTitle: definition.title,
           );
           if (kind == ControlDemoKind.floatingActionButton) {
             expect(find.byType(FloatingActionButton), findsOneWidget);
@@ -91,6 +143,56 @@ void main() {
           navigator.currentState!.pop();
           await tester.pumpAndSettle();
         }
+        await tester.pumpWidget(const SizedBox.shrink());
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
+  }
+
+  for (final acrylic in [false, true]) {
+    testWidgets(
+      'rules page root and nested headers share the page background acrylic=$acrylic',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        tester.view.physicalSize = const Size(1440, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final controller = AppRulesController(
+          bundle: rootBundle,
+          storage: _MemoryRulesStorage(),
+          exporter: const _NoopRulesExporter(),
+        );
+        addTearDown(controller.dispose);
+        await tester.runAsync(controller.load);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.create(
+              seedColor: Colors.blue,
+              brightness: Brightness.dark,
+              transparentWindow: acrylic,
+            ),
+            builder: (_, child) => WindowChrome(
+              title: 'Rules header regression',
+              nativeMaterialVisible: acrylic,
+              child: child!,
+            ),
+            home: Scaffold(body: RulesPage(controller: controller)),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey('rules-master-pane')), findsOneWidget);
+        expect(find.byKey(const ValueKey('rules-detail-pane')), findsOneWidget);
+        expect(find.byType(AppBar), findsNothing);
+        _expectRoutePageHeaders(
+          tester,
+          reason: 'rules-page-acrylic-$acrylic',
+          rootTitle: '规则',
+        );
+        expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         debugDefaultTargetPlatformOverride = null;
       },
@@ -390,6 +492,34 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         debugDefaultTargetPlatformOverride = null;
       },
+    );
+  }
+}
+
+class _MemoryRulesStorage implements AppRulesOverrideStorage {
+  Map<String, AppRuleOverride> values = <String, AppRuleOverride>{};
+
+  @override
+  Future<Map<String, AppRuleOverride>> load() async =>
+      Map<String, AppRuleOverride>.from(values);
+
+  @override
+  Future<void> save(Map<String, AppRuleOverride> overrides) async {
+    values = Map<String, AppRuleOverride>.from(overrides);
+  }
+}
+
+class _NoopRulesExporter implements AppRulesExporter {
+  const _NoopRulesExporter();
+
+  @override
+  Future<AppRulesExportResult> exportJson({
+    required String fileName,
+    required String contents,
+  }) async {
+    return const AppRulesExportResult(
+      destination: '',
+      isBrowserDownload: false,
     );
   }
 }

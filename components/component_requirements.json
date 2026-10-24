@@ -7,29 +7,6 @@
     "The showcase is a core package consumer. Components have Chinese labels and English API identities; source, query metadata and interactive examples evolve together."
   ],
   "components": {
-    "AppSliderOverlay": {
-      "usage": "官方 Material Slider 的公共局部 Overlay 宿主；保留绘制、键盘、拖动、值提示和可调节语义，避免桌面推入路由时生成孤立无障碍节点。",
-      "requirementIds": [
-        "flutter/architecture-theme:13",
-        "flutter/architecture-theme:14",
-        "flutter/controls-navigation:1",
-        "flutter/controls-navigation:2",
-        "flutter/controls-navigation:3",
-        "flutter/controls-navigation:4"
-      ],
-      "guidance": [
-        "components/guidance/flutter/architecture-theme.md",
-        "components/guidance/flutter/controls-navigation.md"
-      ],
-      "sourcePath": "lib/src/shared/widgets/app_slider_overlay.dart",
-      "publicImport": "package:flutter_design/flutter_design.dart",
-      "platforms": {
-        "flutter": {
-          "sourcePath": "lib/src/shared/widgets/app_slider_overlay.dart",
-          "publicImport": "package:flutter_design/flutter_design.dart"
-        }
-      }
-    },
     "AppAdaptiveActionMenu": {
       "usage": "自有自适应动作菜单；业务直接使用公共 API。",
       "requirementIds": [
@@ -171,7 +148,8 @@
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
         "flutter/pages-layout:15",
-        "desktop/page-forms"
+        "desktop/page-forms",
+        "flutter/detail-corners"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
@@ -261,7 +239,8 @@
         "flutter/pages-layout:12",
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
-        "flutter/pages-layout:15"
+        "flutter/pages-layout:15",
+        "mobile/navigation"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
@@ -318,7 +297,7 @@
       }
     },
     "AppAdaptiveConversationSidebar": {
-      "usage": "聊天/工程侧栏：titleOnly: true 隐藏主栏简介与装饰图标；单工程直接平铺条目并显示项目名，多工程保留展开。桌面紧凑行随系统文字扩高，手机保持触控尺寸；独立页面自动返回，详情数据受控。",
+      "usage": "聊天/工程侧栏：titleOnly: true 隐藏主栏简介与装饰图标；单工程直接平铺条目并显示项目名，多工程保留展开。条目通过 leading/trailing 承载真实头像与行元数据，actions 经滑动面板和行操作菜单共用同一回执。showCompactHeader 默认 true，compact 详情自带 AppPageHeader；传 false 时业务须提供自己的标准页头与返回入口，宽屏并列不变。桌面紧凑行随系统文字扩高，手机保持触控尺寸；详情数据受控。",
       "requirementIds": [
         "flutter/architecture-theme:13",
         "flutter/architecture-theme:14",
@@ -342,12 +321,38 @@
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
         "flutter/pages-layout:15",
-        "desktop/page-forms"
+        "desktop/page-forms",
+        "flutter/detail-corners"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
         "components/guidance/flutter/controls-navigation.md",
         "components/guidance/flutter/pages-layout.md"
+      ],
+      "sourcePath": "lib/src/shared/widgets/app_adaptive_conversation_sidebar.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/shared/widgets/app_adaptive_conversation_sidebar.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      }
+    },
+    "AppConversationSidebarAction": {
+      "usage": "侧栏条目动作描述：传入 icon、label、onPressed，可选 color、foregroundColor 与 destructive；同一描述同时驱动滑动面板和行操作菜单，桌面右键与移动长按可达。",
+      "requirementIds": [
+        "flutter/architecture-theme:13",
+        "flutter/architecture-theme:14",
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/controls-navigation:3",
+        "flutter/controls-navigation:4",
+        "flutter/controls-navigation:11",
+        "flutter/controls-navigation:17"
+      ],
+      "guidance": [
+        "components/guidance/flutter/architecture-theme.md",
+        "components/guidance/flutter/controls-navigation.md"
       ],
       "sourcePath": "lib/src/shared/widgets/app_adaptive_conversation_sidebar.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
@@ -835,6 +840,68 @@
         }
       }
     },
+    "AppMaterialDialog": {
+      "usage": "公共模态内容容器：传 icon、title、content、actions，经 showAppMaterialDialog 打开；桌面贴顶展开与移动缩放淡入由公共路由负责，业务不另套 Dialog 外壳。",
+      "requirementIds": [
+        "flutter/architecture-theme:13",
+        "flutter/architecture-theme:14",
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/controls-navigation:3",
+        "flutter/controls-navigation:4",
+        "flutter/controls-navigation:18",
+        "flutter/controls-navigation:21",
+        "flutter/desktop:1",
+        "flutter/motion-recipes:13",
+        "flutter/pages-layout:4"
+      ],
+      "guidance": [
+        "components/guidance/flutter/architecture-theme.md",
+        "components/guidance/flutter/controls-navigation.md",
+        "components/guidance/flutter/desktop.md",
+        "components/guidance/flutter/motion-recipes.md",
+        "components/guidance/flutter/pages-layout.md"
+      ],
+      "sourcePath": "lib/src/shared/widgets/app_material_dialog.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/shared/widgets/app_material_dialog.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      }
+    },
+    "AppMaterialTextInputDialog": {
+      "usage": "公共文本输入模态：配置 title、label、确认/取消文案，可选 multiline、maxLength、obscureText；密码模式关闭输入建议与自动纠错，需保持原始字符串时传 trimValue: false。",
+      "requirementIds": [
+        "flutter/architecture-theme:13",
+        "flutter/architecture-theme:14",
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/controls-navigation:3",
+        "flutter/controls-navigation:4",
+        "flutter/controls-navigation:18",
+        "flutter/controls-navigation:21",
+        "flutter/desktop:1",
+        "flutter/motion-recipes:13",
+        "flutter/pages-layout:4"
+      ],
+      "guidance": [
+        "components/guidance/flutter/architecture-theme.md",
+        "components/guidance/flutter/controls-navigation.md",
+        "components/guidance/flutter/desktop.md",
+        "components/guidance/flutter/motion-recipes.md",
+        "components/guidance/flutter/pages-layout.md"
+      ],
+      "sourcePath": "lib/src/shared/widgets/app_material_dialog.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/shared/widgets/app_material_dialog.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      }
+    },
     "AppMusicPlayer": {
       "usage": "音乐播放控制层。",
       "requirementIds": [
@@ -1154,7 +1221,8 @@
         "flutter/pages-layout:13",
         "flutter/pages-layout:14",
         "flutter/pages-layout:15",
-        "desktop/page-forms"
+        "desktop/page-forms",
+        "flutter/detail-corners"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
@@ -1654,7 +1722,8 @@
         "flutter/pages-layout:14",
         "flutter/pages-layout:15",
         "desktop/page-forms",
-        "desktop/density"
+        "desktop/density",
+        "flutter/detail-corners"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
@@ -2259,7 +2328,7 @@
       }
     },
     "Slider": {
-      "usage": "滑块",
+      "usage": "原 Material Slider 已禁用；业务使用公共 AppSlider。",
       "requirementIds": [
         "flutter/architecture-theme:13",
         "flutter/architecture-theme:14",
@@ -2281,7 +2350,8 @@
         "flutter/controls-navigation:2",
         "flutter/controls-navigation:3",
         "flutter/controls-navigation:4",
-        "flutter/controls-navigation:22"
+        "flutter/controls-navigation:22",
+        "flutter/slider"
       ],
       "guidance": [
         "components/guidance/flutter/architecture-theme.md",
@@ -2295,7 +2365,9 @@
           "sourcePath": "https://api.flutter.dev/flutter/material/Slider-class.html",
           "publicImport": "package:flutter/material.dart"
         }
-      }
+      },
+      "enabled": false,
+      "replacedBy": "AppSlider"
     },
     "ChoiceChip": {
       "usage": "单选标签",
@@ -2934,6 +3006,93 @@
           "publicImport": "package:flutter_design/flutter_design.dart"
         }
       }
+    },
+    "AppSlider": {
+      "usage": "自有长胶囊滑块，轨道内部的小圆直接显示数值，保留节点、拖动、键盘和可调节语义。",
+      "requirementIds": [
+        "flutter/architecture-theme:13",
+        "flutter/architecture-theme:14",
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/controls-navigation:3",
+        "flutter/controls-navigation:4",
+        "flutter/slider"
+      ],
+      "guidance": [
+        "components/guidance/flutter/architecture-theme.md",
+        "components/guidance/flutter/controls-navigation.md"
+      ],
+      "sourcePath": "lib/src/shared/widgets/app_slider.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/shared/widgets/app_slider.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      }
+    },
+    "AppRulesEditor": {
+      "usage": "查看、编辑、保存所有组件和插件使用规则，并导出含原文与修改的完整规则包。",
+      "requirementIds": [
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/rules-editor",
+        "plugin/shared_preferences:usage",
+        "plugin/file_saver:usage"
+      ],
+      "guidance": [
+        "components/guidance/flutter/controls-navigation.md"
+      ],
+      "sourcePath": "lib/src/shared/widgets/app_rules_editor.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/shared/widgets/app_rules_editor.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      }
+    },
+    "AppRulesController": {
+      "usage": "管理公共规则选择、唯一覆盖、跨启动持久化与完整导出；展示与业务页面消费同一控制器。",
+      "requirementIds": [
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/rules-editor",
+        "plugin/shared_preferences:usage",
+        "plugin/file_saver:usage"
+      ],
+      "guidance": [
+        "components/guidance/flutter/controls-navigation.md"
+      ],
+      "sourcePath": "lib/src/shared/rules/app_rules_controller.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/shared/rules/app_rules_controller.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      }
+    },
+    "AppRulesCatalog": {
+      "usage": "从组件查询元数据与公共插件目录加载规则，保留共享规则身份、来源和适用对象映射。",
+      "requirementIds": [
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/rules-editor",
+        "plugin/shared_preferences:usage",
+        "plugin/file_saver:usage"
+      ],
+      "guidance": [
+        "components/guidance/flutter/controls-navigation.md"
+      ],
+      "sourcePath": "lib/src/shared/rules/app_rules_catalog.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/shared/rules/app_rules_catalog.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      }
     }
   },
   "ruleBlocks": {
@@ -3120,13 +3279,13 @@
     "flutter/controls-navigation:3": {
       "source": "components/guidance/flutter/controls-navigation.md",
       "section": "Package 优先规则",
-      "text": "**替代策略：**被自有组件替代的标准 Material 控件（`AlertDialog`、`DialogRoute`、`BottomNavigationBar`、`SnackBar` 及系统文件选择弹窗）禁止在业务中并列推荐。未被替代的普通 Material 3 控件（`NavigationBar`、`NavigationRail`、`ListTile`、`Card`、`Slider`、`Chip`、`MenuAnchor`、`TextField` 等）继续作为标准基础。",
+      "text": "**替代策略：**被自有组件替代的标准 Material 控件（`AlertDialog`、`DialogRoute`、`BottomNavigationBar`、`SnackBar`、`Slider` 及系统文件选择弹窗）在业务中禁用并指向对应公共组件。未被替代的普通 Material 3 控件（`NavigationBar`、`NavigationRail`、`ListTile`、`Card`、`Chip`、`MenuAnchor`、`TextField` 等）继续作为标准基础。",
       "ruleType": "ongoing"
     },
     "flutter/controls-navigation:4": {
       "source": "components/guidance/flutter/controls-navigation.md",
       "section": "Package 优先规则",
-      "text": "**滑块语义宿主：**官方 `Slider` 统一放入公共 `AppSliderOverlay`，保留 Material 绘制、值提示、拖动、键盘与屏幕阅读器调节语义；路由、弹窗和媒体页共用同一宿主，业务不复制 Overlay 实现，也不通过 `ExcludeSemantics` 或关闭无障碍掩盖孤立节点。",
+      "text": "**自有数值滑块：**业务统一使用公共 `AppSlider`；长胶囊轨道内部的小圆直接显示当前值，离散范围保留节点。组件内部复用 Flutter 的拖动、键盘、RTL 和可调节语义，并持有局部 Overlay；禁止业务直接使用原 Material `Slider`、复制绘制或关闭无障碍。",
       "ruleType": "ongoing"
     },
     "flutter/controls-navigation:5": {
@@ -3168,7 +3327,7 @@
     "flutter/controls-navigation:11": {
       "source": "components/guidance/flutter/controls-navigation.md",
       "section": "导航与页面外壳",
-      "text": "**会话与工程侧栏：**聊天或工程目录侧栏使用 `AppAdaptiveConversationSidebar`。`chat` 与 `project` 两种形态、宽屏并列与窄屏独立详情均由 package 负责；业务仅维护会话/工程数据与激活项。",
+      "text": "**会话与工程侧栏：**聊天或工程目录侧栏使用 `AppAdaptiveConversationSidebar`。`chat` 与 `project` 两种形态、宽屏并列与窄屏独立详情均由 package 负责；条目用 `leading`/`trailing` 承载真实头像与行元数据，`actions` 经滑动面板与行操作菜单共用同一回执。`showCompactHeader` 默认 true，compact 详情自带 `AppPageHeader`；传 false 时业务须提供自己的标准页头与返回入口，宽屏并列不变。业务仅维护会话/工程数据与激活项。",
       "ruleType": "ongoing"
     },
     "flutter/controls-navigation:12": {
@@ -3234,7 +3393,7 @@
     "flutter/controls-navigation:22": {
       "source": "components/guidance/flutter/controls-navigation.md",
       "section": "自有复合控件",
-      "text": "**自绘信号控件：**标准 Material 无等价几何时使用 `AppCustomPaintedSignalControl`。业务仅传入数值与语义标记；绘制、刻度与弧线由 package 负责；禁止用其替代普通 Slider 或 ProgressIndicator。",
+      "text": "**自绘信号控件：**标准 Material 无等价几何时使用 `AppCustomPaintedSignalControl`。业务仅传入数值与语义标记；绘制、刻度与弧线由 package 负责；禁止用其替代 AppSlider 或 ProgressIndicator。",
       "ruleType": "ongoing"
     },
     "flutter/controls-navigation:23": {
@@ -4376,6 +4535,370 @@
       "section": "desktop/density",
       "text": "Desktop surfaces automatically apply compact control, row, header, category bar and settings spacing, with working typography at 13/18 and emphasized body at 14/20 and secondary captions at 12/16. AppCategoryBar measures labels to expand for large text; AppResponsiveGrid with scaleWithText applies changed text sizes and card geometry together without animating through undersized old cards. The public showcase uses compact bilingual desktop catalog cards. Keep display DPI handling in the Flutter engine while separating system non-linear text scaling from AppTextScale; do not apply artificial global canvas scaling. Android and iOS retain touch-friendly mobile target sizing and padding. Public AppTheme.create automatically applies the appropriate profile according to AppPlatformProfile for native hosts or Web user-agent detection.",
       "ruleType": "ongoing"
+    },
+    "flutter/slider": {
+      "source": "public-package-contract",
+      "section": "胶囊数值滑块",
+      "text": "AppSlider owns the pill track, internal circular value thumb, discrete nodes and local overlay. Business callers provide controlled values, formatting and callbacks. Original Material Slider is disabled for business selection; retain Flutter drag, keyboard, RTL and adjustable accessibility semantics inside the public component.",
+      "ruleType": "ongoing"
+    },
+    "mobile/navigation": {
+      "source": "public-package-contract",
+      "section": "移动横屏导航",
+      "text": "Native mobile and mobile Web user agents use the same destinations and controlled selection: portrait NavigationBar, landscape vertically centered NavigationRail with stacked icon and label. Mobile landscape never uses the desktop resizable sidebar. Short landscape windows and large system text keep every destination reachable. Desktop hosts and desktop Web user agents retain their desktop sidebar profile.",
+      "ruleType": "ongoing"
+    },
+    "flutter/detail-corners": {
+      "source": "public-package-contract",
+      "section": "主从详情圆角",
+      "text": "Every side-by-side master-detail content surface clips its top-left and bottom-left corners. Preserve the desktop 10dp and mobile 24dp profiles, explicit public geometry overrides and compact independent-page behavior. Detail content stays opaque; only the root background and navigation use acrylic.",
+      "ruleType": "ongoing"
+    },
+    "plugin/flutter_design_windows:usage": {
+      "source": "components/component_requirements.json",
+      "section": "flutter_design_windows 使用要求",
+      "text": "通过公共 WindowChrome、材质作用域和 Windows shell 接线；主底层背景、标题栏和导航使用原生材质，详情页、弹窗、按钮保持其 Material 表面。业务不得复制原生 runner 或平台消息协议。",
+      "ruleType": "ongoing"
+    },
+    "plugin/dynamic_color:usage": {
+      "source": "components/component_requirements.json",
+      "section": "dynamic_color 使用要求",
+      "text": "动态配色由 AppTheme 的公共主题入口集中消费；业务组件读取 ColorScheme 语义颜色，禁止在页面重复读取系统调色板或硬编码截图色。",
+      "ruleType": "ongoing"
+    },
+    "plugin/liquid_glass_widgets:usage": {
+      "source": "components/component_requirements.json",
+      "section": "liquid_glass_widgets 使用要求",
+      "text": "通过公共 AppLiquidGlassPage 与 AppLiquidGlassBottomBar 集成；同一页面共享玻璃宿主，业务提供目的地、选中状态和回调，保留低性能与减少动画语义。",
+      "ruleType": "ongoing"
+    },
+    "plugin/cupertino_icons:usage": {
+      "source": "components/component_requirements.json",
+      "section": "cupertino_icons 使用要求",
+      "text": "作为 Flutter 图标资源使用；图标按钮必须有可访问的用途说明，图标不能成为唯一的状态提示。",
+      "ruleType": "ongoing"
+    },
+    "plugin/shared_preferences:usage": {
+      "source": "components/component_requirements.json",
+      "section": "shared_preferences 使用要求",
+      "text": "通过公共平台适配保存文字偏好和规则编辑覆盖；业务页面不直接维护存储协议。规则默认文件保持只读，编辑按唯一规则 ID 保存，并在导出中区分原文与修改。",
+      "ruleType": "ongoing"
+    },
+    "plugin/flutter_inappwebview:usage": {
+      "source": "components/component_requirements.json",
+      "section": "flutter_inappwebview 使用要求",
+      "text": "通过公共标准 Web 页面接入图标、标题、标签和受控导航；当前稳定 umbrella 使用随包 vendor 路径，Windows 实现跟随同一依赖链，消费工程无需自行添加 dependency_overrides。",
+      "ruleType": "ongoing"
+    },
+    "plugin/flutter_inappwebview_windows:usage": {
+      "source": "components/component_requirements.json",
+      "section": "flutter_inappwebview_windows 使用要求",
+      "text": "随公共 Web 页面自动注册；最后一个 manager 在所有视图释放后、COM 反初始化前释放共享 compositor、图形上下文、dispatcher 和 RoHelper，环境对象最后销毁。禁止 AddRef 泄漏或强杀进程规避正常关闭。",
+      "ruleType": "ongoing"
+    },
+    "plugin/flutter_svg:usage": {
+      "source": "components/component_requirements.json",
+      "section": "flutter_svg 使用要求",
+      "text": "标准 Web 页的网站图标与通用图片适配复用 SVG 渲染；真实网址、标题和图标由内容来源提供，业务不为 SVG 复制解码器。",
+      "ruleType": "ongoing"
+    },
+    "plugin/flutter_slidable:usage": {
+      "source": "components/component_requirements.json",
+      "section": "flutter_slidable 使用要求",
+      "text": "由公共会话与工程侧栏复用；同一 AppConversationSidebarAction 模型驱动滑动、更多菜单、桌面右键、移动长按和键盘菜单，禁用行不能执行动作。",
+      "ruleType": "ongoing"
+    },
+    "plugin/file_saver:usage": {
+      "source": "components/component_requirements.json",
+      "section": "file_saver 使用要求",
+      "text": "通过公共规则导出平台适配保存完整 UTF-8 JSON 规则包；Android 使用受支持的保存或文档选择流程，不能依赖直接写受限的共享 Download 路径。Web 使用浏览器下载，成功后显示实际文件或目标位置。",
+      "ruleType": "ongoing"
+    },
+    "flutter/rules-editor": {
+      "source": "public-package-contract",
+      "section": "组件与插件规则编辑",
+      "text": "Use the public AppRulesEditor with AppRulesController and AppRulesCatalog. Load the same canonical component requirements, shared rule IDs, basic requirements and actual plugin records used by package discovery. Each shared rule has one persisted override and lists every affected subject. Keep repository defaults read-only; export the complete versioned UTF-8 JSON bundle with identities, source locations, original and edited text for review before changing defaults. Export must work through the platform boundary, including Android scoped storage and browser download. The showcase only embeds the public editor.",
+      "ruleType": "ongoing"
+    }
+  },
+  "plugins": {
+    "flutter_design_windows": {
+      "name": "flutter_design_windows",
+      "chineseName": "Windows 窗口与材质插件",
+      "englishName": "flutter_design_windows",
+      "version": "1.5.1",
+      "kind": "package",
+      "usage": "通过公共 WindowChrome、材质作用域和 Windows shell 接线；主底层背景、标题栏和导航使用原生材质，详情页、弹窗、按钮保持其 Material 表面。业务不得复制原生 runner 或平台消息协议。",
+      "sourcePath": "plugin/flutter_design_windows",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "windows": {
+          "sourcePath": "plugin/flutter_design_windows",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      },
+      "requirementIds": [
+        "plugin/flutter_design_windows:usage"
+      ]
+    },
+    "dynamic_color": {
+      "name": "dynamic_color",
+      "chineseName": "Android 动态主题色",
+      "englishName": "dynamic_color",
+      "version": "^1.9.0",
+      "kind": "package",
+      "usage": "动态配色由 AppTheme 的公共主题入口集中消费；业务组件读取 ColorScheme 语义颜色，禁止在页面重复读取系统调色板或硬编码截图色。",
+      "sourcePath": "package:dynamic_color/dynamic_color.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "android": {
+          "sourcePath": "package:dynamic_color/dynamic_color.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "windows": {
+          "sourcePath": "package:dynamic_color/dynamic_color.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      },
+      "requirementIds": [
+        "plugin/dynamic_color:usage"
+      ]
+    },
+    "liquid_glass_widgets": {
+      "name": "liquid_glass_widgets",
+      "chineseName": "液态玻璃材质",
+      "englishName": "liquid_glass_widgets",
+      "version": "1.11.0",
+      "kind": "package",
+      "usage": "通过公共 AppLiquidGlassPage 与 AppLiquidGlassBottomBar 集成；同一页面共享玻璃宿主，业务提供目的地、选中状态和回调，保留低性能与减少动画语义。",
+      "sourcePath": "package:liquid_glass_widgets/liquid_glass_widgets.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "android": {
+          "sourcePath": "package:liquid_glass_widgets/liquid_glass_widgets.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "ios": {
+          "sourcePath": "package:liquid_glass_widgets/liquid_glass_widgets.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "windows": {
+          "sourcePath": "package:liquid_glass_widgets/liquid_glass_widgets.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "web": {
+          "sourcePath": "package:liquid_glass_widgets/liquid_glass_widgets.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      },
+      "requirementIds": [
+        "plugin/liquid_glass_widgets:usage"
+      ]
+    },
+    "cupertino_icons": {
+      "name": "cupertino_icons",
+      "chineseName": "Cupertino 图标资源",
+      "englishName": "cupertino_icons",
+      "version": "1.0.8",
+      "kind": "package",
+      "usage": "作为 Flutter 图标资源使用；图标按钮必须有可访问的用途说明，图标不能成为唯一的状态提示。",
+      "sourcePath": "package:cupertino_icons/cupertino_icons.dart",
+      "publicImport": "package:cupertino_icons/cupertino_icons.dart",
+      "platforms": {
+        "android": {
+          "sourcePath": "package:cupertino_icons/cupertino_icons.dart",
+          "publicImport": "package:cupertino_icons/cupertino_icons.dart"
+        },
+        "ios": {
+          "sourcePath": "package:cupertino_icons/cupertino_icons.dart",
+          "publicImport": "package:cupertino_icons/cupertino_icons.dart"
+        },
+        "windows": {
+          "sourcePath": "package:cupertino_icons/cupertino_icons.dart",
+          "publicImport": "package:cupertino_icons/cupertino_icons.dart"
+        },
+        "web": {
+          "sourcePath": "package:cupertino_icons/cupertino_icons.dart",
+          "publicImport": "package:cupertino_icons/cupertino_icons.dart"
+        }
+      },
+      "requirementIds": [
+        "plugin/cupertino_icons:usage"
+      ]
+    },
+    "shared_preferences": {
+      "name": "shared_preferences",
+      "chineseName": "本地偏好持久化",
+      "englishName": "shared_preferences",
+      "version": "2.5.5",
+      "kind": "package",
+      "usage": "通过公共平台适配保存文字偏好和规则编辑覆盖；业务页面不直接维护存储协议。规则默认文件保持只读，编辑按唯一规则 ID 保存，并在导出中区分原文与修改。",
+      "sourcePath": "package:shared_preferences/shared_preferences.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "android": {
+          "sourcePath": "package:shared_preferences/shared_preferences.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "ios": {
+          "sourcePath": "package:shared_preferences/shared_preferences.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "windows": {
+          "sourcePath": "package:shared_preferences/shared_preferences.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "web": {
+          "sourcePath": "package:shared_preferences/shared_preferences.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      },
+      "requirementIds": [
+        "plugin/shared_preferences:usage"
+      ]
+    },
+    "flutter_inappwebview": {
+      "name": "flutter_inappwebview",
+      "chineseName": "内置 Web 页面",
+      "englishName": "flutter_inappwebview",
+      "version": "6.1.5",
+      "kind": "package",
+      "usage": "通过公共标准 Web 页面接入图标、标题、标签和受控导航；当前稳定 umbrella 使用随包 vendor 路径，Windows 实现跟随同一依赖链，消费工程无需自行添加 dependency_overrides。",
+      "sourcePath": "plugin/vendor/flutter_inappwebview",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "android": {
+          "sourcePath": "plugin/vendor/flutter_inappwebview",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "ios": {
+          "sourcePath": "plugin/vendor/flutter_inappwebview",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "windows": {
+          "sourcePath": "plugin/vendor/flutter_inappwebview",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "web": {
+          "sourcePath": "plugin/vendor/flutter_inappwebview",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      },
+      "requirementIds": [
+        "plugin/flutter_inappwebview:usage"
+      ]
+    },
+    "flutter_inappwebview_windows": {
+      "name": "flutter_inappwebview_windows",
+      "chineseName": "Windows WebView2 实现",
+      "englishName": "flutter_inappwebview_windows",
+      "version": "0.6.0",
+      "kind": "package",
+      "usage": "随公共 Web 页面自动注册；最后一个 manager 在所有视图释放后、COM 反初始化前释放共享 compositor、图形上下文、dispatcher 和 RoHelper，环境对象最后销毁。禁止 AddRef 泄漏或强杀进程规避正常关闭。",
+      "sourcePath": "plugin/vendor/flutter_inappwebview_windows",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "windows": {
+          "sourcePath": "plugin/vendor/flutter_inappwebview_windows",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      },
+      "requirementIds": [
+        "plugin/flutter_inappwebview_windows:usage"
+      ]
+    },
+    "flutter_svg": {
+      "name": "flutter_svg",
+      "chineseName": "SVG 图标渲染",
+      "englishName": "flutter_svg",
+      "version": "2.3.0",
+      "kind": "package",
+      "usage": "标准 Web 页的网站图标与通用图片适配复用 SVG 渲染；真实网址、标题和图标由内容来源提供，业务不为 SVG 复制解码器。",
+      "sourcePath": "package:flutter_svg/flutter_svg.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "android": {
+          "sourcePath": "package:flutter_svg/flutter_svg.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "ios": {
+          "sourcePath": "package:flutter_svg/flutter_svg.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "windows": {
+          "sourcePath": "package:flutter_svg/flutter_svg.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "web": {
+          "sourcePath": "package:flutter_svg/flutter_svg.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      },
+      "requirementIds": [
+        "plugin/flutter_svg:usage"
+      ]
+    },
+    "flutter_slidable": {
+      "name": "flutter_slidable",
+      "chineseName": "列表滑动操作",
+      "englishName": "flutter_slidable",
+      "version": "^4.0.0",
+      "kind": "package",
+      "usage": "由公共会话与工程侧栏复用；同一 AppConversationSidebarAction 模型驱动滑动、更多菜单、桌面右键、移动长按和键盘菜单，禁用行不能执行动作。",
+      "sourcePath": "package:flutter_slidable/flutter_slidable.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "android": {
+          "sourcePath": "package:flutter_slidable/flutter_slidable.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "ios": {
+          "sourcePath": "package:flutter_slidable/flutter_slidable.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "windows": {
+          "sourcePath": "package:flutter_slidable/flutter_slidable.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "web": {
+          "sourcePath": "package:flutter_slidable/flutter_slidable.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      },
+      "requirementIds": [
+        "plugin/flutter_slidable:usage"
+      ]
+    },
+    "file_saver": {
+      "name": "file_saver",
+      "chineseName": "规则文件导出",
+      "englishName": "file_saver",
+      "version": "0.7.0",
+      "kind": "package",
+      "usage": "通过公共规则导出平台适配保存完整 UTF-8 JSON 规则包；Android 使用受支持的保存或文档选择流程，不能依赖直接写受限的共享 Download 路径。Web 使用浏览器下载，成功后显示实际文件或目标位置。",
+      "sourcePath": "lib/src/shared/platform/app_rules_export.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "android": {
+          "sourcePath": "lib/src/shared/platform/app_rules_export.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "ios": {
+          "sourcePath": "lib/src/shared/platform/app_rules_export.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "windows": {
+          "sourcePath": "lib/src/shared/platform/app_rules_export.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        },
+        "web": {
+          "sourcePath": "lib/src/shared/platform/app_rules_export.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      },
+      "requirementIds": [
+        "plugin/file_saver:usage"
+      ]
     }
   }
 }

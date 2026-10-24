@@ -51,13 +51,19 @@ class ControlCatalogPage extends StatelessWidget {
                 englishName: definition.englishName,
                 subtitle: definition.subtitle,
                 owned: definition.owned,
-                actionLabel: '进入测试',
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(
-                    builder: (context) =>
-                        ControlTestPage(definition: definition),
-                  ),
-                ),
+                enabled: definition.enabled,
+                badge: definition.enabled ? null : '已禁用',
+                actionLabel: definition.enabled
+                    ? '进入测试'
+                    : '改用 ${definition.replacedBy ?? '新组件'}',
+                onTap: definition.enabled
+                    ? () => Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (context) =>
+                              ControlTestPage(definition: definition),
+                        ),
+                      )
+                    : null,
               );
             },
           ),

@@ -6,14 +6,19 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 $workspace = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'FlutterDesign.ActiveSource.ps1')
+$repoRoot = Resolve-FlutterDesignActiveSourceRoot -ModuleRoot $workspace -ProjectRoot $workspace
 $fixture = Join-Path $workspace ('.tmp/update-propagation-' + [guid]::NewGuid().ToString('n'))
 $flutter = 'D:\vibecoding\sdk\flutter\bin\flutter.bat'
 $dart = 'D:\vibecoding\sdk\flutter\bin\dart.bat'
 $gate = 'D:\vibecoding\project\codex-desktop-keeper\command\Invoke-LowMemoryBuild.ps1'
 $pwshPath = 'C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\native\powershell\pwsh.exe'
 $command = Join-Path $PSScriptRoot 'Update-FlutterDesign.ps1'
-$dartUpdater = Join-Path $workspace 'bin/flutter_design_update.dart'
-$skill = Join-Path $workspace 'skill-package/flutter-app-design'
+$dartUpdater = Join-Path $repoRoot 'bin/flutter_design_update.dart'
+$skill = Join-Path $repoRoot 'skill-package/flutter-app-design'
+$activeDependencyPath = $repoRoot.Replace('\', '/')
+$activeDependencyPattern = '(?m)^\s+path:\s*[''"]?' +
+    [regex]::Escape($activeDependencyPath) + '[''"]?\s*$'
 
 if (-not (Test-Path -LiteralPath $flutter -PathType Leaf)) {
     throw "Flutter executable was not found: $flutter"
@@ -97,7 +102,7 @@ void main() {
     Assert-True $? 'existing update command resolves the real consumer'
     $realPubspec = [IO.File]::ReadAllText((Join-Path $realConsumer 'pubspec.yaml'))
     Assert-True ($realPubspec -match '(?m)^\s+flutter_design:\s*$') 'real consumer receives the package dependency'
-    Assert-True ($realPubspec -match '(?m)^\s+path:\s*[''"]?D:/vibecoding/project/flutter-design/verification/nav-motion-rebased') 'package dependency points at the active upstream checkout'
+    Assert-True ($realPubspec -match $activeDependencyPattern) 'package dependency points at the active upstream checkout'
     Invoke-GatedFlutter $realConsumer @('test', '--no-pub', 'test/package_import_test.dart')
 
     Push-Location $realConsumer
@@ -190,6 +195,46 @@ void main() {
     $ownedEntry = $ownership.files[$managed.target]
     Assert-True ($null -ne $ownedEntry -and $ownedEntry.state -eq 'fork') 'fork ownership is recorded for the next update'
 
+    # A separate copy of the initialized template has no ownership baseline.
+    # The public Dart updater must fail clearly instead of leaving this project
+    # in a silent no-op state.
+    $noBaselineConsumer = Join-Path $fixture 'no-ownership-template-consumer'
+    Copy-Item -LiteralPath $templateConsumer -Destination $noBaselineConsumer -Recurse -Force
+    $fixtureRoot = [IO.Path]::GetFullPath($fixture).TrimEnd('\') + '\'
+    $noBaselineOwnership = [IO.Path]::GetFullPath(
+        (Join-Path $noBaselineConsumer '.flutter-app-design-template-ownership.json'))
+    Assert-True (
+        $noBaselineOwnership.StartsWith(
+            $fixtureRoot,
+            [StringComparison]::OrdinalIgnoreCase)) 'no-baseline fixture path stays inside the task fixture'
+    Assert-True (Test-Path -LiteralPath $noBaselineOwnership -PathType Leaf) 'copied template exposes an ownership file to remove'
+    Remove-Item -LiteralPath $noBaselineOwnership -Force
+
+    $noBaselineManaged = $manifest.files[0]
+    $noBaselineManagedPath = Join-Path $noBaselineConsumer $noBaselineManaged.target
+    $noBaselineBefore = [IO.File]::ReadAllText($noBaselineManagedPath)
+    $noBaselineReceipt = @{
+        schemaVersion=1
+        skillMarker='flutter-app-design@init-1'
+        state='complete'
+        platforms=@('windows')
+        template=@{id=$manifest.template.id;version=$manifest.template.version}
+        completedChecks=@('no-ownership-baseline-fixture')
+        projectIdentityMaterialized=$true
+        androidReleaseSigningMaterialized=$false
+    }
+    Write-Fixture (Join-Path $noBaselineConsumer '.flutter-app-design-init.json') (
+        $noBaselineReceipt | ConvertTo-Json -Depth 8)
+
+    $noBaselineOutput = @(& $dart $dartUpdater --project-root $noBaselineConsumer `
+        --skip-pub-get --flutter $flutter --dart $dart --pwsh $pwshPath 2>&1)
+    $noBaselineExit = $LASTEXITCODE
+    Assert-True ($noBaselineExit -ne 0) 'public Dart updater fails without an ownership baseline'
+    $noBaselineText = ($noBaselineOutput | ForEach-Object { [string]$_ }) -join "`n"
+    Assert-True ($noBaselineText -match 'NeedsBaseline|ownership baseline') 'baseline failure explains the missing ownership baseline'
+    $noBaselineAfter = [IO.File]::ReadAllText($noBaselineManagedPath)
+    Assert-True ($noBaselineAfter -ceq $noBaselineBefore) 'baseline failure leaves managed source unchanged'
+
     # A second consumer still holds the previous upstream revision of one
     # managed file. That is exactly the state after an upstream component
     # update, so one update command must copy the current file over it.
@@ -212,7 +257,7 @@ void main() {
     & $command -ProjectRoot $staleConsumer -SkipPubGet
     Assert-True $? 'update command runs for a consumer holding the previous upstream revision'
     $propagated = [IO.File]::ReadAllText($stalePath)
-    Assert-True ($propagated -ceq $staleUpstream) 'upstream managed file update reaches the consumer automatically'
+    Assert-True ($propagated -ceq $staleUpstream) 'canonical update command propagates the upstream managed file'
     $staleOwnershipAfter = Get-Content -LiteralPath $staleOwnershipPath -Raw | ConvertFrom-Json -AsHashtable
     Assert-True ($staleOwnershipAfter.files[$staleManaged.target].state -eq 'owned') 'propagated file stays owned for the next update'
 

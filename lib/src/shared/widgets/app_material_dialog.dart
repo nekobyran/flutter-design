@@ -270,6 +270,123 @@ class _AppMaterialDialogOpacityAnimation extends Animation<double>
   }
 }
 
+/// Content shell for [showAppMaterialDialog].
+///
+/// The package owns dialog scrolling and presentation; callers provide only
+/// the title, content and actions for their modal workflow.
+class AppMaterialDialog extends StatelessWidget {
+  const AppMaterialDialog({
+    super.key,
+    this.icon,
+    required this.title,
+    required this.content,
+    required this.actions,
+  });
+
+  final Widget? icon;
+  final Widget title;
+  final Widget content;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    icon: icon,
+    title: title,
+    content: content,
+    actions: actions,
+    scrollable: true,
+  );
+}
+
+/// Text composer whose controller and focus live until the route is removed.
+class AppMaterialTextInputDialog extends StatefulWidget {
+  const AppMaterialTextInputDialog({
+    super.key,
+    required this.title,
+    required this.label,
+    this.confirmLabel = '确认',
+    this.cancelLabel = '取消',
+    this.multiline = false,
+    this.maxLength,
+    this.obscureText = false,
+    this.trimValue = true,
+  });
+
+  final String title;
+  final String label;
+  final String confirmLabel;
+  final String cancelLabel;
+  final bool multiline;
+  final int? maxLength;
+  final bool obscureText;
+  final bool trimValue;
+
+  @override
+  State<AppMaterialTextInputDialog> createState() =>
+      _AppMaterialTextInputDialogState();
+}
+
+class _AppMaterialTextInputDialogState
+    extends State<AppMaterialTextInputDialog> {
+  final _controller = TextEditingController();
+  final _focusNode = FocusNode();
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _focusNode.requestFocus(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final text = widget.trimValue ? _controller.text.trim() : _controller.text;
+    if (text.isEmpty) {
+      setState(() => _error = '请填写${widget.label}');
+      return;
+    }
+    Navigator.of(context).pop(text);
+  }
+
+  @override
+  Widget build(BuildContext context) => AppMaterialDialog(
+    title: Text(widget.title),
+    content: TextField(
+      controller: _controller,
+      focusNode: _focusNode,
+      obscureText: widget.obscureText,
+      enableSuggestions: !widget.obscureText,
+      autocorrect: !widget.obscureText,
+      minLines: widget.multiline ? 2 : 1,
+      maxLines: widget.multiline ? 4 : 1,
+      maxLength: widget.maxLength,
+      textInputAction: widget.multiline
+          ? TextInputAction.newline
+          : TextInputAction.done,
+      onSubmitted: widget.multiline ? null : (_) => _submit(),
+      onChanged: (_) {
+        if (_error != null) setState(() => _error = null);
+      },
+      decoration: InputDecoration(labelText: widget.label, errorText: _error),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(widget.cancelLabel),
+      ),
+      FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
+    ],
+  );
+}
+
 /// Opens an official Material [AlertDialog] with persistent inline validation.
 ///
 /// The dialog follows the interaction pattern used by MaterialFiles: validation
@@ -358,11 +475,10 @@ class _AppMaterialNameDialogState extends State<AppMaterialNameDialog> {
             ],
           )
         : Text(widget.title, key: const ValueKey('app-material-dialog-title'));
-    return AlertDialog(
+    return AppMaterialDialog(
       key: const ValueKey('official-material-dialog'),
       icon: desktop ? null : const Icon(Icons.create_new_folder_outlined),
       title: title,
-      scrollable: true,
       content: ConstrainedBox(
         constraints: BoxConstraints(
           minWidth: desktop ? 0 : 280,

@@ -29,7 +29,10 @@ environment:
 # versions available, run `flutter pub outdated`.
 dependencies:
   flutter_svg: 2.3.0
-  flutter_inappwebview: 6.1.5
+  flutter_slidable: ^4.0.0
+  flutter_inappwebview:
+    path: plugin/vendor/flutter_inappwebview
+  file_saver: 0.7.0
   shared_preferences: 2.5.5
   flutter:
     sdk: flutter
@@ -67,6 +70,11 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # The rules workspace reads the component index and requirements at runtime.
+  assets:
+    - skill-package/flutter-app-design/component_index.json
+    - components/component_requirements.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:

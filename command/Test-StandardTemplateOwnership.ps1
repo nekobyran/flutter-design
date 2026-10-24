@@ -56,7 +56,8 @@ Write-Fixture (Join-Path $baseline 'windows/runner/native.cpp') 'old runner'
 Write-Fixture (Join-Path $baseline 'lib/deleted.dart') 'old removed locally'
 Write-Fixture (Join-Path $project 'lib/shared.dart') 'old shared'
 Write-Fixture (Join-Path $project 'windows/runner/native.cpp') 'business runner customization'
-Write-Fixture (Join-Path $project 'pubspec.yaml') "name: fixture`ndependencies:`n  liquid_glass_widgets: 1.10.0`n  cupertino_icons: 2.0.0 # custom`ndev_dependencies:`n  test: any`n"
+$fixturePubspec = "name: fixture`ndependencies:`n  liquid_glass_widgets: 1.10.0`n  cupertino_icons: 2.0.0 # custom`ndev_dependencies:`n  test: any`nflutter:`n  uses-material-design: true`n  assets:`n    - assets/business_logo.png # business asset`n"
+Write-Fixture (Join-Path $project 'pubspec.yaml') $fixturePubspec
 $receipt = @{
   schemaVersion=1;skillMarker='flutter-app-design@init-1';state='complete';template=$oldManifest.template
   projectIdentityMaterialized=$true;platforms=@('windows');completedChecks=@('ownership-unit-fixture')
@@ -66,6 +67,7 @@ $newManifest = @{
   template=@{id='initialized-blank-flutter';version=23}
   source=@{repository='https://github.com/nekobyran/flutter-design';releaseTag='v1.4.0'}
   pubspecDependencies=@{liquid_glass_widgets='1.11.0';cupertino_icons='1.0.8';flutter_design_windows='{path: plugin/flutter_design_windows}'}
+  pubspecAssets=@('components/component_requirements.json';'skill-package/flutter-app-design/component_index.json')
   files=@($oldManifest.files) + @(
     @{source='assets/new.dart';target='lib/new.dart'},
     @{source='assets/plugin/flutter_design_windows/pubspec.yaml';target='plugin/flutter_design_windows/pubspec.yaml'},
@@ -82,10 +84,18 @@ Write-Fixture (Join-Path $skill 'assets/plugin/flutter_design_windows/windows/CM
 $updater = Join-Path $workspace 'skill-package/flutter-app-design/tools/update_standard_template.ps1'
 $first = & $updater -Root $project -SkillRoot $skill -BaselineTemplateRoot $baseline -WhatIfOnly | ConvertFrom-Json
 Assert-Equal $first.CopiedFiles 4 'dry-run reports advanced owned file, new component and the two native plugin files'
+Assert-Equal $first.PubspecAssetChanges 2 'dry-run reports the two missing standard asset registrations'
 Assert-Equal ([IO.File]::ReadAllText((Join-Path $project 'lib/shared.dart'))) 'old shared' 'dry-run leaves files unchanged'
+Assert-Equal ([IO.File]::ReadAllText((Join-Path $project 'pubspec.yaml'))) $fixturePubspec 'dry-run leaves asset registration unchanged'
 Assert-Equal (Test-Path (Join-Path $project '.flutter-app-design-template-ownership.json')) $false 'dry-run writes no ownership state'
 $updated = & $updater -Root $project -SkillRoot $skill -BaselineTemplateRoot $baseline | ConvertFrom-Json
 Assert-Equal ([IO.File]::ReadAllText((Join-Path $project 'lib/shared.dart'))) 'new shared' 'unchanged owned file advances'
+$assetText = [IO.File]::ReadAllText((Join-Path $project 'pubspec.yaml'))
+Assert-Equal $updated.PubspecAssetChanges 2 'missing standard assets are registered once'
+Assert-Equal ($assetText.Contains('    - assets/business_logo.png # business asset')) $true 'business asset and its comment are preserved'
+Assert-Equal ($assetText.Contains("    - components/component_requirements.json`n")) $true 'component requirements asset is registered'
+Assert-Equal ($assetText.Contains("    - skill-package/flutter-app-design/component_index.json`n")) $true 'component index asset is registered'
+Assert-Equal ($assetText.Contains('  uses-material-design: true')) $true 'other flutter settings are preserved'
 Assert-Equal ([IO.File]::ReadAllText((Join-Path $project 'windows/runner/native.cpp'))) 'business runner customization' 'custom native runner preserved'
 Assert-Equal (Test-Path (Join-Path $project 'lib/deleted.dart')) $false 'locally deleted owned file stays deleted'
 Assert-Equal ([IO.File]::ReadAllText((Join-Path $project 'lib/new.dart'))) 'new component' 'new standard component installed'
@@ -100,6 +110,8 @@ Assert-Equal ([IO.File]::ReadAllText((Join-Path $pluginRoot 'pubspec.yaml'))).Co
 $stockState = Get-Content (Join-Path $project '.flutter-app-design-template-ownership.json') -Raw | ConvertFrom-Json
 Assert-Equal $stockState.dependencies.flutter_design_windows.state 'owned' 'ownership state tracks the native dependency'
 Assert-Equal $stockState.dependencies.flutter_design_windows.version '{path: plugin/flutter_design_windows}' 'ownership state stores the canonical dependency value'
+Assert-Equal $stockState.assets.'components/component_requirements.json'.state 'owned' 'ownership state tracks the component requirements asset'
+Assert-Equal $stockState.assets.'skill-package/flutter-app-design/component_index.json'.state 'owned' 'ownership state tracks the component index asset'
 $afterReceipt = Get-Content (Join-Path $project '.flutter-app-design-init.json') -Raw | ConvertFrom-Json
 Assert-Equal $afterReceipt.template.version 22 'partial update does not claim complete template upgrade'
 Write-Fixture (Join-Path $project 'lib/shared.dart') 'local card customization'
@@ -107,6 +119,7 @@ Write-Fixture (Join-Path $skill 'assets/shared.dart') 'newer shared'
 $depsBeforeRerun = [IO.File]::ReadAllText((Join-Path $project 'pubspec.yaml'))
 $second = & $updater -Root $project -SkillRoot $skill | ConvertFrom-Json
 Assert-Equal $second.PubspecDependencyChanges 0 'a matching path dependency is idempotent'
+Assert-Equal $second.PubspecAssetChanges 0 'registered standard assets are idempotent'
 Assert-Equal ([IO.File]::ReadAllText((Join-Path $project 'pubspec.yaml'))) $depsBeforeRerun 'idempotent run rewrites no dependency line'
 Assert-Equal ([IO.File]::ReadAllText((Join-Path $project 'lib/shared.dart'))) 'local card customization' 'later local edit becomes a preserved fork'
 foreach ($entry in $newManifest.files) {
@@ -163,19 +176,94 @@ Write-Fixture (Join-Path $canonicalProject '.flutter-app-design-init.json') ($re
 foreach ($entry in $newManifest.files) {
   Write-Fixture (Join-Path $canonicalProject $entry.target) ([IO.File]::ReadAllText((Join-Path $skill $entry.source)))
 }
-$canonicalDeps = "name: canonical`ndependencies:`n  liquid_glass_widgets: 1.11.0`n  cupertino_icons: 1.0.8`n  flutter_design_windows:`n    path: plugin/flutter_design_windows`ndev_dependencies:`n  test: any`n"
+$canonicalDeps = "name: canonical`ndependencies:`n  liquid_glass_widgets: 1.11.0`n  cupertino_icons: 1.0.8`n  flutter_design_windows:`n    path: plugin/flutter_design_windows`ndev_dependencies:`n  test: any`nflutter:`n  assets:`n    - components/component_requirements.json`n    - skill-package/flutter-app-design/component_index.json`n"
 Write-Fixture (Join-Path $canonicalProject 'pubspec.yaml') $canonicalDeps
 $canonicalRun = & $updater -Root $canonicalProject -SkillRoot $skill -BaselineTemplateRoot $canonicalBaseline | ConvertFrom-Json
 Assert-Equal $canonicalRun.NeedsBaseline $false 'canonical ownership baseline is accepted as the previous template'
 Assert-Equal $canonicalRun.CopiedFiles 0 'canonical project matches every owned file'
 Assert-Equal $canonicalRun.PubspecDependencyChanges 0 'canonical ownership baseline keeps the path dependency owned'
+Assert-Equal $canonicalRun.PubspecAssetChanges 0 'canonical ownership baseline keeps assets registered'
+Assert-Equal $canonicalRun.AssetsSchemaMigrated $false 'canonical ownership state already carries assets'
 Assert-Equal ($canonicalRun.DependencyOverrides -contains 'flutter_design_windows') $false 'canonical ownership baseline records no dependency fork'
 Assert-Equal ([IO.File]::ReadAllText((Join-Path $canonicalProject 'pubspec.yaml'))) $canonicalDeps 'canonical baseline leaves the dependency block untouched'
+
+# Ownership written before asset management has no assets map. The migration
+# adopts the path a consumer already registered and appends the missing one.
+$assetMigration = Join-Path $fixture 'asset-schema-migration'
+Write-Fixture (Join-Path $assetMigration '.flutter-app-design-init.json') ($receipt | ConvertTo-Json -Depth 8)
+Write-Fixture (Join-Path $assetMigration '.flutter-app-design-template-ownership.json') (@{
+  schemaVersion=1;templateId=$newManifest.template.id;templateVersion=22
+  sourceReleaseTag='v1.3.4';files=@{};dependencies=@{}
+} | ConvertTo-Json -Depth 8)
+$migrationPubspec = "name: assetmigration`r`nflutter:`r`n  uses-material-design: true`r`n  assets:`r`n    - assets/own_splash.png`r`n    - skill-package/flutter-app-design/component_index.json # already here`r`n"
+Write-Fixture (Join-Path $assetMigration 'pubspec.yaml') $migrationPubspec
+$migrationRun = & $updater -Root $assetMigration -SkillRoot $skill | ConvertFrom-Json
+$migrationText = [IO.File]::ReadAllText((Join-Path $assetMigration 'pubspec.yaml'))
+Assert-Equal $migrationRun.AssetsSchemaMigrated $true 'ownership without assets performs the explicit schema migration'
+Assert-Equal $migrationRun.PubspecAssetChanges 1 'migration appends only the missing standard asset'
+Assert-Equal ($migrationText.Contains('    - skill-package/flutter-app-design/component_index.json # already here')) $true 'existing identical asset entry and comment stay untouched'
+Assert-Equal ($migrationText.Contains('    - components/component_requirements.json')) $true 'migration registers the missing standard asset'
+Assert-Equal ([regex]::Matches($migrationText, 'component_index\.json')).Count 1 'migration never duplicates an existing asset entry'
+Assert-Equal ($migrationText -notmatch "[^`r]`n") $true 'asset insertion preserves CRLF line endings'
+$migrationState = Get-Content (Join-Path $assetMigration '.flutter-app-design-template-ownership.json') -Raw | ConvertFrom-Json
+Assert-Equal $migrationState.assets.'components/component_requirements.json'.state 'owned' 'migration records the appended asset as owned'
+Assert-Equal $migrationState.assets.'skill-package/flutter-app-design/component_index.json'.state 'owned' 'migration records the adopted asset as owned'
+
+# A template whose flutter block only carries the commented stock hint needs a
+# new real assets block; the commented example must stay a comment.
+$assetCreate = Join-Path $fixture 'asset-create-block'
+Write-Fixture (Join-Path $assetCreate '.flutter-app-design-init.json') ($receipt | ConvertTo-Json -Depth 8)
+$createPubspec = "name: assetcreate`nflutter:`n  uses-material-design: true`n  # assets:`n  #   - images/example.png`n"
+Write-Fixture (Join-Path $assetCreate 'pubspec.yaml') $createPubspec
+$createRun = & $updater -Root $assetCreate -SkillRoot $skill -BaselineTemplateRoot $baseline | ConvertFrom-Json
+$createText = [IO.File]::ReadAllText((Join-Path $assetCreate 'pubspec.yaml'))
+Assert-Equal $createRun.PubspecAssetChanges 2 'a flutter block without assets gains both standard registrations'
+Assert-Equal ($createText.Contains("  assets:`n    - components/component_requirements.json`n    - skill-package/flutter-app-design/component_index.json`n")) $true 'new assets block keeps the standard indentation and order'
+Assert-Equal ($createText.Contains('  # assets:')) $true 'commented stock assets hint is left untouched'
+Assert-Equal ($createText.Contains('  #   - images/example.png')) $true 'commented stock asset example is left untouched'
+Assert-Equal ($createText.Contains('  uses-material-design: true')) $true 'existing flutter setting stays in place'
+$createSecond = & $updater -Root $assetCreate -SkillRoot $skill | ConvertFrom-Json
+Assert-Equal $createSecond.PubspecAssetChanges 0 'the generated assets block is idempotent'
+
+# A standard registration removed locally is a consumer decision and is never
+# re-added by a later update.
+Write-Fixture (Join-Path $assetMigration 'pubspec.yaml') $migrationText.Replace("    - components/component_requirements.json`r`n", '')
+$removedRun = & $updater -Root $assetMigration -SkillRoot $skill | ConvertFrom-Json
+$removedText = [IO.File]::ReadAllText((Join-Path $assetMigration 'pubspec.yaml'))
+Assert-Equal $removedRun.PubspecAssetChanges 0 'locally removed owned asset is not re-added'
+Assert-Equal ($removedRun.AssetOverrides -contains 'components/component_requirements.json') $true 'locally removed owned asset is reported as an override'
+Assert-Equal ($removedText.Contains('components/component_requirements.json')) $false 'locally removed owned asset stays removed'
 
 $orphan = Join-Path $fixture 'without-provenance'
 Write-Fixture (Join-Path $orphan '.flutter-app-design-init.json') ($receipt | ConvertTo-Json -Depth 8)
 Write-Fixture (Join-Path $orphan 'lib/shared.dart') 'business content'
+$orphanPubspec = "name: orphan`nflutter:`n  assets:`n    - assets/only_business.png`n"
+Write-Fixture (Join-Path $orphan 'pubspec.yaml') $orphanPubspec
 $unknown = & $updater -Root $orphan -SkillRoot $skill | ConvertFrom-Json
 Assert-Equal $unknown.NeedsBaseline $true 'missing provenance requests exact baseline'
 Assert-Equal ([IO.File]::ReadAllText((Join-Path $orphan 'lib/shared.dart'))) 'business content' 'unknown baseline causes no file mutation'
+Assert-Equal ([IO.File]::ReadAllText((Join-Path $orphan 'pubspec.yaml'))) $orphanPubspec 'missing provenance registers no assets'
+
+# The template build writes the same asset ownership map for new projects.
+$syncRoot = Join-Path $fixture 'sync-template'
+$syncCommand = Join-Path $syncRoot 'command'
+$syncSkill = Join-Path $syncRoot 'skill-package/flutter-app-design'
+$syncTemplate = Join-Path $syncSkill 'templates/initialized_blank_flutter'
+New-Item -ItemType Directory -Path $syncCommand,$syncTemplate -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $workspace 'command/Sync-StandardTemplate.ps1') -Destination (Join-Path $syncCommand 'Sync-StandardTemplate.ps1') -Force
+Write-Fixture (Join-Path $syncSkill 'standard_template_manifest.json') (@{
+  schemaVersion=1;template=@{id='initialized-blank-flutter';version=99}
+  source=@{releaseTag='v9.9.9'}
+  files=@();pubspecDependencies=@{}
+  pubspecAssets=@('components/component_requirements.json';'skill-package/flutter-app-design/component_index.json')
+} | ConvertTo-Json -Depth 8)
+Write-Fixture (Join-Path $syncTemplate '.flutter-app-design-template.json') (@{
+  template=@{id='initialized-blank-flutter';version=1}
+  standardTemplateAutoUpdate=@{sourceReleaseTag='v0'}
+} | ConvertTo-Json -Depth 8)
+& (Join-Path $syncCommand 'Sync-StandardTemplate.ps1') | Out-Null
+$syncState = Get-Content (Join-Path $syncTemplate '.flutter-app-design-template-ownership.json') -Raw | ConvertFrom-Json
+Assert-Equal $syncState.assets.'components/component_requirements.json'.state 'owned' 'template build records the component requirements asset'
+Assert-Equal $syncState.assets.'skill-package/flutter-app-design/component_index.json'.state 'owned' 'template build records the component index asset'
+Assert-Equal (@($syncState.files.PSObject.Properties).Count) 0 'template build keeps its managed file map'
 Write-Output "OWNERSHIP_TEST_PASS=$fixture"

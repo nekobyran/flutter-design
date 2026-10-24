@@ -16,6 +16,8 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    # Vendored packages keep their upstream lint configuration.
+    - plugin/vendor/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

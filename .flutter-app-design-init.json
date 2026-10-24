@@ -9,7 +9,7 @@
   ],
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 36
+    "version": 38
   },
   "completedChecks": [
     "official-stable-tag3.47.7-and-local-stable-sdk-verified",
@@ -40,13 +40,22 @@
     "installed-skill36-forward-update-byte-parity-pass",
     "consumer-package-v1-to-v2-without-pub-get-and-template-owned-update-fork-preservation-pass",
     "consumer-public-dart-run-update-cli-dry-run-pass",
-    "portable156-server-index-bootstrap-js-wasm-current-build-byte-parity-pass"
+    "portable156-server-index-bootstrap-js-wasm-current-build-byte-parity-pass",
+    "current157-windowsRelease-webWasm-threeAbiAndroidRelease-version157-pass",
+    "current157-threeApk-signature-direct-certificate-byte-continuity-pass",
+    "current157-real-two-community-consumers-share-upstream-path-pubget-analyze-pass",
+    "current157-path-v1-v2-no-pubget-template-owned-fork-and-missing-baseline-failure-pass",
+    "current157-six-gates-format-analyze-482-regression-windows-web-threeAbiAndroid-release-exit0-pass",
+    "template38-317-managed-373-archive-byte-parity-no-private-material-pass",
+    "installed-skill38-forward-update-byte-parity-pass",
+    "current157-final-windows-and-android-runtime-passed-foreground-restored-pass",
+    "current157-template38-propagation-and-downstream-consumers-pass"
   ],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
-  "verifiedAt": "2026-10-24T10:07:25.638730+00:00",
-  "verificationNote": "Template36 and current1.5.6 verified: 443 tests, analyze, format, Windows/Web/three-ABI Android Release, APK certificate byte continuity, native125%DPI compact sidebar and single Back, MuMu0 portrait/landscape and Back. Consumer package and template propagation verified through the canonical update command; business forks remain unchanged. Native Debug baseline is inherited because native source is unchanged. Kotlin is independent; system/API goals remain open.",
-  "verificationLocalEvidence": "release/flutter-design-1.5.6/verification.json",
+  "verifiedAt": "2026-10-24T20:49:51.031291+00:00",
+  "verificationNote": "Template38 and current1.5.7 verified: six final gates exit0, 482 regression tests, Windows/Web/three-ABI Android Release. Template has 317 managed files and 373 archive entries with zero installed byte drift. Final Windows and Android runtime reports both passed; the exact Windows foreground was restored and the UI lock released. Template propagation and both real Neko consumers passed. APK signature checks remain part of final packaging. Kotlin is independent; system/API goals remain open.",
+  "verificationLocalEvidence": ".tmp/goal-closeout-20261023/v157-final-runtime.json",
   "previousTemplate29Verification": {
     "schemaVersion": 1,
     "skillMarker": "flutter-app-design@init-1",
@@ -94,5 +103,13 @@
     "verificationEvidence": "https://github.com/nekobyran/flutter-design/releases/download/v1.5.1/flutter-design-v1.5.1-verification.json",
     "verificationLocalEvidence": ".tmp/web-zoom-20261016/verification.json"
   },
-  "verificationEvidence": "https://github.com/nekobyran/flutter-design/releases/download/v1.5.6/verification.json"
+  "verificationSupportingEvidence": [
+    ".tmp/goal-closeout-20261023/v157-final/gates.json",
+    ".tmp/goal-closeout-20261023/v157-final/regression.log",
+    "skill-package/flutter-app-design/standard_template_manifest.json",
+    "skill-package/flutter-app-design/templates/initialized_blank_flutter.zip",
+    ".tmp/goal-closeout-20261023/installed-upstream157.json",
+    ".tmp/upstream-confirm-20261024/propagation38.log",
+    ".tmp/upstream-confirm-20261024/downstream-final.json"
+  ]
 }

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
+
 import '../../theme/app_theme.dart';
 import '../../theme/app_ui_tokens.dart';
 
+import 'adaptive_action_menu.dart';
 import 'adaptive_master_detail_layout.dart';
 import 'app_acrylic_material.dart';
 import 'app_master_detail_pane_header.dart';
@@ -9,6 +13,35 @@ import 'app_page_header.dart';
 
 /// Presentation mode for [AppAdaptiveConversationSidebar].
 enum AppConversationSidebarVariant { chat, project }
+
+/// One row action for [AppConversationSidebarItem.actions].
+///
+/// The same descriptor backs the swipe pane and the row action menu, so
+/// pointer, touch and keyboard users trigger identical behavior.
+@immutable
+class AppConversationSidebarAction {
+  const AppConversationSidebarAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.color,
+    this.foregroundColor,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  /// Swipe pane background. The row menu keeps the Material menu surface.
+  final Color? color;
+
+  /// Swipe pane label color.
+  final Color? foregroundColor;
+
+  /// Marks the action as destructive inside the row menu.
+  final bool destructive;
+}
 
 @immutable
 class AppConversationSidebarItem {
@@ -18,6 +51,9 @@ class AppConversationSidebarItem {
     this.subtitle,
     this.icon,
     this.enabled = true,
+    this.leading,
+    this.trailing,
+    this.actions = const [],
   });
 
   final String id;
@@ -25,6 +61,17 @@ class AppConversationSidebarItem {
   final String? subtitle;
   final IconData? icon;
   final bool enabled;
+
+  /// Replaces the default leading avatar or icon when provided, for example a
+  /// real contact or group avatar.
+  final Widget? leading;
+
+  /// Caller owned trailing metadata such as the last message time, an unread
+  /// count or a muted marker.
+  final Widget? trailing;
+
+  /// Row actions shared by the swipe pane and the row action menu.
+  final List<AppConversationSidebarAction> actions;
 }
 
 @immutable
@@ -52,11 +99,18 @@ class AppConversationSidebarGroup {
 ///   circular icon on the left, title and detail text on the right.
 /// * [AppConversationSidebarVariant.project] shows expandable project groups;
 ///   group and child icons are optional.
+/// * [AppConversationSidebarItem.leading] and
+///   [AppConversationSidebarItem.trailing] let a caller supply a real avatar
+///   and row metadata instead of the default icon or a bare subtitle.
+/// * [AppConversationSidebarItem.actions] renders the same callbacks in a
+///   swipe pane and in the row action menu; a desktop secondary click opens
+///   that menu directly.
 /// * [titleOnly] renders the master list with titles only. Item subtitles and
 ///   decorative icons are hidden, while a single project group lists its items
 ///   directly without a redundant group header.
 /// * Wide/landscape layouts render as a master-detail page.
 /// * Narrow/portrait layouts render a list and push a standalone detail route.
+///   [showCompactHeader] controls that route's own [AppPageHeader].
 class AppAdaptiveConversationSidebar extends StatefulWidget {
   const AppAdaptiveConversationSidebar.chat({
     super.key,
@@ -71,6 +125,7 @@ class AppAdaptiveConversationSidebar extends StatefulWidget {
     this.masterWidth,
     this.breakpoint,
     this.titleOnly = false,
+    this.showCompactHeader = true,
   }) : variant = AppConversationSidebarVariant.chat,
        groups = const [];
 
@@ -87,6 +142,7 @@ class AppAdaptiveConversationSidebar extends StatefulWidget {
     this.masterWidth,
     this.breakpoint,
     this.titleOnly = false,
+    this.showCompactHeader = true,
   }) : variant = AppConversationSidebarVariant.project,
        items = const [];
 
@@ -104,6 +160,12 @@ class AppAdaptiveConversationSidebar extends StatefulWidget {
   final double? masterWidth;
   final double? breakpoint;
   final bool titleOnly;
+
+  /// Whether the pushed compact detail route renders its own
+  /// [AppPageHeader]. Disable when [detailBuilder] already owns a standard
+  /// header with Back support. Wide layouts render the detail inside the
+  /// master-detail page and never show this header.
+  final bool showCompactHeader;
 
   @override
   State<AppAdaptiveConversationSidebar> createState() =>
@@ -148,7 +210,13 @@ class _AppAdaptiveConversationSidebarState
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppPageHeader(title: item.title, subtitle: item.subtitle),
+                Offstage(
+                  offstage: !widget.showCompactHeader,
+                  child: AppPageHeader(
+                    title: item.title,
+                    subtitle: item.subtitle,
+                  ),
+                ),
                 Expanded(child: widget.detailBuilder(routeContext, item)),
               ],
             ),
@@ -472,58 +540,99 @@ class _ConversationItemTile extends StatelessWidget {
   final bool dense;
   final bool titleOnly;
 
+  /// Disabled rows keep the frozen sidebar semantics: no swipe pane and no
+  /// row menu, so row actions cannot mutate state.
+  bool get _actionsAvailable => item.enabled && item.actions.isNotEmpty;
+
   @override
   Widget build(BuildContext context) {
+    final desktop = AppUiTokens.usesDesktopLayout(context);
+    if (titleOnly) {
+      final row = _buildTitleOnlyRow(context, desktop);
+      if (!_actionsAvailable) return row;
+      // Compact rows keep their 28dp/60dp metrics: the actions stay reachable
+      // through the swipe pane and the row menu instead of an extra trailing
+      // button.
+      return _ConversationRowMenu(
+        item: item,
+        builder: (menuContext, showMenu) =>
+            _ConversationSwipePane(item: item, child: row),
+      );
+    }
+
+    if (!_actionsAvailable) {
+      return _buildRow(context, desktop, showMenu: null);
+    }
+    return _ConversationRowMenu(
+      item: item,
+      builder: (menuContext, showMenu) => _ConversationSwipePane(
+        item: item,
+        child: _buildRow(menuContext, desktop, showMenu: showMenu),
+      ),
+    );
+  }
+
+  Widget _buildTitleOnlyRow(BuildContext context, bool desktop) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final foreground = selected
         ? scheme.onSecondaryContainer
         : scheme.onSurface;
-    final desktop = AppUiTokens.usesDesktopLayout(context);
-    if (titleOnly) {
-      return Semantics(
-        selected: selected,
-        button: true,
-        label: item.title,
-        child: Material(
-          color: selected ? scheme.secondaryContainer : Colors.transparent,
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: item.title,
+      child: Material(
+        color: selected ? scheme.secondaryContainer : Colors.transparent,
+        borderRadius: BorderRadius.circular(
+          desktop ? AppUiTokens.desktopSurfaceRadius : 20,
+        ),
+        child: InkWell(
           borderRadius: BorderRadius.circular(
             desktop ? AppUiTokens.desktopSurfaceRadius : 20,
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(
-              desktop ? AppUiTokens.desktopSurfaceRadius : 20,
+          onTap: item.enabled ? onSelected : null,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: desktop ? AppUiTokens.desktopCompactRowMinHeight : 60,
             ),
-            onTap: item.enabled ? onSelected : null,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: desktop
-                    ? AppUiTokens.desktopCompactRowMinHeight
-                    : 60,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: desktop ? 10 : 16,
+                vertical: desktop ? 4 : 12,
               ),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: desktop ? 10 : 16,
-                  vertical: desktop ? 4 : 12,
-                ),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    item.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: foreground,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                    ),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: foreground,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   ),
                 ),
               ),
             ),
           ),
         ),
-      );
-    }
+      ),
+    );
+  }
+
+  Widget _buildRow(
+    BuildContext context,
+    bool desktop, {
+    required VoidCallback? showMenu,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final foreground = selected
+        ? scheme.onSecondaryContainer
+        : scheme.onSurface;
+    final radius = BorderRadius.circular(
+      desktop ? AppUiTokens.desktopSurfaceRadius : 20,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Semantics(
@@ -532,13 +641,9 @@ class _ConversationItemTile extends StatelessWidget {
         label: item.title,
         child: Material(
           color: selected ? scheme.secondaryContainer : Colors.transparent,
-          borderRadius: BorderRadius.circular(
-            desktop ? AppUiTokens.desktopSurfaceRadius : 20,
-          ),
+          borderRadius: radius,
           child: InkWell(
-            borderRadius: BorderRadius.circular(
-              desktop ? AppUiTokens.desktopSurfaceRadius : 20,
-            ),
+            borderRadius: radius,
             onTap: item.enabled ? onSelected : null,
             child: Padding(
               padding: EdgeInsets.symmetric(
@@ -553,7 +658,10 @@ class _ConversationItemTile extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    if (item.icon != null || !dense || desktop) ...[
+                    if (item.leading != null) ...[
+                      item.leading!,
+                      const SizedBox(width: 12),
+                    ] else if (item.icon != null || !dense || desktop) ...[
                       if (desktop)
                         Icon(
                           item.icon ?? Icons.chat_bubble_rounded,
@@ -609,6 +717,28 @@ class _ConversationItemTile extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (item.trailing != null) ...[
+                      const SizedBox(width: 6),
+                      item.trailing!,
+                    ],
+                    if (showMenu != null) ...[
+                      const SizedBox(width: 2),
+                      IconButton(
+                        key: ValueKey('app-conversation-actions-${item.id}'),
+                        tooltip: '${item.title} 操作',
+                        padding: EdgeInsets.zero,
+                        constraints: BoxConstraints.tightFor(
+                          width: desktop ? 28 : 36,
+                          height: desktop ? 28 : 36,
+                        ),
+                        onPressed: showMenu,
+                        icon: Icon(
+                          Icons.more_horiz_rounded,
+                          size: dense ? 18 : 20,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -617,6 +747,93 @@ class _ConversationItemTile extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Row action menu shared by a trailing button, a desktop secondary click and
+/// a mobile long press. Entries mirror [AppConversationSidebarItem.actions].
+class _ConversationRowMenu extends StatelessWidget {
+  const _ConversationRowMenu({required this.item, required this.builder});
+
+  final AppConversationSidebarItem item;
+  final Widget Function(BuildContext context, VoidCallback? showMenu) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppAdaptiveActionMenu(
+      semanticLabel: '${item.title} 操作',
+      entries: [
+        for (final action in item.actions)
+          AppActionMenuItem(
+            label: action.label,
+            icon: action.icon,
+            destructive: action.destructive,
+            onPressed: action.onPressed,
+          ),
+      ],
+      builder: (menuContext, showMenu) {
+        // The row InkWell already owns the focus node; bind the platform
+        // context-menu keys to it instead of adding another focus target.
+        return CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.f10, shift: true): () =>
+                showMenu?.call(),
+            const SingleActivator(LogicalKeyboardKey.contextMenu): () =>
+                showMenu?.call(),
+          },
+          child: builder(menuContext, showMenu),
+        );
+      },
+    );
+  }
+}
+
+/// Swipe pane that reuses [AppConversationSidebarItem.actions], so the swipe
+/// gesture and the row menu always expose the same callbacks.
+class _ConversationSwipePane extends StatelessWidget {
+  const _ConversationSwipePane({required this.item, required this.child});
+
+  final AppConversationSidebarItem item;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final rowWidth = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        return Slidable(
+          key: ValueKey('app-conversation-slidable-${item.id}'),
+          endActionPane: ActionPane(
+            motion: const DrawerMotion(),
+            extentRatio: _actionExtentRatio(rowWidth, item.actions.length),
+            children: [
+              for (final action in item.actions)
+                SlidableAction(
+                  onPressed: (_) => action.onPressed(),
+                  backgroundColor:
+                      action.color ?? scheme.surfaceContainerHighest,
+                  foregroundColor: action.foregroundColor ?? scheme.onSurface,
+                  // The swipe pane stays label-only; the icon lives in the
+                  // matching row menu entry.
+                  label: action.label,
+                ),
+            ],
+          ),
+          child: child,
+        );
+      },
+    );
+  }
+
+  /// Share of the actual row width the swipe pane occupies, so the labels stay
+  /// legible and never overflow on narrow or wide sidebars.
+  double _actionExtentRatio(double rowWidth, int count) {
+    final perAction = 84.0 * count;
+    if (rowWidth <= 0) return .8;
+    return (perAction / rowWidth).clamp(.35, .92).toDouble();
   }
 }
 

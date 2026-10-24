@@ -551,6 +551,15 @@ LRESULT WindowChromeHost::HandleTopLevelMessage(HWND hwnd, UINT message,
     case WM_NCCALCSIZE:
       return 0;
     case WM_NCACTIVATE:
+      // The caption is painted inside the client area and the non-client band
+      // is collapsed, so there is no frame to draw. Returning FALSE vetoes the
+      // activation change, which keeps this window active and stops an owned
+      // modal dialog (for example the native SaveAs dialog) from activating.
+      // WM_NCACTIVATE must report TRUE to let the system finish the change.
+      if (IsIconic(hwnd)) {
+        break;
+      }
+      return TRUE;
     case WM_NCPAINT:
     case WM_NCUAHDRAWCAPTION:
     case WM_NCUAHDRAWFRAME:

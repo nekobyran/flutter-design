@@ -7,10 +7,14 @@ import 'package:flutter_design/src/shared/widgets/app_responsive_grid.dart';
 
 import 'support/showcase/glass_prewarm.dart';
 
-Finder navigationDestination(String label) => find.byWidgetPredicate(
-  (widget) =>
-      widget.key == ValueKey('app-navigation-destination-$label') ||
-      widget is NavigationDestination && widget.label == label,
+Finder navigationDestination(String label) => find.descendant(
+  of: find.byWidgetPredicate(
+    (widget) =>
+        widget is NavigationBar ||
+        widget is NavigationRail ||
+        widget.key == const ValueKey('app-navigation-sidebar-destinations'),
+  ),
+  matching: find.text(label),
 );
 
 void main() {

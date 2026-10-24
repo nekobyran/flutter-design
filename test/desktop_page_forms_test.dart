@@ -80,12 +80,89 @@ void main() {
       expect(
         material.borderRadius,
         BorderRadius.horizontal(
-          left: Radius.circular(platform == TargetPlatform.windows ? 10 : 0),
+          left: Radius.circular(platform == TargetPlatform.windows ? 10 : 24),
         ),
       );
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('landscape mobile master-detail rounds both left corners', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      Column(
+        children: [
+          Expanded(
+            child: AppAdaptiveMasterDetailLayout(
+              detailKey: const ValueKey('landscape-adaptive-detail'),
+              master: const SizedBox.expand(),
+              detail: const SizedBox.expand(),
+            ),
+          ),
+          Expanded(
+            child: AppSidebarMasterDetailLayout(
+              compactSidebarOpen: false,
+              onCompactSidebarChanged: (_) {},
+              detailKey: const ValueKey('landscape-context-detail'),
+              sidebar: const SizedBox.expand(),
+              detail: const SizedBox.expand(),
+            ),
+          ),
+        ],
+      ),
+      platform: TargetPlatform.android,
+      width: 900,
+    );
+    // Mobile keeps its own 24dp pane profile on the wide presentation.
+    const expected = BorderRadius.only(
+      topLeft: Radius.circular(24),
+      bottomLeft: Radius.circular(24),
+    );
+    for (final key in [
+      'landscape-adaptive-detail',
+      'landscape-context-detail',
+    ]) {
+      final detail = tester.widget<Material>(find.byKey(ValueKey(key)));
+      expect(detail.borderRadius, expected, reason: key);
+      final radius = detail.borderRadius! as BorderRadius;
+      expect(radius.topLeft.x, greaterThan(0), reason: key);
+      expect(radius.bottomLeft.x, greaterThan(0), reason: key);
+      expect(radius.topRight, Radius.zero, reason: key);
+      expect(radius.bottomRight, Radius.zero, reason: key);
+      expect(detail.clipBehavior, Clip.antiAlias, reason: key);
+      expect(detail.color!.a, 1, reason: key);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('compact context master-detail keeps a square detail page', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      AppSidebarMasterDetailLayout(
+        compactSidebarOpen: false,
+        onCompactSidebarChanged: (_) {},
+        detailKey: const ValueKey('compact-context-detail'),
+        sidebar: const SizedBox.expand(),
+        detail: const SizedBox.expand(),
+      ),
+      platform: TargetPlatform.android,
+      width: 700,
+    );
+    expect(
+      find.byKey(const ValueKey('app-sidebar-master-detail-compact')),
+      findsOneWidget,
+    );
+    final detail = tester.widget<Material>(
+      find.byKey(const ValueKey('compact-context-detail')),
+    );
+    expect(detail.borderRadius, isNull);
+    expect(detail.color!.a, 1);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('explicit master width and radius override desktop defaults', (
     tester,
