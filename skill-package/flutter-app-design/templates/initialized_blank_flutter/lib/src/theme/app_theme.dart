@@ -407,7 +407,14 @@ abstract final class AppTheme {
       padding: const WidgetStatePropertyAll(EdgeInsets.all(4)),
     );
 
+    // ThemeData.localize merges script geometry *under* the base text theme.
+    // Writing the desktop roles into the text themes as well as `typography`
+    // keeps the compact scale explicit: it survives any script category, and
+    // a widget reading `Theme.of(context).textTheme` sees the same sizes
+    // before localization runs.
     return theme.copyWith(
+      textTheme: _desktopGeometry(theme.textTheme),
+      primaryTextTheme: _desktopGeometry(theme.primaryTextTheme),
       visualDensity: VisualDensity.compact,
       filledButtonTheme: FilledButtonThemeData(
         style: theme.filledButtonTheme.style?.merge(buttonStyle) ?? buttonStyle,
@@ -494,9 +501,10 @@ abstract final class AppTheme {
     );
   }
 
-  // Reuses the desktop role approach of fluent_ui's Windows type ramp while
-  // retaining Material roles, weights, colors and script-specific baselines.
-  // App and system text preferences belong to AppTextScale, not this ramp.
+  // Applies a compact IDE type ramp to the Material roles: 13dp working text,
+  // 12dp supporting text and an 18dp section heading. Material weights, colors
+  // and script baselines stay intact. App and system text preferences belong
+  // to AppTextScale, not this ramp.
   static TextTheme _desktopGeometry(TextTheme geometry) {
     TextStyle? role(
       TextStyle? style,
@@ -510,54 +518,93 @@ abstract final class AppTheme {
       letterSpacing: 0,
     );
 
-    // Windows effective-pixel roles, also used by fluent_ui. Compact pane
-    // headings use Body Large Strong; ordinary labels retain Body/Caption.
+    // Compact pane headings use Body Large Strong; ordinary labels retain
+    // Body/Caption.
     return geometry.copyWith(
       displayLarge: role(
         geometry.displayLarge,
-        40,
-        52,
+        AppDesktopDensity.heroFontSize,
+        AppDesktopDensity.heroLineHeight,
         weight: FontWeight.w600,
       ),
       displayMedium: role(
         geometry.displayMedium,
-        28,
-        36,
+        AppDesktopDensity.displayFontSize,
+        AppDesktopDensity.displayLineHeight,
         weight: FontWeight.w600,
       ),
       displaySmall: role(
         geometry.displaySmall,
-        28,
-        36,
+        AppDesktopDensity.displayFontSize,
+        AppDesktopDensity.displayLineHeight,
         weight: FontWeight.w600,
       ),
       headlineLarge: role(
         geometry.headlineLarge,
-        28,
-        36,
+        AppDesktopDensity.displayFontSize,
+        AppDesktopDensity.displayLineHeight,
         weight: FontWeight.w600,
       ),
       headlineMedium: role(
         geometry.headlineMedium,
-        20,
-        28,
+        AppDesktopDensity.headingFontSize,
+        AppDesktopDensity.headingLineHeight,
         weight: FontWeight.w600,
       ),
       headlineSmall: role(
         geometry.headlineSmall,
-        20,
-        28,
+        AppDesktopDensity.headingFontSize,
+        AppDesktopDensity.headingLineHeight,
         weight: FontWeight.w600,
       ),
-      titleLarge: role(geometry.titleLarge, 18, 24, weight: FontWeight.w600),
-      titleMedium: role(geometry.titleMedium, 14, 20, weight: FontWeight.w600),
-      titleSmall: role(geometry.titleSmall, 14, 20, weight: FontWeight.w600),
-      bodyLarge: role(geometry.bodyLarge, 14, 20),
-      bodyMedium: role(geometry.bodyMedium, 14, 20),
-      bodySmall: role(geometry.bodySmall, 12, 16),
-      labelLarge: role(geometry.labelLarge, 14, 20),
-      labelMedium: role(geometry.labelMedium, 12, 16),
-      labelSmall: role(geometry.labelSmall, 12, 16),
+      titleLarge: role(
+        geometry.titleLarge,
+        AppDesktopDensity.titleLargeFontSize,
+        AppDesktopDensity.titleLargeLineHeight,
+        weight: FontWeight.w600,
+      ),
+      titleMedium: role(
+        geometry.titleMedium,
+        AppDesktopDensity.bodyFontSize,
+        AppDesktopDensity.bodyLineHeight,
+        weight: FontWeight.w600,
+      ),
+      titleSmall: role(
+        geometry.titleSmall,
+        AppDesktopDensity.bodyFontSize,
+        AppDesktopDensity.bodyLineHeight,
+        weight: FontWeight.w600,
+      ),
+      bodyLarge: role(
+        geometry.bodyLarge,
+        AppDesktopDensity.bodyLargeFontSize,
+        AppDesktopDensity.bodyLargeLineHeight,
+      ),
+      bodyMedium: role(
+        geometry.bodyMedium,
+        AppDesktopDensity.bodyFontSize,
+        AppDesktopDensity.bodyLineHeight,
+      ),
+      bodySmall: role(
+        geometry.bodySmall,
+        AppDesktopDensity.supportingFontSize,
+        AppDesktopDensity.supportingLineHeight,
+      ),
+      labelLarge: role(
+        geometry.labelLarge,
+        AppDesktopDensity.bodyFontSize,
+        AppDesktopDensity.bodyLineHeight,
+      ),
+      labelMedium: role(
+        geometry.labelMedium,
+        AppDesktopDensity.supportingFontSize,
+        AppDesktopDensity.supportingLineHeight,
+      ),
+      labelSmall: role(
+        geometry.labelSmall,
+        AppDesktopDensity.supportingFontSize,
+        AppDesktopDensity.supportingLineHeight,
+      ),
     );
   }
 }

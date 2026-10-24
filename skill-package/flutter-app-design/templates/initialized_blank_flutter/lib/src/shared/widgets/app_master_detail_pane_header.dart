@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_ui_tokens.dart';
+import 'app_auto_page_back_button.dart';
 
 const appMasterDetailSelectionDuration = Duration(milliseconds: 160);
 
@@ -46,15 +47,11 @@ class AppMasterDetailPaneHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final desktop = AppUiTokens.usesDesktopLayout(context);
     final leadingSize = desktop ? AppUiTokens.desktopHeaderLeadingSize : 48.0;
-    final navigator = Navigator.maybeOf(context);
     final effectiveLeading =
         leading ??
-        (automaticallyImplyLeading && (navigator?.canPop() ?? false)
-            ? IconButton(
-                key: const ValueKey('app-pane-header-auto-back'),
-                tooltip: '返回',
-                onPressed: () => navigator?.maybePop(),
-                icon: const Icon(Icons.arrow_back_rounded),
+        (automaticallyImplyLeading && AppAutoPageBackButton.isAvailable(context)
+            ? const AppAutoPageBackButton(
+                key: ValueKey('app-pane-header-auto-back'),
               )
             : null);
     return SafeArea(

@@ -1,5 +1,5 @@
 {
-  "version": "1.5.5+4049",
+  "version": "1.5.6+4050",
   "selection_policy": {
     "prefer": "app_owned_when_listed",
     "hide_replaced_material_controls": [
@@ -106,7 +106,7 @@
       "name": "AppAdaptiveConversationSidebar",
       "asset": "assets/shared/widgets/app_adaptive_conversation_sidebar.dart",
       "category": "navigation",
-      "notes": "一个组件覆盖聊天与工程侧栏形态；横竖屏自适应由 package 负责，详情内容保持不透明，根背景与导航共享材质。",
+      "notes": "聊天/工程侧栏支持 titleOnly 纯标题、单工程直接条目、桌面紧凑排版和独立页自动返回；详情保持不透明，根与导航共享材质。",
       "chineseName": "聊天与工程侧栏",
       "englishName": "AppAdaptiveConversationSidebar"
     },
@@ -122,7 +122,7 @@
       "name": "AppCircularCapacityIndicator",
       "asset": "assets/shared/widgets/app_circular_capacity_indicator.dart",
       "category": "progress",
-      "notes": "仅绘制使用量高亮圆弧、无完整底轨的圆圈容量控件；中央显示占用百分比，进度变化平滑动画，颜色按 Material primary、secondary、tertiary 层级切换。",
+      "notes": "圆圈波浪容量指示器；直接复用 AppWavyProgressIndicator 的形状与持续波相位，透明底轨、使用量百分比和减少动画语义由公共组件处理。",
       "chineseName": "圆圈容量指示器",
       "englishName": "AppCircularCapacityIndicator"
     },
@@ -247,6 +247,14 @@
       "notes": "标准页面标题、安全区与自动返回入口。",
       "chineseName": "标准页面标题栏",
       "englishName": "AppPageHeader"
+    },
+    {
+      "name": "AppAutoPageBackButton",
+      "asset": "assets/shared/widgets/app_auto_page_back_button.dart",
+      "category": "navigation",
+      "notes": "页面级返回入口；按当前 route 的 impliesAppBarDismissal 自动显示，主页面与首路由不出现，点击走 Navigator.maybePop；宿主显式 leading 优先。",
+      "chineseName": "自动页面返回按钮",
+      "englishName": "AppAutoPageBackButton"
     },
     {
       "name": "AppResponsiveGrid",
@@ -530,6 +538,22 @@
       "notes": "工作区标签栏；与 AppTabbedWorkspaceController 配合，支持标签拖动排序、异步关闭确认、可选拆窗回调，宿主经既有controller ownership API接入与横向响应式滚动。",
       "chineseName": "工作区标签栏",
       "englishName": "AppWorkspaceTabBar"
+    },
+    {
+      "name": "AppDesktopDensity",
+      "asset": "assets/theme/app_ui_tokens.dart",
+      "category": "theme",
+      "notes": "公共桌面紧凑排版策略；由 AppTheme.create 自动应用，正文 13/18、强调正文 14/20、辅助文字 12/16，单行导航最小 28dp 并随系统文字放大扩高。DPI 与系统文字缩放独立保留，移动端使用触控排版。",
+      "chineseName": "桌面紧凑密度",
+      "englishName": "AppDesktopDensity"
+    },
+    {
+      "name": "AppResponsiveGridDensity",
+      "asset": "assets/shared/widgets/app_responsive_grid.dart",
+      "category": "layout",
+      "notes": "响应式网格平台密度；of(context) 自动选择桌面或移动预设，传入 AppResponsiveGrid.density 使用。业务显式指定尺寸、间距和内边距优先。",
+      "chineseName": "响应式网格密度",
+      "englishName": "AppResponsiveGridDensity"
     }
   ],
   "standardTemplateAutoUpdate": {

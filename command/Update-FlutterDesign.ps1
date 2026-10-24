@@ -1,9 +1,10 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)]
-    [string]$ProjectRoot,
-    [switch]$DryRun
+    [string]$ProjectRoot = (Get-Location).Path,
+    [switch]$DryRun,
+    [switch]$SkipTemplate,
+    [switch]$SkipPubGet
 )
 
 Set-StrictMode -Version Latest
@@ -21,53 +22,59 @@ if (-not (Test-Path -LiteralPath $pubspec -PathType Leaf)) {
     throw "Flutter project pubspec.yaml was not found: $pubspec"
 }
 
-$flutter = Join-Path 'D:\vibecoding\sdk\flutter\bin' 'flutter.bat'
 $dart = Join-Path 'D:\vibecoding\sdk\flutter\bin' 'dart.bat'
 if (-not (Test-Path -LiteralPath $dart -PathType Leaf)) {
     $dartCommand = Get-Command dart -ErrorAction Stop
     $dart = $dartCommand.Source
 }
+$flutter = Join-Path 'D:\vibecoding\sdk\flutter\bin' 'flutter.bat'
 if (-not (Test-Path -LiteralPath $flutter -PathType Leaf)) {
     $flutterCommand = Get-Command flutter -ErrorAction Stop
     $flutter = $flutterCommand.Source
 }
 
-$repoDescriptor = "flutter_design@{path: $($repoRoot.Replace('\', '/'))}"
-$addArguments = @(
-    'pub', 'add',
-    '--directory', $resolvedProject,
-    '--no-example',
-    $repoDescriptor
+$updater = Join-Path $repoRoot 'bin/flutter_design_update.dart'
+if (-not (Test-Path -LiteralPath $updater -PathType Leaf)) {
+    throw "FlutterDesign updater was not found: $updater"
+}
+$pwsh = 'C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\native\powershell\pwsh.exe'
+if (-not (Test-Path -LiteralPath $pwsh -PathType Leaf)) {
+    $pwshCommand = Get-Command pwsh -ErrorAction Stop
+    $pwsh = $pwshCommand.Source
+}
+$updateArguments = @(
+    $updater,
+    '--project-root', $resolvedProject,
+    '--package-root', $repoRoot,
+    '--flutter', $flutter,
+    '--dart', $dart,
+    '--pwsh', $pwsh
 )
 if ($DryRun) {
-    $addArguments += '--dry-run'
+    $updateArguments += '--dry-run'
+}
+if ($SkipTemplate) {
+    $updateArguments += '--skip-template'
+}
+if ($SkipPubGet) {
+    $updateArguments += '--skip-pub-get'
+}
+
+$output = @(& $dart @updateArguments 2>&1)
+$exitCode = $LASTEXITCODE
+$output | ForEach-Object { Write-Output $_ }
+if ($exitCode -ne 0) {
+    throw "FlutterDesign update failed with exit code $exitCode"
 }
 
 Write-Output "FLUTTER_DESIGN_ROOT=$repoRoot"
 Write-Output "FLUTTER_DESIGN_PROJECT=$resolvedProject"
-& $dart @addArguments
-if ($LASTEXITCODE -ne 0) {
-    throw "dart pub add failed with exit code $LASTEXITCODE"
-}
-
 if ($DryRun) {
     Write-Output 'FLUTTER_DESIGN_DRY_RUN=1'
     exit 0
 }
-
-Push-Location $resolvedProject
-try {
-    & $flutter pub upgrade flutter_design
-    if ($LASTEXITCODE -ne 0) {
-        throw "flutter pub upgrade failed with exit code $LASTEXITCODE"
-    }
-} finally {
-    Pop-Location
-}
-
 Write-Output 'FLUTTER_DESIGN_UPDATED=1'
 # Windows caption, backdrop and open-with channels belong to the transitive
 # flutter_design_windows plugin. Pub resolves and registers it automatically;
 # native plugin updates take effect after a full Windows rebuild.
-# Template-owned shell files use update_standard_template.ps1 separately.
 Write-Output 'FLUTTER_DESIGN_NOTE=Native plugin changes require a full Windows rebuild; hot reload is not enough.'

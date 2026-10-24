@@ -287,15 +287,7 @@ class _StandardListPage extends StatelessWidget {
         bottom: false,
         child: Column(
           children: [
-            AppPageHeader(
-              title: '标准列表页面',
-              subtitle: '独立页面示例',
-              leading: IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                tooltip: '返回',
-                icon: const Icon(Icons.arrow_back_rounded),
-              ),
-            ),
+            AppPageHeader(title: '标准列表页面', subtitle: '独立页面示例'),
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
@@ -325,15 +317,7 @@ class _StandardEmptyPage extends StatelessWidget {
         bottom: false,
         child: Column(
           children: [
-            AppPageHeader(
-              title: '标准空页面',
-              subtitle: '自带 AppPageHeader 的空内容页面',
-              leading: IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                tooltip: '返回',
-                icon: const Icon(Icons.arrow_back_rounded),
-              ),
-            ),
+            AppPageHeader(title: '标准空页面', subtitle: '自带 AppPageHeader 的空内容页面'),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 48),

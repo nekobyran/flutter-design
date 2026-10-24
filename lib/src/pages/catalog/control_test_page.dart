@@ -33,6 +33,7 @@ import '../../shared/widgets/app_liquid_glass_bottom_bar.dart';
 import '../../shared/widgets/app_wavy_progress_indicator.dart';
 import '../../shared/widgets/app_master_detail_page_route.dart';
 import '../../shared/widgets/app_master_detail_pane_header.dart';
+import '../../shared/widgets/app_auto_page_back_button.dart';
 import '../../shared/widgets/app_music_player.dart';
 import '../../shared/widgets/app_open_with.dart';
 import '../../shared/widgets/app_page_header.dart';
@@ -581,11 +582,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Row(
                   children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      tooltip: '返回',
-                      icon: const Icon(Icons.arrow_back_rounded),
-                    ),
+                    const AppAutoPageBackButton(),
                     const SizedBox(width: 4),
                     Text(
                       definition.title,
@@ -1408,6 +1405,7 @@ class _ControlTestPageState extends State<ControlTestPage> {
         AppAdaptiveConversationSidebar.project(
           title: '工作区',
           subtitle: 'chat / project 两种形态共用一个组件',
+          titleOnly: true,
           selectedId: _conversationSidebarSelectedId,
           onSelected: (value) =>
               setState(() => _conversationSidebarSelectedId = value),
@@ -1420,11 +1418,10 @@ class _ControlTestPageState extends State<ControlTestPage> {
           ],
           groups: const [
             AppConversationSidebarGroup(
-              id: 'chat',
-              title: '聊天界面',
-              subtitle: '每个项目就是一个聊天界面',
+              id: 'workspace',
+              title: '工程项目',
+              subtitle: '单项目直接展示标题，无需展开组头',
               icon: Icons.forum_rounded,
-              initiallyExpanded: true,
               items: [
                 AppConversationSidebarItem(
                   id: 'design',
@@ -1438,13 +1435,6 @@ class _ControlTestPageState extends State<ControlTestPage> {
                   subtitle: '构建、签名、GitHub Release',
                   icon: Icons.rocket_launch_rounded,
                 ),
-              ],
-            ),
-            AppConversationSidebarGroup(
-              id: 'project',
-              title: '工程项目',
-              subtitle: '项目组与项目图标均可为空',
-              items: [
                 AppConversationSidebarItem(
                   id: 'template',
                   title: '标准模板',
@@ -1458,12 +1448,36 @@ class _ControlTestPageState extends State<ControlTestPage> {
               ],
             ),
           ],
-          detailBuilder: (context, item) => Center(
-            child: AppPageHeader(
-              title: item.title,
-              subtitle: item.subtitle ?? '详情页面自动遵循顶栏安全区和返回按钮规范',
-            ),
-          ),
+          detailBuilder: (context, item) {
+            final theme = Theme.of(context);
+            final scheme = theme.colorScheme;
+            return Center(
+              key: const ValueKey('app-conversation-demo-detail'),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      item.title,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      item.subtitle ?? '详情页面自动遵循顶栏安全区和返回按钮规范',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ControlDemoKind.liquidGlassBottomBar => AppLiquidGlassPage(
         body: ListView.builder(
@@ -2248,11 +2262,7 @@ class _MasterDetailPaneHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final leading = onBack != null
-        ? IconButton(
-            onPressed: onBack,
-            tooltip: '返回',
-            icon: const Icon(Icons.arrow_back_rounded),
-          )
+        ? AppAutoPageBackButton(onPressed: onBack)
         : onMenu != null
         ? IconButton(
             key: const ValueKey('sidebar-master-detail-menu'),
@@ -2289,11 +2299,7 @@ class _FullPageInlineHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppPageHeader(
       title: definition.title,
-      leading: IconButton(
-        onPressed: onBack,
-        tooltip: '返回',
-        icon: const Icon(Icons.arrow_back_rounded),
-      ),
+      leading: AppAutoPageBackButton(onPressed: onBack),
       actions: definition.owned ? const [_OwnedTestBadge()] : const [],
     );
   }

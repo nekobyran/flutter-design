@@ -51,10 +51,14 @@ void main() {
     expect(shellContract, contains('DWMWA_WINDOW_CORNER_PREFERENCE'));
   });
 
-  test('package delivery keeps the Windows plugin and public shell Dart', () {
+  test('package delivery keeps the Windows plugin and unified updater', () {
     final pubignore = File('.pubignore').readAsStringSync();
     final pubspec = File('pubspec.yaml').readAsStringSync();
     final updater = File('command/Update-FlutterDesign.ps1').readAsStringSync();
+    final updateCore = File(
+      'bin/src/flutter_design_updater.dart',
+    ).readAsStringSync();
+    final updateCli = File('bin/flutter_design_update.dart').readAsStringSync();
     final stockRunner = File(
       'windows/runner/flutter_window.cpp',
     ).readAsStringSync();
@@ -76,9 +80,14 @@ void main() {
     );
     expect(pubspec, contains('flutter_design_windows:'));
     expect(pubspec, contains('path: plugin/flutter_design_windows'));
-    expect(updater, contains(r'flutter_design@{path:'));
+    expect(updater, contains('bin/flutter_design_update.dart'));
     expect(updater, isNot(contains(r'flutter_design_windows@{path:')));
-    expect(updater, contains('flutter pub upgrade flutter_design'));
+    expect(updateCli, contains('FlutterDesignUpdater'));
+    expect(updateCore, contains("'flutter_design@{path:"));
+    expect(updateCore, contains('package_config.json'));
+    expect(updateCore, contains('update_standard_template.ps1'));
+    expect(updateCore, contains("'pub', 'get'"));
+    expect(updateCore, contains("'fork'"));
     expect(
       stockRunner,
       contains('RegisterPlugins(flutter_controller_->engine());'),

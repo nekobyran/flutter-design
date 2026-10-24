@@ -253,6 +253,8 @@ function New-PackageArchive {
     try {
         $requiredEntries = @(
             'pubspec.yaml',
+            'bin/flutter_design_update.dart',
+            'bin/src/flutter_design_updater.dart',
             'command/Update-FlutterDesign.ps1',
             'command/Update-FlutterDesign.cmd',
             'command/FlutterDesign.ActiveSource.ps1',

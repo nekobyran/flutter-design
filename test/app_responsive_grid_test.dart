@@ -502,4 +502,62 @@ void main() {
       }
     });
   });
+
+  group('AppResponsiveGridDensity', () {
+    Future<void> pumpWithDensity(
+      WidgetTester tester,
+      TargetPlatform platform, {
+      double? itemExtent,
+    }) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(useMaterial3: true, platform: platform),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => AppResponsiveGrid(
+                density: AppResponsiveGridDensity.of(context),
+                itemExtent: itemExtent,
+                itemCount: 4,
+                itemBuilder: (context, index) => const SizedBox(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    SliverGridDelegateWithFixedCrossAxisCount delegate(WidgetTester tester) =>
+        tester.widget<GridView>(find.byType(GridView)).gridDelegate
+            as SliverGridDelegateWithFixedCrossAxisCount;
+
+    testWidgets('desktop preset tightens extent and gaps', (tester) async {
+      await pumpWithDensity(tester, TargetPlatform.windows);
+
+      expect(delegate(tester).mainAxisExtent, 128);
+      expect(delegate(tester).crossAxisSpacing, 12);
+      expect(delegate(tester).mainAxisSpacing, 12);
+      expect(_columnsOf(tester), 4);
+    });
+
+    testWidgets('touch keeps the catalogs standard extent', (tester) async {
+      await pumpWithDensity(tester, TargetPlatform.android);
+
+      expect(delegate(tester).mainAxisExtent, 240);
+      expect(delegate(tester).crossAxisSpacing, 14);
+    });
+
+    testWidgets('an explicit extent overrides the desktop preset', (
+      tester,
+    ) async {
+      await pumpWithDensity(tester, TargetPlatform.windows, itemExtent: 96);
+
+      expect(delegate(tester).mainAxisExtent, 96);
+    });
+  });
 }

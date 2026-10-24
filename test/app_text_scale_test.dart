@@ -149,7 +149,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(observed.bodyMedium!.fontSize, 14);
+      expect(observed.bodyMedium!.fontSize, 13);
       expect(observed.bodySmall!.fontSize, 12);
       expect(observed.titleLarge!.fontSize, 18);
       expect(observed.titleLarge!.height, 24 / 18);
@@ -160,7 +160,7 @@ void main() {
         observed.bodyMedium!.fontFamilyFallback,
         contains('Microsoft YaHei UI'),
       );
-      expect(observed.bodyMedium!.height, 20 / 14);
+      expect(observed.bodyMedium!.height, 18 / 13);
       expect(tester.takeException(), isNull);
     });
   }

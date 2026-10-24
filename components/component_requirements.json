@@ -318,7 +318,7 @@
       }
     },
     "AppAdaptiveConversationSidebar": {
-      "usage": "一个组件覆盖聊天与工程侧栏形态；横竖屏自适应由 package 负责。",
+      "usage": "聊天/工程侧栏：titleOnly: true 隐藏主栏简介与装饰图标；单工程直接平铺条目并显示项目名，多工程保留展开。桌面紧凑行随系统文字扩高，手机保持触控尺寸；独立页面自动返回，详情数据受控。",
       "requirementIds": [
         "flutter/architecture-theme:13",
         "flutter/architecture-theme:14",
@@ -401,7 +401,7 @@
       }
     },
     "AppCircularCapacityIndicator": {
-      "usage": "仅绘制使用量高亮圆弧、无完整底轨的圆圈容量控件；中央显示占用百分比，进度变化平滑动画，颜色按 Material primary、secondary、tertiary 层级切换。",
+      "usage": "圆圈波浪容量指示器；复用公共波浪形状和动画，使用量受控、底轨透明，系统减少动画时停止。",
       "requirementIds": [
         "flutter/architecture-theme:13",
         "flutter/architecture-theme:14",
@@ -925,6 +925,31 @@
       "platforms": {
         "flutter": {
           "sourcePath": "lib/src/shared/widgets/app_page_header.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      }
+    },
+    "AppAutoPageBackButton": {
+      "usage": "页面级返回按钮；按当前 route 的 impliesAppBarDismissal 自动显示，主页面与首路由不出现，点击走 Navigator.maybePop；宿主显式 leading 优先。",
+      "requirementIds": [
+        "flutter/architecture-theme:13",
+        "flutter/architecture-theme:14",
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/controls-navigation:3",
+        "flutter/controls-navigation:4",
+        "flutter/pages-layout:1"
+      ],
+      "guidance": [
+        "components/guidance/flutter/architecture-theme.md",
+        "components/guidance/flutter/controls-navigation.md",
+        "components/guidance/flutter/pages-layout.md"
+      ],
+      "sourcePath": "lib/src/shared/widgets/app_auto_page_back_button.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/shared/widgets/app_auto_page_back_button.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
         }
       }
@@ -2824,6 +2849,91 @@
           "publicImport": "package:flutter_design/flutter_design.dart"
         }
       }
+    },
+    "AppDesktopDensity": {
+      "usage": "公共桌面紧凑排版策略；由 AppTheme.create 自动应用，正文 13/18、强调正文 14/20、辅助文字 12/16，单行导航最小 28dp 并随系统文字放大扩高。DPI 与系统文字缩放独立保留，移动端使用触控排版。",
+      "requirementIds": [
+        "flutter/architecture-theme:13",
+        "flutter/architecture-theme:14",
+        "flutter/basic-troubleshooting:1",
+        "flutter/basic-troubleshooting:2",
+        "flutter/basic-troubleshooting:3",
+        "flutter/basic-troubleshooting:4",
+        "flutter/basic-troubleshooting:5",
+        "flutter/basic-troubleshooting:6",
+        "flutter/basic-troubleshooting:7",
+        "flutter/basic-troubleshooting:8",
+        "flutter/basic-troubleshooting:9",
+        "flutter/basic-troubleshooting:10",
+        "flutter/basic-troubleshooting:11",
+        "flutter/basic-troubleshooting:12",
+        "flutter/basic-troubleshooting:13",
+        "flutter/basic-troubleshooting:14",
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/controls-navigation:3",
+        "flutter/controls-navigation:4",
+        "flutter/controls-navigation:32",
+        "flutter/desktop:8",
+        "flutter/desktop:9",
+        "desktop/density"
+      ],
+      "guidance": [
+        "components/guidance/flutter/architecture-theme.md",
+        "components/guidance/flutter/basic-troubleshooting.md",
+        "components/guidance/flutter/controls-navigation.md",
+        "components/guidance/flutter/desktop.md"
+      ],
+      "sourcePath": "lib/src/theme/app_ui_tokens.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/theme/app_ui_tokens.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      }
+    },
+    "AppResponsiveGridDensity": {
+      "usage": "响应式网格平台密度；of(context) 自动选择桌面或移动预设，传入 AppResponsiveGrid.density 使用。业务显式指定尺寸、间距和内边距优先。",
+      "requirementIds": [
+        "flutter/architecture-theme:13",
+        "flutter/architecture-theme:14",
+        "flutter/controls-navigation:1",
+        "flutter/controls-navigation:2",
+        "flutter/controls-navigation:3",
+        "flutter/controls-navigation:4",
+        "flutter/controls-navigation:31",
+        "flutter/desktop:9",
+        "flutter/pages-layout:1",
+        "flutter/pages-layout:2",
+        "flutter/pages-layout:3",
+        "flutter/pages-layout:4",
+        "flutter/pages-layout:5",
+        "flutter/pages-layout:6",
+        "flutter/pages-layout:7",
+        "flutter/pages-layout:8",
+        "flutter/pages-layout:9",
+        "flutter/pages-layout:10",
+        "flutter/pages-layout:11",
+        "flutter/pages-layout:12",
+        "flutter/pages-layout:13",
+        "flutter/pages-layout:14",
+        "flutter/pages-layout:15"
+      ],
+      "guidance": [
+        "components/guidance/flutter/architecture-theme.md",
+        "components/guidance/flutter/controls-navigation.md",
+        "components/guidance/flutter/desktop.md",
+        "components/guidance/flutter/pages-layout.md"
+      ],
+      "sourcePath": "lib/src/shared/widgets/app_responsive_grid.dart",
+      "publicImport": "package:flutter_design/flutter_design.dart",
+      "platforms": {
+        "flutter": {
+          "sourcePath": "lib/src/shared/widgets/app_responsive_grid.dart",
+          "publicImport": "package:flutter_design/flutter_design.dart"
+        }
+      }
     }
   },
   "ruleBlocks": {
@@ -4264,7 +4374,7 @@
     "desktop/density": {
       "source": "public-package-contract",
       "section": "desktop/density",
-      "text": "Desktop surfaces automatically apply compact control, row, header, category bar and settings spacing, with body typography at 14/20 and secondary captions at 12/16. AppCategoryBar measures labels to expand for large text; AppResponsiveGrid with scaleWithText applies changed text sizes and card geometry together without animating through undersized old cards. The public showcase uses compact bilingual desktop catalog cards. Keep display DPI handling in the Flutter engine while separating system non-linear text scaling from AppTextScale; do not apply artificial global canvas scaling. Android and iOS retain touch-friendly mobile target sizing and padding. Public AppTheme.create automatically applies the appropriate profile according to AppPlatformProfile for native hosts or Web user-agent detection.",
+      "text": "Desktop surfaces automatically apply compact control, row, header, category bar and settings spacing, with working typography at 13/18 and emphasized body at 14/20 and secondary captions at 12/16. AppCategoryBar measures labels to expand for large text; AppResponsiveGrid with scaleWithText applies changed text sizes and card geometry together without animating through undersized old cards. The public showcase uses compact bilingual desktop catalog cards. Keep display DPI handling in the Flutter engine while separating system non-linear text scaling from AppTextScale; do not apply artificial global canvas scaling. Android and iOS retain touch-friendly mobile target sizing and padding. Public AppTheme.create automatically applies the appropriate profile according to AppPlatformProfile for native hosts or Web user-agent detection.",
       "ruleType": "ongoing"
     }
   }

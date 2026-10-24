@@ -30,7 +30,7 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  test('desktop controls are compact with readable role typography', () {
+  test('desktop controls use the compact 13dp working type scale', () {
     for (final platform in _desktopPlatforms) {
       debugDefaultTargetPlatformOverride = platform;
 
@@ -39,31 +39,50 @@ void main() {
           seedColor: _seedColor,
           brightness: brightness,
         );
-        final localized = ThemeData.localize(
-          theme,
-          theme.typography.geometryThemeFor(ScriptCategory.englishLike),
-        );
-
         expect(
           theme.visualDensity,
           VisualDensity.compact,
           reason: '$platform must tighten control metrics',
         );
-        expect(
-          localized.textTheme.bodyMedium?.fontSize,
-          14,
-          reason: 'desktop body text must remain readable on $platform',
-        );
-        expect(
-          localized.textTheme.titleLarge?.fontSize,
-          18,
-          reason: 'desktop section titles stay distinct on $platform',
-        );
-        expect(
-          localized.textTheme.labelSmall?.fontSize,
-          12,
-          reason: 'desktop small labels must remain readable on $platform',
-        );
+
+        // The theme itself must carry the desktop ramp. Typography geometry
+        // alone is merged under the text theme by ThemeData.localize, so a
+        // regression here would leave Material's 14/16dp defaults in place.
+        expect(theme.textTheme.bodyMedium?.fontSize, 13);
+        expect(theme.textTheme.bodyMedium?.height, 18 / 13);
+        expect(theme.textTheme.bodyLarge?.fontSize, 14);
+        expect(theme.textTheme.bodyLarge?.height, 20 / 14);
+        expect(theme.textTheme.bodySmall?.fontSize, 12);
+        expect(theme.textTheme.bodySmall?.height, 16 / 12);
+        expect(theme.textTheme.titleMedium?.fontSize, 13);
+        expect(theme.textTheme.titleSmall?.fontSize, 13);
+        expect(theme.textTheme.labelLarge?.fontSize, 13);
+        expect(theme.textTheme.labelMedium?.fontSize, 12);
+        expect(theme.textTheme.labelSmall?.fontSize, 12);
+        expect(theme.textTheme.titleLarge?.fontSize, 18);
+        expect(theme.textTheme.titleLarge?.height, 24 / 18);
+
+        for (final category in ScriptCategory.values) {
+          final localized = ThemeData.localize(
+            theme,
+            theme.typography.geometryThemeFor(category),
+          );
+          expect(
+            localized.textTheme.bodyMedium?.fontSize,
+            13,
+            reason: '$platform $category keeps the compact body size',
+          );
+          expect(
+            localized.textTheme.titleLarge?.fontSize,
+            18,
+            reason: '$platform $category keeps the section title size',
+          );
+          expect(
+            localized.textTheme.labelSmall?.fontSize,
+            12,
+            reason: '$platform $category keeps the auxiliary size',
+          );
+        }
       }
     }
   });
@@ -344,7 +363,7 @@ void main() {
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(
               context,
-            ).copyWith(textScaler: const TextScaler.linear(1.75)),
+            ).copyWith(textScaler: const TextScaler.linear(2.25)),
             child: child!,
           ),
           home: Scaffold(

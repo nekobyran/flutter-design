@@ -13,14 +13,12 @@ class ShowcaseCatalogGrid extends StatelessWidget {
     this.padding,
   });
 
-  static const double minCardWidth = 260;
-  static const double maxCardWidth = 320;
+  static const double minCardWidth =
+      AppResponsiveGridDensity.standardMinItemWidth;
+  static const double maxCardWidth =
+      AppResponsiveGridDensity.standardMaxItemWidth;
   static const int maxColumns = 8;
-  static const double cardExtent = 240;
-
-  static const double desktopMinCardWidth = 240;
-  static const double desktopMaxCardWidth = 320;
-  static const double desktopCardExtent = 152;
+  static const double cardExtent = AppResponsiveGridDensity.standardItemExtent;
 
   final Key? gridKey;
   final int itemCount;
@@ -29,25 +27,13 @@ class ShowcaseCatalogGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = AppUiTokens.usesDesktopLayout(context);
-    final minWidth = isDesktop ? desktopMinCardWidth : minCardWidth;
-    final maxWidth = isDesktop ? desktopMaxCardWidth : maxCardWidth;
-    final extent = isDesktop ? desktopCardExtent : cardExtent;
-    final defaultPadding = isDesktop
-        ? const EdgeInsets.all(16)
-        : const EdgeInsets.fromLTRB(20, 12, 20, 32);
-    final crossSpacing = isDesktop ? 16.0 : 14.0;
-    final mainSpacing = isDesktop ? 16.0 : 14.0;
+    final density = AppResponsiveGridDensity.of(context);
 
     return AppResponsiveGrid(
       key: gridKey,
-      padding: padding ?? defaultPadding,
-      minItemWidth: minWidth,
-      maxItemWidth: maxWidth,
+      density: density,
+      padding: padding,
       maxColumns: maxColumns,
-      crossAxisSpacing: crossSpacing,
-      mainAxisSpacing: mainSpacing,
-      itemExtent: extent,
       scaleWithText: true,
       itemCount: itemCount,
       itemBuilder: itemBuilder,
@@ -96,7 +82,7 @@ class ShowcaseCatalogCard extends StatelessWidget {
           padding: cardPadding,
           child: isDesktop
               ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.start,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
@@ -129,17 +115,17 @@ class ShowcaseCatalogCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     if (englishName != null) ...[
                       Text(
                         englishName!,
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.primary,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                     ],
                     Text(
                       subtitle,

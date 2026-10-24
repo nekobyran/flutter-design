@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_ui_tokens.dart';
 import 'app_acrylic_material.dart';
+import 'app_auto_page_back_button.dart';
 import 'app_master_detail_pane_header.dart';
 
 class AppPageHeader extends StatelessWidget {
@@ -19,7 +20,8 @@ class AppPageHeader extends StatelessWidget {
   final Widget? leading;
   final List<Widget> actions;
 
-  /// Programmatic page rule: nested pages get a back button automatically.
+  /// Programmatic page rule: dismissible routes get a
+  /// [AppAutoPageBackButton], while a root page keeps the leading area empty.
   ///
   /// This also forces readable controls below the injected system/window top
   /// safe area, so only background may occupy the title/status underlay.
@@ -28,15 +30,11 @@ class AppPageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final navigator = Navigator.maybeOf(context);
     final effectiveLeading =
         leading ??
-        (automaticallyImplyLeading && (navigator?.canPop() ?? false)
-            ? IconButton(
-                key: const ValueKey('app-page-header-auto-back'),
-                tooltip: '返回',
-                onPressed: () => navigator?.maybePop(),
-                icon: const Icon(Icons.arrow_back_rounded),
+        (automaticallyImplyLeading && AppAutoPageBackButton.isAvailable(context)
+            ? const AppAutoPageBackButton(
+                key: ValueKey('app-page-header-auto-back'),
               )
             : null);
     if (AppUiTokens.usesDesktopLayout(context)) {

@@ -10,7 +10,7 @@ flutterdesign是一个组件库，本地其他项目可直接调用这里的插�
 
 - [pichillilorenzo/flutter_inappwebview](https://github.com/pichillilorenzo/flutter_inappwebview)（Apache-2.0）：标准内置 Web 页面直接使用稳定版 `6.1.5`，Windows 由 WebView2、Android 由系统 WebView 承载。标签身份、增关与重排复用本项目已有 `AppTabbedWorkspaceController`；历史 `FdDraggableTabStrip` 的拖拽标签交互由公共标签栏承接。
 - [flutter/packages — flutter_svg](https://github.com/flutter/packages/tree/main/third_party/packages/flutter_svg)（MIT）：直接绘制网站提供的 SVG favicon，和 Flutter 的位图解码共同覆盖网站图标。
-- [bdlukaa/fluent_ui](https://github.com/bdlukaa/fluent_ui)（BSD-3-Clause）：桌面文字节奏参考其 `Typography` 的正文 14/20、辅助文字 12/16；FlutterDesign 保留 Material 角色，通过桌面主题统一处理控件密度、行高与留白，系统 DPI 和文字缩放各自生效。
+- [bdlukaa/fluent_ui](https://github.com/bdlukaa/fluent_ui)（BSD-3-Clause）：参考其 `Typography` 的字体角色与辅助文字 12/16。[microsoft/vscode](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/browser/media/part.css)（MIT）的工作区内容与标签使用 13px；FlutterDesign 借鉴其紧凑工作区排版，在公共桌面策略中统一字号、行高与行密度，系统 DPI 和文字缩放各自生效。
 
 液态玻璃导航参考 Han1mePlus 的集成路线，实际复用独立依赖。
 
@@ -25,11 +25,33 @@ flutterdesign是一个组件库，本地其他项目可直接调用这里的插�
 
 亚克力只用于窗口根背景、标题栏和导航表面。侧栏主从与聊天/工程的详情内容默认使用不透明 `ColorScheme.surface`，紧凑模式推入的详情页遵循同一规则。此边界由公共组件维护；显式传入的颜色继续由调用方控制。实现复用 [Flutter Material](https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/material/material.dart) 的主题 surface 绘制，模板 33 同步这一默认行为。
 
-FlutterDesign 根据原生平台或 Web User-Agent 自动选择桌面主题和组件布局。参考 [bdlukaa/fluent_ui](https://github.com/bdlukaa/fluent_ui)（BSD-3-Clause）的 Windows 字体角色：正文 14/20，辅助文字 12/16；复用 [flutter/flutter](https://github.com/flutter/flutter) 的 `VisualDensity.compact`、控件主题和自适应约束处理几何。DPI 继续由 Flutter 引擎处理，系统文字缩放和应用文字偏好独立保留。
+FlutterDesign 根据原生平台或 Web User-Agent 自动选择桌面主题和组件布局。`AppTheme.create` 通过公共 `AppDesktopDensity` 应用紧凑工作区字体：普通正文、导航与列表标签 13/18，强调正文 14/20，辅助文字 12/16，pane 标题 18/24。`AppAdaptiveNavigationBar` 与工程/聊天列表共同消费该策略；普通单行桌面条目最小 28dp，系统文字放大时按实际排版扩高。DPI 由 Flutter 引擎处理，系统文字缩放和应用文字偏好独立保留，移动端继续使用 Material 触控排版。
 
-桌面文字和留白分别遵循 [Microsoft Windows Typography](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography) 与 [Content layout and spacing](https://learn.microsoft.com/en-us/windows/apps/design/basics/content-basics)：正文 14/20、辅助文字 12/16，紧凑 pane 标题使用 18/24 的 Body Large Strong；常规字重 400、强调字重 600。Windows 原生端自动选择 Segoe UI，并以 Microsoft YaHei UI 回退中文；Web 保留渲染引擎的字体加载与回退路径，保留 Material 组件和色彩体系。字号单位为逻辑像素，125% DPI 由引擎换算为物理像素，应用不再次乘 DPI。
+字号角色参考 [Microsoft Windows Typography](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography)，紧凑工作区采用上述 VS Code 排版尺度；常规字重 400、强调字重 600。Windows 原生端自动选择 Segoe UI，并以 Microsoft YaHei UI 回退中文；Web 保留渲染引擎的字体加载与回退路径，保留 Material 组件和色彩体系。字号单位为逻辑像素，125% DPI 由引擎换算为物理像素，应用不再次乘 DPI。
 
-桌面目录卡片保留 16dp 内容内边距与卡片间距，标准导航、设置页和菜单复用公共桌面尺寸；文字缩放仍按实际排版扩高。调用方使用 `AppTheme.create` 与标准组件即可获得对应布局，应用文字偏好在根部接入一次 `AppTextScale`。批量查询 `AppTheme`、`AppTextScale`、`AppResponsiveGrid` 可获取公共导入和使用要求。
+目录网格通过公共 `AppResponsiveGridDensity.of(context)` 自动获得桌面或移动密度；桌面默认卡片高度 128dp、间距 12dp，业务显式指定的尺寸优先。展示应用只将公共密度结果交给 `AppResponsiveGrid`，不再维护私有桌面卡片规则。调用方使用 `AppTheme.create` 与标准组件即可获得对应排版，应用文字偏好在根部接入一次 `AppTextScale`。批量查询 `AppTheme`、`AppDesktopDensity`、`AppTextScale`、`AppResponsiveGridDensity` 可获取公共导入和使用要求。
+
+## 下游更新
+
+直接引用 `flutter_design` 的本地 path 依赖时，组件源码由 Pub 指向同一个上游目录；上游修改在下游下一次构建或重新加载时生效，无需复制组件。使用标准模板生成、持有 ownership 基线的工程，通过同一个更新入口同步受管文件：
+
+```powershell
+pwsh -File D:/vibecoding/project/flutter-design/command/Update-FlutterDesign.ps1 -ProjectRoot D:/vibecoding/project/my-app
+```
+
+也可执行 `dart run flutter_design:flutter_design_update --project-root .`。入口复用官方 Pub 的依赖解析和现有 `update_standard_template.ps1` 的 ownership/fork 逻辑；业务修改过的受管文件保留为 fork，不会被上游覆盖。`-DryRun` / `--dry-run` 只报告计划，Windows 原生插件变化仍需完整重建下游。已发布的应用二进制需要重新构建和发布才能带入新组件。
+
+旧入口只刷新 package 依赖，受管模板需要另行更新；本次将模板传播接入同一个入口。验收脚本 `command/Test-UpdatePropagation.ps1` 覆盖真实 package 消费、上游 v1→v2 无需再次 pub get 的传播、模板旧版本更新及业务 fork 保留。依赖解析复用 [dart-lang/pub](https://github.com/dart-lang/pub)（BSD-3-Clause）的官方 `pub add` 和 `package_config.json`；未维护另一套 YAML 解析器。
+
+## 纯标题工程与聊天侧栏
+
+`AppAdaptiveConversationSidebar.chat` / `.project` 支持 `titleOnly: true`：主栏隐藏简介与装饰图标，单个工程直接显示条目并以项目名作为页头。默认模式仍保留原有工程分组展开。桌面采用公共紧凑排版，系统文字放大时行高跟随扩展，手机保留触控行高；DPI 继续由 Flutter 引擎处理。展示应用已开启此模式，组件主栏页头也统一使用自动返回。
+
+实现参考官方 [Flutter ListTile](https://github.com/flutter/flutter/blob/master/packages/flutter/lib/src/material/list_tile.dart) 按文本与最小行高布局的逻辑，以及 [fluent_ui tree_view](https://github.com/bdlukaa/fluent_ui/blob/master/lib/src/controls/navigation/tree_view.dart) 的受控选择与展开节点语义；使用本工程公共组件承载布局，业务只提供数据和回调。
+
+## 自动返回语义
+
+非主页面的独立路由默认获得返回入口：`AppPageHeader` 与显式 opt-in 的 `AppMasterDetailPaneHeader` 通过公共 `AppAutoPageBackButton` 判断当前 route 的 `ModalRoute.impliesAppBarDismissal`，主页面与首路由不显示返回，点击统一走 `Navigator.maybePop`。业务显式传入的 `leading` 始终优先；同一路由内的 detail pane 不因整页可退出而各自显示返回。实现参照 [flutter/flutter](https://github.com/flutter/flutter)（BSD-3-Clause）的 [AppBar](https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/material/app_bar.dart) 自动 leading 与 [BackButton](https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/material/action_buttons.dart) 的弹栈行为。
 
 ## 标准内置 Web 页面
 
@@ -61,6 +83,10 @@ FlutterDesign 根据原生平台或 Web User-Agent 自动选择桌面主题和�
 
 展示应用在首帧后调用 `AppLiquidGlassPage.prewarm()`，直接复用 [sdegenaar/liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets) 1.11.0 的 `LiquidGlassWidgets.initialize()`；导航继续使用上游真实背景采样与原有质量。组件用法和要求可用 MCP/CLI 批量查询，Skill 主文本仅负责入口与基本规则。
 
-### Android stable WebView build
+### 波浪容量与动画复用
+
+`AppCircularCapacityIndicator` 直接消费 `AppWavyProgressIndicator.circular`，共用波浪形状与相位动画；使用量仍由受控进度决定，底轨透明，系统要求减少动画时停止运动。容量组件不再维护第二套圆弧 painter。开源核查依据为 Flutter 的 [Material 3 Expressive 跟踪](https://github.com/flutter/flutter/issues/168813) 与工程已有公共波浪实现；本次复用本项目组件，未引入另一套绘制库。
+
+### Android stable WebView compatibility
 
 The Android host and initialized template use AGP 8.13.2 with the stable `flutter_inappwebview` 6.1.5 package. Its Android 1.1.3 implementation still requests `proguard-android.txt`, removed by AGP 9. The [upstream build](https://github.com/pichillilorenzo/flutter_inappwebview/blob/master/flutter_inappwebview_android/android/build.gradle) has moved to the optimized ProGuard default; this release retains the stable package and its supported build baseline. R8 shrinking and the project Release certificate remain enabled. Gradle defaults use one worker and a 2 GiB heap.

@@ -214,5 +214,29 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('opt-in stays empty while the pane sits on a root route', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: AppMasterDetailPaneHeader(
+              title: '主列表',
+              automaticallyImplyLeading: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // The pane opted in, but its route is the only page on the stack: there
+      // is nothing to dismiss, so the reserved leading slot stays empty.
+      expect(
+        find.byKey(const ValueKey('app-pane-header-auto-back')),
+        findsNothing,
+      );
+      expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+    });
   });
 }

@@ -4,6 +4,11 @@ import 'package:flutter/material.dart';
 
 enum AppWavyProgressShape { linear, circular }
 
+/// A Material 3 Expressive wavy progress indicator.
+///
+/// Determinate and indeterminate values both animate the wave phase while
+/// motion is enabled. Reduced motion freezes the phase and keeps value changes
+/// painted without continuous movement.
 class AppWavyProgressIndicator extends StatefulWidget {
   const AppWavyProgressIndicator.linear({
     super.key,
@@ -75,12 +80,12 @@ class _AppWavyProgressIndicatorState extends State<AppWavyProgressIndicator>
 
   void _syncMotion() {
     _motionDisabled = MediaQuery.disableAnimationsOf(context);
-    if (widget.value == null && !_motionDisabled) {
+    if (_motionDisabled) {
+      _phase.stop();
+    } else {
       if (!_phase.isAnimating) {
         _phase.repeat();
       }
-    } else {
-      _phase.stop();
     }
   }
 
@@ -154,7 +159,7 @@ class _AppWavyProgressPainter extends CustomPainter {
     required this.phase,
     required this.motionDisabled,
     required this.textDirection,
-  }) : super(repaint: progress == null && !motionDisabled ? phase : null);
+  }) : super(repaint: motionDisabled ? null : phase);
 
   final AppWavyProgressShape shape;
   final double? progress;

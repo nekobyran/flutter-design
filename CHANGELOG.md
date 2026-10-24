@@ -1,3 +1,11 @@
+## 1.5.6+4050
+
+- Add public automatic page Back handling using Flutter route dismissal semantics; standard independent pages share the same component and preserve custom leading actions.
+- Render capacity usage with the existing circular wavy progress component, including continuous wave motion and reduced-motion support.
+- Add optional title-only chat/project sidebars with compact desktop rows, single-project direct lists and automatic page Back; retain the original grouped presentation and mobile touch sizes.
+- Apply the shared desktop density ramp: 13/18 working text with 12/16 supporting text, 28dp single-line navigation rows that still grow with the text scaler, and a public `AppResponsiveGridDensity` preset with 128dp desktop catalog cards. Explicit grid sizes keep priority.
+- Connect the existing consumer update command to the ownership-aware template updater. Package path consumers read current upstream component source; managed template copies update through the same command while business forks remain intact.
+
 ## 1.5.5+4049
 
 - Restore Android Release compatibility with the stable flutter_inappwebview 6.1.5 plugin by using AGP 8.13.2, supported by the current Flutter toolchain. Keep the optimized R8 pipeline and original Release signing.

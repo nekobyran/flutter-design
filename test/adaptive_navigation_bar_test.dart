@@ -1159,6 +1159,11 @@ void main() {
       expect(y(), 0);
       expect(scaleTarget(), 1);
 
+      // This test uses a plain ThemeData, so the row measures its own label
+      // instead of taking the compact AppTheme height.
+      final rowHeight = tester
+          .getSize(find.byKey(const ValueKey('app-navigation-destination-控件')))
+          .height;
       final gesture = await tester.startGesture(tester.getCenter(surface));
       await gesture.moveBy(const Offset(0, 30));
       await tester.pump();
@@ -1167,25 +1172,17 @@ void main() {
         AppAdaptiveNavigationBar.navigationIndicatorDragScale,
       );
 
-      await gesture.moveBy(
-        const Offset(0, 2 * AppAdaptiveNavigationBar.navigationItemHeight),
-      );
+      await gesture.moveBy(Offset(0, 2 * rowHeight));
       await tester.pump();
       expect(controller.value, 2);
       expect(find.text('drag-page-2'), findsOneWidget);
-      expect(
-        y(),
-        closeTo(2 * AppAdaptiveNavigationBar.navigationItemHeight, .01),
-      );
+      expect(y(), closeTo(2 * rowHeight, .01));
 
       await gesture.up();
       await tester.pump();
       expect(scaleTarget(), 1);
       await tester.pumpAndSettle();
-      expect(
-        y(),
-        closeTo(2 * AppAdaptiveNavigationBar.navigationItemHeight, .01),
-      );
+      expect(y(), closeTo(2 * rowHeight, .01));
 
       final upward = await tester.startGesture(tester.getCenter(surface));
       await upward.moveBy(const Offset(0, -30));
@@ -1200,10 +1197,7 @@ void main() {
       await downward.moveBy(const Offset(0, 30));
       await downward.moveBy(const Offset(0, 2000));
       await tester.pump();
-      expect(
-        y(),
-        closeTo(2 * AppAdaptiveNavigationBar.navigationItemHeight, .01),
-      );
+      expect(y(), closeTo(2 * rowHeight, .01));
       expect(controller.value, 2);
       await downward.up();
       await tester.pumpAndSettle();
@@ -1322,7 +1316,6 @@ void main() {
       'AppUiTokens.desktopSidebarExpandedWidth',
       'AppUiTokens.desktopSidebarIconOnlyWidth',
       'AppUiTokens.desktopSurfaceRadius',
-      'AppUiTokens.desktopItemMinHeight',
       'navigationIndicatorDragScale = 1.08',
       'navigationWheelStep = 24.0',
       "import '../platform/app_platform_profile.dart';",
@@ -1349,6 +1342,16 @@ void main() {
         reason: 'missing Flutter skill asset parity token $token',
       );
     }
+    expect(
+      source,
+      contains('AppUiTokens.desktopCompactRowMinHeight'),
+      reason: 'the mirrored asset uses the compact desktop row token',
+    );
+    expect(
+      source,
+      contains('AppDesktopDensity.navigationTextInset'),
+      reason: 'the mirrored asset grows rows from the measured label height',
+    );
     expect(source, isNot(contains('right: BorderSide(')));
   });
 

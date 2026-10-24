@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 34
+    "version": 36
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "v1.5.5",
-    "updateAsset": "flutter-app-design-standard-template-v1.5.5.zip"
+    "releaseTag": "v1.5.6",
+    "updateAsset": "flutter-app-design-standard-template-v1.5.6.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -592,6 +592,11 @@
       "source": "assets/shared/platform/app_web_view_web.dart",
       "target": "lib/src/shared/platform/app_web_view_web.dart",
       "kind": "platform"
+    },
+    {
+      "source": "assets/shared/widgets/app_auto_page_back_button.dart",
+      "target": "lib/src/shared/widgets/app_auto_page_back_button.dart",
+      "kind": "widget"
     }
   ]
 }

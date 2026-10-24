@@ -1,10 +1,22 @@
 # FlutterDesign MCP / Skill 强化转交文档
 
+## 桌面自动适配与上游传播目标（2026-10-24）
+
+用户以 Codex 与 Luma UI Lab 同屏截图指出文字偏大、侧栏项目过疏，并强调 `INSTRUCTION.md`：展示应用仅为公共插件/组件/模板的使用壳，能力必须可由下游直接引用和更新。此要求已落实到公共 `AppDesktopDensity`、`AppTheme.create`、导航/会话侧栏和 `AppResponsiveGridDensity`，展示目录只消费平台密度结果。桌面普通文字 13/18、辅助 12/16、单行导航最小 28dp，系统大字扩高；保留引擎 DPI、非线性文字缩放和移动触控布局。开源归因已写入 README（VS Code、fluent_ui、Flutter 和 Dart Pub）。
+
+旧 `Update-FlutterDesign` 入口只更新 package 依赖，没有调用受管模板更新器。本轮将同一入口接到既有 ownership/fork 更新器。真实 consumer 验证通过：公开 `dart run flutter_design:flutter_design_update` 能定位上游；path 上游 v1→v2 后，下游不再次 pub get 即读到 v2；旧受管文件更新为当前源，业务自定义保留为 fork。package 变更在下次构建/重新加载生效；模板副本经统一更新入口传播，已发布二进制仍需重建发布。
+
+当前 1.5.6+4050 已通过 format、analyze、443 项完整回归及 Windows Release、Web Wasm、三 ABI Android Release。APK 签名有效且证书与公开锚点直接字节一致。模板36含113个受管文件、166个归档条目，禁入项和字节漂移为零；当前 Codex 安装 Skill 同步36。125% DPI 实窗已验证纯标题单工程侧栏、唯一返回、返回目录与波浪容量；Windows 验证后精确恢复原前台并释放锁。MuMu0 安装8050、冷启动1268ms，竖横屏目录与独立页面自动返回通过；旋转设置已恢复。测试过程中另一个 Activity 接管模拟器，未继续向该 Activity 发输入；其他 MuMu 实例未操作。证据为 `release/flutter-design-1.5.6/verification.json`。
+
+发布状态：本地产物与验证已齐，正式 Release 上传待完成。独立 Kotlin 1.0.4 已通过 canonical Release、11单测、7项fixture、lint零错误和证书连续性；MuMu0安装与598ms冷启动通过，极端比例运行检查在其他Activity接管后停止，仍待补齐。Flutter不再要求同步Kotlin。系统/API历史目标保持进行中。
+
+CodexMax 原任务 `task-20260927234808-8500` 新增目标写入仍返回 `workflow record exceeded the bounded size`；本节保存目标与关键进度，未直接改写任务JSON或丢弃历史。整体任务未关闭。
+
 ## Android 交付与新增组件目标（2026-10-23，1.5.5+4049）
 
 1.5.5 三个 ABI 的 Android Release 已构建，版本码分别为 5049 / 6049 / 8049；APK 签名有效，签名证书与仓库公开证书直接字节一致。根工程和空白模板采用 AGP 8.13.2，解决稳定版 `flutter_inappwebview` 仍引用 AGP 9 已删除 ProGuard API 的构建失败。R8 和原 Release 签名保持启用，上游依据见 README。
 
-format、analyze、413 项完整回归、Windows Release、Web Release Wasm 和 Android `:app:assembleRelease` 均通过。最初根级 `assembleRelease` 在额外的 `integration_test` 模块离线解析动态依赖时失败，应用模块自身已完成；后续应用目标单独构建成功。模板 34 含 112 个受管文件、165 个归档条目，字节漂移与禁入项为零。证据为 `release/flutter-design-1.5.5/verification.json`，正式发布入口为 [v1.5.5](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.5)。当前 Android 版本尚未完成模拟器运行验收；MuMu0 不在线，MuMu1 属于其他任务。
+format、analyze、413 项完整回归、Windows Release、Web Release Wasm 和 Android `:app:assembleRelease` 均通过。最初根级 `assembleRelease` 在额外的 `integration_test` 模块离线解析动态依赖时失败，应用模块自身已完成；后续应用目标单独构建成功。模板 34 含 112 个受管文件、165 个归档条目，字节漂移与禁入项为零。证据为 `release/flutter-design-1.5.5/verification.json`，正式发布入口为 [v1.5.5](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.5)。Android 1.5.5 已在 MuMu0 安装，冷启动 992ms，横屏目录与竖屏设置页真实截图正常；安装版本码 8049。已回到原启动器并恢复旋转设置，MuMu1 未操作。WebView 原生业务未纳入这次启动检查。三个 ABI APK、Windows/Web 包、模板、manifest 与 verification JSON 共 7 个附件均已确认上传到非草稿、非预发布的正式 Release。
 
 新增用户目标继续进行：容量显示复用公共波浪进度组件的形状和动画；工程/聊天侧栏提供无简介、纯标题的单项目模式并采用桌面紧凑尺寸；所有非主页面的独立页面通过公共组件自动显示返回按钮。2026-10-23 已定位 Luma UI Lab 窗口，但窗口激活失败且截图被搜索窗口遮挡，不能视为侧栏视觉验收通过。这些新增组件要求不计入 1.5.5 已交付功能。
 

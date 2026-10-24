@@ -91,6 +91,7 @@ void main() {
           .widget<AppResponsiveGrid>(
             find.byKey(const ValueKey('control-catalog-grid')),
           )
+          .density!
           .maxItemWidth,
       ControlCatalogPage.maxCardWidth,
     );

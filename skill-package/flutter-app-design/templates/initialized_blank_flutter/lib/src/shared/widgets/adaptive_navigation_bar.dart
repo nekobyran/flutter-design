@@ -190,7 +190,7 @@ class AppAdaptiveNavigationBar extends StatelessWidget {
   }
 
   /// Minimum height of one desktop destination row.
-  static const navigationItemHeight = AppUiTokens.desktopItemMinHeight;
+  static const navigationItemHeight = AppUiTokens.desktopCompactRowMinHeight;
 
   static const bottomBarHeight = 72.0;
 
@@ -1032,14 +1032,11 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
   void _updateItemHeight() {
     _measuredLabels = [for (final item in widget.destinations) item.label];
     _measuredIconOnly = widget.iconOnly;
-    var height = AppUiTokens.usesDesktopLayout(context)
-        ? AppAdaptiveNavigationBar.navigationItemHeight
-        : 36.0;
+    final desktop = AppUiTokens.usesDesktopLayout(context);
+    var height = desktop ? AppAdaptiveNavigationBar.navigationItemHeight : 36.0;
     if (!widget.iconOnly) {
       final style = Theme.of(context).textTheme.labelLarge!.copyWith(
-        fontWeight: AppUiTokens.usesDesktopLayout(context)
-            ? FontWeight.w600
-            : FontWeight.w700,
+        fontWeight: desktop ? FontWeight.w600 : FontWeight.w700,
       );
       for (final destination in widget.destinations) {
         final painter = TextPainter(
@@ -1049,8 +1046,13 @@ class _SidebarDestinationsState extends State<_SidebarDestinations>
           locale: Localizations.maybeLocaleOf(context),
           maxLines: 1,
         )..layout();
-        // Keep the normal desktop rhythm; enlarged text retains vertical inset.
-        height = math.max(height, painter.height + 12);
+        // Keep the normal desktop rhythm; enlarged text retains vertical inset
+        // and grows the row instead of clipping the label.
+        height = math.max(
+          height,
+          painter.height +
+              (desktop ? AppDesktopDensity.navigationTextInset : 12),
+        );
         painter.dispose();
       }
     }

@@ -40,6 +40,7 @@ export 'src/shared/widgets/app_wavy_progress_indicator.dart';
 export 'src/shared/widgets/app_master_detail_page_route.dart';
 export 'src/shared/widgets/app_vertical_split_ratio_handle.dart';
 
+export 'src/shared/widgets/app_auto_page_back_button.dart';
 export 'src/shared/widgets/app_master_detail_pane_header.dart';
 export 'src/shared/widgets/app_material_dialog.dart';
 export 'src/shared/widgets/app_music_player.dart';

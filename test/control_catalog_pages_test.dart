@@ -5,6 +5,65 @@ import 'package:flutter_design/src/pages/catalog/control_catalog.dart';
 import 'package:flutter_design/src/pages/catalog/control_test_page.dart';
 
 void main() {
+  testWidgets('conversation demo shows one back and returns to catalog', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final definition = controlCatalog.singleWhere(
+      (item) => item.kind == ControlDemoKind.adaptiveConversationSidebar,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.create(
+          seedColor: const Color(0xFF6750A4),
+          brightness: Brightness.light,
+          platform: TargetPlatform.windows,
+        ),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                key: const ValueKey('open-conversation-demo'),
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ControlTestPage(definition: definition),
+                  ),
+                ),
+                child: const Text('Catalog'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('open-conversation-demo')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ControlTestPage), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+    expect(find.byType(AppPageHeader), findsNothing);
+    expect(
+      find.byKey(const ValueKey('app-conversation-demo-detail')),
+      findsOneWidget,
+    );
+    expect(find.text('可复用组件与动效'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byType(ControlTestPage), findsNothing);
+    expect(
+      find.byKey(const ValueKey('open-conversation-demo')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('page-level controls use the full test route viewport', (
     tester,
   ) async {

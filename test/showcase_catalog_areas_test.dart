@@ -194,9 +194,8 @@ void main() {
       final desktopGrid = tester.widget<AppResponsiveGrid>(
         find.byKey(const ValueKey('desktop-grid')),
       );
-      expect(desktopGrid.minItemWidth, ShowcaseCatalogGrid.desktopMinCardWidth);
-      expect(desktopGrid.maxItemWidth, ShowcaseCatalogGrid.desktopMaxCardWidth);
-      expect(desktopGrid.itemExtent, ShowcaseCatalogGrid.desktopCardExtent);
+      expect(desktopGrid.density, AppResponsiveGridDensity.desktop);
+      expect(desktopGrid.itemExtent, isNull);
 
       final desktopGridView = tester.widget<GridView>(find.byType(GridView));
       final desktopDelegate =
@@ -214,9 +213,7 @@ void main() {
       final mobileGrid = tester.widget<AppResponsiveGrid>(
         find.byKey(const ValueKey('mobile-grid')),
       );
-      expect(mobileGrid.minItemWidth, ShowcaseCatalogGrid.minCardWidth);
-      expect(mobileGrid.maxItemWidth, ShowcaseCatalogGrid.maxCardWidth);
-      expect(mobileGrid.itemExtent, ShowcaseCatalogGrid.cardExtent);
+      expect(mobileGrid.density, AppResponsiveGridDensity.standard);
 
       final mobileGridView = tester.widget<GridView>(find.byType(GridView));
       final mobileDelegate =

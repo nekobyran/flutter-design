@@ -45,7 +45,7 @@ void main() {
       final first = find.byKey(const ValueKey('density-card-0'));
       final twentieth = find.byKey(const ValueKey('density-card-19'));
       expect(tester.getRect(first).left, 16);
-      expect(tester.getSize(first).height, 152);
+      expect(tester.getSize(first).height, 128);
       expect(tester.getRect(twentieth).bottom, lessThanOrEqualTo(900));
       final icon = find.descendant(
         of: first,
@@ -54,12 +54,13 @@ void main() {
       expect(tester.getTopLeft(icon).dx - tester.getTopLeft(first).dx, 16);
       final title = find.descendant(of: first, matching: find.text('标准侧栏主从页面'));
       expect(tester.widget<Text>(title).style!.fontWeight, FontWeight.w600);
+      expect(tester.widget<Text>(title).style!.fontSize, 13);
       expect(tester.takeException(), isNull);
 
       await pump(1.75);
       expect(
         tester.getSize(find.byKey(const ValueKey('density-card-0'))).height,
-        greaterThan(152),
+        greaterThan(128),
       );
       expect(find.text('AppSidebarMasterDetailLayout'), findsWidgets);
       expect(tester.takeException(), isNull);

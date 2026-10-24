@@ -2,9 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'app_wavy_progress_indicator.dart';
+
 /// A Material capacity indicator displaying usage along a single circular arc.
 ///
-/// It renders only the highlighted arc of current usage without a full background ring.
+/// It renders only the highlighted wavy arc of current usage without a full
+/// background ring, reusing [AppWavyProgressIndicator.circular] for its shape
+/// and continuous wave motion.
 /// The center displays the occupancy percentage and an optional title.
 /// Colors strictly follow the Material [ColorScheme] hierarchy:
 /// - [ColorScheme.primary], [ColorScheme.secondary], and [ColorScheme.tertiary]
@@ -153,6 +157,11 @@ class _AppCircularCapacityIndicatorState
           final plateColor = widget.containerColor ?? Colors.transparent;
           final titleColor = widget.titleColor ?? scheme.secondary;
           final textColor = widget.textColor ?? scheme.onSurface;
+          // Keep the wavy indicator's roughly nine crests at capacity scale.
+          final waveWavelength = math.max(
+            13.0,
+            (widget.size - widget.strokeWidth) / 3.1,
+          );
 
           final innerDiameter = math.max(
             0.0,
@@ -165,13 +174,13 @@ class _AppCircularCapacityIndicatorState
             child: Stack(
               alignment: Alignment.center,
               children: [
-                CustomPaint(
-                  size: Size(widget.size, widget.size),
-                  painter: _CircularCapacityPainter(
-                    progress: animatedProgress,
-                    strokeWidth: widget.strokeWidth,
-                    color: arcColor,
-                  ),
+                AppWavyProgressIndicator.circular(
+                  value: animatedProgress,
+                  color: arcColor,
+                  trackColor: Colors.transparent,
+                  strokeWidth: widget.strokeWidth,
+                  circularSize: widget.size,
+                  wavelength: waveWavelength,
                 ),
                 Container(
                   width: innerDiameter,
@@ -221,46 +230,5 @@ class _AppCircularCapacityIndicatorState
         },
       ),
     );
-  }
-}
-
-class _CircularCapacityPainter extends CustomPainter {
-  const _CircularCapacityPainter({
-    required this.progress,
-    required this.strokeWidth,
-    required this.color,
-  });
-
-  final double progress;
-  final double strokeWidth;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (progress <= 0 || strokeWidth <= 0) return;
-
-    final radius = (size.shortestSide - strokeWidth) / 2;
-    if (radius <= 0) return;
-
-    final center = Offset(size.width / 2, size.height / 2);
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    final sweepAngle = 2 * math.pi * progress.clamp(0.0, 1.0);
-    const startAngle = -math.pi / 2;
-
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-
-    // Single circular arc only showing highlighted usage. No background track ring.
-    canvas.drawArc(rect, startAngle, sweepAngle, false, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _CircularCapacityPainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-        oldDelegate.strokeWidth != strokeWidth ||
-        oldDelegate.color != color;
   }
 }

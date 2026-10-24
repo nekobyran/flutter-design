@@ -87,8 +87,13 @@ void main() {
       );
       final row = tester.getRect(button);
       final label = tester.getRect(find.text('Pages'));
-      if (scale == 1) expect(row.height, AppUiTokens.desktopItemMinHeight);
-      expect(label.height + 12, lessThanOrEqualTo(row.height + .01));
+      if (scale == 1) {
+        expect(row.height, AppUiTokens.desktopCompactRowMinHeight);
+      }
+      expect(
+        label.height + AppDesktopDensity.navigationTextInset,
+        lessThanOrEqualTo(row.height + .01),
+      );
       final selection = find.byKey(
         const ValueKey('app-navigation-selection-surface'),
       );
@@ -142,7 +147,7 @@ void main() {
       tester
           .getSize(find.byKey(const ValueKey('app-navigation-destination-设置')))
           .height,
-      AppUiTokens.desktopItemMinHeight,
+      AppUiTokens.desktopCompactRowMinHeight,
     );
     expect(tester.takeException(), isNull);
   });

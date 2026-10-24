@@ -401,4 +401,91 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'wide settings master leaves the page from an independent route',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => SettingsPage(
+                    themeMode: ThemeMode.system,
+                    onThemeModeChanged: (_) {},
+                  ),
+                ),
+              ),
+              child: const Text('打开设置'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('打开设置'));
+      await tester.pumpAndSettle();
+
+      final masterBack = find.byKey(
+        const ValueKey('app-pane-header-auto-back'),
+      );
+      expect(masterBack, findsOneWidget);
+
+      // The detail pane shares the master's route and must stay free of a back
+      // button of its own.
+      final detailHeader = find.byKey(
+        const ValueKey('settings-detail-header-0'),
+      );
+      expect(
+        find.descendant(
+          of: detailHeader,
+          matching: find.byIcon(Icons.arrow_back_rounded),
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(masterBack);
+      await tester.pumpAndSettle();
+      expect(find.text('打开设置'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'compact settings master leaves the page from an independent route',
+    (tester) async {
+      tester.view.physicalSize = const Size(700, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => SettingsPage(
+                    themeMode: ThemeMode.system,
+                    onThemeModeChanged: (_) {},
+                  ),
+                ),
+              ),
+              child: const Text('打开设置'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('打开设置'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('app-pane-header-auto-back')),
+        findsOneWidget,
+      );
+    },
+  );
 }

@@ -9,7 +9,7 @@
   ],
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 34
+    "version": 36
   },
   "completedChecks": [
     "official-stable-tag3.47.7-and-local-stable-sdk-verified",
@@ -30,13 +30,22 @@
     "template34-112-managed-files-and165-archive-byte-parity",
     "android-agp8132-three-abi-app-assembleRelease-pass",
     "android155-three-apk-signature-and-certificate-byte-continuity-pass",
-    "current155-format-analyze-413-tests-windowsRelease-webWasm-pass"
+    "current155-format-analyze-413-tests-windowsRelease-webWasm-pass",
+    "current156-format-analyze-443-regression-tests-pass",
+    "current156-windowsRelease-webWasm-threeAbiAndroidRelease-pass",
+    "current156-threeApk-signature-direct-certificate-byte-continuity-pass",
+    "current156-native-windows125dpi-titleOnly-singleBack-wave-and-exact-foreground-restore-pass",
+    "current156-MuMu0-install8050-cold1268ms-portrait-landscape-and-pageBack-pass",
+    "template36-113-managed-166-archive-byte-parity-no-private-material-pass",
+    "installed-skill36-forward-update-byte-parity-pass",
+    "consumer-package-v1-to-v2-without-pub-get-and-template-owned-update-fork-preservation-pass",
+    "consumer-public-dart-run-update-cli-dry-run-pass"
   ],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
-  "verifiedAt": "2026-10-23T15:36:51.820856+00:00",
-  "verificationNote": "AGP migration verified: format, analyze, 413 tests, Windows Release, Web Wasm and three-ABI Android app Release all pass. Android APK signatures match the committed certificate bytes. Existing native shell runtime checks inherited; this version not tested on emulator. New wavy capacity, title-only sidebar and automatic Back requests remain pending.",
-  "verificationLocalEvidence": "release/flutter-design-1.5.5/verification.json",
+  "verifiedAt": "2026-10-24T10:07:25.638730+00:00",
+  "verificationNote": "Template36 and current1.5.6 verified: 443 tests, analyze, format, Windows/Web/three-ABI Android Release, APK certificate byte continuity, native125%DPI compact sidebar and single Back, MuMu0 portrait/landscape and Back. Consumer package and template propagation verified through the canonical update command; business forks remain unchanged. Native Debug baseline is inherited because native source is unchanged. Kotlin is independent; system/API goals remain open.",
+  "verificationLocalEvidence": "release/flutter-design-1.5.6/verification.json",
   "previousTemplate29Verification": {
     "schemaVersion": 1,
     "skillMarker": "flutter-app-design@init-1",

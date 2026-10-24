@@ -196,11 +196,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           'settings-compact-detail-header-$section',
                         ),
                         title: _sections[section].title,
-                        leading: IconButton(
-                          onPressed: () => Navigator.of(routeContext).pop(),
-                          tooltip: '返回',
-                          icon: const Icon(Icons.arrow_back_rounded),
-                        ),
+                        automaticallyImplyLeading: true,
                       ),
                       Expanded(
                         child: SafeArea(
@@ -256,13 +252,7 @@ class _SettingsPageState extends State<SettingsPage> {
             title: '设置',
             safeAreaLeft: false,
             safeAreaRight: false,
-            leading: Navigator.of(context).canPop()
-                ? IconButton(
-                    tooltip: '返回',
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                  )
-                : null,
+            automaticallyImplyLeading: true,
           ),
           Expanded(
             child: SafeArea(
@@ -318,13 +308,7 @@ class _SettingsPageState extends State<SettingsPage> {
         AppMasterDetailPaneHeader(
           key: const ValueKey('settings-master-header'),
           title: '设置',
-          leading: Navigator.of(context).canPop()
-              ? IconButton(
-                  tooltip: '返回',
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                )
-              : null,
+          automaticallyImplyLeading: true,
         ),
         Expanded(
           child: SafeArea(

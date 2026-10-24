@@ -52,6 +52,9 @@ class AppConversationSidebarGroup {
 ///   circular icon on the left, title and detail text on the right.
 /// * [AppConversationSidebarVariant.project] shows expandable project groups;
 ///   group and child icons are optional.
+/// * [titleOnly] renders the master list with titles only. Item subtitles and
+///   decorative icons are hidden, while a single project group lists its items
+///   directly without a redundant group header.
 /// * Wide/landscape layouts render as a master-detail page.
 /// * Narrow/portrait layouts render a list and push a standalone detail route.
 class AppAdaptiveConversationSidebar extends StatefulWidget {
@@ -67,6 +70,7 @@ class AppAdaptiveConversationSidebar extends StatefulWidget {
     this.emptyDetail,
     this.masterWidth,
     this.breakpoint,
+    this.titleOnly = false,
   }) : variant = AppConversationSidebarVariant.chat,
        groups = const [];
 
@@ -82,6 +86,7 @@ class AppAdaptiveConversationSidebar extends StatefulWidget {
     this.emptyDetail,
     this.masterWidth,
     this.breakpoint,
+    this.titleOnly = false,
   }) : variant = AppConversationSidebarVariant.project,
        items = const [];
 
@@ -98,6 +103,7 @@ class AppAdaptiveConversationSidebar extends StatefulWidget {
   final Widget? emptyDetail;
   final double? masterWidth;
   final double? breakpoint;
+  final bool titleOnly;
 
   @override
   State<AppAdaptiveConversationSidebar> createState() =>
@@ -168,6 +174,7 @@ class _AppAdaptiveConversationSidebarState
           variant: widget.variant,
           items: widget.items,
           groups: widget.groups,
+          titleOnly: widget.titleOnly,
           expandedGroups: _expandedGroups,
           selectedId: widget.selectedId,
           onToggleGroup: (groupId) => setState(() {
@@ -220,6 +227,7 @@ class _ConversationMasterPane extends StatelessWidget {
     required this.variant,
     required this.items,
     required this.groups,
+    required this.titleOnly,
     required this.expandedGroups,
     required this.selectedId,
     required this.onToggleGroup,
@@ -232,6 +240,7 @@ class _ConversationMasterPane extends StatelessWidget {
   final AppConversationSidebarVariant variant;
   final List<AppConversationSidebarItem> items;
   final List<AppConversationSidebarGroup> groups;
+  final bool titleOnly;
   final Set<String> expandedGroups;
   final String? selectedId;
   final ValueChanged<String> onToggleGroup;
@@ -239,40 +248,69 @@ class _ConversationMasterPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final singleProject =
+        titleOnly &&
+        variant == AppConversationSidebarVariant.project &&
+        groups.length == 1;
+    final headerTitle = singleProject ? groups.single.title : title;
+    final headerSubtitle = titleOnly ? null : subtitle;
+
+    final children = <Widget>[];
+    if (variant == AppConversationSidebarVariant.chat) {
+      for (final item in items) {
+        children.add(
+          _ConversationItemTile(
+            key: ValueKey('app-conversation-item-${item.id}'),
+            item: item,
+            selected: selectedId == item.id,
+            titleOnly: titleOnly,
+            onSelected: () => onSelected(item),
+          ),
+        );
+      }
+    } else if (singleProject) {
+      for (final item in groups.single.items) {
+        children.add(
+          _ConversationItemTile(
+            key: ValueKey('app-conversation-item-${item.id}'),
+            item: item,
+            selected: selectedId == item.id,
+            titleOnly: titleOnly,
+            onSelected: () => onSelected(item),
+          ),
+        );
+      }
+    } else {
+      for (final group in groups) {
+        children.add(
+          _ConversationProjectGroupTile(
+            group: group,
+            expanded: expandedGroups.contains(group.id),
+            selectedId: selectedId,
+            titleOnly: titleOnly,
+            onToggle: () => onToggleGroup(group.id),
+            onSelected: onSelected,
+          ),
+        );
+      }
+    }
+
     return SafeArea(
       bottom: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppMasterDetailPaneHeader(
-            title: title,
-            subtitle: subtitle,
+            title: headerTitle,
+            subtitle: headerSubtitle,
             actions: topActions,
+            automaticallyImplyLeading: true,
           ),
           Expanded(
             child: ListView(
               key: const ValueKey('app-conversation-sidebar-list'),
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
-              children: variant == AppConversationSidebarVariant.chat
-                  ? [
-                      for (final item in items)
-                        _ConversationItemTile(
-                          key: ValueKey('app-conversation-item-${item.id}'),
-                          item: item,
-                          selected: selectedId == item.id,
-                          onSelected: () => onSelected(item),
-                        ),
-                    ]
-                  : [
-                      for (final group in groups)
-                        _ConversationProjectGroupTile(
-                          group: group,
-                          expanded: expandedGroups.contains(group.id),
-                          selectedId: selectedId,
-                          onToggle: () => onToggleGroup(group.id),
-                          onSelected: onSelected,
-                        ),
-                    ],
+              children: children,
             ),
           ),
         ],
@@ -286,6 +324,7 @@ class _ConversationProjectGroupTile extends StatelessWidget {
     required this.group,
     required this.expanded,
     required this.selectedId,
+    required this.titleOnly,
     required this.onToggle,
     required this.onSelected,
   });
@@ -293,6 +332,7 @@ class _ConversationProjectGroupTile extends StatelessWidget {
   final AppConversationSidebarGroup group;
   final bool expanded;
   final String? selectedId;
+  final bool titleOnly;
   final VoidCallback onToggle;
   final ValueChanged<AppConversationSidebarItem> onSelected;
 
@@ -307,26 +347,36 @@ class _ConversationProjectGroupTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
+          padding: EdgeInsets.symmetric(vertical: titleOnly ? 0 : 2),
           child: InkWell(
             borderRadius: BorderRadius.circular(
               desktop ? AppUiTokens.desktopSurfaceRadius : 18,
             ),
             onTap: onToggle,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: desktop ? 10 : 12,
-                vertical: desktop ? 8 : 10,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: titleOnly
+                    ? desktop
+                          ? AppUiTokens.desktopCompactRowMinHeight
+                          : 60
+                    : desktop
+                    ? AppUiTokens.desktopCompactRowMinHeight - 16
+                    : 0,
               ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: desktop
-                      ? AppUiTokens.desktopItemMinHeight - 16
-                      : 0,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: desktop ? 10 : 12,
+                  vertical: titleOnly
+                      ? desktop
+                            ? 4
+                            : 12
+                      : desktop
+                      ? 6
+                      : 10,
                 ),
                 child: Row(
                   children: [
-                    if (group.icon != null) ...[
+                    if (!titleOnly && group.icon != null) ...[
                       Icon(group.icon, size: 20, color: scheme.primary),
                       const SizedBox(width: 10),
                     ],
@@ -338,11 +388,17 @@ class _ConversationProjectGroupTile extends StatelessWidget {
                             group.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style:
+                                (titleOnly
+                                        ? theme.textTheme.bodyMedium
+                                        : theme.textTheme.titleSmall)
+                                    ?.copyWith(
+                                      fontWeight: titleOnly
+                                          ? FontWeight.w600
+                                          : FontWeight.w700,
+                                    ),
                           ),
-                          if (group.subtitle != null)
+                          if (!titleOnly && group.subtitle != null)
                             Text(
                               group.subtitle!,
                               maxLines: 1,
@@ -386,6 +442,7 @@ class _ConversationProjectGroupTile extends StatelessWidget {
                             item: item,
                             selected: selectedId == item.id,
                             dense: true,
+                            titleOnly: titleOnly,
                             onSelected: () => onSelected(item),
                           ),
                       ],
@@ -406,12 +463,14 @@ class _ConversationItemTile extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.dense = false,
+    this.titleOnly = false,
   });
 
   final AppConversationSidebarItem item;
   final bool selected;
   final VoidCallback onSelected;
   final bool dense;
+  final bool titleOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -421,6 +480,50 @@ class _ConversationItemTile extends StatelessWidget {
         ? scheme.onSecondaryContainer
         : scheme.onSurface;
     final desktop = AppUiTokens.usesDesktopLayout(context);
+    if (titleOnly) {
+      return Semantics(
+        selected: selected,
+        button: true,
+        label: item.title,
+        child: Material(
+          color: selected ? scheme.secondaryContainer : Colors.transparent,
+          borderRadius: BorderRadius.circular(
+            desktop ? AppUiTokens.desktopSurfaceRadius : 20,
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(
+              desktop ? AppUiTokens.desktopSurfaceRadius : 20,
+            ),
+            onTap: item.enabled ? onSelected : null,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: desktop
+                    ? AppUiTokens.desktopCompactRowMinHeight
+                    : 60,
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: desktop ? 10 : 16,
+                  vertical: desktop ? 4 : 12,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: foreground,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Semantics(
@@ -440,12 +543,12 @@ class _ConversationItemTile extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: desktop || dense ? 10 : 12,
-                vertical: desktop || dense ? 8 : 10,
+                vertical: desktop ? 6 : (dense ? 8 : 10),
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minHeight: desktop
-                      ? AppUiTokens.desktopItemMinHeight - 16
+                      ? AppUiTokens.desktopCompactRowMinHeight - 16
                       : 0,
                 ),
                 child: Row(

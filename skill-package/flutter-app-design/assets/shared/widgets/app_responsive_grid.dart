@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 
 import '../../motion/app_motion.dart';
+import '../../theme/app_ui_tokens.dart';
 
 /// Resolves how many equal-width columns fit inside an available width.
 ///
@@ -249,6 +250,69 @@ typedef AppResponsiveGridLayoutBuilder =
       Widget grid,
     );
 
+/// Platform-resolved catalog density for [AppResponsiveGrid].
+///
+/// Desktop keeps the same column band as the touch layout but shortens the
+/// card extent and the gaps, so a catalog reads like a compact IDE list instead
+/// of a grid of empty tiles. [of] follows [AppUiTokens.usesDesktopLayout], so
+/// desktop Web is included and touch Web or native touch keeps [standard].
+///
+/// Explicit [AppResponsiveGrid] arguments always win over the preset.
+@immutable
+class AppResponsiveGridDensity {
+  const AppResponsiveGridDensity({
+    required this.minItemWidth,
+    required this.maxItemWidth,
+    required this.itemExtent,
+    required this.crossAxisSpacing,
+    required this.mainAxisSpacing,
+    required this.padding,
+    this.maxColumns = 8,
+  });
+
+  static const double standardMinItemWidth = 260;
+  static const double standardMaxItemWidth = 320;
+  static const double standardItemExtent = 240;
+  static const double standardSpacing = 14;
+  static const EdgeInsets standardPadding = EdgeInsets.fromLTRB(20, 12, 20, 32);
+
+  static const double desktopMinItemWidth = 240;
+  static const double desktopMaxItemWidth = 320;
+  static const double desktopItemExtent = 128;
+  static const double desktopSpacing = 12;
+  static const EdgeInsets desktopPadding = EdgeInsets.all(16);
+
+  static const AppResponsiveGridDensity standard = AppResponsiveGridDensity(
+    minItemWidth: standardMinItemWidth,
+    maxItemWidth: standardMaxItemWidth,
+    itemExtent: standardItemExtent,
+    crossAxisSpacing: standardSpacing,
+    mainAxisSpacing: standardSpacing,
+    padding: standardPadding,
+  );
+
+  static const AppResponsiveGridDensity desktop = AppResponsiveGridDensity(
+    minItemWidth: desktopMinItemWidth,
+    maxItemWidth: desktopMaxItemWidth,
+    itemExtent: desktopItemExtent,
+    crossAxisSpacing: desktopSpacing,
+    mainAxisSpacing: desktopSpacing,
+    padding: desktopPadding,
+  );
+
+  /// Resolves the density for the platform of the current theme.
+  static AppResponsiveGridDensity of(BuildContext context) =>
+      AppUiTokens.usesDesktopLayout(context) ? desktop : standard;
+
+  final double minItemWidth;
+  final double maxItemWidth;
+  final double itemExtent;
+  final double crossAxisSpacing;
+  final double mainAxisSpacing;
+  final EdgeInsets padding;
+  final int maxColumns;
+}
+
 /// Fits uniform cards or cards with individual size constraints to the actual
 /// content width. Widgets remain lazy; a reflow keeps the same item subtree.
 class AppResponsiveGrid extends StatefulWidget {
@@ -258,15 +322,16 @@ class AppResponsiveGrid extends StatefulWidget {
     required this.itemBuilder,
     this.itemSizingBuilder,
     this.layoutBuilder,
-    this.minItemWidth = 260,
-    this.maxItemWidth = 320,
+    this.density,
+    this.minItemWidth,
+    this.maxItemWidth,
     this.hysteresis = 48,
     this.minColumns = 1,
-    this.maxColumns = 8,
-    this.crossAxisSpacing = 14,
-    this.mainAxisSpacing = 14,
-    this.padding = EdgeInsets.zero,
-    this.itemExtent = 184,
+    this.maxColumns,
+    this.crossAxisSpacing,
+    this.mainAxisSpacing,
+    this.padding,
+    this.itemExtent,
     this.scaleWithText = false,
     this.scrollPhysics,
     this.controller,
@@ -278,15 +343,30 @@ class AppResponsiveGrid extends StatefulWidget {
   final NullableIndexedWidgetBuilder itemBuilder;
   final AppResponsiveGridItemSizingBuilder? itemSizingBuilder;
   final AppResponsiveGridLayoutBuilder? layoutBuilder;
-  final double minItemWidth;
-  final double maxItemWidth;
+
+  /// Optional platform-resolved catalog density. Unset layout arguments take
+  /// their value from this preset; explicit arguments still win.
+  final AppResponsiveGridDensity? density;
+
+  /// Explicit item bounds. Leave null to use [density], or the built-in
+  /// touch defaults when no density is supplied.
+  ///
+  /// A caller that sets a bound keeps it on every platform; the desktop preset
+  /// only supplies values for the arguments left unset.
+  final double? minItemWidth;
+  final double? maxItemWidth;
   final double hysteresis;
   final int minColumns;
-  final int maxColumns;
-  final double crossAxisSpacing;
-  final double mainAxisSpacing;
-  final EdgeInsets padding;
-  final double itemExtent;
+  final int? maxColumns;
+  final double? crossAxisSpacing;
+  final double? mainAxisSpacing;
+
+  /// Outer grid padding. Leave null to use [density], or no padding.
+  final EdgeInsets? padding;
+
+  /// Explicit card height for uniform grids, in logical dp. Leave null to use
+  /// [density]; explicit heights are never resized by the desktop preset.
+  final double? itemExtent;
 
   /// Scale card width constraints and explicit heights with the effective body
   /// text size. Leave this off for image-only grids. Display DPI is already
@@ -329,10 +409,15 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final width = math.max(
-        0.0,
-        constraints.maxWidth - widget.padding.horizontal,
-      );
+      final density = widget.density;
+      final padding = widget.padding ?? density?.padding ?? EdgeInsets.zero;
+      final width = math.max(0.0, constraints.maxWidth - padding.horizontal);
+      final minItemWidth = widget.minItemWidth ?? density?.minItemWidth ?? 260;
+      final maxItemWidth = widget.maxItemWidth ?? density?.maxItemWidth ?? 320;
+      final crossAxisSpacing =
+          widget.crossAxisSpacing ?? density?.crossAxisSpacing ?? 14;
+      final mainAxisSpacing =
+          widget.mainAxisSpacing ?? density?.mainAxisSpacing ?? 14;
       final bodySize = Theme.of(context).textTheme.bodyMedium!.fontSize!;
       final textScale = widget.scaleWithText
           ? math.max(
@@ -340,7 +425,9 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
               MediaQuery.textScalerOf(context).scale(bodySize) / bodySize,
             )
           : 1.0;
-      final itemExtent = widget.itemExtent * textScale;
+      final itemExtent =
+          (widget.itemExtent ?? density?.itemExtent ?? 184) * textScale;
+      final maxColumns = widget.maxColumns ?? density?.maxColumns ?? 8;
       final sizes = widget.itemSizingBuilder == null
           ? null
           : [
@@ -353,26 +440,41 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
           ? previous == null || _sizing != null
                 ? resolveAdaptiveColumnCount(
                     availableWidth: width,
-                    minItemWidth: widget.minItemWidth * textScale,
-                    maxItemWidth: widget.maxItemWidth * textScale,
-                    spacing: widget.crossAxisSpacing,
+                    minItemWidth: minItemWidth * textScale,
+                    maxItemWidth: maxItemWidth * textScale,
+                    spacing: crossAxisSpacing,
                     minColumns: widget.minColumns,
-                    maxColumns: widget.maxColumns,
+                    maxColumns: maxColumns,
                   )
                 : resolveAdaptiveColumnCountFrom(
                     availableWidth: width,
                     previousColumns: previous.columns,
-                    minItemWidth: widget.minItemWidth * textScale,
-                    maxItemWidth: widget.maxItemWidth * textScale,
+                    minItemWidth: minItemWidth * textScale,
+                    maxItemWidth: maxItemWidth * textScale,
                     hysteresis: widget.hysteresis,
-                    spacing: widget.crossAxisSpacing,
+                    spacing: crossAxisSpacing,
                     minColumns: widget.minColumns,
-                    maxColumns: widget.maxColumns,
+                    maxColumns: maxColumns,
                   )
           : 1;
       final layout = sizes == null
-          ? _uniformLayout(width, columns, rtl, itemExtent)
-          : _sizedLayout(width, sizes, rtl, itemExtent);
+          ? _uniformLayout(
+              width,
+              columns,
+              rtl,
+              itemExtent,
+              crossAxisSpacing,
+              mainAxisSpacing,
+            )
+          : _sizedLayout(
+              width,
+              sizes,
+              rtl,
+              itemExtent,
+              crossAxisSpacing,
+              mainAxisSpacing,
+              maxColumns,
+            );
       final rearranged =
           previous != null &&
           (previous.columns != layout.columns ||
@@ -401,15 +503,15 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
       _sizing = sizes;
       _textScale = textScale;
       final grid = GridView.builder(
-        padding: widget.padding,
+        padding: padding,
         controller: widget.controller,
         shrinkWrap: widget.shrinkWrap,
         physics: widget.scrollPhysics,
         gridDelegate: sizes == null
             ? SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: columns,
-                crossAxisSpacing: widget.crossAxisSpacing,
-                mainAxisSpacing: widget.mainAxisSpacing,
+                crossAxisSpacing: crossAxisSpacing,
+                mainAxisSpacing: mainAxisSpacing,
                 mainAxisExtent: itemExtent,
               )
             : _SizedGridDelegate(layout),
@@ -453,11 +555,13 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
     int columns,
     bool rtl,
     double itemExtent,
+    double crossAxisSpacing,
+    double mainAxisSpacing,
   ) {
     final itemWidth = resolveAdaptiveItemWidth(
       availableWidth: width,
       columns: columns,
-      spacing: widget.crossAxisSpacing,
+      spacing: crossAxisSpacing,
     );
     final rects = [
       for (var i = 0; i < widget.itemCount; i++)
@@ -465,9 +569,9 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
           rtl
               ? width -
                     itemWidth -
-                    (i % columns) * (itemWidth + widget.crossAxisSpacing)
-              : (i % columns) * (itemWidth + widget.crossAxisSpacing),
-          (i ~/ columns) * (itemExtent + widget.mainAxisSpacing),
+                    (i % columns) * (itemWidth + crossAxisSpacing)
+              : (i % columns) * (itemWidth + crossAxisSpacing),
+          (i ~/ columns) * (itemExtent + mainAxisSpacing),
           itemWidth,
           itemExtent,
         ),
@@ -486,6 +590,9 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
     List<AppResponsiveGridItemSizing> sizes,
     bool rtl,
     double itemExtent,
+    double crossAxisSpacing,
+    double mainAxisSpacing,
+    int maxColumns,
   ) {
     final rects = <Rect>[];
     final starts = <int>[];
@@ -495,13 +602,9 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
       var count = 1;
       var bestScore = double.infinity;
       var selectedWidths = <double>[];
-      for (
-        var n = 1;
-        n <= widget.maxColumns && start + n <= sizes.length;
-        n++
-      ) {
+      for (var n = 1; n <= maxColumns && start + n <= sizes.length; n++) {
         final row = sizes.sublist(start, start + n);
-        final space = math.max(0.0, width - widget.crossAxisSpacing * (n - 1));
+        final space = math.max(0.0, width - crossAxisSpacing * (n - 1));
         final minTotal = row.fold(
           0.0,
           (sum, item) => sum + math.min(item.minWidth, width),
@@ -543,10 +646,10 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
             cardHeight,
           ),
         );
-        x += cardWidth + widget.crossAxisSpacing;
+        x += cardWidth + crossAxisSpacing;
         rowHeight = math.max(rowHeight, cardHeight);
       }
-      y += rowHeight + widget.mainAxisSpacing;
+      y += rowHeight + mainAxisSpacing;
       start += count;
     }
     return AppResponsiveGridLayout(
@@ -554,7 +657,7 @@ class _AppResponsiveGridState extends State<AppResponsiveGrid>
       itemWidth: rects.isEmpty ? 0 : rects.first.width,
       itemRects: rects,
       rowStarts: starts,
-      scrollExtent: rects.isEmpty ? 0 : y - widget.mainAxisSpacing,
+      scrollExtent: rects.isEmpty ? 0 : y - mainAxisSpacing,
     );
   }
 
