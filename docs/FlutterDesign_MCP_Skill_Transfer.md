@@ -1,14 +1,14 @@
 # FlutterDesign MCP / Skill 强化转交文档
 
-## 最终验收完成：准备正式 Release 1.5.7（2026-10-25 最新）
+## 最终验收完成并正式发布 1.5.7（2026-10-25 最新）
 
-Windows 与 Android 真实验收均为 passed，`1.5.7+4051` 进入正式 Release 准备阶段，尚未发布；证据以 `.tmp/goal-closeout-20261023/v157-final-runtime.json` 为准。
+Windows 与 Android 真实验收均为 passed，`1.5.7+4051` 已正式发布：[nekobyran/flutter-design v1.5.7](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.7)；读回确认 `isDraft=false`、`isPrerelease=false`，7 个资产均为 uploaded 且大小与本地一致，`targetCommitish=53b2688`。真实验收证据以 `.tmp/goal-closeout-20261023/v157-final-runtime.json` 为准。
 
 Windows Release（PID 223040）在 `WM_NCACTIVATE` 修复后重建：原生 Save As 正常取得前台，导出并解析 89 个组件、23 个插件、356 条规则；修改 1 条规则跨重启保留，恢复原文后二次导出 `editedRules=0`；窗口以 live handle 正常关闭 `exitCode=0`，对应 PID 无新增 WER 1000；CodexMax 按精确 handle 恢复前台，UI 锁与 IME 状态还原。
 
 Android MuMu0（x86_64，Android 15，版本码 8051）portrait 五入口底栏与 landscape 80dp 同组 NavigationRail 均通过：选中态、返回与根返回正常，未出现桌面拖宽手柄；验收后已恢复旋转、隐藏窗口与前台窗口。
 
-六门禁 `format/analyze/regression/windows/web/android` 全部 `exitCode=0`、`timeout=false`，回归 `+482: All tests passed!`；模板 38 为 317 个受管文件、373 个归档条目、`byteDrift=0`。`prepare_final157.py` 已实际跑通并生成 `release/flutter-design-1.5.7`：7 个附件、`release-notes.md`，Windows 包 115 个文件条目，`verification.json` 记录 `releaseStatus=attachments-prepared-not-published`；初始化回执已刷新为模板 38 / 482 项。正式 Release 仍待发布，源码本轮验收后不再改动，发布状态以实际 Release 为准。
+六门禁 `format/analyze/regression/windows/web/android` 全部 `exitCode=0`、`timeout=false`，回归 `+482: All tests passed!`；模板 38 为 317 个受管文件、373 个归档条目、`byteDrift=0`。`prepare_final157.py` 已实际跑通并生成 `release/flutter-design-1.5.7`：7 个附件、`release-notes.md`，Windows 包 115 个文件条目，`verification.json` 记录 `releaseStatus=attachments-prepared-not-published`；初始化回执已刷新为模板 38 / 482 项。正式 Release 已发布并读回验证，桌面最新快捷方式指向 `windows-final/flutter_design.exe`；源码本轮验收后未再改动。
 
 ## 主从圆角、移动横屏导航与规则编辑追加目标（2026-10-24）
 
