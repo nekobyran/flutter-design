@@ -39,7 +39,8 @@
     "template36-113-managed-166-archive-byte-parity-no-private-material-pass",
     "installed-skill36-forward-update-byte-parity-pass",
     "consumer-package-v1-to-v2-without-pub-get-and-template-owned-update-fork-preservation-pass",
-    "consumer-public-dart-run-update-cli-dry-run-pass"
+    "consumer-public-dart-run-update-cli-dry-run-pass",
+    "portable156-server-index-bootstrap-js-wasm-current-build-byte-parity-pass"
   ],
   "projectIdentityMaterialized": true,
   "androidReleaseSigningMaterialized": true,
@@ -92,5 +93,6 @@
     "verificationNote": "Template29 Web migration verified: 102 managed files and155 archive entries exact bytes; current format/analyze, full359 regression plus final3 generator cases and2 individually isolated parity cases pass. Current showcase and extracted-template Wasm build/render and real mobile pinch/Flutter swipe/Tab-Enter pass. Combined parity hosts exited early twice; original logs retained and root cause unproven. Unchanged native Windows/Android/Kotlin source reuses prior formal build, signing and normal-close evidence. Desktop visible v1.5.1+45 verification completed after natural lock release; foreground restoration initially failed, later passive observation found MuMu foreground and it was preserved. API/system goals remain open.",
     "verificationEvidence": "https://github.com/nekobyran/flutter-design/releases/download/v1.5.1/flutter-design-v1.5.1-verification.json",
     "verificationLocalEvidence": ".tmp/web-zoom-20261016/verification.json"
-  }
+  },
+  "verificationEvidence": "https://github.com/nekobyran/flutter-design/releases/download/v1.5.6/verification.json"
 }

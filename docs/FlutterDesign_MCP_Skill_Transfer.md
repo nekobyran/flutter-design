@@ -8,7 +8,7 @@
 
 当前 1.5.6+4050 已通过 format、analyze、443 项完整回归及 Windows Release、Web Wasm、三 ABI Android Release。APK 签名有效且证书与公开锚点直接字节一致。模板36含113个受管文件、166个归档条目，禁入项和字节漂移为零；当前 Codex 安装 Skill 同步36。125% DPI 实窗已验证纯标题单工程侧栏、唯一返回、返回目录与波浪容量；Windows 验证后精确恢复原前台并释放锁。MuMu0 安装8050、冷启动1268ms，竖横屏目录与独立页面自动返回通过；旋转设置已恢复。测试过程中另一个 Activity 接管模拟器，未继续向该 Activity 发输入；其他 MuMu 实例未操作。证据为 `release/flutter-design-1.5.6/verification.json`。
 
-发布状态：本地产物与验证已齐，正式 Release 上传待完成。独立 Kotlin 1.0.4 已通过 canonical Release、11单测、7项fixture、lint零错误和证书连续性；MuMu0安装与598ms冷启动通过，极端比例运行检查在其他Activity接管后停止，仍待补齐。Flutter不再要求同步Kotlin。系统/API历史目标保持进行中。
+发布状态：已正式发布 [FlutterDesign 1.5.6](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.6)，源码 `0ee7a3a` 已推主线，三 ABI APK、Windows/Web 包、模板36、manifest 与 verification 共7个附件均为 uploaded，Release 非草稿、非预发布。固定桌面快捷方式已指向1.5.6，新客户端进程已启动并保持运行；随包服务的首页、bootstrap、JS与Wasm均与当前构建直接字节一致。此次最后启动前的活动窗口标题为空，无法可靠确认恢复该窗口；此前125% DPI实窗验收阶段已精确恢复原前台。独立 Kotlin 1.0.4 已通过 canonical Release、11单测、7项fixture、lint零错误和证书连续性；MuMu0安装与598ms冷启动通过，极端比例运行检查在其他Activity接管后停止，仍待补齐。Flutter不再要求同步Kotlin。系统/API历史目标保持进行中。
 
 CodexMax 原任务 `task-20260927234808-8500` 新增目标写入仍返回 `workflow record exceeded the bounded size`；本节保存目标与关键进度，未直接改写任务JSON或丢弃历史。整体任务未关闭。
 
