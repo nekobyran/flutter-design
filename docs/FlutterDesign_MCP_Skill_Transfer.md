@@ -10,6 +10,8 @@ Android MuMu0（x86_64，Android 15，版本码 8051）portrait 五入口底栏�
 
 六门禁 `format/analyze/regression/windows/web/android` 全部 `exitCode=0`、`timeout=false`，回归 `+482: All tests passed!`；模板 38 为 317 个受管文件、373 个归档条目、`byteDrift=0`。`prepare_final157.py` 已实际跑通并生成 `release/flutter-design-1.5.7`：7 个附件、`release-notes.md`，Windows 包 115 个文件条目，`verification.json` 记录 `releaseStatus=attachments-prepared-not-published`；初始化回执已刷新为模板 38 / 482 项。正式 Release 已发布并读回验证，桌面最新快捷方式指向 `windows-final/flutter_design.exe`；源码本轮验收后未再改动。
 
+下游传播现状（2026-10-25）：本地上游自动传播与两个真实 Neko 消费者已 PASS；Neko 基于最新远端 `c927b0a` 保留其余 464 个文件、仅人工整合 5 个接线文件后以普通 push 提交 `186e2f6` 到 `main`（非强推），本地 HEAD `231ba34` 与原 28 项 staged 保持未动，业务 worktree 未被替换。远端 web/Rust 现有 job 保留，默认按有效 `pubspec` / override 解析同一 canonical 来源，CI 将 FlutterDesign `main` checkout 到 `.flutter-design-upstream` 并显式传 `-FlutterDesignRoot`；`-App user/admin` 单端语义已审查修正并通过沙箱。新 CI run `40135698452` 的失败注解为“job was not started because recent account payments have failed or spending limit needs increased”，属账务阻碍而非编译失败，远端绿灯仍未取得。
+
 ## 主从圆角、移动横屏导航与规则编辑追加目标（2026-10-24）
 
 用户新增明确要求：所有横屏/桌面主从页面的右侧详情层，左上与左下均有圆角；移动端横屏使用独立于桌面侧栏的移动导航，将竖屏底栏同组目的地纵向排列并居中。原 Material Slider 在目录设为禁用，新增公共自有长胶囊滑条：小圆头位于轨道内部，小圈直接显示数值，保留离散节点。展示应用必须能查看并编辑所有组件与插件的使用规则，导出全部规则包交给代理更新默认规则。上述能力统一沉淀在公共 package/plugin，展示应用消费同一实现，并随已接通的上游依赖更新。
