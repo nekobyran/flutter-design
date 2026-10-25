@@ -12,6 +12,29 @@ Android MuMu0（x86_64，Android 15，版本码 8051）portrait 五入口底栏�
 
 下游传播现状（2026-10-25）：本地上游自动传播与两个真实 Neko 消费者已 PASS；Neko 基于最新远端 `c927b0a` 保留其余 464 个文件、仅人工整合 5 个接线文件后以普通 push 提交 `186e2f6` 到 `main`（非强推），本地 HEAD `231ba34` 与原 28 项 staged 保持未动，业务 worktree 未被替换。远端 web/Rust 现有 job 保留，默认按有效 `pubspec` / override 解析同一 canonical 来源，CI 将 FlutterDesign `main` checkout 到 `.flutter-design-upstream` 并显式传 `-FlutterDesignRoot`；`-App user/admin` 单端语义已审查修正并通过沙箱。新 CI run `40135698452` 的失败注解为“job was not started because recent account payments have failed or spending limit needs increased”，属账务阻碍而非编译失败，远端绿灯仍未取得。
 
+### 当前版本与模板状态（2026-10-25）
+
+已发布版本是 `1.5.7+4051`，对应模板 38（317 个受管文件、373 个归档条目），Release 读回为非草稿、非预发布。当前构建树已升到 `1.5.8+4052`、模板 39；模板 39 已传播到安装 Skill，`installed-upstream158.json` 记录 317 个受管文件、`byteDrift=0`，`propagation39.log` 含 `UPDATE_PROPAGATION_PASS`。1.5.8 六门禁均为 `exitCode=0`：format、analyze、483 项回归、Windows Release、Web Wasm 与三 ABI Android Release。新版布局与路由运行验收仍在收尾，Release 尚未发布。
+
+移动横屏导航属于移动导航形态：使用竖屏底栏的同一组目的地，居中纵向排列，图标在上、文字在下。该导航独立于桌面侧栏，不出现桌面 header/actions 或拖宽手柄。1.5.7 真机截图 `.tmp/goal-closeout-20261023/android157-landscape-root.png` 的 UI XML 节点为 `[0,48][160,780]`，宽 160px 即 80dp，5 个入口，布局与上述一致。
+
+只读路由审查已结束：权威 `nav-motion-rebased` 导航没有需要补齐的缺口，主壳与两个演示都直接消费该 API；AppTheme 保留 `defaultTargetPlatform`，未强制桌面平台，Android 不会命中桌面集合。唯一构建入口是权威目录 `D:/vibecoding/project/flutter-design/verification/nav-motion-rebased`，两个 Neko 消费者已 path 指向它。
+
+旧代码来源候选：根工作树 `D:/vibecoding/project/flutter-design` 的 HEAD `c2171a7` 落后 `origin/main` 94 个提交，导航仍按 `desktopNavigation || landscape` 选择桌面侧栏。直接在旧根运行 Flutter 会读取这套源码；根目录统一 command 入口已通过 ActiveSource 转向权威工作树。根工作树含其他线程改动，保留原状；新版验证使用权威目录与明确版本的产物。
+
+CodexMax 总任务 context 写入再次返回 `workflow record exceeded the bounded size`；未直接修改任务 JSON，也未另造任务。本节作为过程记录，整体任务仍进行中。
+
+独立 KotlinDesign 已正式发布 [Showcase 1.0.4](https://github.com/nekobyran/kotlin-design-template/releases/tag/kotlin-design-showcase-v1.0.4)，源码提交 `7251bab`，README 发布状态提交 `e54fe37`。Release 为非草稿、非预发布，三个附件均 uploaded；APK 为 1,702,806 字节，含 45 份 canonical Skill 资产，MuMu0 的 23 项设备 UI 检查通过。Kotlin 的实现和发布继续由独立工程维护。
+
+### Neko Web 首帧受控 A/B（2026-10-25）
+
+本轮对两个真实 Neko 消费者执行新的受控 A/B：32 个有效样本，每个应用每臂 8 个；所有有效样本的 console error、HTTP error、failedRequest 均为 0。A 臂为 `ac451a3`，B 臂为 `9a1a837`；两臂共用 FlutterDesign `1.5.7+4051`（commit `53b2688`）、Flutter 3.47.7、Dart 3.13.5。
+
+- user：A 中位 244.3ms，B 中位 242.2ms，配对中位差 -15.9ms，8 对中 5 对 B 更快，未达到判定门槛，结论为未证明存在差异。
+- admin：A 中位 2115.0ms，B 中位 214.0ms，配对中位差 -1892.1ms（-89.5%），8/8 对 B 更快，判定通过。差异来源是 B 把 `controller.initialize()` 放到首帧之后，并让 admin 的 info 与 session 并行；A 在 `runApp` 前串行等待线上 `/api`。
+
+这是独立的一轮受控 A/B，不与旧的 366.3/340.1ms 基线或作废的 FlutterDesign 1.3.3 结果混合。证据为 `ab-report.md` 与 `ab-summary.json`，位于 `D:/vibecoding/project/neko community/.tmp/goal-audit-20261025/ab/`。
+
 ## 主从圆角、移动横屏导航与规则编辑追加目标（2026-10-24）
 
 用户新增明确要求：所有横屏/桌面主从页面的右侧详情层，左上与左下均有圆角；移动端横屏使用独立于桌面侧栏的移动导航，将竖屏底栏同组目的地纵向排列并居中。原 Material Slider 在目录设为禁用，新增公共自有长胶囊滑条：小圆头位于轨道内部，小圈直接显示数值，保留离散节点。展示应用必须能查看并编辑所有组件与插件的使用规则，导出全部规则包交给代理更新默认规则。上述能力统一沉淀在公共 package/plugin，展示应用消费同一实现，并随已接通的上游依赖更新。
@@ -703,6 +726,8 @@ pwsh -NoProfile -File "$sourceRoot/command/Invoke-FlutterDesignMcp.ps1" -Project
 此命令是长期运行的 stdio MCP 服务，由 MCP 客户端管理进程和协议输入输出，监听使用无界面终端。先调用 `flutter_design.doctor` 核对 SDK 和上游，再用 `flutter_design.components` 选公共组件，`flutter_design.reference_links` 查询已有开源参考。官方 Dart 资源依赖真实 DTD 连接；无运行实例时资源为空是正常情况。第三方参考仓库列表不等于全部第三方 MCP 已安装。
 
 ## 仍待解决的目标与下一步
+
+下表为历史快照：FlutterDesign 交付行与初始化模板行仍停留在 v1.5.1 / 模板 28，当前发布与构建状态见文首“当前版本与模板状态”；表中其余未闭环项继续有效。
 
 | 目标 | 当前结果 | 接手行动与证据边界 |
 | --- | --- | --- |
