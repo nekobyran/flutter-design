@@ -119,17 +119,56 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
         final target = raw.clamp(minAllowed, maxAllowed).toDouble();
 
         Widget buildRow(double width) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Material(
-                key: masterKey,
-                color: masterSurface,
+          final masterPane = Material(
+            key: masterKey,
+            color: masterSurface,
 
-                child: SizedBox(width: width, child: master),
+            child: SizedBox(width: width, child: master),
+          );
+          final detailPane = Expanded(
+            child: Material(
+              key: detailKey,
+              color: detailSurface,
+
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(radius),
+                bottomLeft: Radius.circular(radius),
               ),
-              if (resize)
-                AppVerticalSplitRatioHandle(
+              clipBehavior: radius > 0 ? Clip.antiAlias : Clip.none,
+              child: detail,
+            ),
+          );
+          if (!resize) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                masterPane,
+                SizedBox(width: gap),
+                detailPane,
+              ],
+            );
+          }
+          // The handle is an overlay in the resize layout: its overscroll
+          // translation has to stay visible above the opaque detail surface
+          // when the ratio is pushed past 6:1. The Row keeps the same master,
+          // handle slot and detail geometry as before.
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  masterPane,
+                  const SizedBox(width: appVerticalSplitRatioHandleHitWidth),
+                  detailPane,
+                ],
+              ),
+              PositionedDirectional(
+                start: width,
+                top: 0,
+                bottom: 0,
+                width: appVerticalSplitRatioHandleHitWidth,
+                child: AppVerticalSplitRatioHandle(
                   ratio: (target / resizableExtent).clamp(0.0, 1.0).toDouble(),
                   minRatio: (minAllowed / resizableExtent)
                       .clamp(0.0, 1.0)
@@ -147,20 +186,6 @@ class AppAdaptiveMasterDetailLayout extends StatelessWidget {
                   onRatioChanged: (ratio) =>
                       onMasterWidthChanged!(ratio * resizableExtent),
                   onChangeEnd: onMasterResizeEnd,
-                )
-              else
-                SizedBox(width: gap),
-              Expanded(
-                child: Material(
-                  key: detailKey,
-                  color: detailSurface,
-
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(radius),
-                    bottomLeft: Radius.circular(radius),
-                  ),
-                  clipBehavior: radius > 0 ? Clip.antiAlias : Clip.none,
-                  child: detail,
                 ),
               ),
             ],

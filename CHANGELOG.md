@@ -1,3 +1,9 @@
+## 1.5.8+4052
+
+- 修正公共主从比例条的绘制层级，让比例条右侧越界区域完整显示在详情层之上，不再被 detail 遮挡；拆分比例、命中区域与既有边界约束保持不变。
+- 本版仅包含布局绘制顺序修复，不改变 C++、`AppSlider`、规则编辑器或更新器。1.5.7 的导出、规则持久化与下游集成能力按继承状态记录，不作为 1.5.8 重测结论。
+- 六门禁已通过：format、analyze、483 项回归、Windows Release、Web Wasm 与三 ABI Android Release；模板 39 的 317 个受管文件、373 个归档条目及更新传播均通过。新版 Windows / Android 布局与路由运行验收均通过，包含比例条右侧过拖可见、松手及返回重进恢复细条、移动横屏独立导航、完整详情 surface 随位移渐显和横竖屏状态保留；Android 使用独占 MuMu5 验收，冷启动 694ms，已关闭该实例并恢复桌面前台。
+
 ## 1.5.7+4051
 
 - Restore public conversation avatars, trailing metadata and shared swipe/menu actions, including context-menu keyboard shortcuts for compact title-only rows. Reuse flutter_slidable while retaining desktop density, text scaling and the shared material boundary.
