@@ -72,9 +72,9 @@ void main() {
     );
     expect(localized.primaryTextTheme.bodyMedium?.fontFamily, 'Segoe UI');
     for (final role in <String, (double?, double?)>{
-      'bodyMedium': (14, localized.textTheme.bodyMedium?.fontSize),
+      'bodyMedium': (13, localized.textTheme.bodyMedium?.fontSize),
       'titleLarge': (18, localized.textTheme.titleLarge?.fontSize),
-      'labelLarge': (14, localized.textTheme.labelLarge?.fontSize),
+      'labelLarge': (13, localized.textTheme.labelLarge?.fontSize),
     }.entries) {
       final (base, scaled) = role.value;
       expect(
@@ -115,7 +115,7 @@ void main() {
     expect(AppAdaptiveNavigationBar.sidebarIconOnlyWidth, 60);
     expect(AppAdaptiveNavigationBar.sidebarWideBreakpoint, 1200);
     expect(AppAdaptiveNavigationBar.sidebarRadius, 10);
-    expect(AppAdaptiveNavigationBar.navigationItemHeight, 32);
+    expect(AppAdaptiveNavigationBar.navigationItemHeight, 28);
     expect(AppAdaptiveNavigationBar.navigationItemRadius, 10);
     expect(AppAdaptiveNavigationBar.navigationIconSize, 18);
     expect(AppAdaptiveNavigationBar.quickActionIconSize, 18);
@@ -161,7 +161,6 @@ void main() {
     );
 
     Future<void> pumpAt(TargetPlatform platform, Size size) async {
-      debugDefaultTargetPlatformOverride = platform;
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       await tester.pumpWidget(
@@ -169,6 +168,7 @@ void main() {
           theme: AppTheme.create(
             seedColor: Colors.blue,
             brightness: Brightness.light,
+            platform: platform,
           ),
           home: AppAdaptiveNavigationBar(
             selectedIndex: 1,
@@ -195,11 +195,16 @@ void main() {
       AppAdaptiveNavigationBar.sidebarIconOnlyWidth,
     );
 
-    // A landscape touch shell keeps labels, so it uses the compact rail.
+    // A landscape touch shell keeps its own centered destination rail.
     await pumpAt(TargetPlatform.android, const Size(1100, 900));
+    expect(sidebar, findsNothing);
     expect(
-      tester.getSize(sidebar).width,
-      AppAdaptiveNavigationBar.sidebarCompactWidth,
+      tester
+          .getSize(
+            find.byKey(const ValueKey('app-adaptive-navigation-mobile-rail')),
+          )
+          .width,
+      AppAdaptiveNavigationBar.mobileRailWidth,
     );
 
     // Portrait touch shells hand navigation to the bottom bar.
@@ -209,11 +214,6 @@ void main() {
       find.byKey(const ValueKey('app-adaptive-navigation-bottom-bar')),
       findsOneWidget,
     );
-
-    // The foundation override has to be cleared before the test body returns:
-    // the binding verifies its debug variables are unset at that point, and a
-    // tearDown runs after that check.
-    debugDefaultTargetPlatformOverride = null;
   });
 
   test('demo sidebar widths stay viewport bounded and public', () {
@@ -286,11 +286,23 @@ void main() {
     );
 
     const grid = AppResponsiveGrid(itemCount: 0, itemBuilder: _noItem);
-    expect(grid.minItemWidth, 260);
-    expect(grid.maxItemWidth, 320);
-    expect(grid.maxColumns, 8);
+    expect(grid.minItemWidth, isNull);
+    expect(grid.maxItemWidth, isNull);
+    expect(grid.maxColumns, isNull);
     expect(grid.hysteresis, 48);
-    expect(grid.itemExtent, 184);
+    expect(grid.itemExtent, isNull);
+    const configured = AppResponsiveGrid(
+      itemCount: 0,
+      itemBuilder: _noItem,
+      minItemWidth: 260,
+      maxItemWidth: 320,
+      maxColumns: 8,
+      itemExtent: 184,
+    );
+    expect(configured.minItemWidth, 260);
+    expect(configured.maxItemWidth, 320);
+    expect(configured.maxColumns, 8);
+    expect(configured.itemExtent, 184);
   });
 }
 

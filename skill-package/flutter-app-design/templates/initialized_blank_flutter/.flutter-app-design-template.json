@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 39
+    "version": 40
   },
   "skillMarker": "flutter-app-design@init-1",
   "platforms": [
@@ -68,6 +68,6 @@
   "standardTemplateAutoUpdate": {
     "enabled": true,
     "manifest": "standard_template_manifest.json",
-    "sourceReleaseTag": "v1.5.2"
+    "sourceReleaseTag": "flutter-web-faststart-template40-20261027"
   }
 }

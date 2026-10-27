@@ -1,3 +1,11 @@
+## Web FastStart / Template 40 — 2026-10-27
+
+- Align font preloads with Flutter's Fetch requests and observe their completion without consuming the engine's response. Keep runApp parallel with resource loading, and insert managed preload links after the configured base URL.
+- Include both maintained WebView forks in the reusable package ZIP through the template source inventory: 197 runtime source and license files, with generated caches and examples excluded.
+- Update public consumer checks for independent mobile landscape navigation, the published 13sp / 28dp desktop density, optional grid sizing and the current rules editor.
+- Verify with Flutter 3.47.8 / Dart 3.13.7, including actual extracted-ZIP dependency resolution, component discovery, analysis and public consumer tests. The same-Wasm preload experiment passed its 16 desktop plus 2 mobile protocol; desktop first-frame medians were 242.335ms and 217.665ms, with the candidate faster in 7 of 8 pairs.
+- Deliver Web startup tooling and template/package source. Native application binaries retain the 1.5.8 release identity below.
+
 ## 1.5.8+4052
 
 - 修正公共主从比例条的绘制层级，让比例条右侧越界区域完整显示在详情层之上，不再被 detail 遮挡；拆分比例、命中区域与既有边界约束保持不变。

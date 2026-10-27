@@ -43,6 +43,7 @@ Copy-Item -LiteralPath (Join-Path $skill 'standard_template_manifest.json') -Des
 $templateMetadataPath = Join-Path $template '.flutter-app-design-template.json'
 $templateMetadata = Get-Content -LiteralPath $templateMetadataPath -Raw | ConvertFrom-Json -AsHashtable
 $templateMetadata.template.version = $manifest.template.version
+$templateMetadata.standardTemplateAutoUpdate.sourceReleaseTag = $manifest.source.releaseTag
 [IO.File]::WriteAllText($templateMetadataPath, ($templateMetadata | ConvertTo-Json -Depth 12), [Text.UTF8Encoding]::new($false))
 [IO.File]::WriteAllText((Join-Path $template '.flutter-app-design-template-ownership.json'), ($state | ConvertTo-Json -Depth 16))
 $zipPath = Join-Path $skill 'templates/initialized_blank_flutter.zip'

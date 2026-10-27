@@ -30,9 +30,21 @@ const flutterDesignFastStart = (() => {
       return;
     }
     await Promise.allSettled(
-      criticalAssets.map((asset) =>
-        fetch(new URL(asset, document.baseURI), { cache: "force-cache" }),
-      ),
+      criticalAssets.map((asset) => {
+        const url = new URL(asset, document.baseURI).href;
+        // The generated HTML owns these preloads. Observe completion without
+        // consuming their responses: Flutter must read the preloaded bytes.
+        if (performance.getEntriesByName(url, "resource").length > 0) {
+          return Promise.resolve();
+        }
+        const preload = Array.from(
+          document.querySelectorAll('link[rel="preload"]'),
+        ).find((link) => link.href === url);
+        return new Promise((resolve, reject) => {
+          preload.addEventListener("load", resolve, { once: true });
+          preload.addEventListener("error", reject, { once: true });
+        });
+      }),
     );
     mark("criticalAssetsReady");
     report();
@@ -149,22 +161,25 @@ String updateFastStartIndexHtml(String current, List<String> assets) {
   );
   final head = _headBlock(assets, newline);
   final headPattern = RegExp(
-    r'<!-- flutter-design-faststart:head-begin -->.*?'
+    r'(?:\r?\n)?<!-- flutter-design-faststart:head-begin -->.*?'
     r'<!-- flutter-design-faststart:head-end -->',
     dotAll: true,
   );
-  if (headPattern.hasMatch(updated)) {
-    updated = updated.replaceFirst(headPattern, head);
-  } else {
-    final match = RegExp(
-      r'<head\b[^>]*>',
-      caseSensitive: false,
-    ).firstMatch(updated);
-    if (match == null) {
-      throw StateError('web/index.html does not contain a <head> element.');
-    }
-    updated = updated.replaceRange(match.end, match.end, newline + head);
+  updated = updated.replaceFirst(headPattern, '');
+  final headElement = RegExp(
+    r'<head\b[^>]*>',
+    caseSensitive: false,
+  ).firstMatch(updated);
+  if (headElement == null) {
+    throw StateError('web/index.html does not contain a <head> element.');
   }
+  // Relative preload URLs must resolve against Flutter's configured base.
+  final baseElement = RegExp(
+    r'<base\b[^>]*>',
+    caseSensitive: false,
+  ).firstMatch(updated);
+  final headInsertion = baseElement?.end ?? headElement.end;
+  updated = updated.replaceRange(headInsertion, headInsertion, newline + head);
 
   final shell = _shellBlock(newline);
   final shellPattern = RegExp(
@@ -294,16 +309,8 @@ String _preloadLink(String asset) {
   if (RegExp(r'\.(png|jpe?g|webp|gif|avif|svg)$').hasMatch(lower)) {
     return '<link rel="preload" href="$escaped" as="image" fetchpriority="high">';
   }
-  if (RegExp(r'\.(woff2?|ttf|otf)$').hasMatch(lower)) {
-    final type = lower.endsWith('.woff2')
-        ? 'font/woff2'
-        : lower.endsWith('.woff')
-        ? 'font/woff'
-        : lower.endsWith('.otf')
-        ? 'font/otf'
-        : 'font/ttf';
-    return '<link rel="preload" href="$escaped" as="font" type="$type" crossorigin>';
-  }
+  // Flutter reads font bytes with fetch; CSS font preloads have a different
+  // request destination and cannot satisfy that request.
   return '<link rel="preload" href="$escaped" as="fetch" crossorigin>';
 }
 

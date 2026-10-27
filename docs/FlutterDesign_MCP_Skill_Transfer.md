@@ -1,5 +1,101 @@
 # FlutterDesign MCP / Skill 强化转交文档
 
+## 2026-10-27 17:29 — 完整 package 分发门禁通过
+
+正式 `Test-FlutterPackage.ps1 -SkipRootTests -FlutterExecutable <3.47.8>` 已返回 0，记录为 `sdk3478-package-vendor/exit.json`。验证覆盖源 package 与实际解压 ZIP 的依赖解析、公共组件查询、分析和逐文件消费测试，原 fixture 保持 untouched。归档脚本现按模板清单携带 flutter_inappwebview 的 48 项及 Windows 实现的 149 项运行时源码和许可文件，合计 197 项；此前的缺失依赖失败已保留。移动横屏消费断言已按独立居中纵列修正，桌面材质验证另行保留；密度、可空网格参数与当前规则编辑器消费测试同步到已发布公共契约。
+
+Neko 两端全部 lib/test 分析也已退出 0，记录为 `startup3478-analyze-final/analyze-exit.json`。canonical 入口在 Pub 验证显式依赖覆盖后检查 Dart source/test，避免隔离工作树深度导致已发布相对路径的误报；两个测试代码 lint 已做无行为变化修正。新产物的两端 Wasm 构建、实际浏览器健康、五次桌面首帧及无浏览器拦截的 API 因果验证均已完成。接下来提交并发布 template40/package 源码，完成已授权线上部署和安装 Skill 传播；此处不提前宣称这些远端步骤完成。
+
+
+## 2026-10-27 新 SDK 产物与因果验收进展
+
+Neko 干净发布检出的 canonical `Build-CommunityFlutter.ps1 -Target web -App both` 已使用实际 stable Flutter 3.47.8 / Dart 3.13.7 完成，`startup3478-release/final-build-exit.json` 记录 exitCode=0，输出独立 `final-web/user` 与 `final-web/admin`。60 个 raw/br 关键文件齐全，30 对 Brotli 解压与原文件字节一致；本地生产契约服务器对 8 条页面、mjs、Wasm、字体 URL 验证 200、正确 MIME、Brotli、COOP/COEP 和缓存头，记录为 `startup3478-browser-primary/preflight.json`。
+
+实际新产物的桌面和移动 user/admin 四种场景均零 page/console/HTTP/failedRequest 错误、真实 Wasm 传输、Flutter view 与 shell 移除通过。桌面追加到每端固定 5 次测量，完整保留用户端第一次 439.375ms 慢样本：user 首帧为 439.375 / 344.575 / 244.165 / 234.930 / 234.725ms，中位数 244.165ms；admin 为 200.635 / 210.695 / 206.835 / 199.285 / 199.255ms，中位数 200.635ms。与目标文件原始 366.3 / 340.1ms 基线对照为 -33.34% / -41.01%。这组数字反映新 SDK、公共启动壳及业务启动路径的组合结果；公共 preload 的单因素收益由前述同 Wasm 18 样本 A/B 独立支持。主代理已核看真实用户登录页、移动管理登录页、API 等待中的 Flutter 进度界面及恢复后登录页截图。原始数据和独立复核为 `startup3478-browser-primary/primary-new-sdk-review.json`。
+
+因果验证采用单独的本地只读测试 API fixture，保留实际编译产物与静态资源，不开启浏览器请求拦截。user/admin 均在 info 响应仍被阻塞时完成 Flutter 首帧并移除 HTML shell，admin session 在 info 放行前已发出；两端零错误。该受控 fixture 数据仅用于时序证明，与真实 API 性能样本分开，证据为 `output/playwright/20261027-161317`。此前 browser route 拦截试验出现一次 MaterialIcons 字体 net::ERR_ABORTED，失败与 trace 保留；无拦截的四场景及本地 fixture 因果测试均无取消，未为该试验改动生产字体逻辑。
+
+browser-only 控制器回归已在真实 Chrome 平台 2/2 通过，记录为 `startup3478-release/browser-startup-test-exit.json`。首次测试宿主 CanvasKit 404 的 console 原文保留；通过官方 Playwright CLI 给该自有测试浏览器补给同一 SDK 原始 CanvasKit 文件后，现有 iframe 正常执行两个原断言，SDK 和业务源码未修改。正式 Release 浏览器验收使用 Caddy 真实产物，不依赖该测试宿主路由补给。
+
+FlutterDesign 新 SDK 下全部 78 个根测试文件的断言已由分组与隔离补全覆盖：分组通过数 103/68/91/41/52/34/53/42 合计 484，加独立 root toast 1 项为 485。`combined-coverage-review.json` 同时明确单次整轮／全部分组绿色仍为 false；第七组的 tester 访问冲突原记录与 Windows 事件保留，不将合并覆盖冒充单次完整成功。package/ZIP 消费门禁发现了三份陈旧 fixture：移动横屏仍要求桌面侧栏；桌面 14sp/32dp 与已发布 13sp/28dp 契约不符；网格可空自动参数和规则编辑器仍用旧断言。当前正在前向更新这些消费测试，保留桌面材质与规则实际加载验证，不修改正确的生产导航或放宽断言。
+
+正式部署前的 canonical Inspect 已以已配置绑定地址返回 0；两仓远端 main 仍分别为 FlutterDesign c240f5a 与 Neko 186e2f6。尚未推送本轮源码、创建 template40 Release、更新线上、传播已安装 Skill 或刷新迁移回执。整机黑屏原因仍未证实，未修改 BIOS、驱动或启动配置。
+
+
+## 2026-10-27 15:32 — preload 收益成立；测试宿主崩溃已定位到进程
+
+同 Wasm 对照 `preload-20261027/runs/20261027-142947` 已结束。controller 58900 的终态为 completed / exitCode=0，自有 Caddy 30008 已停止。主代理逐份读取 18 个真实样本文件并独立复算：16 个桌面样本与 2 个移动健康样本均为零页面、控制台、HTTP 和请求失败，实际 Wasm 传输、Flutter view、shell 移除和 isolation 全部符合契约。真实 Flutter 首帧中位数从 242.335ms 到 217.665ms；8 对中 7 对更快，配对中位差 -34.950ms，超过半 control IQR 32.330ms 的预设门槛。结论支持公共 preload 修复；`primary-independent-review.json` 保存独立计算，桌面实际截图已核看为 Flutter 内社区骨架。该结论仅针对同一份冻结的 Flutter 3.47.7 / Dart 3.13.5 Wasm 与不同生成壳，不代替新 SDK、恢复后的业务启动或线上部署证据。
+
+最新 SDK 的完整回归进一步按全部 78 个文件、每文件恰好一次分为 8 组，7 组退出 0，第 7 组仍有 root toast 套件未完成。`sdk3478-shards-primary/group-7.log` 的详细输出首次取得实际宿主退出码：flutter_tester PID 51948 以 -1073741819（0xc0000005）退出；Windows Application 1000 / RecordId 10862 对应同一 PID、同一 SDK 路径、同一异常。现已证实该次未完成包含测试宿主访问冲突，尚未取得原生堆栈，不能进一步断言其具体函数，也不能据此认定整机黑屏原因。原整轮与分组失败全部保留。独立 root toast、package/ZIP 消费门禁及 Neko 真实 Chrome 平台启动回归已经排入统一 gate，尚未计为通过。
+
+两端 canonical 新 SDK Wasm 构建的第一次执行已生成产物并输出 `COMMUNITY_FLUTTER_BUILD_OK`，但代理的 detached 启动器未保存该次最终进程退出码；旧 result.json 是更早启动失败，不能改写为成功。已安排带持久退出码记录的最终 canonical 构建，使用独立 `final-web` 输出。正式发布、安装 Skill 传播、新迁移回执与线上更新继续等待对应门禁。
+
+
+## 2026-10-27 SDK 3.47.8 安装与最终门禁续作
+
+独立 SDK 已实际安装到 `D:/vibecoding/sdk/flutter-3.47.8-sdk/flutter`。自有旧解压等待进程 43532 经两次核对只有 conhost、目标目录不存在，取消后单线程解压，session 98874 exitCode=0；安装记录为 `font-observer27/sdk-install-current.json`。`flutter --version --machine` 与 `flutter channel` 实测 stable 3.47.8 / Dart 3.13.7，共享 SDK 未切换。首次版本输出含工具初始化日志，保留为 `sdk3478-version-initialization.txt`，再次实际运行产生可解析 `sdk3478-version.json`，没有把非 JSON 当完成回执。
+
+新 SDK 的根工程 pub get、两个改动文件 format/analyze 均退出 0。完整测试在 `sdk3478-final31/test.log` 记录 482 项通过、`restored_extra_controls_test.dart` 三项 did not complete，退出 1；这三项随后在 `sdk3478-restored32/isolated.log` 隔离执行全部通过。原失败记录保留，根因尚未证实，最终全回归尚未通过；准备采用覆盖全部 78 个测试文件、每文件恰好一次的固定分组验证，不减少用例或放宽断言。初始化回执继续保持原状态。
+
+Neko 干净发布检出的 user 控制器已前向恢复 Web 构造时同步绑定目标并设置 restoring；实际历史显示该逻辑曾被 ca1fdaf 删除。新代码保留当前下载、存储及通知功能，仅将 Web 目标确定移回构造；新增真实 browser-only 回归，尚待执行。独立审查已核对两端 main、公共 runtime、user/admin 状态与 admin info/session 同时启动的代码；真实 Release 的浏览器延迟 API 因果验证、最终两端新 SDK Wasm 构建和部署仍未完成。
+
+同 Wasm preload A/B 的 16 个桌面样本已采集，日志中均无健康错误；控制进程 58900、采样进程 52400、自有 Caddy 30008 在读取时仍实际存活，移动健康样本及终态尚待读取。该实验使用冻结的 Flutter 3.47.7 / Dart 3.13.5 载荷，不能冒充新 SDK 或恢复后的业务代码验证。11 路由构建代理遇到额度不足并重试失败，已切换快速路由；尚无新构建成功声明。
+
+移动横屏要求再次复核：公共源码、分发资产、空白模板三份导航源码字节一致；正式 1.5.8/8052 的 `android158-owned5-20261027/02-landscape-pages.png` 与 passed 报告显示五目的地居中纵排、图标上文字下，没有桌面标题、快捷操作和拖宽手柄。没有为重复要求改写正确代码；用户实际看到差异的具体入口仍待对应。CodexMax 原任务仍返回 bounded-size 错误，未直接改任务 JSON 或新建重复任务，证据继续保存在本文及 continuation。
+
+
+## 当前交付基线与已否决候选（2026-10-27 13:40）
+
+主题实验 `runs/benchmark27-20261027-130210` 已完成，controller 50140 exitCode=0，自有 Caddy 26572 已停止。主代理逐份读取 18 个样本文件：16 个桌面样本、2 个移动健康样本，全部 page/console/HTTP/failedRequest 为 0，Flutter view、shell 移除、isolation 和实际 Wasm 传输均通过。桌面首帧中位数为 control 224.415ms、主题缓存 candidate 243.690ms；独立重算配对中位差 +25.140ms，仅 1/8 对 candidate 更快，未达到 7/8 且负向超出半 IQR 15.052ms 的门槛。主题缓存补丁已否决，未整合或部署。`independent-review.json` 保存复核；桌面与移动截图已直接核看，中文及真实 Flutter 登录页正常。
+
+该轮证明观察式 preload 可在完整样本中消除字体请求取消，尚未证明这项 preload 修复本身带来首帧收益。新的同 Wasm 对照实验正在 `ab/preload-20261027` 准备，baseline 为已发布 1.5.8 生成器，candidate 为当前公共修复，保持业务载荷相同。公共生成器的 base 顺序也已向前修正，新增顺序断言；这项后加的 HTML 顺序修复不冒充上述已结束样本的一部分。
+
+完整 Flutter 回归第一次为 482 通过、2 失败：`control_catalog_pages_test.dart` 在加载前连接断开，`package_asset_parity_test.dart` 因旧 ownership 内容与新 bootstrap 不一致。原失败日志保留。模板 40 首次同步已通过 317 个受管文件 / 373 个归档条目 / zip_drift=0；metadata 的自动更新 sourceReleaseTag 现在随 manifest 同步。最终 base 顺序已通过公共 CLI 生成并复制回 source assets，正在第二次同步及完整回归，尚未计为最终通过。
+
+初始化迁移的最新 stable 检查发现官方已于 10-23 发布 Flutter 3.47.8 / Dart 3.13.7，本地共享 SDK 仍为 3.47.7。官方 ZIP 已下载（HTTP 200、1,937,300,499 字节、23,094 个归档条目，归档 Dart version 为 3.13.7）；独立目录 `D:/vibecoding/sdk/flutter-3.47.8-sdk` 的解压任务 session 47901 / PID 43532 当前实际存活排队。共享 SDK 未切换，尚无新 SDK 构建或回执完成声明。
+
+Neko 远端仍为 `186e2f6`。本地 `231ba34` 的父提交和与远端的 merge-base 都是旧 `3e214d9`，两者非线性接续，存在 469 个文件差异，不能整包并入。已从远端当前提交创建干净 detached 发布检出 `verification/startup-release-20261027`，不改主工作树与其暂存。用户端和管理端已在该远端源码接入公共 FastStart；必要 HTML/bootstrap 修改将通过公共 CLI 应用。主代理 session 58704 的应用任务实际排队中。两端最终构建、preload 收益判定、线上部署、新正式 Release、安装 Skill 传播与迁移回执仍待完成，整体目标保持进行中。
+
+## Web 预加载取消：公共实现续作（2026-10-27 13:04）
+
+已通过 Playwright CLI 官方 `tracing-start/tracing-stop` 获得网络证据，未执行此前被拒的自定义 CDP 脚本。证据目录为 Neko 实验 `theme-20261026/output/playwright/font-trace27/`：`trace-1793075613458.network` 显示字体三次请求（HTML font、FastStart fetch、引擎 fetch），最后一项 200 响应头后取消；`trace-1793076465065.network` 将 HTML 改为 `as="fetch"` 后减少为两次，但仍取消；`trace-1793076989608.network` 仅保留 HTML preload、让引擎消费时只有一次完整字体请求，没有取消。最后一项属于隔离诊断，未作为性能样本。
+
+公共生成器现已采用 `as="fetch"` 字体预加载，并观察 link 的 load/error 或已经完成的 Resource Timing，不再主动 fetch 或读取同一预加载响应；Flutter 引擎消费响应，`runApp()` 仍与预加载并行。此前只消费 arrayBuffer 的候选已被替换。README 已记录 Flutter 开源字体读取实现。新的实际生成 bootstrap 回归覆盖 preload 未完成与已完成两种时序、禁止重复 fetch、runApp 并行；定向 5/5、format/analyze 与三次公共 CLI apply 均 exitCode=0，记录为 `.tmp/goal-closeout-20261023/font-observer27/`。空白模板与 shared asset 的 bootstrap 已生成，模板版本/ZIP/安装 Skill/新发布仍待同步，不能算进已发布 1.5.8。
+
+线上 user/admin 的字体 HEAD 均为 200、Content-Type `font/ttf`、Cache-Control `public, max-age=31536000, immutable`。实验字体响应头已与线上对齐；每个样本仍使用新浏览器会话，零错误门禁不变。新受控运行是 controller 50140，`runs/benchmark27-20261027-130210`，当前实际进程存活并在 postprocess 共享队列等待；完整 Flutter 回归也已进入同一队列。公共 CLI 已重新生成带完整 criticalAssets 列表的两臂壳，诊断时清空数组的变体已移除，HTML/bootstrap 两臂字节一致，各自真实 Wasm 不同。正式 16 桌面加 2 移动样本、主题候选是否成立、最小整合和线上部署尚无新结论，整体目标继续进行。
+
+## 1.5.8 正式交付（2026-10-27）
+
+FlutterDesign `1.5.8+4052` 已正式发布：[v1.5.8](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.8)。源码提交 `c240f5a` 已以普通 push 更新 main，Release 为非草稿、非预发布，7 个附件均 uploaded，读回大小与本地一致；Source code archives 提供对应源码。发布读回记录为 `.tmp/goal-closeout-20261023/published158-readback.json`，公开验收报告随 Release 的 `verification.json` 提供。
+
+六门禁均通过，包含 483 项完整回归、Windows Release、Web Wasm 和三 ABI Android Release；模板 39 为 317 个受管文件、373 个归档条目，安装 Skill 与下游传播字节一致。当前本地初始化回执已在真实运行验收通过后刷新到模板 39，43 项 completedChecks。
+
+Android 最终验收改用本任务新建的独占 MuMu5 `FlutterDesign-158-QA`，Android 15/API35/x86_64、2 核/2GiB、780×1688/320dpi；官方 APK 读回 1.5.8/8052，冷启动 694ms。移动竖屏五入口底栏与横屏 80dp 居中纵列共用选择状态；设置分区与开关值经旋转保留；标准主从实际达到 1:6～6:1，右侧过拖可见、松手与重进恢复细条，独立详情返回正常。两段原始录像及逐帧检查确认设置页与标准主从的完整详情 surface 在位移中渐显。当前 `v158-android-runtime.json` 为 passed，并保留之前阻碍记录；新证据位于 `android158-owned5-20261027/`。MuMu5 已正常关闭，MuMu0/1 游戏及其他实例未操作，前台精确恢复、UI 锁释放。
+
+桌面唯一快捷方式 `C:/Users/Administrator/Desktop/project/FlutterDesign.lnk` 已指向稳定的 `release/flutter-design-1.5.8/windows-final158/flutter_design.exe`。发布包实窗截图已核看为正常组件目录，进程使用 live handle 确认正常关闭 exitCode=0，前台精确恢复；记录为 `packaged158-launch-verified.json`。最初前台激活 API 报错，后以同进程 ALT + window-activate 计划成功完成，未将失败尝试计为通过。
+
+Neko user 的主题候选两臂 native 行为测试各 4/4、Release Wasm 两臂独立命令回执均 exitCode=0；首帧性能尚无结论。首次后处理发现 SDK 对已有输出目录附带一项主 Wasm 元数据，导致 bootstrap 唯一字节差异；SDK 的实际主入口使用 compileStreaming(fetch(moduleUri))，不读取该项。实验仅独立移除两臂这项无效缓存元数据，保留引擎配置、各臂真实 Wasm 和完全一致的壳检查，未修改 SDK 或生产业务。`preloadCriticalAssets` 过去只等待 fetch 响应头，待交付修复改为消费 `response.arrayBuffer()` 并与 `runApp` 并行；native 生成的 bootstrap 运行回归 4/4、analyze 为 0 已过，但实际浏览器验证、模板传播与新发布都未完成，不能计入 1.5.8 已发布包。真实 A/B、候选整合及两端线上更新仍待完成。系统黑屏/异常重启原因仍未证实，整体目标继续进行。
+
+Neko 部署通路已进一步核实：通过 CodexMax 已保存的 156 服务器配置、绑定其配置网卡，可以成功执行只读检查；同一绑定参数下，正式 `Deploy-CommunityWeb.ps1 -Action Inspect` 也已 exitCode=0。未绑定时连接在 SSH 认证前被关闭，不属于管理员凭据问题；没有修改服务器或凭据。后续部署沿用该正式入口与已核实绑定参数。2026-10-27 午间，`benchmark27-20261027-083027` 的 59260/45020/34852 在 08:48:08.5 系统重启后确认不存在且采样为空，不能算通过；执行器 33288 的 `runs/benchmark27-20261027-120656` 已于 12:12:59 终态 failed（exitCode=1），自有 server 36484 已正常 finally 停止，前三样本通过但 control-04 的 r0/r1/r2 三次均在同一字体 `/community/assets/assets/fonts/NotoSansSC-Regular.ttf` 报 `net::ERR_ABORTED`，全部拒收。
+
+CodexMax 任务流本轮关键进度追加仍因 `workflow record exceeded the bounded size` 失败；两份转交文档和独立产物回执保留完整进度，未直接修改任务 JSON。
+
+## 2026-10-27 午间续作（性能与 bootstrap 修复状态）
+
+`benchmark27-20261027-083027` 的 59260/45020/34852 三个进程在 08:48:08.5 系统重启后确认不存在，采样目录为空，不能算通过；只读证据为 `.tmp/system-current-20261025/reboot-20261027-0848.json`（6008 记录上次关机 08:46:54，Kernel-Power 41 的 BugcheckCode 为 0）与该 run 的 `interruption-observed.json`。随后 33288 发起的 `runs/benchmark27-20261027-120656` 也已在 12:12:59 终态 failed（exitCode=1），自有 server 36484 正常 finally 停止：前三个桌面样本（control 1 个、candidate 2 个）通过，但 control-04 的 r0/r1/r2 三次都在 `/community/assets/assets/fonts/NotoSansSC-Regular.ttf` 报 `net::ERR_ABORTED`，全部拒收，仍不能写首帧性能结论。
+
+`preloadCriticalAssets` 此前只等待 fetch 响应头；待交付修复改为消费 `response.arrayBuffer()` 并与 `runApp` 并行。生成的 bootstrap 在 native 运行回归 4/4 通过、analyze 为 0（`.tmp/goal-closeout-20261023/faststart-body27/`），但实际浏览器验证、模板传播和新发布都未完成，不能计入 1.5.8 已发布包。字体 `ERR_ABORTED` 连续三次仍按严格门拒收，不放宽 `failedRequest=0`；下一步做 CDP initiator/timing 诊断。
+
+CodexMax `task-20260927234808-8500` 的目标追加再次因 bounded size 失败，未直接改任务 JSON。
+
+## 移动横屏导航再次确认（2026-10-27，历史核查，已由 1.5.8 最终验收更正）
+
+用户明确要求：移动横屏是独立移动侧栏，将竖屏底栏同组目的地居中纵向排列，每项图标在上、文字在下；桌面标题、快捷操作和拖宽手柄仅属于桌面侧栏。权威公共组件 `AppAdaptiveNavigationBar` 已以 `usesMobileRail` 和 `_MobileNavigationRail` 实现该契约，移动导航宽 80dp、`groupAlignment: 0`，与竖屏共用目的地、选中状态和回调。Android/iOS 原生平台不会因横屏宽度进入桌面平台集合；移动 Web 按移动 User-Agent 选择移动形态。实现复用 Flutter 官方开源 NavigationRail，README 已有来源链接。
+
+本轮读取并核看 `android157-landscape-root.png`，确认 1.5.7 的五个根入口纵向排列、图标在文字上方，未出现桌面操作区或拖宽条。未变动导航源码，沿用 `v158-final/regression.log` 中四项对应回归和 483 项完整通过结果，不计为本轮新跑测试。旧根工作树仍存在 `desktopNavigation || media.orientation == Orientation.landscape`；它不是当前权威构建源。本节为历史核查：1.5.8 最终横屏验收已完成，以顶部 MuMu5 事实及本轮直接核看的 `android158-owned5-20261027/02-landscape-pages.png` 为准（rail 80dp、5 入口、iconAboveLabel 与 verticallyCenteredGroup 为 true、desktopHeaderOrActionsOrResizeHandlePresent=false）；旧快捷方式 `build/windows/...` 路径说明已过时，当前稳定快捷方式指向 `release/flutter-design-1.5.8/windows-final158`。
+
+当前初始化回执为 complete，模板 39、43 项 completedChecks，Windows/Android/Web 三平台、工程身份与 Android 签名标记齐全；1.5.8 最终验收已刷新，不再使用模板 38 的旧回执。CodexMax 目标上下文追加本轮要求再次返回 `workflow record exceeded the bounded size`，本节保留原要求和核查事实。
+
 ## 最终验收完成并正式发布 1.5.7（2026-10-25 最新）
 
 Windows 与 Android 真实验收均为 passed，`1.5.7+4051` 已正式发布：[nekobyran/flutter-design v1.5.7](https://github.com/nekobyran/flutter-design/releases/tag/v1.5.7)；读回确认 `isDraft=false`、`isPrerelease=false`，7 个资产均为 uploaded 且大小与本地一致，`targetCommitish=53b2688`。真实验收证据以 `.tmp/goal-closeout-20261023/v157-final-runtime.json` 为准。
@@ -14,15 +110,21 @@ Android MuMu0（x86_64，Android 15，版本码 8051）portrait 五入口底栏�
 
 ### 当前版本与模板状态（2026-10-25）
 
-已发布版本是 `1.5.7+4051`，对应模板 38（317 个受管文件、373 个归档条目），Release 读回为非草稿、非预发布。当前构建树已升到 `1.5.8+4052`、模板 39；模板 39 已传播到安装 Skill，`installed-upstream158.json` 记录 317 个受管文件、`byteDrift=0`，`propagation39.log` 含 `UPDATE_PROPAGATION_PASS`。1.5.8 六门禁均为 `exitCode=0`：format、analyze、483 项回归、Windows Release、Web Wasm 与三 ABI Android Release。新版布局与路由运行验收仍在收尾，Release 尚未发布。
+已发布版本是 `1.5.7+4051`，对应模板 38（317 个受管文件、373 个归档条目），Release 读回为非草稿、非预发布。当前构建树已升到 `1.5.8+4052`、模板 39；模板 39 已传播到安装 Skill，`installed-upstream158.json` 记录 317 个受管文件、`byteDrift=0`，`propagation39.log` 含 `UPDATE_PROPAGATION_PASS`。1.5.8 六门禁均为 `exitCode=0`：format、analyze、483 项回归、Windows Release、Web Wasm 与三 ABI Android Release。Windows 1.5.8 实窗验收已通过：主从与设置页的右侧过拖条可见、松手回弹、返回重进恢复细条，正常关闭 `exitCode=0`，原前台与 UI 锁已恢复，证据为 `v158-windows-runtime.json`。Android 1.5.8 最终验收为 `environment-blocked`：MuMu0 启动超时，底层 `CoCreateInstance` 返回 `0x800705B4`，ADB 未就绪，本阶段未安装或启动 APK；MuMu0 已恢复关闭，其他运行实例及共享服务保留。该阻碍记录于 `v158-android-runtime.json`，Release 尚未发布。
 
 移动横屏导航属于移动导航形态：使用竖屏底栏的同一组目的地，居中纵向排列，图标在上、文字在下。该导航独立于桌面侧栏，不出现桌面 header/actions 或拖宽手柄。1.5.7 真机截图 `.tmp/goal-closeout-20261023/android157-landscape-root.png` 的 UI XML 节点为 `[0,48][160,780]`，宽 160px 即 80dp，5 个入口，布局与上述一致。
+
+2026-10-26 用户再次明确上述移动横屏要求。本轮核对公共源码、Skill assets 与空白模板的导航文件均为 60,792 字节且直接字节比较一致；正式发布对应提交 `53b2688` 已包含独立移动分支与 `groupAlignment: 0`。未改动的源码和测试沿用 `v158-final/regression.log` 中通过的移动平台判定、底栏转居中导航轨、短屏五入口滚动、桌面侧栏独立形态四项回归及完整 483 项结果；本轮取消了尚未启动的重复测试排队，没有新增运行通过声明。当前 MCP 查询也返回三种独立形态的公共契约。CodexMax goal context 写入仍因 `workflow record exceeded the bounded size` 失败，本节保留该明确要求与核查证据。
 
 只读路由审查已结束：权威 `nav-motion-rebased` 导航没有需要补齐的缺口，主壳与两个演示都直接消费该 API；AppTheme 保留 `defaultTargetPlatform`，未强制桌面平台，Android 不会命中桌面集合。唯一构建入口是权威目录 `D:/vibecoding/project/flutter-design/verification/nav-motion-rebased`，两个 Neko 消费者已 path 指向它。
 
 旧代码来源候选：根工作树 `D:/vibecoding/project/flutter-design` 的 HEAD `c2171a7` 落后 `origin/main` 94 个提交，导航仍按 `desktopNavigation || landscape` 选择桌面侧栏。直接在旧根运行 Flutter 会读取这套源码；根目录统一 command 入口已通过 ActiveSource 转向权威工作树。根工作树含其他线程改动，保留原状；新版验证使用权威目录与明确版本的产物。
 
 CodexMax 总任务 context 写入再次返回 `workflow record exceeded the bounded size`；未直接修改任务 JSON，也未另造任务。本节作为过程记录，整体任务仍进行中。
+
+2026-10-26 22:22 再次开机后，事件 6008 记录本次上次异常关机为当天 07:21；Kernel-Power 41 的 BugcheckCode 仍为 0，最新转储仍停留在 10 月 21 日，不能据此归因本次异常。早晨的 Neko Wasm 主题测试会话与进程已消失、退出码缺失，按中断而非通过处理。证据为 `.tmp/system-current-20261025/reboot-20261026-2222.json`。重启后原 MuMu2 与共享服务进程均已退出，Android 1.5.8 在变化后的环境重新开始单实例验收，正式结果仍以完成后的新报告为准。
+
+重启后的 MuMu0 已实际恢复：`127.0.0.1:16384` 为 Android 15/API35/x86_64，`sys.boot_completed=1`；安装包 `cc.nekobyran.flutter_design` 读回 `versionName=1.5.8 / versionCode=8052`，冷启动 `Status=ok / TotalTime=738ms`。新的竖屏根目录、页面目录和紧凑主从详情截图/XML 位于 `.tmp/goal-closeout-20261023/android158-postreboot-20261026/`。移动横屏、surface 渐显和过拖回弹正在取证，尚未写入最终通过状态。
 
 独立 KotlinDesign 已正式发布 [Showcase 1.0.4](https://github.com/nekobyran/kotlin-design-template/releases/tag/kotlin-design-showcase-v1.0.4)，源码提交 `7251bab`，README 发布状态提交 `e54fe37`。Release 为非草稿、非预发布，三个附件均 uploaded；APK 为 1,702,806 字节，含 45 份 canonical Skill 资产，MuMu0 的 23 项设备 UI 检查通过。Kotlin 的实现和发布继续由独立工程维护。
 
@@ -34,6 +136,18 @@ CodexMax 总任务 context 写入再次返回 `workflow record exceeded the boun
 - admin：A 中位 2115.0ms，B 中位 214.0ms，配对中位差 -1892.1ms（-89.5%），8/8 对 B 更快，判定通过。差异来源是 B 把 `controller.initialize()` 放到首帧之后，并让 admin 的 info 与 session 并行；A 在 `runApp` 前串行等待线上 `/api`。
 
 这是独立的一轮受控 A/B，不与旧的 366.3/340.1ms 基线或作废的 FlutterDesign 1.3.3 结果混合。证据为 `ab-report.md` 与 `ab-summary.json`，位于 `D:/vibecoding/project/neko community/.tmp/goal-audit-20261025/ab/`。
+
+### Neko user 当前主题候选（2026-10-26，尚未测得性能结论）
+
+2026-10-27 续作：相同的四项主题行为用例在对照组与候选组 native runner 均已 4/4 通过，各自退出码 0；覆盖首次系统亮暗、系统/显式切换、主题色和玻璃开关变化，日志为实验 `runs/20261027-063804/test-control.log` 与 `test-candidate.log`。旧 controller PID 41100 已结束，其旧 Wasm 输出未保留退出码，未计为构建通过。新的两臂 Release Wasm 构建由 PID 52768 / 21540 的无界面后台执行器进入共享队列，本轮检查两者仍存活、命令退出回执尚未生成，未重复启动。构建位置和独立退出回执路径见 `logs/build-control-current.json`、`logs/build-candidate-current.json`。真实 Web A/B、最小源码整合与部署仍未完成。
+
+Android 目标实例重新连接后，读回 8052 仍已安装，但其前台为其他应用，未发送输入、旋转或关闭指令；原有竖屏证据保留，横屏与转场最终验收仍未完成。`27-02-adb-landscape.png` 为 0 字节，不能作证；`27-01-landscape.png` 为全屏尺寸且内容未完成核查，也未计入通过。独立图像子代理因上下文上限失败，官方 Codex CLI 只读任务又返回配额超限，均未产出可用验收结论。
+
+隔离实验 `theme-20261026` 使用当前 user 源码的同一快照；两臂只在 `lib/src/app.dart` 的主题构建方式上不同，公共包、FlutterDesign 1.5.7、pubspec 与 lock 均保持一致。主代理已捕获两臂离线依赖解析及静态分析的四项退出码 0，见 `dependency-analyze-results.json`；相同的四项主题行为测试覆盖初次系统亮暗、系统/显式切换、主题色和玻璃设置变化。Edge DDC 浏览器测试停在宿主加载，早晨 Wasm 测试随后因系统异常关机中断，均未记为通过。重启后改用独立 Chromium 验证测试宿主，Release Wasm 构建、真实首帧 A/B 与后续部署尚未完成。
+
+`verified-prerequisites.json` 记录两臂源码与测试一致性；`remote-source-review.json` 比较了 115 个远端相关文件，目标 `app.dart` 与远端一致，但另有 14 个业务文件包含其他线程改动。候选成立后仅整合最小主题补丁到隔离发布源，保留真实工作树的 28 项既有暂存内容，不能直接部署整份 dirty 工作树。
+
+独立 Chromium 复现了 Web widget 测试加载停滞，随后确认 Flutter SDK Windows 测试宿主的路径分隔符判断导致 SkWasm 静态资源 404；已有本地资源未缺失，源码与实际 HTTP/Dart 表达式复现见实验 `logs/skwasm-404-root-cause.json`。未修改 SDK，卡住的自有测试已停止，同一行为用例转由 native widget runner 执行；实际 Web Release 应用的 A/B 与健康检查仍是后续验收要求。另有只读线上回读 `production-header-readback-20261026.json`：API、用户与管理入口均 200，两端 MJS/Wasm 的 MIME 和 Brotli 正常；该检查不代表新的首帧优化或部署已经完成。
 
 ## 主从圆角、移动横屏导航与规则编辑追加目标（2026-10-24）
 
@@ -768,3 +882,7 @@ Web 的 Skwasm / Noto 警告及 Android 仅 MuMu 0 的范围保留，不扩展�
 历史补充发布 [Kotlin Design density correction (2026-10-13)](https://github.com/nekobyran/flutter-design/releases/tag/kotlin-design-density-20261013) 保留为正式 Release 事实，源码 `565b719`。Kotlin 附件自此归独立工程维护；原 v1.4.1 的 Flutter 二进制及运行证据保持其原身份。
 
 整体任务保持进行中。接手者优先推进有实际证据的未闭环问题；不要因为文档、Flutter Release 或 NekoCommunity 启动优化已交付而关闭 Windows / API 目标。
+
+### 请求来源诊断的执行限制（2026-10-27 午间）
+
+自动审批拒绝了创建并启动临时终端字体诊断脚本的操作，仅返回 `blocked by policy`，没有更具体理由；该次命令未执行，未启动诊断进程。未换工具重复执行同一被拒操作。替代能力检查发现 browser-act 未安装，CodexMax managed browser capabilities 的 available=false；内置浏览器只提供 console logs，没有 CDP Network initiator/loadingFailed 接口，因此没有取得请求来源证据。正式源码、构建产物和已发布附件保持各自身份，字体取消根因与首帧优化交付仍未完成。

@@ -1,7 +1,8 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
-    [switch]$SkipRootTests
+    [switch]$SkipRootTests,
+    [string]$FlutterExecutable = 'D:\vibecoding\sdk\flutter\bin\flutter.bat'
 )
 
 Set-StrictMode -Version Latest
@@ -18,17 +19,15 @@ $env:LOCALAPPDATA = if (Test-Path -LiteralPath 'D:\vibecoding\sdk') {
 }
 New-Item -ItemType Directory -Force -Path $env:LOCALAPPDATA | Out-Null
 
-# The gate pins the 3.47.5 toolchain and the shared pub cache instead of relying
-# on the caller's PATH, so the canonical gate runs the same SDK whether it is
-# started from the automation module or from a bare shell.
+# The gate runs the toolchain the caller selects, so a versioned SDK can be
+# passed explicitly. No-argument callers keep the shared SDK default.
 $sdkRoot = 'D:\vibecoding\sdk'
-$flutter = @(
-    (Join-Path $sdkRoot 'flutter\bin\flutter.bat'),
-    (Join-Path $sdkRoot 'flutter-3.47.5\bin\flutter.bat')
-) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
-if (-not $flutter) { throw "Flutter 3.47.5 toolchain was not found under $sdkRoot." }
+$flutter = $FlutterExecutable
+if (-not (Test-Path -LiteralPath $flutter -PathType Leaf)) {
+    throw "Flutter executable was not found: $flutter"
+}
 $flutterBin = Split-Path -Parent $flutter
-if (($env:PATH -split ';') -notcontains $flutterBin) { $env:PATH = "$flutterBin;$env:PATH" }
+$env:PATH = "$flutterBin;$env:PATH"
 $env:PUB_CACHE = Join-Path $sdkRoot 'flutter-pub-cache'
 New-Item -ItemType Directory -Force -Path $env:PUB_CACHE | Out-Null
 
@@ -44,7 +43,7 @@ function Invoke-Step([string]$Name, [scriptblock]$Action) {
 function Invoke-ConsumerTest([string]$TestFile) {
     $maxAttempts = 2
     for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
-        $lines = @(& flutter test --no-pub --concurrency=1 $TestFile 2>&1)
+        $lines = @(& $flutter test --no-pub --concurrency=1 $TestFile 2>&1)
         $exitCode = $LASTEXITCODE
         $lines | ForEach-Object { Write-Output $_ }
         if ($exitCode -eq 0) {
@@ -196,7 +195,20 @@ function New-PackageArchive {
         }
     }
 
+    # The package pubspec also references the maintained WebView forks. Use
+    # the template's source inventory to carry their runtime files and licenses
+    # without copying examples, generated caches or SDK links from the checkout.
     $skillSource = Join-Path $root 'skill-package/flutter-app-design'
+    $packageManifest = Get-Content -LiteralPath (Join-Path $skillSource 'standard_template_manifest.json') -Raw | ConvertFrom-Json
+    $vendorEntries = @($packageManifest.files | Where-Object { $_.target.StartsWith('plugin/vendor/') })
+    foreach ($entry in $vendorEntries) {
+        $source = Join-Path $root $entry.target
+        $target = Join-Path $stage $entry.target
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+        Copy-Item -LiteralPath $source -Destination $target
+    }
+    Write-Output "PACKAGE_VENDOR_SOURCES=$($vendorEntries.Count)"
+
     $skillTarget = Join-Path $stage 'skill-package/flutter-app-design'
     New-Item -ItemType Directory -Force -Path $skillTarget | Out-Null
     Copy-Item -LiteralPath @(
@@ -408,10 +420,10 @@ function Test-PackageArchiveConsumption {
             # A real Flutter host makes pub generate the Windows plugin graph.
             # The tracked fixture and source checkout remain untouched.
             Invoke-Step 'package-consumer-create-host' {
-                flutter create --platforms=windows --project-name flutter_design_consumer_smoke .
+                & $flutter create --platforms=windows --project-name flutter_design_consumer_smoke .
             }
-            Invoke-Step 'package-consumer-pub-get' { flutter pub get }
-            Invoke-Step 'package-consumer-analyze' { flutter analyze --no-pub }
+            Invoke-Step 'package-consumer-pub-get' { & $flutter pub get }
+            Invoke-Step 'package-consumer-analyze' { & $flutter analyze --no-pub }
             Invoke-Step 'package-consumer-component-query' {
                 $queryLines = @(& dart run flutter_design:flutter_design_components AppMotionEffects AppResponsiveGrid)
                 if ($LASTEXITCODE -ne 0) { throw 'The extracted package component CLI failed.' }
@@ -471,7 +483,7 @@ try {
     Invoke-Step 'format-check' {
         dart format --output=none --set-exit-if-changed lib test tool/package_consumer_smoke
     }
-        Invoke-Step 'analyze-root' { flutter analyze --no-pub lib test skill-package/flutter-app-design/assets }
+        Invoke-Step 'analyze-root' { & $flutter analyze --no-pub lib test skill-package/flutter-app-design/assets }
     if (-not $SkipRootTests) {
         Invoke-Step 'test-root' {
             pwsh -NoProfile -File (Join-Path $root 'command/Invoke-FlutterClient.ps1') -Action Test
@@ -480,8 +492,8 @@ try {
 
     Push-Location $consumer
     try {
-        Invoke-Step 'consumer-pub-get' { flutter pub get }
-        Invoke-Step 'consumer-analyze' { flutter analyze --no-pub }
+        Invoke-Step 'consumer-pub-get' { & $flutter pub get }
+        Invoke-Step 'consumer-analyze' { & $flutter analyze --no-pub }
         $consumerTests = Get-ChildItem -Path (Join-Path $consumer 'test') -Filter '*.dart' -File |
             Sort-Object Name
         foreach ($testFile in $consumerTests) {

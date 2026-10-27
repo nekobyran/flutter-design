@@ -55,6 +55,10 @@ void main() {
 
         expect(index, contains('flutter-design-faststart:head-begin'));
         expect(
+          index.indexOf('<base href='),
+          lessThan(index.indexOf('flutter-design-faststart:head-begin')),
+        );
+        expect(
           index,
           contains(
             '<link rel="preload" href="assets/assets/logo.png" '
@@ -116,6 +120,72 @@ void main() {
           ),
         );
         expect(second['changedFiles'], isEmpty);
+      },
+    );
+
+    test(
+      'font preloads match Flutter fetch and stay unique on update',
+      () async {
+        File(
+          _join(tempRoot.path, 'assets', 'body.ttf'),
+        ).writeAsBytesSync([0, 1]);
+        final optimizer = FlutterWebFastStartOptimizer();
+        final options = FlutterWebFastStartOptions(
+          projectRoot: tempRoot.path,
+          criticalAssets: const ['assets/body.ttf'],
+        );
+        await optimizer.optimize(options);
+        final repeated = await optimizer.optimize(options);
+        final index = File(
+          _join(tempRoot.path, 'web', 'index.html'),
+        ).readAsStringSync();
+        expect(
+          '<link rel="preload" href="assets/assets/body.ttf" '
+                  'as="fetch" crossorigin>'
+              .allMatches(index),
+          hasLength(1),
+        );
+        expect(index, isNot(contains('as="font"')));
+        expect(repeated['changedFiles'], isEmpty);
+      },
+    );
+
+    test(
+      'preload observation preserves engine consumption and runApp',
+      () async {
+        await FlutterWebFastStartOptimizer().optimize(
+          FlutterWebFastStartOptions(
+            projectRoot: tempRoot.path,
+            criticalAssets: const <String>['assets/logo.png'],
+          ),
+        );
+        final bootstrapFile = File(
+          _join(tempRoot.path, 'web', 'flutter_bootstrap.js'),
+        );
+        bootstrapFile.writeAsStringSync(
+          bootstrapFile
+              .readAsStringSync()
+              .replaceAll('{{flutter_js}}', '')
+              .replaceAll('{{flutter_build_config}}', ''),
+        );
+        final harness = File.fromUri(
+          Directory.current.uri.resolve(
+            'test/fixtures/web_faststart_preload_runtime.mjs',
+          ),
+        );
+        for (final mode in ['pending', 'complete']) {
+          final result = await Process.run('node', [
+            harness.path,
+            bootstrapFile.path,
+            mode,
+          ]);
+          expect(
+            result.exitCode,
+            0,
+            reason: '${result.stdout}\n${result.stderr}',
+          );
+          expect(result.stdout, contains('preload-observer-runtime:passed'));
+        }
       },
     );
 

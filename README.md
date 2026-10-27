@@ -8,7 +8,9 @@ flutterdesign是一个组件库，本地其他项目可直接调用这里的插�
 
 ## 开源参考与许可
 
-- [pichillilorenzo/flutter_inappwebview](https://github.com/pichillilorenzo/flutter_inappwebview)（Apache-2.0）：标准内置 Web 页面直接使用稳定版 `6.1.5`，Windows 由 WebView2、Android 由系统 WebView 承载。标签身份、增关与重排复用本项目已有 `AppTabbedWorkspaceController`；历史 `FdDraggableTabStrip` 的拖拽标签交互由公共标签栏承接。
+- [Flutter Web engine — font collection](https://github.com/flutter/flutter/blob/master/engine/src/flutter/lib/web_ui/lib/src/engine/skwasm/skwasm_impl/font_collection.dart)：字体通过 AssetManager 的 Fetch 响应读取字节，FastStart 对字体使用 `as="fetch"` 预加载，与引擎请求类型对齐。启动器观察预加载的完成事件或已完成的 Resource Timing，保留响应供引擎消费，不再主动重复 fetch；`runApp()` 与资源加载并行。
+- [Flutter shared_preferences — InMemorySharedPreferencesAsync](https://github.com/flutter/packages/blob/main/packages/shared_preferences/shared_preferences_platform_interface/lib/in_memory_shared_preferences_async.dart)：公共展示应用的消费测试复用官方异步内存存储后端，读取 package 的真实规则资产并验证可编辑界面；原生存储插件由实际应用宿主注册。
+- [pichillilorenzo/flutter_inappwebview](https://github.com/pichillilorenzo/flutter_inappwebview)（Apache-2.0）：标准内置 Web 页面直接使用稳定版 `6.1.5`，Windows 由 WebView2、Android 由系统 WebView 承载。标签身份、增关与重排复用本项目已有 `AppTabbedWorkspaceController`；历史 `FdDraggableTabStrip` 的拖拽标签交互由公共标签栏承接。正式 package ZIP 按模板清单携带两个本地 WebView 依赖的运行时源码与许可文件，解压后可直接解析依赖。
 - [flutter/packages — flutter_svg](https://github.com/flutter/packages/tree/main/third_party/packages/flutter_svg)（MIT）：直接绘制网站提供的 SVG favicon，和 Flutter 的位图解码共同覆盖网站图标。
 - [letsar/flutter_slidable](https://github.com/letsar/flutter_slidable)（MIT）：会话行直接复用 `Slidable` / `ActionPane` 展开移动端动作；同一组受控动作也由公共自适应菜单供桌面和键盘操作。头像、尾部状态和回调由业务提供，桌面密度与无障碍行为由公共侧栏维护。
 - [incrediblezayed/file_saver](https://github.com/incrediblezayed/file_saver)（BSD-3-Clause）：规则包导出复用 `0.7.0` 的平台保存能力，Android 通过文档保存流程处理 scoped storage，桌面选择保存位置，Web 使用浏览器下载。

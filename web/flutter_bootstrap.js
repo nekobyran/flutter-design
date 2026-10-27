@@ -23,9 +23,21 @@ const flutterDesignFastStart = (() => {
       return;
     }
     await Promise.allSettled(
-      criticalAssets.map((asset) =>
-        fetch(new URL(asset, document.baseURI), { cache: "force-cache" }),
-      ),
+      criticalAssets.map((asset) => {
+        const url = new URL(asset, document.baseURI).href;
+        // The generated HTML owns these preloads. Observe completion without
+        // consuming their responses: Flutter must read the preloaded bytes.
+        if (performance.getEntriesByName(url, "resource").length > 0) {
+          return Promise.resolve();
+        }
+        const preload = Array.from(
+          document.querySelectorAll('link[rel="preload"]'),
+        ).find((link) => link.href === url);
+        return new Promise((resolve, reject) => {
+          preload.addEventListener("load", resolve, { once: true });
+          preload.addEventListener("error", reject, { once: true });
+        });
+      }),
     );
     mark("criticalAssetsReady");
     report();
