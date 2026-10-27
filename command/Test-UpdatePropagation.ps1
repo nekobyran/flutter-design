@@ -1,6 +1,8 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param()
+param(
+    [string]$FlutterExecutable = 'D:\vibecoding\sdk\flutter\bin\flutter.bat'
+)
 
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -9,8 +11,10 @@ $workspace = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'FlutterDesign.ActiveSource.ps1')
 $repoRoot = Resolve-FlutterDesignActiveSourceRoot -ModuleRoot $workspace -ProjectRoot $workspace
 $fixture = Join-Path $workspace ('.tmp/update-propagation-' + [guid]::NewGuid().ToString('n'))
-$flutter = 'D:\vibecoding\sdk\flutter\bin\flutter.bat'
-$dart = 'D:\vibecoding\sdk\flutter\bin\dart.bat'
+$flutter = $FlutterExecutable
+$flutterBin = Split-Path -Parent $flutter
+$dart = Join-Path $flutterBin 'dart.bat'
+$env:PATH = "$flutterBin;$env:PATH"
 $gate = 'D:\vibecoding\project\codex-desktop-keeper\command\Invoke-LowMemoryBuild.ps1'
 $pwshPath = 'C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\native\powershell\pwsh.exe'
 $command = Join-Path $PSScriptRoot 'Update-FlutterDesign.ps1'
@@ -98,7 +102,7 @@ void main() {
 }
 '@
 
-    & $command -ProjectRoot $realConsumer -SkipTemplate
+    & $command -ProjectRoot $realConsumer -FlutterExecutable $flutter -SkipTemplate
     Assert-True $? 'existing update command resolves the real consumer'
     $realPubspec = [IO.File]::ReadAllText((Join-Path $realConsumer 'pubspec.yaml'))
     Assert-True ($realPubspec -match '(?m)^\s+flutter_design:\s*$') 'real consumer receives the package dependency'
@@ -116,7 +120,7 @@ void main() {
     }
 
     $realPubspecBefore = [IO.File]::ReadAllText((Join-Path $realConsumer 'pubspec.yaml'))
-    & $command -ProjectRoot $realConsumer -SkipTemplate
+    & $command -ProjectRoot $realConsumer -FlutterExecutable $flutter -SkipTemplate
     $realPubspecAfter = [IO.File]::ReadAllText((Join-Path $realConsumer 'pubspec.yaml'))
     Assert-True ($realPubspecBefore -ceq $realPubspecAfter) 'repeated updates leave the real pubspec byte-identical'
 
@@ -187,7 +191,7 @@ void main() {
     }
     Write-Fixture (Join-Path $templateConsumer '.flutter-app-design-init.json') ($receipt | ConvertTo-Json -Depth 8)
 
-    & $command -ProjectRoot $templateConsumer -SkipPubGet
+    & $command -ProjectRoot $templateConsumer -FlutterExecutable $flutter -SkipPubGet
     Assert-True $? 'existing update command also runs the standard template updater'
     $preserved = [IO.File]::ReadAllText($managedPath)
     Assert-True ($preserved.Contains('local updater fork marker')) 'business template fork is preserved'
@@ -254,7 +258,7 @@ void main() {
     [IO.File]::WriteAllText($staleOwnershipPath, ($staleOwnership | ConvertTo-Json -Depth 16))
     Write-Fixture (Join-Path $staleConsumer '.flutter-app-design-init.json') ($receipt | ConvertTo-Json -Depth 8)
 
-    & $command -ProjectRoot $staleConsumer -SkipPubGet
+    & $command -ProjectRoot $staleConsumer -FlutterExecutable $flutter -SkipPubGet
     Assert-True $? 'update command runs for a consumer holding the previous upstream revision'
     $propagated = [IO.File]::ReadAllText($stalePath)
     Assert-True ($propagated -ceq $staleUpstream) 'canonical update command propagates the upstream managed file'

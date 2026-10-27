@@ -1,5 +1,16 @@
 # FlutterDesign MCP / Skill 强化转交文档
 
+## 当前交付状态（2026-10-27 18:23）
+
+- **FlutterDesign template40 已交付。** 源码 `9d6574c` 已推送 main；正式 Release `flutter-web-faststart-template40-20261027` 为非草稿、非预发布，包含模板、完整 package、manifest 与验证文件。package 携带 197 项 WebView 运行时/许可文件；归档 1,034 文件与 stage 逐字节一致。当前安装 Skill 的 317 个受管文件也与上游一致。
+- **真实下游传播已通过。** `command/Test-UpdatePropagation.ps1 -FlutterExecutable <Flutter3.47.8>` 退出 0；公共更新 CLI、实时 path v1→v2（无需再次 pub get）、受管模板更新、业务 fork 保留、缺失 ownership 时明确失败且不改文件均通过。`Test-UpdatePropagation.ps1` 与 `Update-FlutterDesign.ps1` 现可显式选择同一 SDK；证据为 `.tmp/upstream-confirm-20261027/propagation40-exit.json` 和 `propagation40.log`。初始化回执已按 Web/package 迁移刷新至40，原生1.5.8验收继承并保留。
+- **完整根测试单次通过。** Flutter3.47.8/Dart3.13.7 下以 `flutter test --no-pub --concurrency=1` 通过485项，exitCode=0，证据为 `.tmp/goal-closeout-20261023/sdk3478-serial-final/final-exit.json` 与 `regression-final.log`。此前并发 tester 的0xc0000005、分组补测和首次原生参数数组传递错误均保留；单并发通过不等于底层访问冲突原因已修复。完整 package 源与解压ZIP消费门禁也已退出0。
+- **Neko 两端已发布并更新线上。** 干净发布检出 `startup-release-20261027` 的13个所属源码文件以 `640bc47` 正常推送 main；正式 Release `neko-web-faststart-20261027` 包含源码ZIP、成员/管理Web ZIP及verification.json，共4附件。已按 canonical Deploy 更新 `/community/` 与 `/123456/`，12项关键响应Brotli解压后与构建字节一致，MIME/CSP/COOP/COEP和按资源类别设置的缓存均通过。桌面/移动×两端的4个真实线上场景均零page/console/HTTP/request错误，真实Wasm、Flutter view和shell移除通过，截图已核看。本地固定5样本中位数仍为244.165/200.635ms；公网4个健康样本首帧为5653.91/3501.79/3763.875/82881.02ms，下载波动和慢样本保留，不与本地基线混算。证据在Neko发布检出 `.tmp/startup3478-online/`。原开发树HEAD仍为231ba34、28项staged不变；4项生成的Windows注册文件改动未提交。
+- **保留的总体问题。** 整机黑屏/异常重启和API额度/限流目标仍未获得完整修复证据，整体目标继续。未修改BIOS、驱动或启动配置。CodexMax上下文写入仍返回 `workflow record exceeded the bounded size`，本节和continuation保存当前明确要求、交付事实与后续边界。
+
+以下为此前过程记录，含当时未完成状态和原始失败。
+
+
 ## 2026-10-27 17:29 — 完整 package 分发门禁通过
 
 正式 `Test-FlutterPackage.ps1 -SkipRootTests -FlutterExecutable <3.47.8>` 已返回 0，记录为 `sdk3478-package-vendor/exit.json`。验证覆盖源 package 与实际解压 ZIP 的依赖解析、公共组件查询、分析和逐文件消费测试，原 fixture 保持 untouched。归档脚本现按模板清单携带 flutter_inappwebview 的 48 项及 Windows 实现的 149 项运行时源码和许可文件，合计 197 项；此前的缺失依赖失败已保留。移动横屏消费断言已按独立居中纵列修正，桌面材质验证另行保留；密度、可空网格参数与当前规则编辑器消费测试同步到已发布公共契约。
@@ -115,6 +126,8 @@ Android MuMu0（x86_64，Android 15，版本码 8051）portrait 五入口底栏�
 移动横屏导航属于移动导航形态：使用竖屏底栏的同一组目的地，居中纵向排列，图标在上、文字在下。该导航独立于桌面侧栏，不出现桌面 header/actions 或拖宽手柄。1.5.7 真机截图 `.tmp/goal-closeout-20261023/android157-landscape-root.png` 的 UI XML 节点为 `[0,48][160,780]`，宽 160px 即 80dp，5 个入口，布局与上述一致。
 
 2026-10-26 用户再次明确上述移动横屏要求。本轮核对公共源码、Skill assets 与空白模板的导航文件均为 60,792 字节且直接字节比较一致；正式发布对应提交 `53b2688` 已包含独立移动分支与 `groupAlignment: 0`。未改动的源码和测试沿用 `v158-final/regression.log` 中通过的移动平台判定、底栏转居中导航轨、短屏五入口滚动、桌面侧栏独立形态四项回归及完整 483 项结果；本轮取消了尚未启动的重复测试排队，没有新增运行通过声明。当前 MCP 查询也返回三种独立形态的公共契约。CodexMax goal context 写入仍因 `workflow record exceeded the bounded size` 失败，本节保留该明确要求与核查证据。
+
+2026-10-27 移动横屏导航再次核对：用户要求保持独立移动侧栏，仅将竖屏底栏目的地居中纵向排列。公共源码、Skill assets、空白模板的导航文件均为 60,792 字节，直接字节比较一致。已直接查看 Android 1.5.8（versionCode 8052）真实截图 `.tmp/goal-closeout-20261023/android158-owned5-20261027/02-landscape-pages.png`：5 个入口图标在上、文字在下，纵向居中，无桌面标题、快捷操作或拖宽条；`v158-android-runtime.json` 记录旋转后保留选中页。正式 Release `v1.5.8` 已读回为非草稿、非预发布，包含三 ABI APK。本轮未改动导航源码或重新构建；CodexMax goal context 追加仍返回 `workflow record exceeded the bounded size`，在此保存当前明确要求与证据。
 
 只读路由审查已结束：权威 `nav-motion-rebased` 导航没有需要补齐的缺口，主壳与两个演示都直接消费该 API；AppTheme 保留 `defaultTargetPlatform`，未强制桌面平台，Android 不会命中桌面集合。唯一构建入口是权威目录 `D:/vibecoding/project/flutter-design/verification/nav-motion-rebased`，两个 Neko 消费者已 path 指向它。
 

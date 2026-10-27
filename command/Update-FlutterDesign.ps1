@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$ProjectRoot = (Get-Location).Path,
+    [string]$FlutterExecutable = 'D:\vibecoding\sdk\flutter\bin\flutter.bat',
     [switch]$DryRun,
     [switch]$SkipTemplate,
     [switch]$SkipPubGet
@@ -22,16 +23,13 @@ if (-not (Test-Path -LiteralPath $pubspec -PathType Leaf)) {
     throw "Flutter project pubspec.yaml was not found: $pubspec"
 }
 
-$dart = Join-Path 'D:\vibecoding\sdk\flutter\bin' 'dart.bat'
-if (-not (Test-Path -LiteralPath $dart -PathType Leaf)) {
-    $dartCommand = Get-Command dart -ErrorAction Stop
-    $dart = $dartCommand.Source
-}
-$flutter = Join-Path 'D:\vibecoding\sdk\flutter\bin' 'flutter.bat'
+$flutter = $FlutterExecutable
 if (-not (Test-Path -LiteralPath $flutter -PathType Leaf)) {
-    $flutterCommand = Get-Command flutter -ErrorAction Stop
-    $flutter = $flutterCommand.Source
+    throw "Flutter executable was not found: $flutter"
 }
+$flutterBin = Split-Path -Parent $flutter
+$dart = Join-Path $flutterBin 'dart.bat'
+$env:PATH = "$flutterBin;$env:PATH"
 
 $updater = Join-Path $repoRoot 'bin/flutter_design_update.dart'
 if (-not (Test-Path -LiteralPath $updater -PathType Leaf)) {
