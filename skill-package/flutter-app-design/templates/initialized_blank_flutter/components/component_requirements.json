@@ -658,7 +658,7 @@
       }
     },
     "AppLiquidGlassPage": {
-      "usage": "液态玻璃导航的常驻背景宿主，保持单一正文树与真实背景采样。可在应用首帧后调用 AppLiquidGlassPage.prewarm()，复用上游 shader 初始化；预热属于可选能力，空白工程不预加载所有控件。",
+      "usage": "液态玻璃导航的常驻背景宿主，保持单一正文树与真实背景采样。可在应用首帧后调用 AppLiquidGlassPage.prewarm()，复用 flutter_design_glass 自有着色器初始化；预热属于可选能力，空白工程不预加载所有控件。",
       "requirementIds": [
         "flutter/architecture-theme:13",
         "flutter/architecture-theme:14",
@@ -698,7 +698,7 @@
       }
     },
     "AppLiquidGlassBottomBar": {
-      "usage": "FlutterDesign 自有液态玻璃底部导航。",
+      "usage": "FlutterDesign 自有液态玻璃底部导航，底栏采样并折射页面背景，支持点击、键盘和横向拖动。业务只提供目的地、选中状态和切换回调。",
       "requirementIds": [
         "flutter/architecture-theme:13",
         "flutter/architecture-theme:14",
@@ -4566,10 +4566,10 @@
       "text": "动态配色由 AppTheme 的公共主题入口集中消费；业务组件读取 ColorScheme 语义颜色，禁止在页面重复读取系统调色板或硬编码截图色。",
       "ruleType": "ongoing"
     },
-    "plugin/liquid_glass_widgets:usage": {
+    "plugin/flutter_design_glass:usage": {
       "source": "components/component_requirements.json",
-      "section": "liquid_glass_widgets 使用要求",
-      "text": "通过公共 AppLiquidGlassPage 与 AppLiquidGlassBottomBar 集成；同一页面共享玻璃宿主，业务提供目的地、选中状态和回调，保留低性能与减少动画语义。",
+      "section": "flutter_design_glass 使用要求",
+      "text": "通过公共 AppLiquidGlassPage 与 AppLiquidGlassBottomBar 集成；同一页面共享玻璃宿主，业务提供目的地、选中状态和回调，保留低性能与减少动画语义。业务不得直接依赖插件内部着色器、渲染类或复制玻璃参数。",
       "ruleType": "ongoing"
     },
     "plugin/cupertino_icons:usage": {
@@ -4664,35 +4664,35 @@
         "plugin/dynamic_color:usage"
       ]
     },
-    "liquid_glass_widgets": {
-      "name": "liquid_glass_widgets",
-      "chineseName": "液态玻璃材质",
-      "englishName": "liquid_glass_widgets",
-      "version": "1.11.0",
+    "flutter_design_glass": {
+      "name": "flutter_design_glass",
+      "chineseName": "自研液态玻璃渲染",
+      "englishName": "flutter_design_glass",
+      "version": "1.5.10",
       "kind": "package",
-      "usage": "通过公共 AppLiquidGlassPage 与 AppLiquidGlassBottomBar 集成；同一页面共享玻璃宿主，业务提供目的地、选中状态和回调，保留低性能与减少动画语义。",
-      "sourcePath": "package:liquid_glass_widgets/liquid_glass_widgets.dart",
+      "usage": "通过公共 AppLiquidGlassPage 与 AppLiquidGlassBottomBar 集成；同一页面共享玻璃宿主，业务提供目的地、选中状态和回调，保留低性能与减少动画语义。业务不得直接依赖插件内部着色器、渲染类或复制玻璃参数。",
+      "sourcePath": "plugin/flutter_design_glass/lib/flutter_design_glass.dart",
       "publicImport": "package:flutter_design/flutter_design.dart",
       "platforms": {
         "android": {
-          "sourcePath": "package:liquid_glass_widgets/liquid_glass_widgets.dart",
+          "sourcePath": "plugin/flutter_design_glass/lib/flutter_design_glass.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
         },
         "ios": {
-          "sourcePath": "package:liquid_glass_widgets/liquid_glass_widgets.dart",
+          "sourcePath": "plugin/flutter_design_glass/lib/flutter_design_glass.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
         },
         "windows": {
-          "sourcePath": "package:liquid_glass_widgets/liquid_glass_widgets.dart",
+          "sourcePath": "plugin/flutter_design_glass/lib/flutter_design_glass.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
         },
         "web": {
-          "sourcePath": "package:liquid_glass_widgets/liquid_glass_widgets.dart",
+          "sourcePath": "plugin/flutter_design_glass/lib/flutter_design_glass.dart",
           "publicImport": "package:flutter_design/flutter_design.dart"
         }
       },
       "requirementIds": [
-        "plugin/liquid_glass_widgets:usage"
+        "plugin/flutter_design_glass:usage"
       ]
     },
     "cupertino_icons": {

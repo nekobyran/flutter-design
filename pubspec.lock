@@ -166,6 +166,13 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_design_glass:
+    dependency: "direct main"
+    description:
+      path: "plugin/flutter_design_glass"
+      relative: true
+    source: path
+    version: "1.5.10"
   flutter_design_windows:
     dependency: "direct main"
     description:
@@ -396,14 +403,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.1.0"
-  liquid_glass_widgets:
-    dependency: "direct main"
-    description:
-      name: liquid_glass_widgets
-      sha256: "5f494e8d6fd9b561eca98493c234fb6255fc4c65159e3899407e4e09aefdd237"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.11.0"
   logging:
     dependency: transitive
     description:

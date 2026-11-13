@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "template": {
     "id": "initialized-blank-flutter",
-    "version": 40
+    "version": 44
   },
   "source": {
     "repository": "https://github.com/nekobyran/flutter-design",
-    "releaseTag": "flutter-web-faststart-template40-20261027",
-    "updateAsset": "flutter-app-design-standard-template40-20261027.zip"
+    "releaseTag": "v1.5.10",
+    "updateAsset": "flutter-app-design-standard-template44.zip"
   },
   "policy": {
     "copyOnlyListedFiles": true,
@@ -28,12 +28,13 @@
     "flutter_svg": "2.3.0",
     "flutter_slidable": "^4.0.0",
     "flutter_inappwebview": "{path: plugin/vendor/flutter_inappwebview}",
-    "liquid_glass_widgets": "1.11.0",
+    "flutter_design_glass": "{path: plugin/flutter_design_glass}",
     "cupertino_icons": "1.0.8",
     "flutter_design_windows": "{path: plugin/flutter_design_windows}",
     "shared_preferences": "2.5.5",
     "file_saver": "0.7.0"
   },
+  "retiredPubspecDependencies": ["liquid_glass_widgets"],
   "pubspecAssets": [
     "skill-package/flutter-app-design/component_index.json",
     "components/component_requirements.json"
@@ -250,6 +251,16 @@
       "kind": "widget"
     },
     {
+      "source": "assets/shared/widgets/liquid_glass/liquid_glass_background.dart",
+      "target": "lib/src/shared/widgets/liquid_glass/liquid_glass_background.dart",
+      "kind": "widget"
+    },
+    {
+      "source": "assets/shared/widgets/liquid_glass/liquid_glass_surface.dart",
+      "target": "lib/src/shared/widgets/liquid_glass/liquid_glass_surface.dart",
+      "kind": "widget"
+    },
+    {
       "source": "assets/shared/widgets/app_master_detail_pane_header.dart",
       "target": "lib/src/shared/widgets/app_master_detail_pane_header.dart",
       "kind": "widget"
@@ -453,6 +464,26 @@
       "source": "assets/plugin/flutter_design_windows/windows/windows_shell_contract.h",
       "target": "plugin/flutter_design_windows/windows/windows_shell_contract.h",
       "kind": "windows-plugin"
+    },
+    {
+      "source": "assets/plugin/flutter_design_glass/pubspec.yaml",
+      "target": "plugin/flutter_design_glass/pubspec.yaml",
+      "kind": "package"
+    },
+    {
+      "source": "assets/plugin/flutter_design_glass/lib/flutter_design_glass.dart",
+      "target": "plugin/flutter_design_glass/lib/flutter_design_glass.dart",
+      "kind": "package"
+    },
+    {
+      "source": "assets/plugin/flutter_design_glass/shaders/flutter_design_glass.frag",
+      "target": "plugin/flutter_design_glass/shaders/flutter_design_glass.frag",
+      "kind": "package"
+    },
+    {
+      "source": "assets/plugin/flutter_design_glass/LICENSE",
+      "target": "plugin/flutter_design_glass/LICENSE",
+      "kind": "package"
     },
     {
       "source": "assets/shared/widgets/app_text_scale.dart",

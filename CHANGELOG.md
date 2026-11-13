@@ -1,3 +1,9 @@
+## 1.5.10+4054
+
+- 液态玻璃改为自研 `flutter_design_glass` 路径包，替换 `liquid_glass_widgets: 1.11.0`；包内提供独立 Flutter API 与自有着色器 `shaders/flutter_design_glass.frag`。FlClash v0.9.3 仅作为视觉与交互参考，未复用其源码、着色器、素材或协议。
+- `AppLiquidGlassPage` / `AppLiquidGlassBottomBar` 的公共用法、导航回调与 Material 降级路径保持不变；组件目录、使用要求与来源文档同步更新。
+- 标准模板 manifest 升级至 44，发布标签 v1.5.10，更新资产 `flutter-app-design-standard-template44.zip`；模板与根 pubspec 使用 `flutter_design_glass` 本地路径依赖，manifest 纳管其 pubspec、Dart 入口、着色器和 LICENSE。
+
 ## Web FastStart / Template 40 — 2026-10-27
 
 - Align font preloads with Flutter's Fetch requests and observe their completion without consuming the engine's response. Keep runApp parallel with resource loading, and insert managed preload links after the configured base URL.

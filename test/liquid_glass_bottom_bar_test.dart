@@ -2,7 +2,6 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'package:flutter_design/flutter_design.dart';
 
@@ -13,12 +12,12 @@ void main() {
     AppDestination('设置', Icons.settings_outlined, Icons.settings_rounded),
   ];
 
-  testWidgets(
-    'upstream glass bar keeps controlled selection and tab semantics',
-    (tester) async {
-      var selected = 0;
-      final semantics = tester.ensureSemantics();
-
+  testWidgets('glass bar keeps controlled selection and tab semantics', (
+    tester,
+  ) async {
+    var selected = 0;
+    final semantics = tester.ensureSemantics();
+    try {
       await tester.pumpWidget(
         MaterialApp(
           home: StatefulBuilder(
@@ -42,39 +41,33 @@ void main() {
           ),
         ),
       );
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(
         find.byKey(const ValueKey('app-liquid-glass-bottom-bar')),
         findsOneWidget,
       );
-      expect(find.byType(GlassTabBar), findsOneWidget);
 
       final home = tester.getSemantics(find.bySemanticsLabel('首页'));
       expect(home.flagsCollection.isSelected == Tristate.isTrue, isTrue);
 
-      // The upstream bar also paints an ExcludeSemantics magnification copy of
-      // each label, so `find.text` is ambiguous. Tap the real, unique tab
-      // semantics node that owns selection instead.
       await tester.tap(find.bySemanticsLabel('搜索'));
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(selected, 1);
-      expect(
-        tester.widget<GlassTabBar>(find.byType(GlassTabBar)).selectedIndex,
-        1,
-      );
       final search = tester.getSemantics(find.bySemanticsLabel('搜索'));
       expect(search.flagsCollection.isSelected == Tristate.isTrue, isTrue);
+    } finally {
       semantics.dispose();
-    },
-  );
+    }
+  });
 
-  testWidgets(
-    'liquid glass selection settles immediately with reduced motion',
-    (tester) async {
-      var selected = 0;
-      final semantics = tester.ensureSemantics();
-
+  testWidgets('glass selection settles immediately with reduced motion', (
+    tester,
+  ) async {
+    var selected = 0;
+    final semantics = tester.ensureSemantics();
+    try {
       await tester.pumpWidget(
         MaterialApp(
           home: MediaQuery(
@@ -99,65 +92,123 @@ void main() {
       await tester.pump();
 
       expect(selected, 2);
-      expect(
-        tester.widget<GlassTabBar>(find.byType(GlassTabBar)).selectedIndex,
-        2,
-      );
+      final settings = tester.getSemantics(find.bySemanticsLabel('设置'));
+      expect(settings.flagsCollection.isSelected == Tristate.isTrue, isTrue);
+    } finally {
       semantics.dispose();
-    },
-  );
+    }
+  });
+
   testWidgets('page captures one body and preserves scroll across selection', (
     tester,
   ) async {
     var mounts = 0;
     var selected = 0;
     final controller = ScrollController();
+    addTearDown(controller.dispose);
     final semantics = tester.ensureSemantics();
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: StatefulBuilder(
-          builder: (context, setState) => AppLiquidGlassPage(
-            body: _MountProbe(
-              onMount: () => mounts++,
-              child: ListView.builder(
-                controller: controller,
-                itemCount: 60,
-                itemExtent: 60,
-                itemBuilder: (_, index) => Text('Background item $index'),
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StatefulBuilder(
+            builder: (context, setState) => AppLiquidGlassPage(
+              body: _MountProbe(
+                onMount: () => mounts++,
+                child: ListView.builder(
+                  controller: controller,
+                  itemCount: 60,
+                  itemExtent: 60,
+                  itemBuilder: (_, index) => Text('Background item $index'),
+                ),
               ),
-            ),
-            bottomNavigationBar: AppLiquidGlassBottomBar(
-              destinations: destinations,
-              selectedIndex: selected,
-              onDestinationSelected: (value) =>
-                  setState(() => selected = value),
+              bottomNavigationBar: AppLiquidGlassBottomBar(
+                destinations: destinations,
+                selectedIndex: selected,
+                onDestinationSelected: (value) =>
+                    setState(() => selected = value),
+              ),
             ),
           ),
         ),
-      ),
-    );
-    expect(find.byType(GlassPage), findsOneWidget);
-    expect(find.byType(GlassTabBar), findsOneWidget);
-    expect(
-      find.ancestor(
-        of: find.byType(GlassTabBar),
-        matching: find.byType(GlassPage),
-      ),
-      findsOneWidget,
-    );
-    final page = tester.widget<GlassPage>(find.byType(GlassPage));
-    expect(page.enableBackgroundSampling, isTrue);
-    controller.jumpTo(320);
-    await tester.pump(const Duration(milliseconds: 32));
-    await tester.tap(find.bySemanticsLabel('搜索'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(selected, 1);
-    expect(mounts, 1);
-    expect(controller.offset, 320);
-    await tester.pumpWidget(const SizedBox.shrink());
-    controller.dispose();
-    semantics.dispose();
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(mounts, 1);
+      expect(controller.position.maxScrollExtent, greaterThan(0));
+
+      controller.jumpTo(320);
+      await tester.pump(const Duration(milliseconds: 32));
+      await tester.tap(find.bySemanticsLabel('搜索'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(selected, 1);
+      expect(mounts, 1);
+      expect(controller.offset, 320);
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('directed horizontal drag commits one selection on release', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var selected = 1;
+    final commits = <int>[];
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StatefulBuilder(
+            builder: (context, setState) => AppLiquidGlassPage(
+              body: const SizedBox.expand(),
+              bottomNavigationBar: AppLiquidGlassBottomBar(
+                destinations: destinations,
+                selectedIndex: selected,
+                onDestinationSelected: (value) {
+                  commits.add(value);
+                  setState(() => selected = value);
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Both anchors are public behavior: the bar key and tab semantics.
+      final bar = find.byKey(const ValueKey('app-liquid-glass-bottom-bar'));
+      final homeTab = find.bySemanticsLabel('首页');
+      expect(homeTab, findsOneWidget);
+      final barCenter = tester.getCenter(bar);
+      final homeCenter = tester.getCenter(homeTab);
+      final gesture = await tester.startGesture(barCenter);
+      await tester.pump(const Duration(milliseconds: 16));
+      await gesture.moveBy(const Offset(-48, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(commits, isEmpty);
+      await gesture.moveTo(Offset(homeCenter.dx, barCenter.dy));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(commits, isEmpty);
+
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(commits, [0]);
+      expect(selected, 0);
+      expect(
+        tester
+                .getSemantics(find.bySemanticsLabel('首页'))
+                .flagsCollection
+                .isSelected ==
+            Tristate.isTrue,
+        isTrue,
+      );
+    } finally {
+      semantics.dispose();
+    }
   });
 }
 

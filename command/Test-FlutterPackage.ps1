@@ -195,19 +195,22 @@ function New-PackageArchive {
         }
     }
 
-    # The package pubspec also references the maintained WebView forks. Use
-    # the template's source inventory to carry their runtime files and licenses
-    # without copying examples, generated caches or SDK links from the checkout.
+    # The package pubspec also references the maintained WebView forks and the
+    # flutter_design_glass path package. Use the template's source inventory to
+    # carry their runtime files and licenses without copying examples, generated
+    # caches or SDK links from the checkout.
     $skillSource = Join-Path $root 'skill-package/flutter-app-design'
     $packageManifest = Get-Content -LiteralPath (Join-Path $skillSource 'standard_template_manifest.json') -Raw | ConvertFrom-Json
-    $vendorEntries = @($packageManifest.files | Where-Object { $_.target.StartsWith('plugin/vendor/') })
-    foreach ($entry in $vendorEntries) {
+    $managedPluginEntries = @($packageManifest.files | Where-Object {
+        $_.target.StartsWith('plugin/vendor/') -or $_.target.StartsWith('plugin/flutter_design_glass/')
+    })
+    foreach ($entry in $managedPluginEntries) {
         $source = Join-Path $root $entry.target
         $target = Join-Path $stage $entry.target
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
         Copy-Item -LiteralPath $source -Destination $target
     }
-    Write-Output "PACKAGE_VENDOR_SOURCES=$($vendorEntries.Count)"
+    Write-Output "PACKAGE_MANAGED_PLUGIN_SOURCES=$($managedPluginEntries.Count)"
 
     $skillTarget = Join-Path $stage 'skill-package/flutter-app-design'
     New-Item -ItemType Directory -Force -Path $skillTarget | Out-Null
@@ -277,6 +280,10 @@ function New-PackageArchive {
             'plugin/flutter_design_windows/windows/window_chrome_host.cpp',
             'plugin/flutter_design_windows/windows/open_with_bridge.cpp',
             'plugin/flutter_design_windows/windows/dynamic_island_message_bridge.cpp',
+            'plugin/flutter_design_glass/pubspec.yaml',
+            'plugin/flutter_design_glass/lib/flutter_design_glass.dart',
+            'plugin/flutter_design_glass/shaders/flutter_design_glass.frag',
+            'plugin/flutter_design_glass/LICENSE',
             'skill-package/flutter-app-design/standard_template_manifest.json',
             'skill-package/flutter-app-design/templates/initialized_blank_flutter.zip'
         )
@@ -403,6 +410,9 @@ function Test-PackageArchiveConsumption {
     if ($pubspecText -match 'flutter_design_windows') {
         throw 'The consumer fixture declares the native plugin directly; the ZIP-consumption claim is void.'
     }
+    if ($pubspecText -match 'flutter_design_glass') {
+        throw 'The consumer fixture declares flutter_design_glass directly; the ZIP-consumption claim is void.'
+    }
     if ($pubspecText -notmatch 'flutter_design:\s*\r?\n\s*path:\s*\.\./\.\.') {
         throw 'The consumer fixture does not depend on flutter_design by the expected relative path.'
     }
@@ -454,6 +464,29 @@ function Test-PackageArchiveConsumption {
                 throw "flutter_design_windows resolved outside the extracted archive: $resolvedPlugin"
             }
             Write-Output "PACKAGE_CONSUMER_PLUGIN=$resolvedPlugin"
+
+            # flutter_design_glass is a path package too: its resolved root must
+            # live inside the extracted archive, not in the source checkout.
+            $packageConfigPath = Join-Path $work '.dart_tool/package_config.json'
+            if (-not (Test-Path -LiteralPath $packageConfigPath -PathType Leaf)) {
+                throw 'flutter pub get did not generate .dart_tool/package_config.json for the extracted consumer.'
+            }
+            $packageConfig = Get-Content -LiteralPath $packageConfigPath -Raw | ConvertFrom-Json
+            $glassPackage = @($packageConfig.packages | Where-Object { $_.name -eq 'flutter_design_glass' })
+            if ($glassPackage.Count -ne 1) {
+                throw 'The extracted archive does not resolve flutter_design_glass as a path package.'
+            }
+            $glassUri = [Uri]::UnescapeDataString([string]$glassPackage[0].rootUri)
+            $glassRoot = if ([Uri]::IsWellFormedUriString($glassUri, [UriKind]::Absolute)) {
+                ([Uri]$glassUri).LocalPath
+            } else {
+                [IO.Path]::Combine((Split-Path -Parent $packageConfigPath), $glassUri)
+            }
+            $glassRoot = [IO.Path]::GetFullPath($glassRoot).TrimEnd([char]92)
+            if (-not $glassRoot.StartsWith($extractFull + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "flutter_design_glass resolved outside the extracted archive: $glassRoot"
+            }
+            Write-Output "PACKAGE_CONSUMER_GLASS=$glassRoot"
 
             $consumerTests = Get-ChildItem -Path (Join-Path $work 'test') -Filter '*.dart' -File | Sort-Object Name
             if ($consumerTests.Count -eq 0) { throw 'The disposable consumer has no public smoke tests.' }

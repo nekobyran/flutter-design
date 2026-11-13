@@ -126,7 +126,8 @@ function Get-PubspecDependencies {
 function Get-PubspecDependencyPlan {
   param(
     [Parameter(Mandatory=$true)][string]$Path,
-    [Parameter(Mandatory=$true)]$Dependencies
+    [Parameter(Mandatory=$true)]$Dependencies,
+    [string[]]$Remove = @()
   )
   $raw = [System.IO.File]::ReadAllText($Path)
   $newline = if ($raw.Contains("`r`n")) { "`r`n" } else { "`n" }
@@ -182,6 +183,27 @@ function Get-PubspecDependencyPlan {
     $replacements[$entry.Start] = Get-DependencyBlockLines -Indent $indent -Name $name -Value $value -TrailingComment $trailingComment
     for ($i = $entry.Start + 1; $i -le $entry.End; $i++) { $consumed[$i] = $true }
     $actions.Add("~ $name $current -> $value")
+    $changes++
+  }
+
+  # An explicitly retired dependency is removed only when the consumer still
+  # carries the exact owned baseline value.
+  $wanted = @{}
+  foreach ($property in $Dependencies.PSObject.Properties) { $wanted[$property.Name] = $true }
+  $removed = @{}
+  foreach ($name in $Remove) {
+    if ($wanted.ContainsKey($name) -or $removed.ContainsKey($name)) { continue }
+    $entry = $null
+    foreach ($candidate in $block.Entries) {
+      if ($candidate.Name -ceq $name) { $entry = $candidate; break }
+    }
+    if ($null -eq $entry) { continue }
+    $childLines = @()
+    if ($entry.End -gt $entry.Start) { $childLines = @($lines[($entry.Start + 1)..$entry.End]) }
+    $current = Get-DependencyValueText -Rest $entry.Rest -ChildLines $childLines
+    for ($i = $entry.Start; $i -le $entry.End; $i++) { $consumed[$i] = $true }
+    $removed[$name] = $true
+    $actions.Add("- $name $current")
     $changes++
   }
 
@@ -487,6 +509,7 @@ foreach ($receiptFile in $receipts) {
   }
   $dependencyChanges = 0
   $dependencyForks = @()
+  $removedDeps = New-Object System.Collections.Generic.List[string]
   $pubspec = Join-Path $project 'pubspec.yaml'
   if (Test-Path -LiteralPath $pubspec) {
     $currentDeps = Get-DependencyValues $pubspec
@@ -511,7 +534,34 @@ foreach ($receiptFile in $receipts) {
         Write-Host "PRESERVE DEPENDENCY OVERRIDE $name"
       }
     }
-    $plan = Get-PubspecDependencyPlan -Path $pubspec -Dependencies ([pscustomobject]$ownedDeps)
+    # Only dependencies the new manifest explicitly retires are candidates for
+    # removal; unknown old entries stay untouched (and are not reported as
+    # overrides) because a local template may still manage them.
+    $retired = @{}
+    if ($manifest.ContainsKey('retiredPubspecDependencies')) {
+      foreach ($name in @($manifest.retiredPubspecDependencies)) {
+        $value = ([string]$name).Trim()
+        if ($value.Length -gt 0) { $retired[$value] = $true }
+      }
+    }
+    if ($retired.Count -gt 0 -and $null -ne $state.dependencies) {
+      foreach ($name in @($state.dependencies.Keys)) {
+        if (!$retired.ContainsKey($name) -or $manifest.pubspecDependencies.ContainsKey($name)) { continue }
+        $previous = $state.dependencies[$name]
+        $present = $currentDeps.ContainsKey($name)
+        if (!$present) { continue }
+        $unchangedOwned = $present -and ($null -ne $previous) -and $previous.state -eq 'owned' -and $currentDeps[$name] -ceq $previous.version
+        if ($unchangedOwned) {
+          $removedDeps.Add($name)
+          $state.dependencies.Remove($name)
+          continue
+        }
+        if ($null -ne $previous) { $previous.state = 'fork'; $state.dependencies[$name] = $previous }
+        $dependencyForks += $name
+        Write-Host "PRESERVE DEPENDENCY OVERRIDE $name"
+      }
+    }
+    $plan = Get-PubspecDependencyPlan -Path $pubspec -Dependencies ([pscustomobject]$ownedDeps) -Remove $removedDeps.ToArray()
     $dependencyChanges = $plan.Changes
     if ($plan.Changed -and !$dryRun -and $PSCmdlet.ShouldProcess($pubspec, 'Update owned template dependencies')) {
       [IO.File]::WriteAllText($pubspec, $plan.NewText)
@@ -570,6 +620,7 @@ foreach ($receiptFile in $receipts) {
   $results += [pscustomobject]@{
     Project=$project; NeedsBaseline=$false; CopiedFiles=$copied
     ForkedFiles=$forks; DependencyOverrides=$dependencyForks
+    RemovedDependencies=$removedDeps.ToArray()
     PubspecDependencyChanges=$dependencyChanges
     PubspecAssetChanges=$assetChanges; AssetOverrides=$assetForks
     AssetsSchemaMigrated=$assetsSchemaMigrated; DryRun=[bool]$dryRun

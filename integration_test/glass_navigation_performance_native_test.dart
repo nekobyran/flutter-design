@@ -1,16 +1,17 @@
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_design/flutter_design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 // Verification-only Windows Profile harness. Keep this outside the package and
 // standard template; the six FrameTiming summaries compare two real visits to
 // the showcase's glass route using the same gestures and frame budgets.
 const _catalogCard = ValueKey('control-card-app-liquid-glass-bottom-bar');
 const _route = ValueKey('full-page-demo-app-liquid-glass-bottom-bar');
+const _bottomBar = ValueKey('app-liquid-glass-bottom-bar');
 
 Future<void> _pumpNativeFrames(WidgetTester tester, int frames) async {
   for (var frame = 0; frame < frames; frame++) {
@@ -19,6 +20,15 @@ Future<void> _pumpNativeFrames(WidgetTester tester, int frames) async {
       () => Future<void>.delayed(const Duration(milliseconds: 16)),
     );
   }
+}
+
+void _expectSelected(WidgetTester tester, String label) {
+  final node = tester.getSemantics(find.bySemanticsLabel(label));
+  expect(
+    node.flagsCollection.isSelected == Tristate.isTrue,
+    isTrue,
+    reason: '$label must report the selected tab state',
+  );
 }
 
 void main() {
@@ -30,6 +40,7 @@ void main() {
   ) async {
     expect(Platform.isWindows, isTrue);
     final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
 
     // The real showcase starts prewarming after its first frame. Record that
     // startup cost separately: navigation FrameTimings below are WARM samples.
@@ -66,13 +77,7 @@ void main() {
 
       expect(find.byKey(_route), findsOneWidget);
       expect(find.byType(AppLiquidGlassPage), findsOneWidget);
-      expect(find.byType(GlassTabBar), findsOneWidget);
-      expect(
-        tester
-            .widget<GlassPage>(find.byType(GlassPage))
-            .enableBackgroundSampling,
-        isTrue,
-      );
+      expect(find.byKey(_bottomBar), findsOneWidget);
 
       // Let the native window be captured once the measured entrance ends.
       // Keep this real-time pause outside watchPerformance's FrameTimings.
@@ -88,19 +93,13 @@ void main() {
         expect(searchTab, findsOneWidget);
         await tester.tap(searchTab);
         await _pumpNativeFrames(tester, 16);
-        expect(
-          tester.widget<GlassTabBar>(find.byType(GlassTabBar)).selectedIndex,
-          1,
-        );
+        _expectSelected(tester, '搜索');
         final settingsTab = find.bySemanticsLabel('设置');
         expect(settingsTab, findsOneWidget);
         await tester.tap(settingsTab);
         await _pumpNativeFrames(tester, 16);
       }, reportKey: 'glass_${label}_tabs');
-      expect(
-        tester.widget<GlassTabBar>(find.byType(GlassTabBar)).selectedIndex,
-        2,
-      );
+      _expectSelected(tester, '设置');
 
       final pageList = find.descendant(
         of: find.byType(AppLiquidGlassPage),
@@ -145,6 +144,5 @@ void main() {
       'scroll_frames': 36,
     };
     expect(tester.takeException(), isNull);
-    semantics.dispose();
   });
 }

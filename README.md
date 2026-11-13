@@ -16,10 +16,7 @@ flutterdesign是一个组件库，本地其他项目可直接调用这里的插�
 - [incrediblezayed/file_saver](https://github.com/incrediblezayed/file_saver)（BSD-3-Clause）：规则包导出复用 `0.7.0` 的平台保存能力，Android 通过文档保存流程处理 scoped storage，桌面选择保存位置，Web 使用浏览器下载。
 - [bdlukaa/fluent_ui](https://github.com/bdlukaa/fluent_ui)（BSD-3-Clause）：参考其 `Typography` 的字体角色与辅助文字 12/16。[microsoft/vscode](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/browser/media/part.css)（MIT）的工作区内容与标签使用 13px；FlutterDesign 借鉴其紧凑工作区排版，在公共桌面策略中统一字号、行高与行密度，系统 DPI 和文字缩放各自生效。
 
-液态玻璃导航参考 Han1mePlus 的集成路线，实际复用独立依赖。
-
-- [1wc10086/Han1mePlus](https://github.com/1wc10086/Han1mePlus)（AGPL-3.0）：参考其玻璃底栏集成路线；本项目只借助同一独立玻璃库。
-- [sdegenaar/liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets)（MIT）：本工程 pubspec 固定 `liquid_glass_widgets: 1.11.0`，适配层委托上游 `GlassPage` / `GlassTabBar.bottom`；Han1mePlus 声明的对应版本为 `^0.27.0`。
+液态玻璃由 FlutterDesign 独立实现，着色器随本地 `flutter_design_glass` 包交付并使用本仓库许可证。悬浮底栏的视觉与交互参考 [FlClash v0.9.3](https://github.com/chen08209/FlClash/tree/v0.9.3)。
 - [flutter/flutter](https://github.com/flutter/flutter)（BSD-3-Clause）：参考 [#156464](https://github.com/flutter/flutter/issues/156464) 的输入宿主限制及官方 [Web 嵌入文档](https://github.com/flutter/website/blob/main/sites/docs/src/content/platform-integration/web/embedding-flutter-web.md)，FastStart 复用 `initializeEngine({hostElement})`，以布局视口容器承载画布，并通过标准 CSS `touch-action: pinch-zoom` 保留浏览器双指缩放。单指手势仍交给 Flutter；共享壳补齐嵌入模式缺少的键盘避让。
 - 独立 Kotlin Design 工程：`D:/vibecoding/project/kotlin-design-template/skill-package/kotlin-app-design`
 
@@ -89,7 +86,7 @@ pwsh -File D:/vibecoding/project/flutter-design/command/Update-FlutterDesign.ps1
 
 标题、设置页二分类栏和主工作区通过公共 `AppAcrylicMaterial` 读取同一窗口材质进度；聊天导航读取 `AppSurfaceHierarchy.navigationSurface`。弹窗、按钮、上下文侧栏及显式背景覆盖仍使用独立不透明表面。新建工程通过标准模板及 manifest 受管更新获得公共组件；普通 `flutter create` 不会自动获得这些能力。
 
-展示应用在首帧后调用 `AppLiquidGlassPage.prewarm()`，直接复用 [sdegenaar/liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets) 1.11.0 的 `LiquidGlassWidgets.initialize()`；导航继续使用上游真实背景采样与原有质量。组件用法和要求可用 MCP/CLI 批量查询，Skill 主文本仅负责入口与基本规则。
+展示应用在首帧后调用 `AppLiquidGlassPage.prewarm()` 加载自研着色器。底栏采样经过玻璃区域的页面内容，支持选中透镜、边缘折射与高光。组件用法通过 FlutterDesign MCP 或 CLI 批量查询。
 
 ### 波浪容量与动画复用
 

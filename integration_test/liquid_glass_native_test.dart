@@ -1,11 +1,68 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_design/flutter_design.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+
+const double _barLeftFraction = 0.35;
+const double _barWidth = 40;
+
+/// A retained, locally repainting primary-color bar. Updating [color] marks
+/// only this RepaintBoundary dirty; the page and background are not rebuilt.
+class _RetainedBarPainter extends CustomPainter {
+  _RetainedBarPainter(this.color) : super(repaint: color);
+
+  final ValueNotifier<Color> color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = color.value);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RetainedBarPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _Frame {
+  const _Frame(this.pixels, this.width, this.height);
+
+  final Uint8List pixels;
+  final int width;
+  final int height;
+
+  int red(int x, int y) => pixels[(y * width + x) * 4];
+
+  int green(int x, int y) => pixels[(y * width + x) * 4 + 1];
+
+  int blue(int x, int y) => pixels[(y * width + x) * 4 + 2];
+}
+
+/// Finds the strongest rising red edge near the painted bar. Outside the glass
+/// this is the bar's hard edge; inside the glass the same edge is refracted.
+int _redEdgeNear(_Frame frame, int y, int expectedX) {
+  final from = (expectedX - 16).clamp(1, frame.width - 2);
+  final to = (expectedX + 16).clamp(1, frame.width - 2);
+  var bestX = -1;
+  var bestDelta = 0;
+  for (var x = from; x <= to; x++) {
+    final delta = frame.red(x, y) - frame.red(x - 1, y);
+    if (delta > bestDelta) {
+      bestDelta = delta;
+      bestX = x;
+    }
+  }
+  return bestDelta >= 8 ? bestX : -1;
+}
+
+int _median(List<int> values) {
+  final sorted = [...values]..sort();
+  return sorted[sorted.length ~/ 2];
+}
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -15,173 +72,202 @@ void main() {
       '$dir/native-glass-result.txt',
     ).writeAsString(passed ? 'PASS' : 'FAIL'),
   );
-  testWidgets('Windows shader refracts a live single-mounted page', (
+
+  testWidgets('Windows fragment glass refracts a live single-mounted page', (
     tester,
   ) async {
+    expect(Platform.isWindows, isTrue);
+    await tester.runAsync(() => AppLiquidGlassPage.prewarm());
+
     final boundary = GlobalKey();
-    var color = Colors.blue;
-    late StateSetter change;
+    var bodyBuilds = 0;
+    final barColor = ValueNotifier<Color>(const Color(0xFFFF0000));
+    addTearDown(barColor.dispose);
+    final barPainter = _RetainedBarPainter(barColor);
     await tester.pumpWidget(
       MaterialApp(
         home: RepaintBoundary(
           key: boundary,
-          child: StatefulBuilder(
-            builder: (context, setState) {
-              change = setState;
-              // Real pages are themed by Material; a bare Text outside any
-              // Material inherits the red/yellow error style instead.
-              return Material(
-                type: MaterialType.transparency,
-                child: AppLiquidGlassPage(
-                  body: ColoredBox(
-                    color: color,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        const RepaintBoundary(
+          child: Material(
+            type: MaterialType.transparency,
+            child: AppLiquidGlassPage(
+              body: LayoutBuilder(
+                builder: (context, constraints) {
+                  bodyBuilds++;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const ColoredBox(color: Color(0xFF000000)),
+                      Positioned(
+                        left: constraints.maxWidth * _barLeftFraction,
+                        top: 0,
+                        bottom: 0,
+                        width: _barWidth,
+                        child: RepaintBoundary(
                           child: CustomPaint(
-                            painter: _StripeBackdropPainter(),
-                            child: SizedBox.expand(),
+                            painter: barPainter,
+                            child: const SizedBox.expand(),
                           ),
                         ),
-                        const Center(
-                          child: DefaultTextStyle(
-                            style: TextStyle(
-                              color: Color(0xFF101317),
-                              fontSize: 24,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            child: Text('Live background'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  bottomNavigationBar: AppLiquidGlassBottomBar(
-                    destinations: const [
-                      AppDestination('Home', Icons.home_outlined, Icons.home),
-                      AppDestination(
-                        'Settings',
-                        Icons.settings_outlined,
-                        Icons.settings,
                       ),
                     ],
-                    selectedIndex: 0,
-                    onDestinationSelected: (_) {},
-                  ),
-                ),
-              );
-            },
+                  );
+                },
+              ),
+              bottomNavigationBar: AppLiquidGlassBottomBar(
+                destinations: const [
+                  AppDestination('首页', Icons.home_outlined, Icons.home),
+                  AppDestination('搜索', Icons.search_outlined, Icons.search),
+                  AppDestination('设置', Icons.settings_outlined, Icons.settings),
+                ],
+                selectedIndex: 0,
+                onDestinationSelected: (_) {},
+              ),
+            ),
           ),
         ),
       ),
     );
-    expect(find.byType(GlassTabBar), findsOneWidget);
-    final renderer = find.byElementPredicate(
-      (element) =>
-          element is RenderObjectElement &&
-          element.renderObject.runtimeType.toString() ==
-              '_RenderLightweightGlass',
-    );
-    bool shaderReady() =>
-        renderer.evaluate().isNotEmpty &&
-        renderer.evaluate().every(
-          (element) =>
-              ((element as RenderObjectElement).renderObject as dynamic)
-                  .shader !=
-              null,
-        );
-    for (var i = 0; i < 120 && !shaderReady(); i++) {
+    for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 16));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 16)),
       );
     }
-    expect(
-      renderer,
-      findsWidgets,
-      reason:
-          'Upstream standard quality must mount its lightweight glass renderer',
-    );
-    expect(
-      shaderReady(),
-      isTrue,
-      reason: 'The upstream fragment shader must load before native capture',
-    );
-    var blurLayers = 0;
-    void inspect(Layer layer) {
-      if (layer is BackdropFilterLayer) blurLayers++;
-      if (layer is ContainerLayer) {
-        var child = layer.firstChild;
-        while (child != null) {
-          inspect(child);
-          child = child.nextSibling;
-        }
-      }
-    }
 
-    await tester.pump(const Duration(milliseconds: 32));
-    inspect(binding.renderViews.first.debugLayer!);
-    expect(
-      blurLayers,
-      greaterThan(0),
-      reason: 'Upstream glass must blur the live page',
+    final barRect = tester.getRect(
+      find.byKey(const ValueKey('app-liquid-glass-bottom-bar')),
     );
-    Future<ui.Image> frame() async {
+    expect(barRect.height, greaterThan(24));
+
+    Future<_Frame> capture(String name) async {
       await tester.pump();
-      return (boundary.currentContext!.findRenderObject()!
-              as RenderRepaintBoundary)
-          .toImage(pixelRatio: 1);
-    }
-
-    Future<void> screenshot(String name) async {
-      final image = await frame();
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      await File('$dir/$name.png').writeAsBytes(bytes!.buffer.asUint8List());
+      final image =
+          await (boundary.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary)
+              .toImage(pixelRatio: 1);
+      final raw = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      await File('$dir/$name.png').writeAsBytes(png!.buffer.asUint8List());
+      final frame = _Frame(
+        raw!.buffer.asUint8List(),
+        image.width,
+        image.height,
+      );
       image.dispose();
+      return frame;
     }
 
-    final firstImage = await frame();
-    final firstPixels = await firstImage.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
+    final before = await capture('glass-primary-before');
+    final bodyBuildsBeforeUpdate = bodyBuilds;
+    expect(bodyBuildsBeforeUpdate, greaterThan(0));
+    final expectedX = (before.width * _barLeftFraction).round();
+    final top = barRect.top.round().clamp(1, before.height - 1);
+    final bottom = barRect.bottom.round().clamp(1, before.height - 1);
+    final referenceRows = [
+      for (final offset in [12, 24, 36, 48])
+        if (top - offset > 0) top - offset,
+    ];
+    final glassRows = [
+      (top + 10).clamp(1, bottom - 1),
+      (top + 18).clamp(1, bottom - 1),
+      ((top + bottom) ~/ 2).clamp(1, bottom - 1),
+      (bottom - 18).clamp(1, bottom - 1),
+      (bottom - 10).clamp(1, bottom - 1),
+    ];
+    final referenceEdges = [
+      for (final y in referenceRows) _redEdgeNear(before, y, expectedX),
+    ].where((x) => x >= 0).toList();
+    final glassEdges = [
+      for (final y in glassRows) _redEdgeNear(before, y, expectedX),
+    ].where((x) => x >= 0).toList();
+    expect(
+      referenceEdges,
+      isNotEmpty,
+      reason: 'The primary-color bar must be visible above the glass',
     );
-    final frameWidth = firstImage.width;
-    final frameHeight = firstImage.height;
-    firstImage.dispose();
-    await screenshot('glass-blue');
-    change(() => color = Colors.orange);
+    expect(
+      glassEdges,
+      isNotEmpty,
+      reason: 'The primary-color bar must be visible through the glass',
+    );
+    final referenceEdge = _median(referenceEdges);
+    final edgeOffset = glassEdges
+        .map((x) => (x - referenceEdge).abs())
+        .reduce((a, b) => a > b ? a : b);
+    expect(
+      edgeOffset,
+      greaterThanOrEqualTo(1),
+      reason:
+          'The primary-color bar edge must shift inside the glass '
+          '(reference=$referenceEdge, glass=$glassEdges)',
+    );
+
+    // Only the retained color-bar layer repaints; the page and body keep their
+    // existing elements and state.
+    barColor.value = const Color(0xFF00E5FF);
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 16));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 16)),
       );
     }
-    final nextImage = await frame();
-    final nextPixels = await nextImage.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
+    final after = await capture('glass-primary-after');
+    expect(after.pixels.length, before.pixels.length);
+    expect(
+      bodyBuilds,
+      bodyBuildsBeforeUpdate,
+      reason: 'The color update must not rebuild the background body',
     );
-    nextImage.dispose();
-    expect(nextPixels, isNotNull);
-    final before = firstPixels!.buffer.asUint8List();
-    final after = nextPixels!.buffer.asUint8List();
-    var changed = 0;
-    for (
-      var i = (frameHeight - 70) * frameWidth * 4;
-      i < before.length && i < after.length;
-      i += 4
-    ) {
-      if (before[i] != after[i] || before[i + 2] != after[i + 2]) changed++;
+    // Inset by 30% of the bar height to stay inside the transparent capsule,
+    // away from rounded-exterior pixels, and never count page content above it.
+    final glassInterior = barRect.deflate(barRect.height * 0.3);
+    final diffLeft = glassInterior.left.round().clamp(0, before.width - 1);
+    final diffRight = glassInterior.right.round().clamp(
+      diffLeft + 1,
+      before.width,
+    );
+    final diffTop = glassInterior.top.round().clamp(0, before.height - 1);
+    final diffBottom = glassInterior.bottom.round().clamp(
+      diffTop + 1,
+      before.height,
+    );
+    var changedGlassPixels = 0;
+    for (var y = diffTop; y < diffBottom; y++) {
+      for (var x = diffLeft; x < diffRight; x++) {
+        final i = (y * before.width + x) * 4;
+        if ((before.pixels[i] - after.pixels[i]).abs() > 8 ||
+            (before.pixels[i + 1] - after.pixels[i + 1]).abs() > 8 ||
+            (before.pixels[i + 2] - after.pixels[i + 2]).abs() > 8) {
+          changedGlassPixels++;
+        }
+      }
     }
     expect(
-      changed,
-      greaterThan(100),
-      reason: 'Background sampler must update after color change',
+      changedGlassPixels,
+      greaterThan(200),
+      reason:
+          'Glass sampling must follow a retained local repaint without a '
+          'page rebuild',
     );
-    await screenshot('glass-orange');
+
     await File('$dir/capture-evidence.txt').writeAsString(
-      'shader=_RenderLightweightGlass\nquality=standard\nblurLayers=$blurLayers\nframe=${frameWidth}x$frameHeight\nchangedGlassPixels=$changed\n',
+      'prewarm=public\n'
+      'repaint=retained-bar-value-notifier\n'
+      'barRect=${barRect.left.toStringAsFixed(1)},'
+      '${barRect.top.toStringAsFixed(1)},'
+      '${barRect.width.toStringAsFixed(1)}x'
+      '${barRect.height.toStringAsFixed(1)}\n'
+      'diffRegion=$diffLeft,$diffTop,'
+      '${diffRight - diffLeft}x${diffBottom - diffTop}\n'
+      'referenceEdge=$referenceEdge\n'
+      'glassEdges=$glassEdges\n'
+      'edgeOffset=$edgeOffset\n'
+      'changedGlassPixels=$changedGlassPixels\n'
+      'frame=${before.width}x${before.height}\n',
     );
   });
+
   testWidgets('native settings switches inherit check and close thumb icons', (
     tester,
   ) async {
@@ -230,61 +316,4 @@ void main() {
     ).writeAsBytes(bytes!.buffer.asUint8List());
     image.dispose();
   });
-}
-
-/// High-contrast diagonal stripes over a saturated wash. The stripes reach
-/// the bottom edge so the navigation bar's glass has real detail to bend,
-/// while the wash still carries the blue/orange backdrop change.
-class _StripeBackdropPainter extends CustomPainter {
-  const _StripeBackdropPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0x59FFFFFF), Color(0x00000000)],
-        ).createShader(rect),
-    );
-    const period = 48.0;
-    const band = 26.0;
-    final diagonal = size.height + size.width;
-    final light = Paint()..color = const Color(0xE6F7FAFF);
-    final dark = Paint()..color = const Color(0xD9070A0F);
-    for (var offset = -size.height; offset < diagonal; offset += period) {
-      final path = Path()
-        ..moveTo(offset, size.height)
-        ..lineTo(offset + band, size.height)
-        ..lineTo(offset + band + size.height, 0)
-        ..lineTo(offset + size.height, 0)
-        ..close();
-      canvas.save();
-      canvas.clipRect(rect);
-      canvas.drawPath(path, light);
-      canvas.restore();
-    }
-    for (
-      var offset = -size.height + band;
-      offset < diagonal;
-      offset += period
-    ) {
-      final path = Path()
-        ..moveTo(offset, size.height)
-        ..lineTo(offset + band, size.height)
-        ..lineTo(offset + band + size.height, 0)
-        ..lineTo(offset + size.height, 0)
-        ..close();
-      canvas.save();
-      canvas.clipRect(rect);
-      canvas.drawPath(path, dark);
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _StripeBackdropPainter oldDelegate) => false;
 }

@@ -42,7 +42,7 @@ function Get-FixtureDependencies([string]$Text) {
 }
 $oldManifest = @{
   template=@{id='initialized-blank-flutter';version=22}
-  pubspecDependencies=@{liquid_glass_widgets='1.10.0';cupertino_icons='1.0.8'}
+  pubspecDependencies=@{liquid_glass_widgets='1.10.0';cupertino_icons='1.0.8';multi_window='{path: plugin/multi_window}'}
   files=@(
     @{source='assets/shared.dart';target='lib/shared.dart'},
     @{source='assets/native.cpp';target='windows/runner/native.cpp'},
@@ -186,6 +186,59 @@ Assert-Equal $canonicalRun.PubspecAssetChanges 0 'canonical ownership baseline k
 Assert-Equal $canonicalRun.AssetsSchemaMigrated $false 'canonical ownership state already carries assets'
 Assert-Equal ($canonicalRun.DependencyOverrides -contains 'flutter_design_windows') $false 'canonical ownership baseline records no dependency fork'
 Assert-Equal ([IO.File]::ReadAllText((Join-Path $canonicalProject 'pubspec.yaml'))) $canonicalDeps 'canonical baseline leaves the dependency block untouched'
+
+# A dependency the new manifest no longer declares is retired with its
+# ownership baseline only while the consumer still carries the owned value.
+$removalSkill = Join-Path $fixture 'removal-skill'
+Write-Fixture (Join-Path $removalSkill 'standard_template_manifest.json') (@{
+  template=@{id='initialized-blank-flutter';version=23}
+  source=@{repository='https://github.com/nekobyran/flutter-design';releaseTag='v1.4.1'}
+  pubspecDependencies=@{flutter_design_glass='{path: plugin/flutter_design_glass}';cupertino_icons='1.0.8'}
+  retiredPubspecDependencies=@('liquid_glass_widgets')
+  files=@()
+} | ConvertTo-Json -Depth 8)
+$removal = Join-Path $fixture 'dependency-removal'
+Write-Fixture (Join-Path $removal '.flutter-app-design-init.json') ($receipt | ConvertTo-Json -Depth 8)
+$removalPubspec = "name: removal`ndependencies:`n  flutter:`n    sdk: flutter`n  # Old glass is replaced by the managed package.`n  liquid_glass_widgets: 1.10.0 # old glass`n  cupertino_icons: 1.0.8`n  multi_window:`n    path: plugin/multi_window`n  app_business_path:`n    path: ../business_app`ndev_dependencies:`n  test: any`n"
+Write-Fixture (Join-Path $removal 'pubspec.yaml') $removalPubspec
+$removalDry = & $updater -Root $removal -SkillRoot $removalSkill -BaselineTemplateRoot $baseline -WhatIfOnly | ConvertFrom-Json
+Assert-Equal $removalDry.PubspecDependencyChanges 2 'dry-run reports the retired dependency and the new managed path dependency'
+Assert-Equal ([IO.File]::ReadAllText((Join-Path $removal 'pubspec.yaml'))) $removalPubspec 'dry-run keeps the consumer dependency block unchanged'
+Assert-Equal (Test-Path (Join-Path $removal '.flutter-app-design-template-ownership.json')) $false 'dry-run keeps no retired dependency baseline'
+$removalRun = & $updater -Root $removal -SkillRoot $removalSkill -BaselineTemplateRoot $baseline | ConvertFrom-Json
+$removalText = [IO.File]::ReadAllText((Join-Path $removal 'pubspec.yaml'))
+Assert-Equal ($removalRun.RemovedDependencies -contains 'liquid_glass_widgets') $true 'retired owned dependency is reported'
+Assert-Equal ($removalText.Contains('liquid_glass_widgets')) $false 'retired owned dependency leaves the dependency block'
+Assert-Equal (Get-FixtureDependencies $removalText)['flutter_design_glass'] '{path: plugin/flutter_design_glass}' 'managed glass path dependency is added'
+Assert-Equal (Get-FixtureDependencies $removalText)['multi_window'] '{path: plugin/multi_window}' 'old owned dependency outside the retired list is preserved'
+Assert-Equal ($removalRun.DependencyOverrides -contains 'multi_window') $false 'unlisted old owned dependency is not reported as an override'
+Assert-Equal ($removalText.Contains("  app_business_path:`n    path: ../business_app`n")) $true 'application path dependency is preserved'
+Assert-Equal ($removalText.Contains('  # Old glass is replaced by the managed package.')) $true 'surrounding dependency comments are preserved'
+$removalState = Get-Content (Join-Path $removal '.flutter-app-design-template-ownership.json') -Raw | ConvertFrom-Json
+Assert-Equal ($removalState.dependencies.PSObject.Properties.Name -contains 'liquid_glass_widgets') $false 'retired dependency baseline is removed'
+Assert-Equal $removalState.dependencies.multi_window.state 'owned' 'unlisted old owned dependency keeps its baseline'
+Assert-Equal $removalState.dependencies.flutter_design_glass.state 'owned' 'managed glass dependency is recorded as owned'
+Assert-Equal $removalState.dependencies.flutter_design_glass.version '{path: plugin/flutter_design_glass}' 'managed glass dependency baseline stores the canonical value'
+
+$removalFork = Join-Path $fixture 'dependency-removal-fork'
+Write-Fixture (Join-Path $removalFork '.flutter-app-design-init.json') ($receipt | ConvertTo-Json -Depth 8)
+$forkPubspec = "name: removal_fork`ndependencies:`n  liquid_glass_widgets:`n    path: ../business_glass`n  cupertino_icons: 1.0.8`ndev_dependencies:`n  test: any`n"
+Write-Fixture (Join-Path $removalFork 'pubspec.yaml') $forkPubspec
+$forkRun = & $updater -Root $removalFork -SkillRoot $removalSkill -BaselineTemplateRoot $baseline | ConvertFrom-Json
+$forkText = [IO.File]::ReadAllText((Join-Path $removalFork 'pubspec.yaml'))
+Assert-Equal ($forkText.Contains("  liquid_glass_widgets:`n    path: ../business_glass`n")) $true 'custom path dependency is preserved'
+Assert-Equal (Get-FixtureDependencies $forkText)['flutter_design_glass'] '{path: plugin/flutter_design_glass}' 'managed glass dependency is still added beside the fork'
+Assert-Equal ($forkRun.DependencyOverrides -contains 'liquid_glass_widgets') $true 'customized retired dependency is reported as a fork'
+Assert-Equal ($forkRun.RemovedDependencies -contains 'liquid_glass_widgets') $false 'customized retired dependency is not removed'
+$forkState = Get-Content (Join-Path $removalFork '.flutter-app-design-template-ownership.json') -Raw | ConvertFrom-Json
+Assert-Equal $forkState.dependencies.liquid_glass_widgets.state 'fork' 'customized retired dependency keeps a fork baseline'
+
+$removalAbsent = Join-Path $fixture 'dependency-removal-absent'
+Write-Fixture (Join-Path $removalAbsent '.flutter-app-design-init.json') ($receipt | ConvertTo-Json -Depth 8)
+Write-Fixture (Join-Path $removalAbsent 'pubspec.yaml') "name: removal_absent`ndependencies:`n  cupertino_icons: 1.0.8`ndev_dependencies:`n  test: any`n"
+$absentRun = & $updater -Root $removalAbsent -SkillRoot $removalSkill -BaselineTemplateRoot $baseline | ConvertFrom-Json
+Assert-Equal ($absentRun.DependencyOverrides -contains 'liquid_glass_widgets') $false 'already deleted retired dependency is not reported as an override'
+Assert-Equal ($absentRun.RemovedDependencies -contains 'liquid_glass_widgets') $false 'already deleted retired dependency needs no removal'
 
 # Ownership written before asset management has no assets map. The migration
 # adopts the path a consumer already registered and appends the missing one.

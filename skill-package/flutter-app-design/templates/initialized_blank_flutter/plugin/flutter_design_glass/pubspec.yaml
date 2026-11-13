@@ -1,0 +1,16 @@
+name: flutter_design_glass
+description: Self-authored runtime shader for FlutterDesign liquid glass surfaces.
+version: 1.5.10
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  shaders:
+    - shaders/flutter_design_glass.frag

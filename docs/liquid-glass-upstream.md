@@ -1,12 +1,12 @@
-# Liquid glass upstream and native verification
+# Liquid glass implementation and native verification
 
-FlutterDesign uses `liquid_glass_widgets: 1.11.0` from
-[sdegenaar/liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets)
-under its MIT license. [Han1mePlus](https://github.com/1wc10086/Han1mePlus) uses
-the same independent library via `GlassTabBar.bottom` (its declared version was
-0.27.0). Our adapter delegates to upstream `GlassPage` and `GlassTabBar.bottom`;
-no local lens renderer remains. Han1mePlus itself is AGPL-3.0; its application
-code is not vendored.
+Since 1.5.10 FlutterDesign renders liquid glass with its own
+`flutter_design_glass` path package. The package exposes an independent Flutter
+API and ships its own fragment shader at
+`plugin/flutter_design_glass/shaders/flutter_design_glass.frag`; public widgets
+still import only `package:flutter_design/flutter_design.dart`.
+
+The floating dock takes visual and interaction cues from [FlClash v0.9.3](https://github.com/chen08209/FlClash/tree/v0.9.3). FlutterDesign owns the implementation and shader under its existing license.
 
 ## Public integration
 
@@ -16,20 +16,23 @@ with the actual page as `body` and `AppLiquidGlassBottomBar` as
 scroll below the floating navigation. Keep navigation state and callbacks in
 the consumer. Do not recreate the shader or capture stack in a business page.
 
-The upstream chooses shader backdrop or capture rendering for the platform.
-`AppLiquidGlassPage` supplies one live page and enables background sampling.
-Glass belongs to the navigation
-surface; the wrapper does not apply glass to dialogs, buttons, or detail panes.
-This is separate from the shared Windows Acrylic window background.
+The page samples a small area of its live Flutter background. The fragment shader bends that sample at the capsule edge and magnifies it under the selected tab. Until the sample is ready, the dock draws a tinted, blurred surface.
 
 ## Template propagation
 
-The initialized template declares the upstream dependency. Template manifest
-version 22 declares `pubspecDependencies.liquid_glass_widgets = 1.11.0`.
+The initialized template declares `flutter_design_glass` as the local path
+dependency `plugin/flutter_design_glass`. Template manifest version 44 declares
+the same path dependency and manages the package pubspec, Dart entry point,
+shader and LICENSE file.
 `tools/update_standard_template.ps1` updates that dependency in the existing
 pubspec without replacing business dependencies, asset declarations, comments,
 or project identity. Its dry run does not write files or create target folders.
 Package consumers obtain the dependency through FlutterDesign's own pubspec.
+
+The verification records below document earlier engines and earlier releases.
+They are retained as history and do not certify the current renderer; new
+runtime and build acceptance for the self-owned shader is recorded only after
+it has actually been run.
 
 ## Historical verification on 2026-10-08 (previous liquid_glass_easy engine)
 

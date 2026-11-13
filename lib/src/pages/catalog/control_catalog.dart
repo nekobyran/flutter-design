@@ -166,7 +166,7 @@ const controlCatalog = <ControlDefinition>[
   ControlDefinition(
     id: 'app-liquid-glass-bottom-bar',
     englishName: 'AppLiquidGlassBottomBar',
-    subtitle: '开源 Shader 折射真实页面内容的自有玻璃底栏',
+    subtitle: '自研着色器折射页面内容的悬浮底栏',
     icon: Icons.blur_on_rounded,
     kind: ControlDemoKind.liquidGlassBottomBar,
     owned: true,
